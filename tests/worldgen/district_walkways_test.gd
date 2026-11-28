@@ -1,6 +1,7 @@
 extends GameTest
-## The walkway graph of a district (#270, interface 1): its nodes lie on the sidewalk floors and
-## its edges walk them, leaving the sidewalk only inside a crossing's strip, one edge over each
+## The walkway graph of a district (#270, interface 1): every block's sidewalk has a node in each of
+## its corners and an edge along each of its sides; nodes lie on the sidewalk floors and edges walk
+## them, leaving the sidewalk only inside a crossing's strip, one edge over each
 ## crossing of the inner roads; none meets a tower (the house among them) or its podium, or a lamp;
 ## and the graph hangs together. Read through `DistrictWalkways` against the district's published
 ## pieces (`DistrictReads`, `WorldGen.get_streetlights`) and the crossings its floors drew.
@@ -18,6 +19,10 @@ const LAMP_CLEAR := 24.0
 const INNER_CROSSINGS := 24
 ## A probe this far (px) past a crossing's end lies on the sidewalk there, if there is one.
 const PAST := 8.0
+## The sidewalk's depth (px): the square this big in a corner of a block's pavement is that corner.
+const SIDEWALK := 80.0
+## A block's corners in turn round it, as fractions of its pavement's size.
+const CORNERS := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
 
 
 func describe() -> Dictionary:
@@ -51,23 +56,56 @@ func _check_nodes(t: TestContext, label: String, nodes: PackedVector2Array, worl
 			)
 
 
-## Every block's sidewalk has nodes round it: at least one by each of its four corners.
-func _check_every_block(
-	t: TestContext,
-	label: String,
-	nodes: PackedVector2Array,
-	streets: Array,
-) -> void:
-	var by_block := {}
-	for p: Vector2 in nodes:
-		var piece := District.piece_at(streets, p)
-		var block: int = piece.get("block", -1)
-		by_block[block] = by_block.get(block, 0) + 1
-	for block in District.GRID * District.GRID:
-		t.check(
-			by_block.get(block, 0) >= 4,
-			"%s: block %d has %d nodes" % [label, block, by_block.get(block, 0)],
+## Every block's sidewalk, the house's too, has a node by each of its four corners and an edge along
+## each of its four sides.
+func _check_every_block(t: TestContext, label: String, graph: Dictionary, streets: Array) -> void:
+	var pavements := _pavements(streets)
+	if not t.require(
+		pavements.size() == District.GRID * District.GRID,
+		"premise: %s has a sidewalk round every block (%d)" % [label, pavements.size()],
+	):
+		return
+	for block: int in pavements:
+		var found := _corner_nodes(graph["nodes"], pavements[block])
+		for c in CORNERS.size():
+			var at := "%s: block %d, corner %s" % [label, block, CORNERS[c]]
+			var next := (c + 1) % CORNERS.size()
+			if not t.check(found[c] >= 0, "%s has no node" % at) or found[next] < 0:
+				continue
+			t.check(
+				graph["neighbours"][found[c]].has(found[next]),
+				"%s has no edge along the side to corner %s" % [at, CORNERS[next]],
+			)
+
+
+## The sidewalk of each block (`block` -> Rect2): its tiles merged.
+func _pavements(streets: Array) -> Dictionary:
+	var pavements := {}
+	for piece: Dictionary in streets:
+		if piece["role"] != "block":
+			continue
+		var block: int = piece["block"]
+		pavements[block] = (
+			(pavements[block] as Rect2).merge(piece["rect"]) if pavements.has(block)
+			else piece["rect"]
 		)
+	return pavements
+
+
+## The node in each corner square of `pavement`, in `CORNERS`' order (-1 for none).
+func _corner_nodes(nodes: PackedVector2Array, pavement: Rect2) -> Array:
+	var found: Array = []
+	for corner: Vector2 in CORNERS:
+		var square := Rect2(
+			pavement.position + pavement.size * corner - corner * SIDEWALK,
+			Vector2(SIDEWALK, SIDEWALK),
+		)
+		var index := -1
+		for i in nodes.size():
+			if square.has_point(nodes[i]):
+				index = i
+		found.append(index)
+	return found
 
 
 ## The crossing strips of `streets` in world space, as their floors drew them, that have a sidewalk
@@ -156,13 +194,16 @@ func _check_edges(t: TestContext, label: String, edges: Array, district: Node2D)
 ## The straight walk of `edge` enters no tower and passes no lamp closer than `LAMP_CLEAR`.
 func _check_clear(t: TestContext, at: String, edge: Array, district: Node2D) -> void:
 	var points := _along(edge[0], edge[1])
+	var lamps := WorldGen.get_streetlights(district)
+	if not t.require(not lamps.is_empty(), "premise: %s: the district has no lamps" % at):
+		return
 	for tower: Dictionary in DistrictReads.get_towers(district):
 		var body := (tower["rect"] as Rect2).grow(TOWER_BODY)
 		t.check(
 			not Array(points).any(func(p: Vector2) -> bool: return body.has_point(p)),
 			"%s enters the tower of block %d" % [at, tower["block"]],
 		)
-	for lamp: Dictionary in WorldGen.get_streetlights(district):
+	for lamp: Dictionary in lamps:
 		var near := Geometry2D.get_closest_point_to_segment(lamp["pos"], edge[0], edge[1])
 		t.check(
 			near.distance_to(lamp["pos"]) >= LAMP_CLEAR,
@@ -223,7 +264,7 @@ func run(t: TestContext) -> void:
 		var graph := DistrictWalkways.of(district)
 		var nodes: PackedVector2Array = graph["nodes"]
 		_check_nodes(t, label, nodes, [streets, DistrictReads.get_towers(district)])
-		_check_every_block(t, label, nodes, streets)
+		_check_every_block(t, label, graph, streets)
 		_check_edges(t, label, _edges(t, label, graph), district)
 		_check_connected(t, label, graph)
 		_check_nearest(t, label, graph)
