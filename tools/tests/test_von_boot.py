@@ -17,6 +17,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import urllib.request
@@ -354,6 +355,23 @@ class LeftoverCheckTests(BootCase):
         pid = self.leaked[0]
         self.assertRegex(failures, rf"left running after the test .*pid {pid}, a child of the boot script")
         self.assertTrue(wait_for(lambda: not alive(pid), 20), "the check ends what it found")
+
+    def test_a_server_that_outlives_the_test_fails_it_and_is_ended(self):
+        # A "server" outside the script: only served.json names it, so only that record can find it.
+        server = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+        self.addCleanup(server.wait, 30)
+        self.addCleanup(server.kill)
+        threading.Thread(target=server.wait, daemon=True).start()  # reaps it as it ends: a zombie counts as alive
+
+        def body(case):
+            case.stop = lambda proc: (proc.kill(), proc.wait(30))  # the leak: it ends the script alone
+            case.leaked.append(server.pid)
+            case.start(Boot("bash", BOOT_SH), FAKE_VON_SERVED=json.dumps({"pid": server.pid}))
+        failures = self.run_start_case(body)
+        self.assertRegex(failures, rf"left running after the test \(ended by pid\): .*pid {server.pid}, "
+                                   r"the server \(served\.json\)")
+        self.assertTrue(wait_for(lambda: not alive(server.pid), 20), "the check ends what it found")
+
 
 if __name__ == "__main__":
     unittest.main()
