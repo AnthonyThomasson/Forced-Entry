@@ -91,7 +91,7 @@ var _behavior: Node
 ## The character this controller drives, captured on first control.
 var _character: Node
 ## The decision gate: when the next decision is allowed, why one is forced and which answer still
-## counts; it also keeps what the last snapshot held (npc_cadence.gd).
+## counts (npc_cadence.gd).
 var _cadence: RefCounted
 ## The radio: the EventBus events queued for the perception, and the NPC's own callouts
 ## (npc_comms.gd).
@@ -259,7 +259,7 @@ func debug_status() -> String:
 ## last decision's snapshot (builds the groups the walk did not read, `SnapshotDemand.complete`),
 ## which changes no decision the NPC makes.
 func debug_state() -> Dictionary:
-	_cadence.complete()
+	_job.last.complete()
 	var out := {
 		"npc": _npc_name(),
 		"goal": goal_text(),
@@ -267,9 +267,9 @@ func debug_state() -> Dictionary:
 		"forced": _cadence.forced,
 		"decisions": _cadence.decisions,
 		"decision_reason": _cadence.decision_reason,
-		"analysed_targets": _cadence.last_analysed.duplicate(),
-		"facts": _cadence.last_facts,
-		"sections": _cadence.last_sections,
+		"analysed_targets": _job.last.analysed.duplicate(),
+		"facts": _job.last.facts,
+		"sections": _job.last.sections,
 	}
 	if _job != null:
 		out["decision"] = _job.planner.debug_state()
@@ -289,7 +289,7 @@ func debug_state() -> Dictionary:
 ## flattened to world points tagged by kind (see `debug/zone_list.gd`), for the tactics debug
 ## overlay to draw. Empty until the first decision.
 func debug_zones() -> Array:
-	return ZoneList.from_options(_cadence.full_options())
+	return ZoneList.from_options(_job.last.full_options())
 
 
 ## Read-only: the tactical ROOM zones — every room of the house tagged by how this NPC regards it
@@ -387,7 +387,7 @@ func debug_sent_callout() -> Dictionary:
 func debug_brain() -> Dictionary:
 	if _job == null:
 		return {}
-	_cadence.complete()
+	_job.last.complete()
 	var d: Dictionary = _job.planner.debug_state()
 	var timers: Dictionary = (_behavior.fight.debug_combat().get("timers", {})
 			if _character != null
@@ -405,7 +405,7 @@ func debug_brain() -> Dictionary:
 				if _cadence.force_reason != ""
 				else INF),
 		"timers": timers,
-		"facts": _cadence.last_facts,
+		"facts": _job.last.facts,
 	}
 
 
@@ -489,10 +489,9 @@ func _bind_body(character: Node) -> void:
 
 
 ## Whether this frame is the NPC's beat whatever its turn (`_reflexes.pace`): an event woke it
-## (`_comms.urgent`: hit, fired at, a grenade, an order), it knows a live grenade, it is flash-blind
-## or just was (its sight returning re-decides it), or the behaviour is at something a frame late
-## would show (`Behavior.needs_every_frame`: a throw, a crossing, a door, an evade, an ambush
-## primed).
+## (`_comms.urgent`: hit, fired at, a grenade, an order), it is flash-blind or just was (its sight
+## returning re-decides it), or the behaviour is at something a frame late would show
+## (`Behavior.needs_every_frame`: a throw, a crossing, a door, an evade, an ambush primed).
 func _awake() -> bool:
 	if _comms.urgent:
 		_comms.urgent = false

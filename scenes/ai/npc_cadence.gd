@@ -4,9 +4,8 @@ extends RefCounted
 ## next decision is allowed (`tick`), why one is forced (`wish`, `order_taken`, `belief`), what a
 ## claimed decision books (`booked`), a wish the walk in flight already fits (`spent`), and an order
 ## that overtakes the decision in flight (`overtaken`, `accepts_leaf`, `adopted`). Its writers call
-## these; they read its fields and assign none. It also keeps what the last snapshot held (its
-## facts, global sections and option groups) for the observers' `debug_*` reads, written by the
-## decision job.
+## these; they read its fields and assign none. What the last snapshot held is not here: the
+## decision job keeps it (`decision/decision_record.gd`).
 
 ## The reason a change of the hostile belief forces a decision for.
 const BELIEF_CHANGED := "hostile belief changed"
@@ -35,31 +34,6 @@ var salient_init := false
 var belief_window_ms := 0
 ## Whether a belief change inside the window still owes one forced decision at its end.
 var belief_pending := false
-## The facts of the last decision snapshot, retained for `debug_state()`.
-var last_facts := {}
-## The state sections of the last decision snapshot (the global ones: `goal`, `order`, ...), the
-## text Von reads in any question of the walk, retained for `debug_state()`.
-var last_sections := {}
-## Hostile ids that received per-target analysis in the last snapshot, for `debug_state()`.
-var last_analysed: Array = []
-## What builds the groups and facts of the last snapshot the walk has not read yet
-## (`perception/snapshot/snapshot_demand.gd`); null before the first decision.
-var last_demand: RefCounted = null
-
-
-## Build the groups and facts of the last snapshot its walk did not read, so `last_facts` and the
-## options hold everything an eager build would: the call of every reader that wants them all
-## (`debug_state()`, `debug_zones()`). A no-op once built.
-func complete() -> void:
-	if last_demand != null:
-		last_demand.complete()
-
-
-## The option groups of the last snapshot, every one (`complete()` first): what `debug_zones()`
-## flattens. Empty before the first decision.
-func full_options() -> Dictionary:
-	complete()
-	return last_demand.groups if last_demand != null else {}
 
 
 ## Wish for a decision now: raise the force-decide flag and remember why and when, for the claim's

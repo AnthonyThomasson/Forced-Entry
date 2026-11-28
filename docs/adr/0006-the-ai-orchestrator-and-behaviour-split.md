@@ -16,6 +16,8 @@ controller holds it as `tuning`. They carry a `class_name` because an export mus
 keeps `goal`, its node path, the bind contract (`rooms`, `openings`, `entry_point`, `squad`) and its wiring, and splits
 its decision cadence, its radio and its squad and grenade reflexes into three parts (`_cadence`, `_comms`,
 `_reflexes`); the inspector's three focus methods become one var, `debug_focus`, and the planner owns its Von client.
+The cadence is the decision gate (#272): it owns the rules of when an NPC decides and which answer still counts, and
+holds no owner.
 
 Behaviour's modules (`Behavior`, `Entry`, `Combat`, `Locomotion`, `Watch`, `SearchCoverage`) read the topics live,
 `tuning.<topic>.<name>`, rather than copying them each decision; perception and the planner still copy theirs at each
@@ -35,9 +37,9 @@ Two rules were settled while the parts were built:
   (`behavior`, `loco`, `controller`), which ADR 0005 allows. `Entry` and `Combat` are `RefCounted`, so their parts never
   hold them: entry's parts hold only the `state` and `world` leaves, and a part method that needs the entry or a sibling
   part takes the `Entry` facade as its first parameter, `entry`, at the call, and never stores it. Combat's `throw`
-  holds only the locomotion and the body, and entry's leaves and the data leaves (the cadence, the running leaf, the
-  planner's walk, the probe) hold no owner (`tests/ai/ai_parts_free_suite.gd`: an NPC's behaviour, entry,
-  combat, locomotion and planner, with their parts and leaves, 36 pieces, all free with it).
+  holds only the locomotion and the body, and entry's leaves, the decision gate (the cadence) and the data leaves (the
+  running leaf, the planner's walk, the probe) hold no owner (`tests/ai/ai_parts_free_suite.gd`: an NPC's behaviour,
+  entry, combat, locomotion and planner, with their parts and leaves, 36 pieces, all free with it).
 
 ## Consequences
 

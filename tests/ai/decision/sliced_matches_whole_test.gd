@@ -123,13 +123,14 @@ func _decide(t: TestContext, brain: Node, cadence: RefCounted) -> Dictionary:
 			"pick": level.get("pick", ""),
 			"auto": level["auto"],
 		})
+	var last: RefCounted = brain.get("_job").last
 	return {
 		"frames": landed - claimed + 1,
-		"analysed": cadence.last_analysed.size(),
+		"analysed": last.analysed.size(),
 		"levels": levels,
 		"act": String(brain.current_act()),
-		"facts": cadence.last_facts.duplicate(),
-		"sections": _sections_without_phase(cadence.last_sections),
+		"facts": last.facts.duplicate(),
+		"sections": _sections_without_phase(last.sections),
 	}
 
 

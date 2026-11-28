@@ -109,9 +109,8 @@ func test_a_leaf_from_a_walk_begun_before_the_order_is_dropped() -> void:
 
 func test_the_adopted_decision_ends_the_wait_for_the_order() -> void:
 	_gate.order_taken()
-	_gate.booked(1.0)
-	_gate.adopted(NOBODY)
-	assert_int(_gate.order_from).is_equal(-1)
+	assert_bool(_gate.accepts_leaf()).is_false()  # premise: awaited, no decision made with it yet
+	_gate.adopted(NOBODY)  # no booking: only the adoption can end the wait
 	assert_bool(_gate.accepts_leaf()).is_true()
 
 
