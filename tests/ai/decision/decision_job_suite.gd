@@ -76,10 +76,10 @@ func _someone_else_spends(units: int) -> bool:
 func test_a_job_builds_walks_and_decides_in_the_frame_it_was_claimed() -> void:
 	assert_bool(_job.pending()).is_false()
 	assert_bool(_job.request(false)).is_true()
-	assert_int(_cadence.last_facts.size()).is_equal(0)  # premise: nothing built yet
+	assert_int(_job.last.facts.size()).is_equal(0)  # premise: nothing built yet
 	_job.advance()
 	# Whole prices: the build ran whole in the claim frame and the walk is asking Von.
-	assert_dict(_cadence.last_facts).is_equal({ "build": 1 })
+	assert_dict(_job.last.facts).is_equal({ "build": 1 })
 	assert_int(_planner.begun).is_equal(1)
 	assert_bool(_job.pending()).is_true()
 	assert_int(_decided).is_equal(0)
@@ -111,9 +111,9 @@ func test_an_interrupt_cancels_a_job_half_built_and_starts_the_new_one() -> void
 	_job.advance()
 	_planner.answer()
 	assert_int(_decided).is_equal(1)
-	assert_dict(_cadence.last_facts).is_equal({ "build": 1 })
-	var kept_sections := _cadence.last_sections
-	var kept_demand := _cadence.last_demand
+	assert_dict(_job.last.facts).is_equal({ "build": 1 })
+	var kept_sections: Dictionary = _job.last.sections
+	var kept_demand: RefCounted = _job.last.demand
 	# Then a build spread over frames (a unit per hostile).
 	DecisionPrices.cost_hostile = 1
 	_perception.hostiles = 2
@@ -126,7 +126,7 @@ func test_an_interrupt_cancels_a_job_half_built_and_starts_the_new_one() -> void
 	_frame += 1
 	_job.advance()
 	assert_int(half.steps).is_equal(2)  # one hostile in, one still to go
-	assert_dict(_cadence.last_facts).is_equal({ "build": 1 })  # the last decision still stands
+	assert_dict(_job.last.facts).is_equal({ "build": 1 })  # the last decision still stands
 	# A forced decision claims the next frame: the half-built job is dropped, silently.
 	_frame += 1
 	assert_bool(_job.request(true)).is_true()
@@ -135,14 +135,14 @@ func test_an_interrupt_cancels_a_job_half_built_and_starts_the_new_one() -> void
 	assert_int(half.steps).is_equal(2)  # never stepped again
 	assert_int(_decided).is_equal(1)  # no walk came of it
 	assert_int(_failed).is_equal(0)
-	assert_dict(_cadence.last_facts).is_equal({ "build": 1 })
-	assert_dict(_cadence.last_sections).is_equal(kept_sections)
-	assert_object(_cadence.last_demand).is_same(kept_demand)
+	assert_dict(_job.last.facts).is_equal({ "build": 1 })
+	assert_dict(_job.last.sections).is_equal(kept_sections)
+	assert_object(_job.last.demand).is_same(kept_demand)
 	# The new build runs on to its end, and only it replaces the last decision.
 	for i in 4:
 		_frame += 1
 		_job.advance()
-	assert_dict(_cadence.last_facts).is_equal({ "build": 3 })
+	assert_dict(_job.last.facts).is_equal({ "build": 3 })
 	assert_int(_planner.begun).is_equal(2)
 
 
@@ -162,11 +162,9 @@ func test_an_interrupt_cancels_a_walk_in_flight_without_a_signal() -> void:
 
 
 func test_a_refused_claim_leaves_the_wish_and_a_job_in_flight_alone() -> void:
-	assert_bool(_job.request(false)).is_true()
+	assert_bool(_job.request(false, "cadence", 0.25)).is_true()  # booked: 0.25 s to the next
 	_job.advance()
-	_cadence.forced = true
-	_cadence.force_reason = "hit"
-	_cadence.decide_timer = 0.25
+	_cadence.wish("hit")
 	_frame += 1
 	assert_bool(_someone_else_spends(1)).is_true()  # an NPC ahead took this frame's unit
 	assert_bool(_job.request(true)).is_false()
@@ -254,14 +252,14 @@ func test_an_order_it_cannot_carry_out_is_refused_and_replaces_the_confinement_c
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()
 	# The build is done; the refusal is a piece of its own and waits for a frame with room.
-	assert_dict(_cadence.last_facts).is_equal({ "build": 1 })
+	assert_dict(_job.last.facts).is_equal({ "build": 1 })
 	assert_int(_planner.begun).is_equal(0)
 	assert_array(_perception.orders.ended).is_empty()
 	_perception.confinement.label = "the whole house"  # the refresh drops the order's room
 	_frame += 1
 	_job.advance()
 	assert_array(_perception.orders.ended).is_equal([[9, "refused"]])
-	assert_bool(_cadence.last_facts["ordered"]).is_false()
+	assert_bool(_job.last.facts["ordered"]).is_false()
 	assert_int(_planner.begun).is_equal(1)
 	assert_str(_planner.snapshot["confinement"].label).is_equal("the whole house")
 	_perception.confinement.label = "elsewhere"
@@ -336,7 +334,7 @@ func test_a_carried_out_order_leaves_the_snapshot_as_built() -> void:
 	_job.advance()
 	assert_array(_perception.orders.ended).is_empty()
 	assert_str(_planner.snapshot["confinement"].label).is_equal("the ordered room")
-	assert_bool(_cadence.last_facts.has("ordered")).is_false()
+	assert_bool(_job.last.facts.has("ordered")).is_false()
 
 
 func test_an_answer_that_comes_at_once_does_not_run_advance_inside_itself() -> void:
@@ -352,15 +350,13 @@ func test_an_answer_that_comes_at_once_does_not_run_advance_inside_itself() -> v
 
 func test_an_order_overtakes_only_a_job_begun_before_it() -> void:
 	assert_bool(_job.overtaken_by_order()).is_false()  # nothing in flight
-	_cadence.decisions = 4  # the controller books the claim of the job in flight
-	assert_bool(_job.request(false)).is_true()
+	assert_bool(_job.request(false)).is_true()  # the job books its claim
 	_job.advance()
 	assert_bool(_job.overtaken_by_order()).is_false()  # no order awaited
-	_cadence.order_from = 4  # an order taken while decision 4 was the latest
+	_cadence.order_taken()  # an order taken while that decision was the latest
 	assert_bool(_job.overtaken_by_order()).is_true()  # made without it: restarted
 	_frame += 1
-	assert_bool(_job.request(true)).is_true()  # the restart
-	_cadence.decisions = 5  # booked
+	assert_bool(_job.request(true)).is_true()  # the restart, booked by its claim
 	assert_bool(_job.overtaken_by_order()).is_false()  # made with the order: not restarted for it
 
 

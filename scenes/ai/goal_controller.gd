@@ -27,19 +27,20 @@ extends Node
 ##     the System-Two state Von lacks: the engaged contact, peek-and-cover, the interaction in
 ##     progress, and the commitment that keeps a choice running.
 ##
-## This file keeps only the ORCHESTRATION: the control loop, the decide cadence, forcing a
-## re-decision on a salient event or a finished task (interrupting a walk in flight when the
-## situation now calls for a different starting point — e.g. under fire → straight to combat), the
-## EventBus intake (hits, footfalls and allies' radio callouts) and posting this NPC's own callouts.
-## The behaviour is pure DATA — `goal` plus the generic primitives and decision config of its
-## `tuning`; a house defender and a house invader are the same code with different data.
+## This file keeps only the ORCHESTRATION: the control loop, asking the decision gate when to
+## decide, forcing a re-decision on a salient event or a finished task (interrupting a walk in
+## flight when the situation now calls for a different starting point — e.g. under fire → straight
+## to combat), the EventBus intake (hits, footfalls and allies' radio callouts) and posting this
+## NPC's own callouts. The behaviour is pure DATA — `goal` plus the generic primitives and decision
+## config of its `tuning`; a house defender and a house invader are the same code with different
+## data.
 
 const AgentPerception := preload("res://scenes/ai/perception/agent_perception.gd")
 const DecisionPlanner := preload("res://scenes/ai/decision/decision_planner.gd")
 ## One decision as a job: its claim, build and walk (`_job`).
 const DecisionJob := preload("res://scenes/ai/decision/decision_job.gd")
 const Behavior := preload("res://scenes/ai/behavior/behavior.gd")
-## The decide cadence (`_cadence`).
+## The decision gate (`_cadence`).
 const Cadence := preload("res://scenes/ai/npc_cadence.gd")
 ## The radio: the event intake and the NPC's own callouts (`_comms`).
 const Comms := preload("res://scenes/ai/npc_comms.gd")
@@ -89,8 +90,8 @@ var _job: RefCounted
 var _behavior: Node
 ## The character this controller drives, captured on first control.
 var _character: Node
-## The decide cadence: when the next decision is allowed, why one is forced, the walks started, the
-## salient key and what the last snapshot held (npc_cadence.gd).
+## The decision gate: when the next decision is allowed, why one is forced and which answer still
+## counts (npc_cadence.gd).
 var _cadence: RefCounted
 ## The radio: the EventBus events queued for the perception, and the NPC's own callouts
 ## (npc_comms.gd).
@@ -258,7 +259,7 @@ func debug_status() -> String:
 ## last decision's snapshot (builds the groups the walk did not read, `SnapshotDemand.complete`),
 ## which changes no decision the NPC makes.
 func debug_state() -> Dictionary:
-	_cadence.complete()
+	_job.last.complete()
 	var out := {
 		"npc": _npc_name(),
 		"goal": goal_text(),
@@ -266,13 +267,12 @@ func debug_state() -> Dictionary:
 		"forced": _cadence.forced,
 		"decisions": _cadence.decisions,
 		"decision_reason": _cadence.decision_reason,
-		"analysed_targets": _cadence.last_analysed.duplicate(),
-		"facts": _cadence.last_facts,
-		"sections": _cadence.last_sections,
+		"analysed_targets": _job.last.analysed.duplicate(),
+		"facts": _job.last.facts,
+		"sections": _job.last.sections,
 	}
-	if _job != null:
-		out["decision"] = _job.planner.debug_state()
-		out["decision"]["pending"] = _job.pending()
+	out["decision"] = _job.planner.debug_state()
+	out["decision"]["pending"] = _job.pending()
 	if _perception != null:
 		out["under_fire"] = _perception.under_fire()
 		out["engaged_fresh"] = _perception.engaged_fresh()
@@ -288,7 +288,7 @@ func debug_state() -> Dictionary:
 ## flattened to world points tagged by kind (see `debug/zone_list.gd`), for the tactics debug
 ## overlay to draw. Empty until the first decision.
 func debug_zones() -> Array:
-	return ZoneList.from_options(_cadence.full_options())
+	return ZoneList.from_options(_job.last.full_options())
 
 
 ## Read-only: the tactical ROOM zones — every room of the house tagged by how this NPC regards it
@@ -386,7 +386,7 @@ func debug_sent_callout() -> Dictionary:
 func debug_brain() -> Dictionary:
 	if _job == null:
 		return {}
-	_cadence.complete()
+	_job.last.complete()
 	var d: Dictionary = _job.planner.debug_state()
 	var timers: Dictionary = (_behavior.fight.debug_combat().get("timers", {})
 			if _character != null
@@ -404,7 +404,7 @@ func debug_brain() -> Dictionary:
 				if _cadence.force_reason != ""
 				else INF),
 		"timers": timers,
-		"facts": _cadence.last_facts,
+		"facts": _job.last.facts,
 	}
 
 
@@ -446,7 +446,7 @@ func control(character: Node, delta: float) -> void:
 		return
 	if _character == null:
 		_bind_body(character)
-	var due: bool = _cadence.due(delta)
+	var due: bool = _cadence.tick(delta)
 	_comms.process_events()
 	_reflexes.prime()
 	var step: float = _reflexes.pace.step(WorldRng.frame_of(character), delta, _awake())
@@ -488,10 +488,9 @@ func _bind_body(character: Node) -> void:
 
 
 ## Whether this frame is the NPC's beat whatever its turn (`_reflexes.pace`): an event woke it
-## (`_comms.urgent`: hit, fired at, a grenade, an order), it knows a live grenade, it is flash-blind
-## or just was (its sight returning re-decides it), or the behaviour is at something a frame late
-## would show (`Behavior.needs_every_frame`: a throw, a crossing, a door, an evade, an ambush
-## primed).
+## (`_comms.urgent`: hit, fired at, a grenade, an order), it is flash-blind or just was (its sight
+## returning re-decides it), or the behaviour is at something a frame late would show
+## (`Behavior.needs_every_frame`: a throw, a crossing, a door, an evade, an ambush primed).
 func _awake() -> bool:
 	if _comms.urgent:
 		_comms.urgent = false
@@ -503,7 +502,8 @@ func _awake() -> bool:
 ## an ambusher primed, every frame, before the beat is chosen), takes the squad's follow reads and
 ## refreshes the confinement (after the whole order intake: the SEE pass ends an ambush on contact),
 ## and lets the behaviour adopt the hostiles it knows (reconsidering at once when the engaged
-## contact is lost) before the salient-event check.
+## contact is lost) before the gate weighs the hostile belief, which the behaviour packs into its
+## salient key.
 func _sense(character: Node, delta: float) -> void:
 	_perception.house.openings = openings
 	_perception.observe(rooms)
@@ -517,8 +517,11 @@ func _sense(character: Node, delta: float) -> void:
 	var known: Array = _perception.contacts.known(character.global_position)
 	if _behavior.update_known(known, delta):
 		# Lost the engaged contact mid-fight → reconsider.
-		_cadence.force("lost the engaged contact")
-	_check_salient()
+		_cadence.wish("lost the engaged contact")
+	_cadence.belief(
+		_behavior.salient_key(), GameClock.msec(), tuning.decision.belief_redecide_interval,
+		_behavior.fight.engage_id == 0,
+	)
 
 
 ## A task the behaviour resolved forces a decision at once, with the reason it gives; a lead it
@@ -526,7 +529,7 @@ func _sense(character: Node, delta: float) -> void:
 func _take_resolved() -> void:
 	var why: String = _behavior.task.resolve_reason
 	if _behavior.task.take_resolved():
-		_cadence.force(why if why != "" else "task resolved")
+		_cadence.wish(why if why != "" else "task resolved")
 		var lead: String = _behavior.errand.reached_lead()
 		if lead != "":
 			_perception.check_lead(lead) # Reached it and found nothing: don't send it back there.
@@ -592,22 +595,18 @@ func _maybe_interrupt() -> void:
 	elif not _job.frozen():
 		# The walk in flight fits: its wish is spent. A build already started has not seen what
 		# forced this: it stays until the walk begins.
-		_cadence.forced = false
+		_cadence.spent()
 
 
-## Ask the job for a decision and book it when it is claimed (any job in flight is dropped). The
-## job answers the frame's budget: refused, the wish (`forced`, its reason, the elapsed timer) stays
-## and is asked again next frame.
+## Ask the job for a decision (claimed, any job in flight is dropped and the job books it with the
+## gate). The job answers the frame's budget: refused, the wish (`forced`, its reason, the elapsed
+## timer) stays and is asked again next frame.
 func _request() -> void:
-	if not _job.request(_cadence.forced, _cadence.force_reason if _cadence.forced else "cadence"):
+	if not _job.request(
+		_cadence.forced, _cadence.force_reason if _cadence.forced else "cadence",
+		tuning.decision.decide_interval,
+	):
 		return
-	_cadence.decisions += 1
-	_cadence.decision_reason = _cadence.force_reason if _cadence.forced else "cadence"
-	if _cadence.forced:
-		# Any forced reflex that starts now has already weighed the pending belief change.
-		_cadence.belief_pending = false
-	_cadence.forced = false
-	_cadence.decide_timer = tuning.decision.decide_interval
 	_apply_config()  # Pick up any tunable retuned at runtime before sensing + deciding.
 
 
@@ -619,57 +618,15 @@ func _job_reads() -> Dictionary:
 	}
 
 
-## Force a re-decision when the NPC's BELIEF about hostiles changes: one is spotted, lost or newly
-## categorized hostile, or the engaged contact crosses the house boundary (per its last sighting).
-## These are the events worth interrupting a commitment for. The behaviour sub-domain packs that
-## belief into a salient key; seeded on the first call so the initial state isn't a "change". The
-## first hostile known with no target forces immediately; later changes coalesce into one pending
-## decision at the end of the belief window. Other forced reflexes consume that pending decision.
-func _check_salient() -> void:
-	var key: String = _behavior.salient_key()
-	if not _cadence.salient_init:
-		_cadence.salient_key = key
-		_cadence.salient_init = true
-		return
-	var now := GameClock.msec()
-	if key != _cadence.salient_key:
-		var first_known: bool = (_cadence.salient_key.begins_with("[]|")
-				and not key.begins_with("[]|") and _behavior.fight.engage_id == 0)
-		_cadence.salient_key = key
-		if first_known:
-			# With no target this first contact is a reflex, not a change to debounce.
-			_cadence.force("hostile belief changed")
-		elif now < _cadence.belief_window_ms:
-			_cadence.belief_pending = true
-		else:
-			_force_belief_change(now)
-	elif _cadence.belief_pending and now >= _cadence.belief_window_ms:
-		_force_belief_change(now)
-
-
-## Force the one belief-change decision a window allows and open the next window from here.
-func _force_belief_change(now: int) -> void:
-	_cadence.belief_pending = false
-	_cadence.force("hostile belief changed")
-	_cadence.belief_window_ms = now + roundi(tuning.decision.belief_redecide_interval * 1000.0)
-
-
 ## Adopt the planner's leaf: hand it to the behaviour, log the full decision path, and tell allies
 ## (a combat or investigation decision) over the radio.
 func _on_decided(leaf: Dictionary) -> void:
 	if _behavior.grenades.evading():
 		return  # Overtaken by a grenade while Von was answering; the burst ends in a new decision.
-	if _cadence.order_from >= 0 and _cadence.decisions <= _cadence.order_from:
-		# A walk begun before the order came, which its restart superseded: the one made with the
-		# order is on its way.
+	if not _cadence.accepts_leaf():
 		return
-	_cadence.order_from = -1
 	_behavior.set_leaf(leaf)
-	# The order just adopted sets (or clears) the engaged contact, which the salient key carries:
-	# that is not a change of belief about hostiles, and the decision just made already weighed what
-	# the NPC knows. Re-take the key so it does not start another.
-	if _cadence.salient_init:
-		_cadence.salient_key = _behavior.salient_key()
+	_cadence.adopted(_behavior.salient_key())
 	GameLog.say("%s (Von) %s  [%s]"
 			% [_npc_name(), " - ".join(leaf["labels"]), _job.planner.walk_digest()])
 	if tuning.radio.send_callouts and _character != null and not leaf["path"].is_empty() \

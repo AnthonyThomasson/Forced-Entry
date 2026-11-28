@@ -46,7 +46,7 @@ static func run(t: TestContext, remove: Callable, confirm: Callable, frees := tr
 	var elder := t.controller(&"inv0", &"debug_state")
 	var younger := t.controller(&"inv1", &"debug_state")
 	for brain in [elder, younger]:
-		brain.get("_cadence").force("probe")
+		brain.get("_cadence").wish("probe")
 	var job: RefCounted = elder.get("_job")
 	var in_flight := false
 	for frame in 20:

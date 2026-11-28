@@ -109,7 +109,7 @@ func test_an_event_during_a_build_is_not_weighed_by_it_and_does_not_restart_it()
 	_job.advance()
 	assert_bool(_job.frozen()).is_true()  # premise: the build's start has run
 	# A hostile is spotted meanwhile: the wish is forced, the world has changed.
-	_cadence.force("hostile belief changed")
+	_cadence.wish("hostile belief changed")
 	_perception.hostiles = 5
 	_perception.confinement.label = "the street"
 	assert_bool(_job.stale(&"root")).is_false()  # the same starting node: no restart

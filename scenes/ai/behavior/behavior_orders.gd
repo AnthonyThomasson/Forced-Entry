@@ -28,7 +28,7 @@ var _steps: Array = []
 ## The last step said of an order (`{ id, step }`), so a step is said once until the next differs.
 var _said := {}
 ## An order was just taken and its decision has not landed: a walk it replaces stops
-## (`await_next`).
+## (`await_next`). Which answer ends the wait is the decision gate's rule (`npc_cadence.gd`).
 var awaiting := false
 
 
@@ -130,7 +130,9 @@ func post_wants_decision() -> bool:
 ## knowing it has landed (`set_leaf` and `fallback` clear it too): until then a walk the order
 ## replaces stops (the behaviour's `_walking`), as an arrived move stands, while a fight goes on (a
 ## move chosen under COMBAT included); the watch stage still looks and shoots. A crossing or a
-## bang's throw (`committed()`) is not stopped in the doorway.
+## bang's throw (`committed()`) is not stopped in the doorway. The intake tells the decision gate
+## the same frame (`order_taken`), so a leaf from a walk begun before the order never gets here
+## (`accepts_leaf`).
 func await_next(on: bool) -> void:
 	awaiting = on
 

@@ -6,7 +6,8 @@ extends RefCounted
 ## rules (`stale`, `frozen`) and the retry of a refused claim: `decision-job.md`.
 ##
 ## A data part, no owner (ADR 0006): it holds the perception, the planner and the cadence its
-## controller hands it and three reads of the behaviour and reflexes as `Callable`s.
+## controller hands it and three reads of the behaviour and reflexes as `Callable`s. What the last
+## completed build held is its own part, `last`.
 
 ## Where the job is: claimed (its start still to run, paid for by the claim), building, taking its
 ## order-refusal step, building the groups the root reads (`GROUP`), searching for a throw (the
@@ -33,6 +34,8 @@ enum Run {
 ## The snapshot build's piece kinds (`SnapshotBuild.Piece`), to price them.
 const SnapshotBuild := preload("res://scenes/ai/perception/snapshot/snapshot_build.gd")
 const Budget := preload("res://scenes/ai/decision/decision_budget.gd")
+## What the last completed build held (`last`).
+const DecisionRecord := preload("res://scenes/ai/decision/decision_record.gd")
 const Roster := preload("res://scenes/ai/decision/decision_roster.gd")
 ## The throw search's step kinds (`ThrowSearch.Kind`), to price them.
 const ThrowSearch := preload("res://scenes/ai/perception/snapshot/throw_search.gd")
@@ -45,8 +48,11 @@ const GroupBuild := preload("res://scenes/ai/perception/snapshot/group_build.gd"
 var planner: Object
 ## The perception that builds the snapshot (`begin_sense`) and holds the order.
 var perception: Object
-## What the last completed build held, for the observers (npc_cadence.gd).
+## The decision gate (npc_cadence.gd): a claim is booked with it and it says whether an order
+## overtakes the job.
 var cadence: RefCounted
+## What the last completed build held, for the observers (`decision_record.gd`).
+var last := DecisionRecord.new()
 ## What a build starts from: `{ goal, activity, engaged }` (the goal as written, the behaviour's
 ## activity line, the engaged contact's id).
 var reads: Callable
@@ -56,11 +62,8 @@ var ongoing: Callable
 var refresh: Callable
 var _stage := Stage.IDLE
 var _build: RefCounted
-## The steps in hand, in the group, throw or grenade stage: a `GroupSteps` or a `ThrowSearch`.
-var _steps: RefCounted
-## The kind of the steps' next one as they last said it (`GroupBuild.Kind` or `ThrowSearch.Kind`, -1
-## before they have): asking prepares the step, so the job asks once and prices from this.
-var _step_kind := -1
+## The steps in hand, in the group, throw, grenade or stall stage, and their next one's kind.
+var _cursor := Cursor.new()
 ## The doorway views' walked-route memo, held while the job's pieces run together in a frame
 ## (`hold_walks`), never kept between frames, nor into the walk.
 var _walks: RefCounted
@@ -112,22 +115,23 @@ func stale(entry: StringName) -> bool:
 	return pending() and _entry != entry
 
 
-## Whether an order taken since (`cadence.order_from`, the decisions booked when it came) overtakes
-## the job in flight: one begun before it, which was made without it. A job begun after the order
-## already weighs it, and an event does not restart it for the order's sake again.
+## Whether an order taken since overtakes the job in flight: one begun before it, which was made
+## without it (the gate's `overtaken`). A job begun after the order already weighs it, and an event
+## does not restart it for the order's sake again.
 func overtaken_by_order() -> bool:
-	return pending() and cadence.order_from >= 0 and cadence.decisions <= cadence.order_from
+	return pending() and cadence.overtaken()
 
 
 ## Ask to begin a decision: claims its first piece, the build's start, from the frame's pool, at
 ## most one decision beginning in a physics frame whatever the pool holds, and behind the jobs in
 ## flight (`decision_roster.gd`). Claimed, any job in flight is dropped and a new one begins (its
-## first piece runs on the next `advance`); the caller then books the decision. Refused (the pool
+## first piece runs on the next `advance`), and the job books the decision with the gate, the next
+## one allowed in `interval` s (`tuning.decision.decide_interval`). Refused (the pool
 ## is spent, or a decision already began this frame), nothing changes: the job in flight carries on
 ## and the wish stands for the caller to ask again next frame. A cadence wish (`forced` false)
 ## never claims over a job in flight. `reason` ranks the claim in the pool's order
 ## (`decision_roster.gd`).
-func request(forced: bool, reason := "cadence") -> bool:
+func request(forced: bool, reason := "cadence", interval := 0.0) -> bool:
 	if pending() and not forced:
 		return false
 	var rank := Roster.rank_of(reason)
@@ -139,6 +143,7 @@ func request(forced: bool, reason := "cadence") -> bool:
 	cancel()
 	Roster.began(get_instance_id(), rank)
 	_stage = Stage.CLAIMED
+	cadence.booked(interval)
 	return true
 
 
@@ -146,8 +151,7 @@ func request(forced: bool, reason := "cadence") -> bool:
 func cancel() -> void:
 	planner.cancel()
 	_build = null
-	_steps = null
-	_step_kind = -1
+	_cursor.take_up(null)
 	_walks = null
 	_snapshot = {}
 	_stage = Stage.IDLE
@@ -246,8 +250,7 @@ func _refusal() -> bool:
 	if not _take(Budget.cost_refusal):
 		return false
 	_refuse_order()
-	_steps = _snapshot["demand"].group_steps() if _entry == &"root" else null
-	_step_kind = -1
+	_cursor.take_up(_snapshot["demand"].group_steps() if _entry == &"root" else null)
 	_stage = Stage.GROUP
 	return true
 
@@ -258,8 +261,7 @@ func _refusal() -> bool:
 func _group_piece() -> bool:
 	if not _run_steps(group_cost_of, GroupBuild.Kind.DONE):
 		return false
-	_steps = _snapshot["demand"].throw_search(ThrowSpots.block_size)
-	_step_kind = -1
+	_cursor.take_up(_snapshot["demand"].throw_search(ThrowSpots.block_size))
 	_stage = Stage.THROW
 	return true
 
@@ -268,8 +270,7 @@ func _group_piece() -> bool:
 func _throw_piece() -> bool:
 	if not _run_steps(throw_cost_of, ThrowSearch.Kind.DONE):
 		return false
-	_steps = _snapshot["demand"].grenade_steps()
-	_step_kind = -1
+	_cursor.take_up(_snapshot["demand"].grenade_steps())
 	_stage = Stage.GRENADE
 	return true
 
@@ -282,7 +283,7 @@ func _throw_piece() -> bool:
 func _grenade_piece() -> bool:
 	if not _run_steps(group_cost_of, GroupBuild.Kind.DONE):
 		return false
-	_steps = null
+	_cursor.take_up(null)
 	perception.reread_claims(_snapshot)
 	planner.begin(_snapshot, bool(ongoing.call()))
 	_stage = Stage.WALK
@@ -299,8 +300,8 @@ func _walk_piece() -> bool:
 	planner.step()
 	var need: Dictionary = planner.stalled()
 	if not need.is_empty():
-		_steps = _snapshot["demand"].steps_of(need["name"], need["id"])
-		if _steps == null:
+		_cursor.take_up(_snapshot["demand"].steps_of(need["name"], need["id"]))
+		if _cursor.steps == null:
 			# A level stalled on a group that is built: no step to take, and the level would stall
 			# again at once. Build it whole, loudly (`push_error` fails every test through the log
 			# gate), rather than freeze the walk on it.
@@ -310,7 +311,6 @@ func _walk_piece() -> bool:
 			)
 			_build_whole(need)
 			return true
-		_step_kind = -1
 		_stage = Stage.STALL
 	return true
 
@@ -329,7 +329,7 @@ func _build_whole(need: Dictionary) -> void:
 func _stall_piece() -> bool:
 	if not _run_steps(group_cost_of, GroupBuild.Kind.DONE):
 		return false
-	_steps = null
+	_cursor.take_up(null)
 	_stage = Stage.WALK
 	return true
 
@@ -356,9 +356,9 @@ func _build_cost() -> int:
 ## units, -1 for a kind with no price, a loud error run as free, as `_build_cost`): whether they
 ## are over (`done_kind` is the kind they say then).
 func _run_steps(prices: Callable, done_kind: int) -> bool:
-	while _steps != null:
-		var kind: int = _steps.next_kind()
-		_step_kind = kind
+	while _cursor.steps != null:
+		var kind: int = _cursor.steps.next_kind()
+		_cursor.kind = kind
 		if kind == done_kind:
 			return true
 		var cost: int = prices.call(kind)
@@ -368,7 +368,7 @@ func _run_steps(prices: Callable, done_kind: int) -> bool:
 		if not _take(cost):
 			return false
 		var worked := ThrowSpots.work()
-		_steps.step()
+		_cursor.steps.step()
 		Budget.charge(ThrowSpots.work() - worked, cost)
 	return true
 
@@ -427,22 +427,22 @@ func _next_cost() -> int:
 	return 0
 
 
-## What the steps' next one costs, from the kind they last said (`_step_kind`): they are not asked
+## What the steps' next one costs, from the kind they last said (`_cursor.kind`): they are not asked
 ## again outside the pool's budget.
 func _steps_next_cost(prices: Callable, done_kind: int) -> int:
-	if _steps == null or _step_kind == done_kind or _step_kind < 0:
+	if _cursor.steps == null or _cursor.kind == done_kind or _cursor.kind < 0:
 		return 0
-	return maxi(0, prices.call(_step_kind))
+	return maxi(0, prices.call(_cursor.kind))
 
 
 ## The build is over: what it holds is the last decision's, for the observers.
 func _complete_build() -> void:
 	_snapshot = _build.result()
 	_build = null
-	cadence.last_facts = _snapshot["facts"]
-	cadence.last_sections = _snapshot["sections"]
-	cadence.last_demand = _snapshot["demand"]
-	cadence.last_analysed = _snapshot["sections_per_target"].keys()
+	last.facts = _snapshot["facts"]
+	last.sections = _snapshot["sections"]
+	last.demand = _snapshot["demand"]
+	last.analysed = _snapshot["sections_per_target"].keys()
 	_stage = Stage.REFUSAL
 
 
@@ -456,5 +456,21 @@ func _refuse_order() -> void:
 			or not (_snapshot["options"]["order"]["options"] as Array).is_empty()):
 		return
 	perception.orders.end(held["id"], "refused")
-	cadence.last_facts["ordered"] = false
+	last.facts["ordered"] = false
 	_snapshot["confinement"] = refresh.call().copy()
+
+
+## The steps in hand and the kind of their next one as they last said it: asking prepares the step,
+## so the job asks once and prices from `kind`.
+class Cursor:
+	extends RefCounted
+	## A `GroupSteps` or a `ThrowSearch` (null: none to run).
+	var steps: RefCounted
+	## Their next step's kind (`GroupBuild.Kind` or `ThrowSearch.Kind`, -1 before they have said).
+	var kind := -1
+
+
+	## Take `next` in hand, its next step's kind not yet asked.
+	func take_up(next: RefCounted) -> void:
+		steps = next
+		kind = -1

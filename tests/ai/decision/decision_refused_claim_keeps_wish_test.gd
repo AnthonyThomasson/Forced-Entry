@@ -41,7 +41,7 @@ func run(t: TestContext) -> void:
 	var waiting := -1
 	var reason := ""
 	for brain in brains:
-		brain.get("_cadence").force("probe")  # both want a forced decision on the same frame
+		brain.get("_cadence").wish("probe")  # both want a forced decision on the same frame
 	for frame in 40:
 		await t.frames(1)
 		var decided: Array = brains.map(func(b): return int(b.debug_state()["decisions"]))

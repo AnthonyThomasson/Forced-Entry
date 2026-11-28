@@ -27,7 +27,7 @@ func run(t: TestContext) -> void:
 	var brain := t.controller(&"inv0", &"debug_state")
 	if not t.require(brain.get("_character") == null, "set-up: the elder's controller never ran"):
 		return
-	younger.get("_cadence").force("probe")
+	younger.get("_cadence").wish("probe")
 	elder.take_damage(1_000_000.0)
 	var waited := 0
 	while int(younger.debug_state()["decisions"]) == 0 and waited < 8:

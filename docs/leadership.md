@@ -116,7 +116,7 @@ the kitchen by its doorway with them." (LD24). A member with no order reads no s
 squad.
 
 An order stops a walk, not a fight. From the frame it takes an order until the decision made knowing it lands (`Behavior.orders.await_next`,
-set by the controller as its cadence's `order_from` is), a decision walk already in flight is restarted and its answer, when it comes, dropped, and a
+set as the decision gate takes the order, `order_taken()`), a decision walk already in flight is restarted and its answer, when it comes, dropped, and a
 walk the order replaces stops where it is, as an arrived move stands (`Behavior._walking`): a move not chosen under COMBAT (a search's
 walk, an investigation's, an idle walk), an entry's approach to its slot, a defend or ambush walk to its post, a throw's walk to its throw
 spot, an interaction's walk to its object. The member never walks on with what it chose before the order. A fight goes on until the new
