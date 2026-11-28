@@ -1,11 +1,17 @@
 extends Node
 ## AI domain: a civilian's controller (interface 7), the second sanctioned AI controller beside the
 ## GoalController: no brain, and not in the group `npc_controllers`, so nothing that reads an NPC's
-## brain finds it. For now a civilian stands where it is, empty-handed. A civilian's death is no
-## side's: it is logged, and nothing else follows from it.
+## brain finds it. A civilian carries nothing and calmly walks the walkway graph it is handed
+## (`walk_on`, docs/civilians.md; none: it stands). A civilian's death is no side's: it is logged,
+## and nothing else follows from it.
 
+## The calm walk.
+const Walk := preload("res://scenes/ai/civilian/civilian_walk.gd")
 ## How far (px) ahead of the body its aim is held, so it keeps looking the way it faces.
 const LOOK_AHEAD := 100.0
+
+## Its calm walk's state.
+var _walk := Walk.new()
 
 
 func _ready() -> void:
@@ -14,11 +20,25 @@ func _ready() -> void:
 	get_parent().died.connect(_log_death)
 
 
-## Stand: no walk, no run, looking the way it already faces.
-func control(character: Node, _delta: float) -> void:
-	character.movement.move_input = Vector2.ZERO
+## Walk `ground`: `{ nodes, neighbours, blocks, buildings, solids }`, a walkway graph
+## (`DistrictWalkways.of`), the rects never walked into and the footprints of what is solid on the
+## streets; its pace and choices drawn from `walk_seed`. For `MatchBuilder.bind_civilians`.
+func walk_on(ground: Dictionary, walk_seed: int) -> void:
+	_walk.setup(ground, walk_seed)
+
+
+## Walk the graph's edge from node `from` to node `to` now (a test's seam).
+func head_for(from: int, to: int) -> void:
+	_walk.head_for(from, to)
+
+
+## Walk calmly, never running, looking the way it goes.
+func control(character: Node, delta: float) -> void:
+	var step := _walk.move(character, delta)
+	character.movement.move_input = step
 	character.movement.run_input = false
-	character.movement.aim_point = character.global_position + character.facing * LOOK_AHEAD
+	var ahead: Vector2 = character.facing if step == Vector2.ZERO else step.normalized()
+	character.movement.aim_point = character.global_position + ahead * LOOK_AHEAD
 
 
 ## Carry nothing but the bare hands: no gun, fists, key or grenade.

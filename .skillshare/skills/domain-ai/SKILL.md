@@ -56,9 +56,8 @@ Team and debug
 - `debug.md` — editing `scenes/ai/debug/`: the vision cone, action label, path, tactics, search and behaviour overlays, and the controller's observer getters.
 - `debug-words.md` — the overlays' words: `text_in_world`, the brain's `brain_labels`, `card_lines()` for the spectator's detail card, `drawn_texts()` and `BrainDebug.drawn()` for tests.
 
-**Civilians** (`civilian/`: `civilian.tscn`, faction `civilian`) are the district's bystanders, not NPCs: their own brainless
-controller, outside `npc_controllers`, empty-handed. To an NPC they are never hostile, their steps are no lead, Von is not told of
-them, and no walk rounds one (none is carved out of the steering map). Tests: `tests/ai/civilian/`.
+**Civilians** (`civilian/`) are the district's bystanders, not NPCs: a second, brainless controller beside the
+GoalController: `civilian.md`.
 
 ## The decision tree
 
@@ -74,7 +73,7 @@ Both pursue hostiles (`tuning.decision.pursue_hostiles`, default on): IDLE is ne
 
 ## Specs and tests
 
-Behaviour specs the tests assert: `docs/flanking-behavior.md`, `docs/cover-and-stance.md`, `docs/tactical-entry.md`, `docs/gaze-and-fire.md`, `docs/grenades.md` (G15 stunned, G16 evade, G17 GRENADE, G18 STUN ENTRY), `docs/hearing.md` (H1: footsteps heard through walls, by gait), `docs/leadership.md`. Game tests: `tests/ai/<topic>/`; unit suites `tests/ai/*_suite.gd`; probes `tests/_ai/`. Von wording: `tools/von_probe.py`.
+Behaviour specs the tests assert: `docs/flanking-behavior.md`, `docs/cover-and-stance.md`, `docs/tactical-entry.md`, `docs/gaze-and-fire.md`, `docs/grenades.md` (G15 stunned, G16 evade, G17 GRENADE, G18 STUN ENTRY), `docs/hearing.md` (H1: footsteps heard through walls, by gait), `docs/leadership.md`, `docs/civilians.md`. Game tests: `tests/ai/<topic>/`; unit suites `tests/ai/*_suite.gd`; probes `tests/_ai/`. Von wording: `tools/von_probe.py`.
 
 ## Interfaces used (signatures in `architecture`)
 

@@ -234,6 +234,42 @@ static func populate(handle: Dictionary, match_spec: Dictionary) -> Dictionary:
 	return out
 
 
+## The one rule civilians' controllers are handed their walk by: the walkway graph of `district`
+## (`DistrictWalkways.of`; null, a world that is no district: none, and they stand), the rects of
+## its towers' rooms, which they never walk into, the footprints of what is solid on its streets
+## (read once: `NavBuilder.furniture_holes`) and a seed for each, drawn from `walk_seed`, of its own
+## pace and choices. Nothing for a character whose controller takes no walk.
+static func bind_civilians(civilians: Array, district: Node2D, walk_seed: int) -> void:
+	var ground := _walking_ground(district)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = walk_seed
+	for civilian: Node in civilians:
+		var drawn := rng.randi()
+		for child in civilian.get_children():
+			if child.has_method("walk_on"):
+				child.walk_on(ground, drawn)
+
+
+## What a civilian of `district` walks (`bind_civilians`): `{ nodes, neighbours, blocks, buildings,
+## solids }`, empty for null.
+static func _walking_ground(district: Node2D) -> Dictionary:
+	var ground := DistrictWalkways.of(district)
+	var buildings := DistrictReads.get_towers(district).map(
+		func(tower: Dictionary) -> Rect2: return tower["rect"],
+	)
+	var solids: Array = []
+	if district != null:
+		for hole: PackedVector2Array in NavBuilder.furniture_holes(district):
+			var rect := Rect2(hole[0], Vector2.ZERO)
+			for point in hole:
+				rect = rect.expand(point)
+			if not buildings.any(func(body: Rect2) -> bool: return body.encloses(rect)):
+				solids.append(rect)
+	ground["buildings"] = buildings
+	ground["solids"] = solids
+	return ground
+
+
 ## The civilians of `match_spec` over the staged match `handle`: its `civilians` count
 ## (`CIVILIANS_BY_WORLD`: `DISTRICT_CIVILIANS` in a district, none in a lone house), stood outside
 ## through `spawner` (`spawn_civilians`: on the district's sidewalks or the lone house's, clear of
@@ -259,6 +295,7 @@ static func _place_civilians(
 	)
 	spawner.spawn_civilians(handle.get("district", handle["house"]), count, rng, door, taken)
 	_dress_civilians(spawner.civilians, rng)
+	bind_civilians(spawner.civilians, handle.get("district"), rng.randi())
 	return spawner.civilians
 
 
@@ -380,7 +417,7 @@ static func _step_out_front(human: Dictionary, handle: Dictionary, step: float) 
 
 ## The world point of the front entrance among `openings` (`WorldGen.get_openings`), or ZERO when
 ## the house has none.
-static func front_entrance(openings: Array) -> Vector2:
+static func _front_entrance(openings: Array) -> Vector2:
 	return _front_opening(openings).get("pos", Vector2.ZERO)
 
 
@@ -394,9 +431,9 @@ static func _front_opening(openings: Array) -> Dictionary:
 
 
 ## Where an NPC of `faction` heads first while outside every room (`bind_npc`'s `entry_point`): an
-## invader the front entrance among `openings` (`front_entrance`), a defender nowhere (ZERO).
+## invader the front entrance among `openings` (`_front_entrance`), a defender nowhere (ZERO).
 static func entry_point_for(faction: Variant, openings: Array) -> Vector2:
-	return Vector2.ZERO if faction == DEFENDER_FACTION else front_entrance(openings)
+	return Vector2.ZERO if faction == DEFENDER_FACTION else _front_entrance(openings)
 
 
 ## Arm `characters` (the match's combatants, the human included) with their side's loadout from

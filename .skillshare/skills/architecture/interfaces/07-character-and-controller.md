@@ -24,14 +24,14 @@
      flash_cover_reach, max_blind }`, `{}` otherwise) / `throw_release_offset(slot := -1)` (a standing throw's release point:
      `Vector2(px ahead, px right)` in the body's frame); `anatomy.hands.is_attacking()`;
      `weapon.blocked()` / `raise()` / `is_automatic()` / `aim_target()` (swayed; a grenade's mark, 6).
-   - **Wardrobe** (`docs/outfits.md` O15, looks only): `wardrobe.style` (exported key of `CharacterStyleConfig.styles`: `zenitex` /
+   - **Wardrobe** (`docs/outfits.md` O15, looks only): `wardrobe.style` (a key of `CharacterStyleConfig.styles`: `zenitex` /
      `trauma` police, `merc` / `borg` defenders' crew; default `zenitex`), `wardrobe.look_seed`, `wardrobe.rank` (police: 0 trooper, 1 sergeant, 2 lead), `wardrobe.set_style(style, seed, rank := 0)`; `wardrobe.outfit` (an `Outfit`): `set_ids(ids)` (replaces
      the whole outfit; `LoadoutConfig.apply` calls both), `look(style)` / `revision` (what the art reads), `view()` (garment slot → name,
      plate slot → `{ type, name, condition }`; the detail card's). `get_surface_at` (3) places a round by
      height and side (O3, O4); outfit weight slows every pace.
-   - **Stun** (flash and bang): `take_stun(blind, deaf)` (3) and `stun.is_blind()` / `is_deaf()` / `level()` (0..1
+   - **Stun** (flashbang): `take_stun(blind, deaf)` (3) and `stun.is_blind()` / `is_deaf()` / `level()` (0..1
      disorientation: slowed to `CharacterStunConfig.speed`, no running, aim sway) / `view()` (`{ blind, blind_total, deaf, level }`, for the
-     UI); `weapon.one_handed()` (blind: the round spreads wider); `blast_push(from, impulse)` (an explosion's shove: knockback, or the
+     UI); `weapon.one_handed()` (blind: wider spread); `blast_push(from, impulse)` (a blast's shove: knockback, or the
      ragdoll thrown).
    - **Vehicle:** from the Space press to the last step out `use.is_busy()` is true and `inventory.current_item()` is null.
    - **Identity:** `faction` (for hostility), exported `radius` (fixed; Vehicles, Lighting and doors read it). Every character
@@ -41,10 +41,10 @@
 
    **What the AI may read of another character:** `facing`, `damage_taken()`, `weapon.ammo.is_reloading()`, `posture.stance()` / `posture.pose()`,
    `inventory.current_item()` and `faction` only while it SEES that character (aim, wounds, a reload and posture are perceived). Three
-   reads of an unseen character's `faction` stand for knowing who is on its own team: a footstep's `character` (the `footfall` event,
-   interface 10, `docs/hearing.md` H1), a hit's `attacker` and an explosion's `attacker` (`docs/grenades.md`). A member also knows its squad
+   reads of an unseen character's `faction` are knowing who is on its own team: a footstep's `character` (the `footfall` event,
+   10, `docs/hearing.md` H1), a hit's `attacker` and an explosion's `attacker` (`docs/grenades.md`). A member knows its squad
    unseen (21, `docs/leadership.md`): who is in it and leads it, and an order names its recipients and `faction`, so an NPC takes
-   only its own side's orders; its squad reads the leader's `global_position` / `facing` and the members' `global_position` unseen (LD19
+   only its side's orders; its squad reads the leader's `global_position` / `facing`, members' `global_position` unseen (LD19
    to LD23).
 
    **Signals:** `hit_landed(body, damage, hand)` (hand 0/1 punch, 2 leg kick, −1 shot), `died` (read `is_dead` / `health`; a dead body
@@ -57,7 +57,8 @@
    **The AI controller** (`ai/goal_controller.gd`, orchestrating `domain-ai`'s sub-domains):
    - Its node in `ai/npc.tscn` authors the group `npc_controllers` (held before the NPC joins the tree). HUDs find it
      as the NPC's child in that group (`hud_probe.gd`; a player's is never one).
-   - A civilian (`ai/civilian/`) has its own brainless controller, outside that group.
+   - The other sanctioned one is a civilian's (`ai/civilian/`, `docs/civilians.md`): brainless, outside that group, handed
+     its walk by `walk_on` (23).
    - Every NPC is one goal-driven agent: defender (`ai/npc_defender.tscn`) and invader (`ai/npc_invader.tscn`) inherit
      `ai/npc.tscn` (from the controller-less `character/character_base.tscn`) and differ only in scene data: `goal`
      and the tunables of its `tuning` (`NpcTuning`, `ai/tuning/`: the `Tuning` child, a node per topic, `tuning.<topic>.<name>`; a
@@ -70,5 +71,5 @@
      `debug_focus` rings one on the tactics overlay, `Vector2.INF` clears it), `known_contacts_for_display()`, and the overlays' `debug_*`
      getters (`debug_entry_view()`, `debug_grenades()`).
    - Each overlay is a child of the NPC with a `show_<x>` export named in the UI's `OverlayRegistry`; `MatchBuilder.set_overlay` and `set_overlay_scope`
-     (Main and Testing alike, 23), the spectator inspector and Testing's actor spawn set those flags by that name, so an overlay's export
+     (Main, Testing; 23), the spectator inspector and Testing's actor spawn set those flags by that name, so an overlay's export
      is part of this surface, as are its words (`text_in_world`, `card_lines()`, `brain_labels`: 22).

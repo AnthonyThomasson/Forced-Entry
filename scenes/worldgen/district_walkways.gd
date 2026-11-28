@@ -20,12 +20,14 @@ const CORNERS := 4
 
 
 ## The walkway graph of a generated `district` in WORLD space: `{ nodes, neighbours }`, `nodes` a
-## PackedVector2Array of waypoints and `neighbours` an Array parallel to it, each a PackedInt32Array
+## PackedVector2Array of waypoints, `neighbours` an Array parallel to it, each a PackedInt32Array
 ## of the nodes a straight walk away (both ways round: `b` in `neighbours[a]` has `a` in
-## `neighbours[b]`). A copy: the caller may change it. Both empty for a null district.
+## `neighbours[b]`), and `blocks` a PackedInt32Array parallel to them of each node's block (an edge
+## between two blocks is a crossing). A copy: the caller may change it. All empty for a null
+## district.
 static func of(district: Node2D) -> Dictionary:
 	if district == null or not district.has_meta("walkways"):
-		return { "nodes": PackedVector2Array(), "neighbours": [] }
+		return { "nodes": PackedVector2Array(), "neighbours": [], "blocks": PackedInt32Array() }
 	return (district.get_meta("walkways") as Dictionary).duplicate(true)
 
 
@@ -57,12 +59,14 @@ static func build(layout: Dictionary, delta: Vector2) -> Dictionary:
 			ring.end,
 			Vector2(ring.position.x, ring.end.y),
 		]))
+	var blocks := PackedInt32Array()
 	for i in nodes.size():
 		neighbours.append(PackedInt32Array())
+		blocks.append(floori(float(i) / CORNERS))
 	for edge: Vector2i in _rings() + _crossings():
 		neighbours[edge.x].append(edge.y)
 		neighbours[edge.y].append(edge.x)
-	return { "nodes": nodes, "neighbours": neighbours }
+	return { "nodes": nodes, "neighbours": neighbours, "blocks": blocks }
 
 
 ## The edges along the sidewalks: each block's corners joined round in turn.

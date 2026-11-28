@@ -9,12 +9,12 @@
 	 `NavLeaves.OPEN_SLACK`, 10°, standing) is carved where its leaf stands, as the leaf's own thickness (a furniture hole) where at least `NavLeaves.MIN_PASS` (4 px) of way past it stays open: its
 	 doorway stays open past it and a path goes round the leaf in the room it swings into. `NavBuilder.leaf_in_map(door) -> bool` tells
 	 whether a door's leaf is in the map so (any other door: a clean gap or opened, DR14).
-   - **Re-bake** is the Navigation domain's own: `nav_updater.gd` (built by `MatchBuilder.stage`) re-carves the furniture holes at
+   - **Re-bake** is Navigation's own: `nav_updater.gd` (built by `MatchBuilder.stage`) re-carves the furniture holes at
 	 the pieces' **current** positions, only when a piece has moved, the planning bake on a worker thread, landing on a fixed frame (`NavBakeConfig`; a turn first when bakes pile up). The steering re-bake lands in the tick's frame in a house; a district's lands over frames, its planning one swapped in whole (`domain-navigation` (`rebake.md`, `tick.md`)).
 	 `NavBuilder.rebake` / `rebake_async` / `rebake_steering` are test-facing seams, not this surface: `rebake_async`,
 	 `NavRebake.planning` and `swap` return `Array[NavBake]` (`was_late`); the perf probe reads `NavBake.*_total`, `NavTiles.baked_total` / `threaded_total`, `NavBuilder.avoid_starts` / `avoid_rebakes`. A bake lands on a `GameClock` frame.
    - `NavBuilder.furniture_holes(house) -> Array` — the carved footprints (anchored pieces, open doors and leaning fallen ones, `NavLeaves.fallen_hole`, included) as world-space polygons: what
-	 `nav_debug.gd` draws, `nav_updater.gd` watches for a moved piece, and `match_spawner.gd` keeps a spawn's clearance from.
+	 `nav_debug.gd` draws, `nav_updater.gd` watches for a moved piece, `match_spawner.gd` keeps a spawn's clearance from and civilians walk round (23).
    - **Characters at rest are holes too, on a second map.** `NavBuilder.character_holes(root) -> Array` (footprints of the living characters
 	 at rest under the region's parent, none in the group `UNCARVED`: civilians), `NavBuilder.OBSTACLE_MARGIN` (px every carved footprint is grown by; the AI's entry geometry grows
 	 a body at rest by it to match the carve), `NavBuilder.steering_map(planning_map) -> RID` (a map of its own holding the furniture *and*
@@ -28,7 +28,7 @@
 	 navmesh; unchanged before the bake), `snap_within(map, p, rect, from) -> Vector2` (the same kept inside `rect`, a room, on floor a
 	 route from `from` reaches: `p` stepped toward its centre, then toward `from`, until its snap lands in it and is reached, so a point
 	 by a thin wall never snaps to the far side, nor into a pocket furniture walls off; the entry's corners), `route(map, from, to) -> PackedVector2Array` (the navigated waypoints; a straight segment before
-	 the bake or with no path), `path_length(path) -> float`, `iterations(map) -> Array` (`[district, ring]` iteration ids, -1 without a ring: equal while neither took a re-bake in; the lead-walk memo keys on it). A repeat of an exact `(map, from, to)` `route` is answered from a bounded cache a re-bake starts afresh (`NavRoutes`). Every user goes through these (AI, routes overlay, squad follow, `PlayerStack`, the match builder's wait).
+	 the bake or with no path), `path_length(path) -> float`, `iterations(map) -> Array` (`[district, ring]` iteration ids, -1 without a ring: equal while neither took a re-bake in; the lead-walk memo keys on it). A repeat of an exact `(map, from, to)` `route` is answered from a bounded cache a re-bake starts afresh (`NavRoutes`). Every user goes through these.
    - **A district's planning ring**, the AI's planning map in a district: `NavBuilder.plan_ring(region, house, focus, agent_radius = NavBuilder.AGENT_RADIUS)`
 	 (`MatchBuilder.stage`, for a district; `focus`: the match building's rooms) adds `NavRing`, a small map of that
 	 building and its outdoor ring (`BOUNDS_PAD`), since the server scans every polygon of a map per query; baked and re-baked with the world's map. **The AI does not

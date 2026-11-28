@@ -15,7 +15,7 @@ position it reports is world space) carries the metas that `WorldGen` and `Distr
 | `district_prewarm.gd` (`DistrictPrewarm`) | The district's shared pixel-art requests for `WorldGen.prewarm` (Objects' `SharedTextures` plus the plans' shadows and uncut podium segments, and the structure's flat 3D tiles: each catalogue floor, the street's two, the wall cap per plan thickness); `furniture_requests` adds the furniture's flat 3D art (catalogue, podium cuts, clutter). |
 | `district_shells.gd` (`DistrictShells`) | The ring of shells. |
 | `district_reads.gd` (`DistrictReads`) | The test reads (interface 1). |
-| `district_walkways.gd` (`DistrictWalkways`) | The walkway graph (interface 1): block `b`'s corner `c` is node `b * 4 + c`, `walkway_inset` in from the curb. Solid clutter stands on that line. |
+| `district_walkways.gd` (`DistrictWalkways`) | The walkway graph (interface 1): block `b`'s corner `c` is node `b * 4 + c` (`blocks`), `walkway_inset` in from the curb. Solid clutter stands on that line. |
 | `tower_definitions.gd` (`TowerDefinitions`) | The six tower plans. |
 | `street_lamps.gd` (`StreetLamps`) | Lamp runs and the door rule, shared with a lone house's street. |
 | `world_gen_district_config.gd`, `world_gen_tower_config.gd`, `world_gen_shell_config.gd` | Tuning: the grid's streets, sidewalks, shell ring, crossings, lamps and clutter; a tower's podium, shadow and body; a shell's decor. |

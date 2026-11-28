@@ -1,0 +1,22 @@
+# Civilians (`scenes/ai/civilian/`)
+
+The district's bystanders: `civilian.tscn` (faction `civilian`, empty-handed, outside `npc_controllers`) with its own
+brainless controller, the second sanctioned AI controller beside the GoalController (interface 7). Spec:
+`docs/civilians.md` (the calm walk). Tests: `tests/ai/civilian/`.
+
+To an NPC they are never hostile, their steps are no lead, Von is not told of them, and no walk rounds one (none is carved
+out of the steering map: group `NavBuilder.UNCARVED`).
+
+| File | Role |
+|---|---|
+| `civilian_controller.gd` | The character's `control` child: empty hands, the death line, `walk_on` / `head_for` (a test's seam), writes the intent. |
+| `civilian_walk.gd` | The walk's state: the edge walked, the next node, pauses, the way back to the graph, turning back when stuck. |
+| `civilian_lane.gd` | The way along one edge round its solids, kept within the stray; `sealed` when nothing gets by. |
+| `civilian_steer.gd` | Bending round the character just ahead, or waiting. |
+| `civilian_tuning.gd` (`CivilianTuning`) | Pace, pause, stray, notice and stall tunables. |
+
+**No AI → World Generation edge:** `MatchBuilder.bind_civilians` (23) reads the walkway graph, the towers' rects and the
+streets' solid footprints and hands them over as plain data.
+
+**Cost.** A leg's way is worked out once per edge from the solid rects; a NavBuilder route is asked only to get back to the
+graph, at most one a physics frame among all civilians; the look for others is one frame in three.

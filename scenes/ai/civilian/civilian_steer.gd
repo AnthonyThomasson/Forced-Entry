@@ -1,0 +1,89 @@
+extends RefCounted
+## AI domain: how a walking civilian keeps out of others' way (docs/civilians.md), NPCs not minding
+## civilians. Every few frames it looks for a living character just ahead and, while one is there,
+## bends its step to the side away from it (head on: to its own right) where its lane has the room.
+## With no room there it waits for one coming the other way to go round it, and goes round one
+## standing by its other side.
+
+## Frames between two looks.
+const LOOK_EVERY := 3
+## How hard the step bends aside (1 = at 45 degrees).
+const BEND := 1.5
+## Another within this (px) of its line is head on.
+const HEAD_ON := 3.0
+## A bent step is taken only while its lane is free this far (px) along it.
+const PROBE := 8.0
+
+## The side the step bends to: 1 its right, -1 its left, 0 none.
+var _push := 0.0
+## Whether it waits for the one ahead.
+var _halt := false
+## Frames to the next look.
+var _look_in := 0
+
+
+## Spread the looks of many civilians over the frames.
+func stagger(walk_seed: int) -> void:
+	_look_in = posmod(walk_seed, LOOK_EVERY)
+
+
+## `want` (a unit step) bent round whoever is ahead of `character`, or ZERO to wait. `lane` is the
+## lane it walks (`civilian_lane.gd`), null off the graph: nothing then limits the side.
+func round_others(character: Node2D, want: Vector2, lane: RefCounted) -> Vector2:
+	if _look_in <= 0:
+		_look_in = LOOK_EVERY
+		_look(character, want, lane)
+	_look_in -= 1
+	if _halt:
+		return Vector2.ZERO
+	if _push == 0.0:
+		return want
+	var step := (want + want.rotated(PI * 0.5) * _push * BEND).normalized()
+	if lane != null and not lane.is_clear_at(character.global_position + step * PROBE):
+		# No farther aside: hold the line it is on, alongside the edge.
+		return lane.along() * signf(want.dot(lane.along()))
+	return step
+
+
+## Settle which way to bend from the nearest living character ahead, or whether to wait.
+func _look(character: Node2D, want: Vector2, lane: RefCounted) -> void:
+	var here := character.global_position
+	var right := want.rotated(PI * 0.5)
+	var other := _nearest_ahead(character, want)
+	_halt = false
+	_push = 0.0
+	if other == null:
+		return
+	var off := (other.global_position - here).dot(right)
+	var side := -signf(off) if absf(off) > HEAD_ON else 1.0
+	# How far aside takes it `berth` clear of the other on a side.
+	if _room(here, want, right * side, CivilianTuning.berth + off * side, lane):
+		_push = side
+		return
+	var oncoming: bool = other.movement.velocity.dot(want) < 0.0
+	if not oncoming and _room(here, want, -right * side, CivilianTuning.berth - off * side, lane):
+		_push = -side
+		return
+	_halt = here.distance_to(other.global_position) < CivilianTuning.notice
+
+
+## Whether the lane is free `aside` px to `side` of `here`.
+func _room(here: Vector2, want: Vector2, side: Vector2, aside: float, lane: RefCounted) -> bool:
+	return lane == null or lane.is_clear_at(here + side * aside + want * PROBE)
+
+
+## The nearest living character in its way, or null.
+func _nearest_ahead(character: Node2D, want: Vector2) -> Node2D:
+	var here := character.global_position
+	var right := want.rotated(PI * 0.5)
+	var best: Node2D = null
+	var best_ahead: float = CivilianTuning.notice
+	for other: Node2D in character.get_tree().get_nodes_in_group(&"characters"):
+		if other == character or other.is_dead:
+			continue
+		var rel := other.global_position - here
+		var ahead := rel.dot(want)
+		if ahead > 0.0 and ahead < best_ahead and absf(rel.dot(right)) < CivilianTuning.berth:
+			best = other
+			best_ahead = ahead
+	return best

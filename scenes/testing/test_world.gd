@@ -396,6 +396,8 @@ func _spawn_actor(a: Dictionary, switches: Dictionary) -> Node:
 		openings,
 		MatchBuilder.entry_point_for(character.get("faction"), openings),
 	)
+	# A civilian is handed the district's walkways, as a match's are.
+	MatchBuilder.bind_civilians([character], district, hash(a["id"]))
 	# Positioned before it joins the tree: a body added at the origin and moved afterwards launches
 	# whatever stands there (the same trap `match_spawner.gd` avoids).
 	character.position = to_local(a["position"])

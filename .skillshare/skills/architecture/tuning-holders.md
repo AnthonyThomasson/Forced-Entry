@@ -16,7 +16,7 @@ A new tunable goes in the holder of its topic. One that fits no topic starts a h
 | Audio | `Sound{,Library,Deafness,Vehicle}Config` |
 | Vehicles | `VehicleConfig` (a `kinds` and a `looks` row per kind), `Vehicle{Boarding,Door,Drive,Collision,Art}Config` |
 | Lighting | `Lighting{,Fixture,Texture,3D,Cost}Config` |
-| AI | `SquadFollowConfig`, `SquadAmbushConfig` (squad tuning, not per NPC); an NPC's own tunables are the `Npc<Topic>Tuning` nodes (`typed-components.md`) |
+| AI | `SquadFollowConfig`, `SquadAmbushConfig` (squad tuning, not per NPC); `CivilianTuning` (a civilian's walk); an NPC's own tunables are the `Npc<Topic>Tuning` nodes (`typed-components.md`) |
 | Navigation | `NavBakeConfig` (the physics frame a planning re-bake lands on) |
 | General | `Camera{,Shake}Config`; the 3D render: `RenderConfig` (the one 2D-to-3D scale, the camera's pitch, yaw, distance and clip, the internal height, the view's canvas layer) and `RenderLightConfig` (the 3D view's backdrop) |
 | Vision | `VisionConfig` (the switch, the look, the memory's scale, the cone's rays, the rebuild backstop), `VisionSliceConfig` (a sliced cone rebuild: unit prices, slice size, restart cap) |

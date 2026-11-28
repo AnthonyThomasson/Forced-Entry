@@ -20,8 +20,8 @@
 	 `get_shells(district)`: `{ rect, node, holder }`; `get_district_street(district)`: `{ kind, role, rect, node, block }` per street
 	 floor) and `WorldGen.get_streetlights` / `get_clutter` on the district root (the lamps of every sidewalk, the sidewalk clutter).
    - `DistrictWalkways.of(district) -> Dictionary` — a district's walkway graph, for walking (a copy):
-	 `{ nodes, neighbours }`, `nodes` a `PackedVector2Array` of world-space waypoints, `neighbours` an `Array` parallel to it of
-	 `PackedInt32Array`s, the nodes a straight walk away (listed from both ends). Corner nodes mid-sidewalk round every block,
+	 `{ nodes, neighbours, blocks }`, `nodes` a `PackedVector2Array` of world-space waypoints, `neighbours` an `Array` parallel to it
+	 of `PackedInt32Array`s, the nodes a straight walk away (listed from both ends), `blocks` each node's block. Corner nodes mid-sidewalk round every block,
 	 edges along the sidewalks and over each inner-road crossing (not the outer ring roads); none enters a tower, the
 	 house included, or leaves the sidewalk outside a crossing. Clutter is not routed round. Empty for no district.
 	 `DistrictWalkways.nearest(graph, point) -> int` — its node nearest `point` in a straight line, -1 for none.
@@ -54,7 +54,7 @@
 	 metadata a generated house carries (a doorway declaring a `door` reports `door` true; a door on one room's wall only is the front entrance), so `get_rooms`, `get_openings` and
 	 `NavBuilder` read them unchanged. No other caller writes those keys.
 
-   `MatchBuilder` (interface 23) generates a district (else stages the spec's house) with the house's front entrance where the spec puts
-   it, fixes draw order and builds the nav map over every tower and street (interface 9). Its `match_spawner.gd` places defenders and the invader team through the house's `get_rooms` / `get_openings`
-   only (a neighbour tower is outside for the AI) (rules: `domain-main` (`placement.md`)), civilians on `get_district_street`'s sidewalks off `get_towers`' rects, and hands every NPC the house's `get_openings` (tactical entry) and an invader the
-   front entrance. It never touches world-gen internals.
+   `MatchBuilder` (23) generates a district (else stages the spec's house) with its front entrance where the spec puts it, fixes draw
+   order and builds the nav map over every tower and street (9). Its `match_spawner.gd` places defenders and the invader team through the house's `get_rooms` / `get_openings`
+   only (a neighbour tower is outside for the AI) (rules: `domain-main` (`placement.md`)), civilians on `get_district_street`'s sidewalks off `get_towers`' rects (walkways: 23), and hands every NPC the house's `get_openings` (tactical entry) and an invader the
+   front entrance. No internals.
