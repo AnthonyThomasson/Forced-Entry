@@ -2,6 +2,8 @@
 
 Run a commit's headless checks on the Test device, a Windows machine. How `herdr-tasks` finds it, sends a commit and numbers its exits: the user skill `test-device`, load it first. This file is what this repo adds.
 
+A job whose worktree is already on the Windows machine runs the same commands in place, with no `device run`.
+
 ## When
 
 An **OS-sensitive** change: paths, processes, file locks, the shell, the launcher (`decision_server_launcher.gd`), Von boot or stop, `tools/`, `godot_slot.py`. Also before a `harness` ticket's PR, and when the ticket asks. A change that is only gameplay, art or AI stays on the Mac.
@@ -9,7 +11,7 @@ An **OS-sensitive** change: paths, processes, file locks, the shell, the launche
 ## Order
 
 1. The Mac checks are green.
-2. The work is committed: `device run` sends `HEAD` (or `--commit <rev>`), never the dirty tree. It takes only a commit ahead of `origin/main` (one `origin/main` already holds exits 5), and the device's clone must have fetched `origin/main`.
+2. The work is committed: `device run` sends `HEAD` (or `--commit <rev>`), never the dirty tree. It exits 5 on a commit `origin/main` already holds, and when the device's clone lacks the exact commit the Mac's `origin/main` points at.
 3. `herdr-tasks device`, then one `device run`.
 
 ## Exits
@@ -17,11 +19,13 @@ An **OS-sensitive** change: paths, processes, file locks, the shell, the launche
 | Exit | Then |
 |---|---|
 | 0 | Passed. |
-| 1 | A real result: a test failed or timed out. A log ending in a setup message (`Godot binary not found`, `Python >= … not found`) is no result: tell the user. A failure that looks unrelated to the change: `herdr-tasks device check` first (version drift). |
+| 1 | A real result: a test failed or timed out. A log ending in a setup message (`Godot binary not found`, `Python >= … not found`) is no result: tell the user. |
 | 5 | The device can't be used: stop and tell the user what it printed. It is not a test failure. |
 | 6 | Busy: wait and run again. |
 
 `device run` is the only way the commit reaches the device, whatever the exit.
+
+A failure that looks unrelated to the change may be version drift: run `tools/setup/bootstrap.sh --check` in a `device run` and read its `godot`, `venv` and `weights` lines.
 
 ## One call
 
@@ -38,8 +42,8 @@ When `tools/` or a `.gd` changed, the **standard pair** (`tools/tool_tests.sh`, 
 herdr-tasks device run -- "tools/load_check.sh --import && tools/tool_tests.sh --changed=$SHA && tools/lint.sh && tools/run_tests.sh --no-lint --changed=$SHA --summary --jobs=auto"
 ```
 
-- **Smallest suite:** `--changed=$SHA`, or `--domain=<d>` when the change maps to one domain (also when the device lacks the sha). The full `tools/run_tests.sh --summary --jobs=auto` only when the ticket asks or before a `harness` PR.
-- **Von:** its tests replay their recordings, so no server is needed. Live (`--include-von` / `--require-von`) is for a Von ticket only: `tools/von/boot.sh --check` in a `device run` says whether the device has Von set up, and the tests need a server answering on its port 8000.
+- **Smallest suite:** `--changed=$SHA`, or `--domain=<d>` when the change maps to one domain. The full `tools/run_tests.sh --summary --jobs=auto` only when the ticket asks or before a `harness` PR.
+- **Von:** its tests replay their recordings, so no server is needed. Live (`--include-von` / `--require-von`) is for a Von ticket only. A live run starts the server itself when none answers on port 8000, and `--require-von` first stops, naming the cause, when the device's Von setup is missing or broken.
 
 ## Read the verdict
 
@@ -49,6 +53,4 @@ The **Windows verdict** you report: the commit sha, the command, the exit code, 
 
 ## What stays on the Mac
 
-Headless checks only: `tools/gcmd.py`, `tools/editor.sh`, `tools/play_tests.sh`, `show-me` and anything `--windowed` run on the machine you sit at.
-
-A job whose worktree is already on the Windows machine runs the same commands in place, with no `device run`.
+Only headless checks go to the device: `tools/gcmd.py`, `tools/editor.sh`, `tools/play_tests.sh`, `show-me` and anything `--windowed` stay on the machine you sit at.
