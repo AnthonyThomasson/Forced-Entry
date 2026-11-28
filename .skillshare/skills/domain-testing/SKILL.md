@@ -57,7 +57,7 @@ Exit 1: a test failed or timed out, or an error or warning was logged outside an
 
 ## Test on Windows
 
-OS-sensitive changes and `harness` PRs also run headless on the Test device: `windows.md`.
+OS-sensitive changes, `harness` PRs and tickets that ask run on the Test device: `windows.md`.
 
 ## The GdUnit panel (editor)
 

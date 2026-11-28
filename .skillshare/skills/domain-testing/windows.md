@@ -47,7 +47,15 @@ herdr-tasks device run -- "tools/load_check.sh --import && tools/tool_tests.sh -
 
 ## Test scripts
 
-The tool test discovery leaves the `tools/test_*.py` scripts out, so the pair never runs them. On either machine a script runs on its own when it changed, or when it tests a changed `tools/run_tests.sh` or `tools/godot_slot.py` (`.skillshare/skills/ticket/harness.md` names the runner's); `tools/test_coverage.py` is a report, not tests. The Mac runs it first (`python3 tools/test_log_gate.py`); on the device it joins the same `device run` line (`py tools/test_log_gate.py`), and its `Ran N tests`, `FAIL:` / `ERROR:` lines join the verdict.
+The tool test discovery leaves the `tools/test_*.py` scripts out, so the pair never runs them (`tools/test_coverage.py` is a report, not tests). On either machine a script runs when it changed, or when a file it tests changed. Its trigger line says which files:
+
+- `tools/test_log_gate.py`: `log-gate.md`; it tests `tools/godot_slot.py` too.
+- `tools/test_gdunit_wrap.py`: `log-gate.md`.
+- `tools/test_gdunit_panel.py`: `gdunit-panel.md`.
+- `tools/test_play_tests.py`: `in-game-runner.md`.
+- A change to the runner (`tools/run_tests.sh`, `scenes/testing/`): the scripts `.skillshare/skills/ticket/harness.md` names for it.
+
+The Mac runs them first, as `"$PYTHON" tools/test_log_gate.py` with `PYTHON` set as at the top of `godot-run` (an agent's `python3` can be too old). On the device each joins the same `device run` line (`py tools/test_log_gate.py`), and its `Ran N tests`, `FAIL:` / `ERROR:` lines join the verdict.
 
 ## Read the verdict
 
