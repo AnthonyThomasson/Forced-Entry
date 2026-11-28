@@ -1,10 +1,11 @@
 """tools/setup/bootstrap.sh and bootstrap.ps1: the one command that installs what Forced-Entry needs, pinned in
 tools/setup/versions.env, each step logged as installed, upgraded or up to date.
 
-Every scenario runs through bash (bootstrap.sh) and, on Windows, through Windows PowerShell 5.1 (bootstrap.ps1), on a
-per-user root of its own (FORCED_ENTRY_HOME in a temp folder) holding the fake Von home of fake_von.py: a real venv with
-a stand-in von-sdk. No test touches the network (a dead proxy makes any attempt fail), the real per-user root or the
-user's PATH. What they cannot cover is what needs the network or an installer: the real downloads, winget and brew.
+Every scenario runs through bash (bootstrap.sh) and, on Windows, the ones that exercise bootstrap.ps1's own logic run
+through Windows PowerShell 5.1 as well (`each`), each on a per-user root of its own (FORCED_ENTRY_HOME in a temp folder)
+holding the fake Von home of fake_von.py: a real venv with a stand-in von-sdk. No test touches the network (a dead proxy
+makes any attempt fail), the real per-user root or the user's PATH. What they cannot cover is what needs the network or
+an installer: the real downloads, winget and brew.
 Those are checked by hand (README's list, the ticket's fresh-machine run).
 
 The Godot and skillshare steps are driven with fake `--version` programs; the hooks step with a stub
@@ -130,9 +131,10 @@ class BootstrapCase(unittest.TestCase):
         return env
 
     def each(self, check, ps: bool = True) -> None:
-        """`check(runner)` for the bash runner and, on Windows, the PowerShell one (unless `ps` is False: a Windows
-        PowerShell start costs seconds, so only the scenarios that exercise its own code run through it), each its own
-        subtest."""
+        """`check(runner)` for the bash runner and, on Windows, the PowerShell one, each its own subtest. A Windows
+        PowerShell start costs seconds, so `ps` is False for a scenario that runs no code of bootstrap.ps1 a `ps`
+        scenario does not run already: keep it True for its argument parsing, its parsing and comparing of what a
+        program or file says, and its own handling of a program that fails."""
         for runner in runners(self.tree):
             if runner.name == "powershell" and not ps:
                 continue
@@ -158,7 +160,7 @@ class CheckTests(BootstrapCase):
             self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
             self.assertRegex(step_lines(out.stdout)["weights"], r"^missing")
             self.assertIn("1 missing or outdated", out.stdout)
-        self.each(check)
+        self.each(check, ps=False)
 
     def test_a_home_with_no_venv_misses_the_venv_and_the_weights(self):
         empty = self.tmp / "empty"
@@ -176,7 +178,7 @@ class CheckTests(BootstrapCase):
         def check(r):
             out = r.run(["--check", f"--skip={SKIP_MACHINE}"], self.env())
             self.assertRegex(step_lines(out.stdout)["weights"], r"^missing or not revision")
-        self.each(check)
+        self.each(check, ps=False)
 
     def test_weights_of_another_revision_or_with_a_file_gone_are_not_up_to_date(self):
         self.fake.put_weights("0" * 40)
@@ -207,7 +209,7 @@ class CheckTests(BootstrapCase):
         def check(r):
             out = r.run(["--check", f"--skip={SKIP_MACHINE}"], self.env())
             self.assertRegex(step_lines(out.stdout)["venv"], r"^von-sdk 1\.2\.0, want 1\.3\.1")
-        self.each(check)
+        self.each(check, ps=False)
 
     def test_a_venv_built_from_another_python_than_the_pin_is_rebuilt(self):
         # Without FE_VON_PYTHON the venv must be the manifest's VON_PYTHON; the fake one is whatever runs the tests.
@@ -249,7 +251,7 @@ class RerunTests(BootstrapCase):
             self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
             self.assertIn("0 installed, 0 upgraded, 2 up to date", out.stdout)
             self.assertNotIn("downloading", out.stdout)
-        self.each(check)
+        self.each(check, ps=False)
 
     def test_incomplete_weights_are_downloaded_again_and_marked(self):
         self.fake.put_weights()  # the files, no marker: what a download stopped before its last step leaves
@@ -273,7 +275,7 @@ class RerunTests(BootstrapCase):
             self.assertEqual(out.returncode, 1, out.stdout)
             self.assertRegex(out.stdout, r"weights: FAILED: .*venv step has not completed")
             self.assertIn("carries on from here", out.stdout)
-        self.each(check)
+        self.each(check, ps=False)
 
     def test_a_venv_step_with_no_network_fails_with_the_cause_and_leaves_a_resumable_venv(self):
         # A pip failure (here: no index) leaves a venv without von-sdk; the next run only has to pip install.
@@ -285,7 +287,7 @@ class RerunTests(BootstrapCase):
             self.assertRegex(out.stdout, r"venv: FAILED: pip install von-sdk==1\.3\.1 failed")
             again = r.run(["--check", f"--skip={SKIP_MACHINE},weights"], self.env(FORCED_ENTRY_HOME=str(empty)))
             self.assertRegex(step_lines(again.stdout)["venv"], r"^von-sdk is not installed")
-        self.each(check)
+        self.each(check, ps=False)
 
 
 class VenvRepairTests(BootstrapCase):
@@ -387,7 +389,7 @@ class GodotAndSkillshareTests(BootstrapCase):
             if step_lines(out.stdout)["godot"].startswith("up to date"):
                 self.skipTest("a Godot of the pinned version is on this machine's PATH")
             self.assertRegex(step_lines(out.stdout)["godot"], r"^missing")
-        self.each(check)
+        self.each(check, ps=False)
 
     def skillshare_env(self, **over) -> dict:
         """PATH with the real skillshare folders out and self.bin first; an empty per-user root and no go/bin."""
@@ -433,7 +435,7 @@ class GodotAndSkillshareTests(BootstrapCase):
         def check(r):
             out = r.run(["--check", "--skip=git,python,godot,hooks,venv,weights"], self.skillshare_env())
             self.assertEqual(step_lines(out.stdout)["skillshare"], f"missing (needs v{manifest()['SKILLSHARE_VERSION']})")
-        self.each(check)
+        self.each(check, ps=False)
 
     @unittest.skipIf(WINDOWS, "needs a fake skillshare.exe in the per-user folder")
     def test_the_per_user_folders_skillshare_comes_before_the_one_on_path(self):
