@@ -5,19 +5,27 @@ extends GameTest
 ## however many clicks it took meanwhile), and one whose rise is dropped first (the body stands up),
 ## or whose gun is put away, is void: it does not fire later. The weapon keeps it, so it is the same
 ## for the player's mouse button and for the scripted controller. A `shoot(false)`, the pull of a
-## controller that fires on its own beat, is not kept.
+## controller that fires on its own beat, is not kept. A trigger held on an automatic gun through
+## the rise fires one round per fire interval from the end of it, and none once let go.
 
 const SOFA_X := 400.0
-## 25 px short of the sofa's back (its west face at x 375).
-const SHOOTER_X := 350.0
+## 45 px short of the sofa's back (its west face at x 375): near enough that the puppet's line at
+## its target meets the sofa, far enough that a ducked SMG's barrel does not touch it (a gun blocked
+## against its cover neither fires nor rises).
+const SHOOTER_X := 330.0
 const TARGET_X := 700.0
 const PLAYER_Y := 150.0
 const PUPPET_Y := 450.0
 const RISE_TIME := 0.3
 const DWELL := 0.4
-## The pistol both start with, and the puppet's second gun.
+## The pistol both start with, and the second gun each carries: the only automatic one here.
 const PISTOL_SLOT := 3
 const SMG_SLOT := 5
+## The SMG's time between rounds, long enough to count them apart, and how long its trigger is held:
+## rounds are due as the rise ends and each interval after (0.3, 0.5, 0.7, 0.9 s).
+const SMG_INTERVAL := 0.2
+const HOLD := 1.0
+const HELD_ROUNDS := 4
 
 
 func describe() -> Dictionary:
@@ -26,7 +34,8 @@ func describe() -> Dictionary:
 		"description": "A crouched player and a crouched puppet, each behind a sofa, click a "
 			+ "semi-automatic gun: no round while it rises, one round once it has, never a second "
 			+ "from the same rise; a click followed by standing up, or by putting the gun away, "
-			+ "before the rise ends fires nothing; nor does a pull that asks not to be kept.",
+			+ "before the rise ends fires nothing; nor does a pull that asks not to be kept. Each "
+			+ "then holds an automatic gun's trigger through a rise: one round per fire interval.",
 		"tags": ["character", "posture", "crouch", "rise", "player", "input"],
 		"timeout": 40.0,
 	}
@@ -45,7 +54,8 @@ func configure(s: TestSetup) -> void:
 	var straight: Dictionary = GunConfig.guns.duplicate(true)
 	for gun: StringName in straight:
 		straight[gun]["spread_deg"] = 0.0
-		straight[gun]["automatic"] = false
+		straight[gun]["automatic"] = gun == &"smg"
+	straight[&"smg"]["fire_interval"] = SMG_INTERVAL
 	s.set_static(GunConfig, &"guns", straight)
 	var sofa := WorldGen.object_definition("sofa").duplicate()
 	sofa["size"] = Vector2(50, 120)
@@ -74,8 +84,10 @@ func run(t: TestContext) -> void:
 	t.expect_near(aimed, 0.0, 8.0, "premise: the player aims at the target")
 
 	await _check(t, &"you", func(): await _click(t))
+	await _check_held(t, &"you", _hold_button)
 	Pointer.release()
 	await _check(t, &"bot", func(): await _pull(t))
+	await _check_held(t, &"bot", t.puppet(&"bot").hold_fire)
 	await _check_unkept(t, &"bot")
 
 
@@ -109,16 +121,37 @@ func _check(t: TestContext, id: StringName, click: Callable) -> void:
 	t.expect_eq(_rounds(t, id), 1, "%s: a click does not fire the gun swapped in after it" % id)
 
 
+## The trigger held on the automatic gun from the duck; `hold` presses (true) and releases it.
+func _check_held(t: TestContext, id: StringName, hold: Callable) -> void:
+	var body := t.actor(id)
+	body.inventory.select_slot(SMG_SLOT)
+	await _duck_again(t, body)
+	var before := _rounds(t, id)
+	t.require(not body.weapon.blocked(), "premise: %s's ducked SMG is clear of the sofa" % id)
+	hold.call(true)
+	await t.seconds(RISE_TIME - 0.05)
+	t.expect_eq(_rounds(t, id), before, "%s: a held trigger fires nothing while it rises" % id)
+	await t.seconds(HOLD - RISE_TIME + 0.05)
+	hold.call(false)
+	await t.seconds(SMG_INTERVAL * 2.0)
+	var times := _round_times(t, id).slice(before)
+	t.expect_eq(times.size(), HELD_ROUNDS, "%s: one round per interval, none once let go" % id)
+	for i in range(1, times.size()):
+		var gap: float = times[i] - times[i - 1]
+		t.expect_near(gap, SMG_INTERVAL, 0.03, "%s: round %d, an interval after" % [id, i + 1])
+
+
 ## A `shoot(false)` mid-rise (an AI controller's, which counts only the rounds its own pulls put
 ## out): no round of it leaves after the rise.
 func _check_unkept(t: TestContext, id: StringName) -> void:
 	var body := t.actor(id)
 	body.inventory.select_slot(PISTOL_SLOT)
 	await _duck_again(t, body)
+	var before := _rounds(t, id)
 	body.weapon.shoot(false)
 	t.require(body.posture.is_rising(), "premise: %s's unkept pull makes it rise" % id)
 	await t.seconds(RISE_TIME + 0.3)
-	t.expect_eq(_rounds(t, id), 1, "%s: a pull not to be kept fires nothing later" % id)
+	t.expect_eq(_rounds(t, id), before, "%s: a pull not to be kept fires nothing later" % id)
 
 
 func _duck_again(t: TestContext, body: Node) -> void:
@@ -134,6 +167,14 @@ func _click(t: TestContext) -> void:
 	await t.frames(1)
 
 
+## The player's fire button, held down or let go.
+func _hold_button(down: bool) -> void:
+	if down:
+		Input.action_press(Keybinds.FIRE)
+	else:
+		Input.action_release(Keybinds.FIRE)
+
+
 ## The puppet's click: one `shoot()`, given the same frames.
 func _pull(t: TestContext) -> void:
 	t.puppet(&"bot").shoot()
@@ -141,4 +182,11 @@ func _pull(t: TestContext) -> void:
 
 
 func _rounds(t: TestContext, id: StringName) -> int:
-	return t.events_of(&"shot", func(d): return d["attacker"] == t.actor(id)).size()
+	return _round_times(t, id).size()
+
+
+## When each round the actor `id` has fired left, in sim seconds.
+func _round_times(t: TestContext, id: StringName) -> Array:
+	return t.events.filter(
+		func(e): return e["topic"] == &"shot" and e["data"]["attacker"] == t.actor(id)
+	).map(func(e): return e["time"])

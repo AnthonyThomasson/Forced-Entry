@@ -6,7 +6,7 @@ extends GameTest
 func describe() -> Dictionary:
 	return {
 		"name": "Sitting stands the character up and locks the posture",
-		"description": "interact_with from a crouch leaves the character standing, set_posture is "
+		"description": "interact_with from a crouch leaves the character standing, set_stance is "
 			+ "refused while seated or dead, and a bad name is refused.",
 		"tags": ["posture", "crouch", "interaction", "death"],
 		"timeout": 8.0,
