@@ -17,7 +17,8 @@ class_name CharacterPosture extends RefCounted
 ## `BodyHeights.lowest_clearing` the lowest pose whose muzzle is over it; the line is cast again
 ## from that pose for a taller part behind the first, until it is clear. Cover no pose clears (a
 ## wardrobe, a wall), and a clearing pose with no headroom, answer `BodyHeights.NONE`: the body
-## stays ducked and its round meets the cover.
+## does not rise for it (a ducked one stays ducked, a risen one keeps its risen pose) and its round
+## meets the cover.
 
 ## The twin layers a rise looks at: the world and vehicles, not the bodies (a body is no cover).
 const MASK := PhysicsLayers.TWIN_WORLD | PhysicsLayers.TWIN_VEHICLE
