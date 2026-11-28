@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/character/character_base.tscn" id="1_base"]
 [ext_resource type="Script" path="res://scenes/ai/civilian/civilian_controller.gd" id="2_controller"]
 
-[node name="Civilian" groups=["nav_uncarved"] instance=ExtResource("1_base")]
+[node name="Civilian" groups=["nav_uncarved", "coarse_body"] instance=ExtResource("1_base")]
 faction = &"civilian"
 start_slot = 1
 

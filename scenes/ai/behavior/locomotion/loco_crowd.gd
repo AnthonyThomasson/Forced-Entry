@@ -50,7 +50,7 @@ const STEP_REACH := 6.0
 var loco: Node
 ## The characters the NPC knows of, set each tick by `Behavior` from the perception's contacts
 ## (`AgentPerception.contacts.known`: seen within its contact memory, each with `id`, `pos`, `vel`,
-## `facing` and `visible`), civilians left out (a walk shoves past them; keeping out of its way is
+## `facing` and `visible`; never a civilian, which a walk shoves past: keeping out of its way is
 ## theirs): the only bodies a walk accounts for.
 var bodies: Array = []
 ## A character no walk treats as an obstacle (the one a melee closes on), by instance id; 0 = none.

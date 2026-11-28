@@ -60,15 +60,12 @@ func debug_coverage() -> Dictionary:
 	return out
 
 
-## The characters a walk accounts for: every contact the NPC knows of but the civilians, less one
-## out of sight whose last-known spot, near enough to matter (`WALK_BODY_RANGE`), it can see now
-## with nobody on it (it has moved on unseen). A civilian is no hole in the steering map, so no walk
-## could be told a way round one: the NPC walks on, and shoulders past it.
+## The characters a walk accounts for: every contact the NPC knows of (a civilian is never one: the
+## NPC walks on and shoulders past it), less one out of sight whose last-known spot, near enough to
+## matter (`WALK_BODY_RANGE`), it can see now with nobody on it (it has moved on unseen).
 func _walk_bodies() -> Array:
 	var here: Vector2 = behavior._character.global_position
-	var bodies: Array = behavior.fight.known.filter(
-		func(c: Dictionary) -> bool: return not c.get("civilian", false),
-	)
+	var bodies: Array = behavior.fight.known
 	var spots: Array = []
 	for c in bodies:
 		if not c["visible"] and (c["pos"] as Vector2).distance_to(here) <= WALK_BODY_RANGE:

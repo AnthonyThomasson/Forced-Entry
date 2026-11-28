@@ -161,13 +161,16 @@ armed, ranked or in a squad.
 Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`.
 
 **CV14. Look.** Each wears the defenders' crew look (the `merc` / `borg` wardrobe styles, with a look seed of its own)
-in plain clothes with no armour, and holds nothing.
+in plain clothes with no armour, and holds nothing. Its limbs are worked out less finely than a fighter's: it poses every
+second physics frame, civilians taking turns, and its hands and legs do not rest against what is near (crouched facing a
+wall, its knees go into it). Its walk, and what hits it, run every frame.
 
-Tests: `general/match_civilians_spawn`.
+Tests: `general/match_civilians_spawn`, `character/coarse_body_cadence`.
 
-**CV15. Never hostile.** Civilians have a faction of their own. No defender or invader takes one for a hostile, whether
-by sight, trespass or a stray hit; their steps are no lead and Von is not told of them. One standing in an NPC's line of
-fire holds its shot, as any body does, and one standing in an NPC's way does not hold it up.
+**CV15. Never hostile, never watched.** Civilians have a faction of their own. No defender or invader takes note of one
+by sight: it is never a contact, so Von is not told of it. None takes one for a hostile, whether by trespass or a stray
+hit, and their steps are no lead. One standing in an NPC's line of fire still holds its shot, as any body does (the line
+is a ray against bodies), and one standing in an NPC's way does not hold it up.
 
 Tests: `ai/civilian/civilian_defender_never_hostile`, `ai/civilian/civilian_invader_never_targets`,
 `ai/civilian/civilian_footsteps_no_lead`, `ai/civilian/civilian_not_in_snapshot`,

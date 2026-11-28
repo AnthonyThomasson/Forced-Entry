@@ -1,6 +1,6 @@
 # AI · Perception (`scenes/ai/perception/`)
 
-SENSE: turns the world into what the NPC *knows*, then into the snapshot the planner walks (`snapshot.md`). It holds no policy: it never decides or gates by goal. One public face, `agent_perception.gd` (a `Node`); nothing outside holds its modules.
+SENSE: turns the world into what the NPC *knows*, then into the snapshot the planner walks (`snapshot.md`). It holds no policy. One public face, `agent_perception.gd` (a `Node`); nothing outside holds its modules.
 
 ## Files
 
@@ -17,14 +17,14 @@ The controller calls `setup()` once, then `apply_config(tuning)`, then `bind(cha
 
 - An NPC's known interactables (`house.interactables`) are the pieces in its house's rooms; other towers are scenery (`perception/district_npc_knows_house_furniture_only`).
 - Sight cadence, per NPC (`SIGHT_EVERY_FRAMES` in `perception_sight.gd`; in beats on the NPC's beat, `beat.md`; spawn order, `WorldRng`; `LEARN_EVERY_FRAMES` in `perception_house.gd`, a phase in turn per world: `look_phases.gd`): a seen one is that old at most: 3 frames, 4 on its beat. The cone test runs every frame: one entering is sighted, one leaving dropped. The idle look takes a third of the unknown furniture; `sense()` looks in full (`perception-bookkeeping.md`). A primed ambusher sights every frame (`docs/leadership.md` D37).
-- `can_see` needs range, the awareness bubble or the forward cone, and a clear eye ray: `AgentVision` casts General's `SightRay` in the twin space (interface 29) from the NPC's eye (its posture's `BodyHeights.eye`) to the target's head, chest and hips, seen if one is clear; a body never blocks sight. `sight_hit`: the first block. `blocked()` / `raycast()`: where a walk may go, a 3D ray at an ankle's height; `wall_hit`: a wall or door at an eye's. Rounds fly 3D: `fire_line_clear(shooter, target, to)` (muzzle: the higher of `posture.firing_pose` & `pose()`; to the aim height: the gate) and `fire_stop_from(space, from, to, target, posture)` (spot, no shooter: ignores headroom). `enabled = false` is omniscient; no twin space: 2D plan line. `body_in_fire_line(..., welcome)`: a living body on the line, bar a known hostile, holds the shot. `hiding_piece(space, p, threat, eye, exclude)`: what hides a ducked head at `p` from the threat's eye. Aim: `SightRay.aim_at` from the last-known point.
-- `tuning.memory.familiar_with_house` pre-knows every room and object; otherwise each must be seen. People are never pre-known.
+- `can_see` needs range, the awareness bubble or the forward cone, and a clear eye ray: `AgentVision` casts General's `SightRay` in the twin space (interface 29) from the NPC's eye (its posture's `BodyHeights.eye`) to the target's head, chest and hips, seen if one is clear; bodies never block sight. `sight_hit`: first block. `blocked()` / `raycast()`: where a walk may go, a 3D ray at an ankle's height; `wall_hit`: a wall or door at an eye's. Rounds fly 3D: `fire_line_clear(shooter, target, to)` (muzzle: the higher of `posture.firing_pose` & `pose()`; to the aim height: the gate) and `fire_stop_from(space, from, to, target, posture)` (spot, no shooter: no headroom). `enabled = false` is omniscient; no twin space: 2D plan line. `body_in_fire_line(..., welcome)`: a living body on the line, bar a known hostile, holds the shot. `hiding_piece(space, p, threat, eye, exclude)`: what hides a ducked head at `p` from `eye`. Aim: `SightRay.aim_at` from the last-known point.
+- `tuning.memory.familiar_with_house` pre-knows every room and object; otherwise each must be seen. People are never pre-known; civilians are never sighted (CV15).
 - A blinded NPC (`stun.is_blind()`, G15) skips sighting and the learning look. `contacts.known()` keeps every sighting the memory holds (`lead_ttl`, not `contact_ttl`) while blind, so it fires at the last-known spot of the one it fought; back to `contact_ttl` once it sees.
 - `contacts.known()` is what the behaviour hands its locomotion: a walk avoids only these, never a body the NPC has not seen.
 
 ## Hostility
 
-Allies and civilians are never hostile. `on_sight`, `trespass` (seen inside the house) and `retaliate` (attacked it) come from `tuning.hostility`; a verdict is a `&"hostile"` memory event with ttl `tuning.hostility.ttl` (≤ 0: permanent).
+Allies are never hostile. `on_sight`, `trespass` (seen inside the house) and `retaliate` (attacked it) come from `tuning.hostility`; a verdict is a `&"hostile"` memory event with ttl `tuning.hostility.ttl` (≤ 0: permanent).
 
 ## Memory (`agent_memory.gd`)
 

@@ -1,7 +1,6 @@
 extends GameTest
-## #270: Von is told nothing of civilians. A defender sees an intruder and a civilian in its house:
-## what it asks Von names the intruder, and never the civilian, which the NPC itself still knows of
-## as a contact. Scripted Von.
+## #270: Von is told nothing of civilians. A defender has an intruder and a civilian in front of it
+## in its house: what it asks Von names the intruder, and never the civilian. Scripted Von.
 
 
 func describe() -> Dictionary:
@@ -24,8 +23,8 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var brain := t.controller(&"defender", &"known_contacts_for_display")
-	var knows := func() -> bool: return brain.known_contacts_for_display().size() == 2
-	if not t.require(await t.until(knows, 3.0), "premise: the defender knows of both"):
+	var knows := func() -> bool: return not brain.known_contacts_for_display().is_empty()
+	if not t.require(await t.until(knows, 3.0), "premise: the defender sees who stands there"):
 		return
 	var told := func() -> bool: return DecisionStub.requests.any(
 		func(r: Dictionary) -> bool: return String(r["state"]).contains("intruder"),

@@ -26,16 +26,17 @@
      `weapon.blocked()` / `raise()` / `is_automatic()` / `aim_target()` (swayed; a grenade's mark, 6).
    - **Wardrobe** (`docs/outfits.md` O15, looks only): `wardrobe.style` (a key of `CharacterStyleConfig.styles`: `zenitex` /
      `trauma` police, `merc` / `borg` defenders' crew; default `zenitex`), `wardrobe.look_seed`, `wardrobe.rank` (police: 0 trooper, 1 sergeant, 2 lead), `wardrobe.set_style(style, seed, rank := 0)`; `wardrobe.outfit` (an `Outfit`): `set_ids(ids)` (replaces
-     the whole outfit; `LoadoutConfig.apply` calls both), `look(style)` / `revision` (what the art reads), `view()` (garment slot → name,
+     the whole outfit; `LoadoutConfig.apply` calls both), `look(style)` / `revision` (art's reads), `view()` (garment slot → name,
      plate slot → `{ type, name, condition }`; the detail card's). `get_surface_at` (3) places a round by
      height and side (O3, O4); outfit weight slows every pace.
    - **Stun** (flashbang): `take_stun(blind, deaf)` (3) and `stun.is_blind()` / `is_deaf()` / `level()` (0..1
-     disorientation: slowed to `CharacterStunConfig.speed`, no running, aim sway) / `view()` (`{ blind, blind_total, deaf, level }`, for the
+     daze: slowed to `CharacterStunConfig.speed`, no running, aim sway) / `view()` (`{ blind, blind_total, deaf, level }`, for
      UI); `weapon.one_handed()` (blind: wider spread); `blast_push(from, impulse)` (a blast's shove: knockback, or the
      ragdoll thrown).
    - **Vehicle:** from the Space press to the last step out `use.is_busy()` is true and `inventory.current_item()` is null.
-   - **Identity:** `faction` (for hostility), exported `radius` (fixed; Vehicles, Lighting and doors read it). Every character
+   - **Identity:** `faction` (for hostility), exported `radius` (fixed; Vehicles, Lighting, doors read it). Every character
      joins the group `characters` in `_ready`: how perception, `Explosion`, vehicles and door swings find them.
+     A scene in group `coarse_body` (`civilian.tscn`) works its limbs less often (`body_cadence.gd`).
    - **Priority:** the AI controller alone writes its character's `process_physics_priority`: 1 while a primed ambusher holds its post
      (LD15, D37), 0 after.
 
@@ -48,11 +49,10 @@
    to LD23).
 
    **Signals:** `hit_landed(body, damage, hand)` (hand 0/1 punch, 2 leg kick, −1 shot), `died` (read `is_dead` / `health`; a dead body
-   falls as a ragdoll, leaves layer 1 and draws beneath the living). Observers attach by exported node path; public API and signals
-   only.
+   falls as a ragdoll, leaves layer 1 and draws beneath the living). Observers attach by node path; public API and signals only.
 
    **The player's controller** (`player_controller.gd`) is the one *gameplay* file touching `Keybinds` (Interact: 24); observers read one action
-   each (Main `MENU`, the inspector `PAUSE`, the command menu `COMMAND`, the camera its pan and zoom; the runner `MENU`, `PAUSE`).
+   each (Main `MENU`, inspector `PAUSE`, command menu `COMMAND`, camera its pan and zoom; runner `MENU`, `PAUSE`).
 
    **The AI controller** (`ai/goal_controller.gd`, orchestrating `domain-ai`'s sub-domains):
    - Its node in `ai/npc.tscn` authors the group `npc_controllers` (held before the NPC joins the tree). HUDs find it

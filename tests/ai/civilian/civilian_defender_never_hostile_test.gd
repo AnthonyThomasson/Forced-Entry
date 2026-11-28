@@ -1,15 +1,16 @@
 extends GameTest
 ## #270: a defender, hostile to an intruder inside the house and to whoever attacks it, never takes
-## a civilian so: not for standing in its house in plain view, and not for a round of theirs that
-## hits it. The civilian here is a puppet of the civilians' faction (a real one carries nothing),
-## so it can fire the stray round. Scripted Von.
+## a civilian so: standing in its house in plain view it is no contact at all, and a round of theirs
+## that hits it makes no hostile. The civilian here is a puppet of the civilians' faction (a real
+## one carries nothing), so it can fire the stray round. Scripted Von.
 
 
 func describe() -> Dictionary:
 	return {
 		"name": "A defender marks no civilian hostile by trespass or a stray hit",
 		"description": "A character of the civilian faction in the defender's house, in view, then "
-			+ "shooting it: the defender knows of it, never as a hostile, and does not fire back.",
+			+ "shooting it: the defender takes no note of it standing there, never holds it as a "
+			+ "hostile, and does not fire back.",
 		"tags": ["ai", "civilian", "perception", "hostility", "scripted"],
 		"timeout": 20.0,
 	}
@@ -28,10 +29,11 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var brain := t.controller(&"defender", &"known_contacts_for_display")
-	var knows := func() -> bool: return not brain.known_contacts_for_display().is_empty()
-	if not t.require(await t.until(knows, 3.0), "premise: the defender sees the intruder"):
-		return
-	t.check(not _hostile(brain), "standing in its house, the civilian is no hostile")
+	await t.seconds(1.0)
+	t.check(
+		brain.known_contacts_for_display().is_empty(),
+		"standing in its house in plain view, the civilian is no contact",
+	)
 	var civ := t.puppet(&"civ")
 	civ.aim_at(t.actor(&"defender"))
 	await t.seconds(0.5)

@@ -31,5 +31,6 @@ NavBuilder route is asked to walk out of a building at most one a physics frame 
 with no way out asks again only every 2 s (a walk out that gets no further may route afresh, as any run's does); the
 look for others is one frame in three. A flight's ray, snap and route work is capped per frame for all civilians
 together (`units_per_frame`), so a crowd fleeing at once queues instead of spiking a frame; the spot list is built
-once per ground. Each civilian is a whole character, and that body is most of what it costs a frame. Guard:
+once per ground. Each civilian is a whole character, and that body is most of what it costs a frame: its scene is in the group
+`coarse_body` (limbs worked out less often: `domain-character`, its body side file) and NPC sight skips civilians. Guard:
 `perf/match_civilians_stress` (a 5v5 with 100, some walking, some fleeing).

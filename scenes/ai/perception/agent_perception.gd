@@ -427,10 +427,7 @@ func _gather_knowledge(engaged_id: int) -> Dictionary:
 		# The behaviour's engaged contact, whose full combat analysis always gets a slot.
 		"engaged_id": engaged_id,
 	}
-	# Von is told nothing of civilians: they are no part of the fight.
-	knowledge["contacts"] = contacts.known(self_pos).filter(
-		func(c: Dictionary) -> bool: return not c.get("civilian", false),
-	)
+	knowledge["contacts"] = contacts.known(self_pos)
 	knowledge["callouts"] = hearing.callouts()
 	return knowledge
 

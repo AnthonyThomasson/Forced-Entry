@@ -14,6 +14,7 @@ const CharacterFootsteps = preload("res://scenes/character/character_footsteps.g
 const CharacterLegs = preload("res://scenes/character/body/character_legs.gd")
 const CharacterKick = preload("res://scenes/character/body/character_kick.gd")
 const BodySweep = preload("res://scenes/character/body/body_sweep.gd")
+const BodyCadence = preload("res://scenes/character/body/body_cadence.gd")
 
 ## The character the body is.
 var character: Node2D
@@ -43,6 +44,8 @@ var _rig: CharacterRig = null
 var _rig_frame := -1
 ## The shared near-solid gate and the reused hand / leg query objects.
 var sweep: BodySweep
+## On which frames the pose and the sweeps are due (every one, but for a coarse body).
+var cadence := BodyCadence.new()
 ## True once the dead body has come to rest and started bleeding out.
 var _bled_out := false
 
@@ -115,8 +118,9 @@ func leg_kick_amount(i: int) -> float:
 	return kick.amount() if i == CharacterKick.LEG else 0.0
 
 
-## One physics frame of the body after the walk has moved it: the kick, the pose, the legs and the
-## footsteps; once dead, the ragdoll falls instead, and once it has settled it bleeds out.
+## One physics frame of the body after the walk has moved it: the kick, then, on the frames the
+## `cadence` has them due, the pose, the legs and the footsteps; once dead, the ragdoll falls
+## instead, and once it has settled it bleeds out.
 func step(delta: float) -> void:
 	if character.is_dead:
 		ragdoll.step(delta, TwinSpace.space_of(character), character.global_position)
@@ -130,11 +134,16 @@ func step(delta: float) -> void:
 			)
 		return
 	kick.update(character, delta)
+	cadence.step(character, delta)
 	# Before the children's _physics_process, so the hands build on this frame's pose.
-	pose.update(delta, _pose_drive(TwinSpace.real_velocity_of(character), character.stun.level()))
-	_refresh_sweep()
-	legs.update(character, delta)
-	footsteps.update(character)
+	if cadence.posed:
+		var moving := TwinSpace.real_velocity_of(character)
+		pose.update(cadence.pose_delta, _pose_drive(moving, character.stun.level()))
+	if cadence.swept:
+		_refresh_sweep()
+		legs.update(character, cadence.sweep_delta)
+	if cadence.posed:
+		footsteps.update(character)
 
 
 ## The body held still for a frame (`use.hold_frame`: an interaction, a ride): the hands on the
@@ -144,6 +153,7 @@ func hold(delta: float, moving: Vector2, stun_at: float) -> void:
 	hands.facing = character.facing
 	legs.clear()
 	kick.clear()
+	cadence.whole(delta)
 	pose.update(delta, _pose_drive(moving, stun_at))
 	_refresh_sweep()
 
