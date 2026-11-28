@@ -11,7 +11,7 @@ An **OS-sensitive** change: paths, processes, file locks, the shell, the launche
 ## Order
 
 1. The Mac checks are green.
-2. The work is committed: `device run` sends `HEAD` (or `--commit <rev>`), never the dirty tree. It exits 5 on a commit `origin/main` already holds, and when the device's clone lacks the exact commit the Mac's `origin/main` points at.
+2. The work is committed: `device run` sends `HEAD` (or `--commit <rev>`), never the dirty tree, and the commit under test is ahead of `origin/main`. It travels as a thin bundle when the device's clone holds the commit the Mac's `origin/main` points at. When the clone lacks that commit, or `origin/main` already holds the one under test (nothing left for a thin bundle), the whole history is sent instead, which for this repo is over Herdr's pipe cap: exit 5, `at most 8 MB piped in`. On a commit ahead of `origin/main`, that message means the device's clone needs a fetch: tell the user, whose job the fetch is.
 3. `herdr-tasks device`, then one `device run`.
 
 ## Exits
@@ -19,7 +19,7 @@ An **OS-sensitive** change: paths, processes, file locks, the shell, the launche
 | Exit | Then |
 |---|---|
 | 0 | Passed. |
-| 1 | A real result: a test failed or timed out. A log ending in a setup message (`Godot binary not found`, `Python >= … not found`) is no result: tell the user. |
+| 1 | A real result: a test failed or timed out. A log ending in a setup message (`Godot binary not found`, `Python >= … not found`, `no test ran, the Von decision server cannot start`) is no result: tell the user. |
 | 5 | The device can't be used: stop and tell the user what it printed. It is not a test failure. |
 | 6 | Busy: wait and run again. |
 
@@ -43,7 +43,7 @@ herdr-tasks device run -- "tools/load_check.sh --import && tools/tool_tests.sh -
 ```
 
 - **Smallest suite:** `--changed=$SHA`, or `--domain=<d>` when the change maps to one domain. The full `tools/run_tests.sh --summary --jobs=auto` only when the ticket asks or before a `harness` PR.
-- **Von:** its tests replay their recordings, so no server is needed. Live (`--include-von` / `--require-von`) is for a Von ticket only. A live run starts the server itself when none answers on port 8000, and `--require-von` first stops, naming the cause, when the device's Von setup is missing or broken.
+- **Von:** its tests replay their recordings, so no server is needed. Live is for a Von ticket only, with `--require-von` (`--include-von` would only skip the tests on a broken setup). It starts the server itself when none answers on port 8000, and first stops, naming the cause, when the device's Von setup is missing or broken.
 
 ## Read the verdict
 
