@@ -1181,9 +1181,11 @@ class SlotPoolTests(unittest.TestCase):
                                        env=dict(self.env(), GODOT=str(fake)), stdout=subprocess.PIPE,
                                        stderr=subprocess.STDOUT, text=True))
         waiting = run.wait_for("waiting for a Godot slot", timeout=60)
+        early = imported.exists()  # the list waits too: an import that took no slot has run by now
         self.release_holders()
         out = run.finish()
         self.assertTrue(waiting, "no slot is free: the import says it waits\n" + out)
+        self.assertFalse(early, "the import waits behind the slot\n" + out)
         self.assertIn("importing the project", out)
         self.assertTrue(imported.exists(), "premise: the import ran\n" + out)
         self.assertNotRegex(out, "engine-(out|err)", "the import's own output is not shown")
