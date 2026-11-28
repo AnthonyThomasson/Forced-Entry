@@ -15,7 +15,7 @@ out of the steering map: group `NavBuilder.UNCARVED`).
 | `civilian_steer.gd` | Bending round the character just ahead, waiting, never walking into one it touches; `press_on` lifts that for a while. |
 | `civilian_headway.gd` | Stuck: no headway over the ground for its patience (waits behind one pausing not counted), so it turns back. Held about one spot for `hold_cap`, by anything: turns back and presses on. |
 | `civilian_tuning.gd` (`CivilianTuning`) | Pace, pause, stray, escape, way-apart, notice, stall and hold tunables. |
-| `civilian_flight.gd` | The flight's states (calm, searching, running, straight, hiding, leaving), what a noise does in each (one that does not turn it under way is kept and judged again), the quiet clock. The controller feeds it `shot`, `explosion` and its own `hit` (10), pre-filtered by distance. |
+| `civilian_flight.gd` | The flight's states (calm, searching, running, straight, hiding, leaving), what a noise does in each (under way: an early hit or a place close ahead turns it at once; one that does not is kept and judged again), the quiet clock. The controller feeds it `shot`, `explosion` and its own `hit` (10), pre-filtered by distance. |
 | `civilian_hide_search.gd` | One search as a job: the spots in reach tried nearest first against the rules of CV9; `serve()` shares `units_per_frame` among all of them, first in first out. |
 | `civilian_hide_spots.gd` | The spots of a ground (along sidewalks, in rooms), built once and kept in the ground dict, with the spots taken, so two keep apart. |
 | `civilian_dash.gd`, `civilian_doors.gd` | The way along a NavBuilder route: doors in it opened (24, duck-typed), open leaves gone round, people bent past, a fresh route when stuck. |

@@ -89,13 +89,19 @@ static func door_at(t: TestContext, at: Vector2) -> Node2D:
 ## Hand `civ` a ground to flee over in place of its own: the rooms it may hide in and the house,
 ## with no walkway (calm, it stands).
 static func hand_ground(civ: Node2D, rooms: Array, house_rect := Rect2()) -> void:
+	hand_one_ground([civ], rooms, house_rect)
+
+
+## Hand every one of `civs` the one same such ground, as a match hands one to all its civilians.
+static func hand_one_ground(civs: Array, rooms: Array, house_rect := Rect2()) -> void:
 	var ground := {
 		"nodes": PackedVector2Array(), "neighbours": [], "blocks": PackedInt32Array(),
 		"buildings": [], "solids": [], "rooms": rooms, "house": house_rect, "bounds": Rect2(),
 	}
-	for child: Node in civ.get_children():
-		if child.has_method(&"walk_on"):
-			child.walk_on(ground, 1)
+	for civ: Node2D in civs:
+		for child: Node in civ.get_children():
+			if child.has_method(&"walk_on"):
+				child.walk_on(ground, 1)
 
 
 ## A room whose only hiding spots are at `at` (2 px about it).

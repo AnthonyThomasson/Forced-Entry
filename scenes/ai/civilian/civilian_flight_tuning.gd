@@ -15,6 +15,11 @@ static var hit_back: float = 300.0
 ## one gunman moving about never keeps it from setting off.
 static var new_side: float = 1.0
 static var settle_time: float = 1.5
+## A hit from another side does not wait for `settle_time`, nor does a shot from close ahead:
+## from within `ahead_range` (px), and more than `ahead_turn` (rad, seen from the civilian) round
+## from the place it flees, or within the rest of a half turn of the way it is running.
+static var ahead_turn: float = 2.0
+static var ahead_range: float = 250.0
 ## Hiding spots are looked for this near (px, straight).
 static var search_radius: float = 600.0
 ## The spots tried: this far apart (px) along a sidewalk.

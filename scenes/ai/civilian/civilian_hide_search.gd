@@ -30,7 +30,8 @@ static var _queue: Array = []
 static var _frame := -1
 static var _spent := 0
 
-## Whether it has finished, and the answer: `{ spot, route }`, {} when no spot qualifies.
+## Whether it has finished, and the answer: `{ spot, route }`, {} when no spot qualifies. The
+## spot of an answer is taken for the body (`civilian_hide_spots.gd`).
 var done := false
 var found := {}
 ## What is searched for: `{ body, ground, source, from, map }`.
@@ -116,6 +117,9 @@ func _try_next(body: Node2D) -> int:
 			or _qualified >= CivilianFlightTuning.enough
 			or _order[_next].x * CivilianFlightTuning.length_weight >= _best):
 		done = true
+		# Taken at once: the next search in the queue may run before this civilian's turn.
+		if not found.is_empty():
+			Spots.take(_ask["ground"], body.get_instance_id(), found["spot"])
 		return 0
 	var index := int(_order[_next].y)
 	_next += 1

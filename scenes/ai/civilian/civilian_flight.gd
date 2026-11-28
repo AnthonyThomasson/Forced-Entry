@@ -51,6 +51,8 @@ var _straight := [Vector2.ZERO, Vector2.ZERO, 0.0, 0]
 ## `settle_time` has passed, and where it stops. And whether the first of those has been done.
 var _kept: Array = []
 var _settled := false
+## The place the flight under way was turned from (INF: none).
+var _left := Vector2.INF
 
 
 ## Flee over `ground` (see `civilian_controller.gd` `walk_on`).
@@ -136,15 +138,29 @@ func _heed(character: Node2D, point: Vector2, way: Vector2) -> void:
 					_kept.pop_front()
 
 
-## Whether a noise from `from` turns a flight under way: its place is well round to another side of
-## the civilian than the one it flees (`CivilianFlightTuning.new_side`) and can see it (a hit's
-## always does), and the flight has had `settle_time`.
+## Whether a noise from `from` turns a flight under way: its place can see the civilian (a hit's
+## always does) and is well round to another side than the one it flees (`new_side`), once the
+## flight has had `settle_time`. A hit from such a side does not wait for that, nor does a place
+## close ahead; but not the place it was just turned from, so two close by never hold it.
 func _turns(character: Node2D, from: Vector2, hit: bool) -> bool:
 	var here := character.global_position
 	var turned := absf(here.direction_to(from).angle_to(here.direction_to(source)))
-	return (_age >= CivilianFlightTuning.settle_time
-			and turned > CivilianFlightTuning.new_side
-			and (hit or _sees(character, from)))
+	var round_side := turned > CivilianFlightTuning.new_side
+	var urgent := ((hit and round_side) or _close_ahead(character, from, turned)) and (
+		from.distance_to(_left) > SAME_PLACE)
+	var due := round_side and _age >= CivilianFlightTuning.settle_time
+	return (urgent or due) and (hit or _sees(character, from))
+
+
+## Whether `from`, `turned` round from the place fled, is close ahead (`CivilianFlightTuning`).
+func _close_ahead(character: Node2D, from: Vector2, turned: float) -> bool:
+	var here := character.global_position
+	if here.distance_to(from) > CivilianFlightTuning.ahead_range:
+		return false
+	var running: Vector2 = character.movement.move_input
+	return (turned > CivilianFlightTuning.ahead_turn
+			or (running != Vector2.ZERO and absf(running.angle_to(here.direction_to(from)))
+				< PI - CivilianFlightTuning.ahead_turn))
 
 
 ## Flee the newest kept noise that turns it now, if one does.
@@ -198,6 +214,7 @@ func _sees(character: Node2D, from: Vector2, posture := &"") -> bool:
 
 ## Start a flight from `from`.
 func _flee(character: Node2D, from: Vector2) -> void:
+	_left = source if state in [State.SEARCHING, State.RUNNING, State.STRAIGHT] else Vector2.INF
 	drop(character)
 	source = from
 	_kept = _apart_from(from)
@@ -219,7 +236,6 @@ func _await_search(character: Node2D) -> void:
 	if found.is_empty():
 		_go_straight(character)
 		return
-	Spots.take(_ground, character.get_instance_id(), found["spot"])
 	# A way routed afresh keeps the rule the one chosen did.
 	var began := character.global_position
 	var fled := source
