@@ -128,12 +128,12 @@ done
   (`docs/adr/0001-dev-tools-stay-outside-the-game.md`).
 - **Tool tests:** every new or changed `tools/` module, CLI flag, lint rule and hook block has its own test; one without is
   a finding. Run `tools/tool_tests.sh --changed="$BASE"` (sandbox disabled: some start Godot; it runs the whole discovery
-  itself when the picker says `all`, and its first line says which) and each changed `tools/test_*.py` script on its own
-  (`python3 tools/test_log_gate.py`: the discovery leaves them out). Report each `Ran N tests` line and every `FAIL:` /
+  itself when the picker says `all`, and its first line says which) and the `tools/test_*.py` scripts
+  due (`domain-testing` (`windows.md`), "Test scripts"). Report each `Ran N tests` line and every `FAIL:` /
   `ERROR:`.
-- **Standard pair:** report the results of `tools/lint.sh` and `tools/tool_tests.sh`, run on the Mac. OS-sensitive
-  change or `harness` ticket (`domain-testing`, "Test on Windows": which suite): also the **Windows verdict**, the
-  build's, or from one `device run` if there is none or `HEAD` moved. A missing check is a finding.
+- **Standard pair:** report the results of `tools/lint.sh` and `tools/tool_tests.sh`, run on the Mac. A change or
+  ticket that `domain-testing` "Test on Windows" sends to the device: also the **Windows verdict**, the build's, or from
+  one `device run` if there is none or `HEAD` moved. A missing check is a finding.
 - **Tests:** `tools/run_tests.sh --changed="$BASE" --summary`: the branch's commits, working tree and untracked files, and
   the tests of a doc paragraph it changed (`domain-testing` (`runner-flags-changed.md`)); a change that runs everything shards over the free Godot slots by
   itself. Von tests replay their recordings (no server); a FAIL naming `--record-von` is a stale recording to refresh, and

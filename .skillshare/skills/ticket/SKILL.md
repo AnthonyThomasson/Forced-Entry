@@ -108,13 +108,13 @@ Invoke `show-me` (it reuses an open editor) once the plan is accepted, before bu
   seam is a question for the user, not a guess.
 - **Checks:** typechecking is the load check and lint (`godot-run`); one test is `tools/run_tests.sh
   --id=<domain>/[<topic>/]<name>`; the full suite (`tools/run_tests.sh --summary --jobs=auto`) once at the end; tool tests
-  `tools/tool_tests.sh --changed` while working, the whole discovery once at green.
+  `tools/tool_tests.sh --changed` while working, the whole discovery once at green; the `tools/test_*.py` scripts due
+  (`domain-testing` (`windows.md`), "Test scripts").
 - **Self-review:** `mattpocock-skills:code-review` with the fixed point the starting commit and the spec the ticket's
   `## Agent Brief`; fix the findings you agree with (a behaviour defect as one more `tdd` slice), list the rest.
 - **Commit** once green, `#<n>` in the message, with the session's attribution line; never push or merge.
-- **Windows:** an OS-sensitive or `harness` ticket then adds one `device run` of that commit and reports its Windows
-  verdict (`domain-testing`, "Test on Windows": what counts, the command, the verdict; for `harness`, also
-  `harness.md`, "Before the PR").
+- **Windows:** a change or ticket that `domain-testing` "Test on Windows" sends to the device then adds one
+  `device run` of that commit and reports its Windows verdict (there: the command, the suite, the verdict).
 
 ### Feedback gate (before the audit)
 

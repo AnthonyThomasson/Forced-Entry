@@ -42,10 +42,12 @@ When `tools/` or a `.gd` changed, the **standard pair** (`tools/tool_tests.sh`, 
 herdr-tasks device run -- "tools/load_check.sh --import && tools/tool_tests.sh --changed=$SHA && tools/lint.sh && tools/run_tests.sh --no-lint --changed=$SHA --summary --jobs=auto"
 ```
 
-The pair never runs the `tools/test_*.py` scripts. When `tools/run_tests.sh`, `tools/godot_slot.py` or one of those scripts changed, the script that tests it (e.g. `py tools/test_log_gate.py`) joins the same `device run` line, and its `Ran N tests`, `FAIL:` / `ERROR:` lines join the verdict.
-
 - **Smallest suite:** `--changed=$SHA`, or `--domain=<d>` when the change maps to one domain. The full `tools/run_tests.sh --summary --jobs=auto` only when the ticket asks or before a `harness` PR.
 - **Von:** its tests replay their recordings, so no server is needed. Live is for a Von ticket only, with `--require-von` (`--include-von` would only skip the tests on a broken setup). It starts the server itself when none answers on port 8000, and first stops, naming the cause, when the device's Von setup is missing or broken.
+
+## Test scripts
+
+The tool test discovery leaves the `tools/test_*.py` scripts out, so the pair never runs them. On either machine a script runs on its own when it changed, or when it tests a changed `tools/run_tests.sh` or `tools/godot_slot.py` (`.skillshare/skills/ticket/harness.md` names the runner's); `tools/test_coverage.py` is a report, not tests. The Mac runs it first (`python3 tools/test_log_gate.py`); on the device it joins the same `device run` line (`py tools/test_log_gate.py`), and its `Ran N tests`, `FAIL:` / `ERROR:` lines join the verdict.
 
 ## Read the verdict
 
