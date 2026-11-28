@@ -24,6 +24,8 @@ it knows its own team, as a person knows the sound of the squad around them. A c
 one's to follow either: nothing is remembered of them. A character it can see right now is no news. A deafened
 NPC (`docs/grenades.md` G15) hears none.
 
+Tests: `ai/civilian/civilian_footsteps_no_lead`.
+
 A heard step is remembered as `heard_footsteps` (`{ pos }`, one per walker, the latest step standing for it, kept `tuning.memory.lead_ttl`, 20 s;
 `debug_memory()["footsteps"]`, `[{ pos, age }]` like `gunfire`). It is used three ways:
 - an **INVESTIGATE lead**, like gunfire: "footsteps heard to the west, in the kitchen — just now — short route";

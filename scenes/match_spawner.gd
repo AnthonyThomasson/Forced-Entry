@@ -192,16 +192,16 @@ func _civilian_candidate(ground: Array, bodies: Array, rng: RandomNumberGenerato
 	return p
 
 
-## The floors civilians may start on at `site` (a district's root or a lone house), as
-## `WeightedPick` rows by their area: its sidewalks, else any floor of its street. Empty with no
-## ground outside (a hand-built house has no street).
+## The sidewalks civilians may start on at `site` (a district's root or a lone house), as
+## `WeightedPick` rows by their area. Empty with no ground outside (a hand-built house has no
+## street).
 func _civilian_ground(site: Node2D) -> Array:
 	var floors := DistrictReads.get_district_street(site)
 	if floors.is_empty():
 		floors = WorldGen.get_street(site)
 	var walks := floors.filter(func(f: Dictionary) -> bool: return f["kind"] == "sidewalk")
 	var rows: Array = []
-	for piece: Dictionary in floors if walks.is_empty() else walks:
+	for piece: Dictionary in walks:
 		rows.append([piece["rect"], (piece["rect"] as Rect2).get_area()])
 	return rows
 
