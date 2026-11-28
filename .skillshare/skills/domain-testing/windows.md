@@ -42,7 +42,7 @@ When `tools/` or a `.gd` changed, the **standard pair** (`tools/tool_tests.sh`, 
 herdr-tasks device run -- "tools/load_check.sh --import && tools/tool_tests.sh --changed=$SHA && tools/lint.sh && tools/run_tests.sh --no-lint --changed=$SHA --summary --jobs=auto"
 ```
 
-- **Smallest suite:** `--changed=$SHA`, or `--domain=<d>` when the change maps to one domain. The full `tools/run_tests.sh --summary --jobs=auto` only when the ticket asks or before a `harness` PR.
+- **Smallest suite:** `--changed=$SHA`, or `--domain=<d>` when the change maps to one domain. The full `tools/run_tests.sh --summary --jobs=auto` only when the ticket asks or before a `harness` PR. That suite with the pair takes about 46 min on the device and `tools/test_log_gate.py` about 34, together about 90% of `device run`'s 5400 s cap, so a full run sends the script in a second `device run`: `tools/load_check.sh --import && py tools/test_log_gate.py </dev/null`.
 - **Von:** its tests replay their recordings, so no server is needed. Live is for a Von ticket only, with `--require-von` (`--include-von` would only skip the tests on a broken setup). It starts the server itself when none answers on port 8000, and first stops, naming the cause, when the device's Von setup is missing or broken.
 
 ## Test scripts
@@ -55,7 +55,7 @@ The tool test discovery leaves the `tools/test_*.py` scripts out, so the pair ne
 - `tools/test_play_tests.py`: `in-game-runner.md`.
 - A change to the runner (`tools/run_tests.sh`, `scenes/testing/`): the scripts `.skillshare/skills/ticket/harness.md` names for it.
 
-The Mac runs them first, as `"$PYTHON" tools/test_log_gate.py` with `PYTHON` set as at the top of `godot-run` (an agent's `python3` can be too old). On the device each joins the same `device run` line (`py tools/test_log_gate.py`), and its `Ran N tests`, `FAIL:` / `ERROR:` lines join the verdict.
+The Mac runs them first, as `"$PYTHON" tools/test_log_gate.py` with `PYTHON` set as at the top of `godot-run` (an agent's `python3` can be too old). On the device each joins the same `device run` line (`py tools/test_log_gate.py`; with the full suite, see "Smallest suite"), and its `Ran N tests`, `FAIL:` / `ERROR:` lines join the verdict.
 
 ## Read the verdict
 
