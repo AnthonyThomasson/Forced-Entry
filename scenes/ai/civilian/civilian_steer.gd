@@ -95,8 +95,7 @@ func _bent(character: Node2D, want: Vector2, lane: RefCounted) -> Vector2:
 func _look(character: Node2D, want: Vector2, lane: RefCounted) -> void:
 	var here := character.global_position
 	var right := want.rotated(PI * 0.5)
-	_against = _up_against(character)
-	var other := _nearest_ahead(character, want)
+	var other := _scan(character, want)
 	_halt = false
 	_push = 0.0
 	if other == null:
@@ -127,27 +126,23 @@ func _room(here: Vector2, want: Vector2, side: Vector2, aside: float, lane: RefC
 	return lane == null or lane.is_clear_at(here + side * aside + want * PROBE)
 
 
-## The unit way to each living character it is up against.
-func _up_against(character: Node2D) -> PackedVector2Array:
-	var here := character.global_position
-	var out := PackedVector2Array()
-	for other: Node2D in character.get_tree().get_nodes_in_group(&"characters"):
-		var near := here.distance_to(other.global_position) < TOUCH
-		if near and other != character and not other.is_dead:
-			out.append(here.direction_to(other.global_position))
-	return out
-
-
-## The nearest living character in its way, or null.
-func _nearest_ahead(character: Node2D, want: Vector2) -> Node2D:
+## One pass over the living characters near it: notes the unit way to each it is up against
+## (`_against`) and returns the nearest in its way (`want`), or null. One pass, as every walking
+## civilian looks and a district holds a hundred of them.
+func _scan(character: Node2D, want: Vector2) -> Node2D:
 	var here := character.global_position
 	var right := want.rotated(PI * 0.5)
+	# No farther off than this is anyone up against it or in its way.
+	var reach := maxf(TOUCH, Vector2(CivilianTuning.notice, CivilianTuning.berth).length())
 	var best: Node2D = null
 	var best_ahead: float = CivilianTuning.notice
+	_against = PackedVector2Array()
 	for other: Node2D in character.get_tree().get_nodes_in_group(&"characters"):
-		if other == character or other.is_dead:
-			continue
 		var rel := other.global_position - here
+		if absf(rel.x) > reach or absf(rel.y) > reach or other == character or other.is_dead:
+			continue
+		if here.distance_to(other.global_position) < TOUCH:
+			_against.append(here.direction_to(other.global_position))
 		var ahead := rel.dot(want)
 		if ahead > 0.0 and ahead < best_ahead and absf(rel.dot(right)) < CivilianTuning.berth:
 			best = other
