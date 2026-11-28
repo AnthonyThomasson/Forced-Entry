@@ -518,6 +518,38 @@ class ImportFailureTests(unittest.TestCase):
         self.assertEqual(left, [])
 
 
+class ImportCrashAtExitTests(unittest.TestCase):
+    """Godot 4.4.1 on Windows can die with an access violation on its way out of a copy's first import, which is
+    complete: runner.ensure_imported takes that crash for an import when the import wrote the class cache, and no other
+    non-zero status. The engine is a stand-in for subprocess.run, so every OS runs these."""
+
+    def imported(self, status: int, writes_cache: bool) -> str:
+        with TempDir() as d:
+            def engine(cmd, **_kwargs):
+                self.assertIn("--import", cmd, "premise: the call is the import")
+                if writes_cache:
+                    (d / ".godot").mkdir()
+                    (d / ".godot" / "global_script_class_cache.cfg").write_text("")
+                return subprocess.CompletedProcess(cmd, status)
+
+            with mock.patch.object(runner, "godot_binary", lambda: "godot"), \
+                    mock.patch.object(runner, "game_env", lambda _copy: {}), \
+                    mock.patch.object(runner.subprocess, "run", engine):
+                return runner.ensure_imported(d, d / "import.log")
+
+    def test_an_access_violation_after_the_class_cache_is_an_import(self):
+        # 0xC0000005 as Windows Python reports it, signed, and as Git Bash makes it.
+        for status in (3221225477, -1073741819, 139):
+            with self.subTest(status=status):
+                self.assertEqual(self.imported(status, writes_cache=True), "")
+
+    def test_an_access_violation_with_no_class_cache_is_a_failure(self):
+        self.assertIn("exited with 3221225477", self.imported(3221225477, writes_cache=False))
+
+    def test_another_status_is_a_failure_though_the_class_cache_was_written(self):
+        self.assertIn("exited with 3,", self.imported(3, writes_cache=True))
+
+
 @posix_only('POSIX signals (SIGTERM, SIGHUP, SIGKILL, kill -9, process groups): Windows has none of them')
 @needs_godot
 class KillTests(unittest.TestCase):

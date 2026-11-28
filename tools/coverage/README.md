@@ -81,7 +81,8 @@ Run `run` with the Bash sandbox disabled: it starts Godot (found as `tools/run_t
    `IMPORT_TIMEOUT` (600 s) fails the run (`FAILED: the import of the never-imported copy ...`, exit 1) with the last
    20 lines of `import.log` (the hit folder is removed unless `--keep`), and a run that then cannot go on (Main
    never loads) says that failure with its own. A tests run goes through the copy's `tools/run_tests.sh`, which
-   imports a fresh checkout itself.
+   imports a fresh checkout itself. An access violation after the import wrote the class cache is no failure (Godot
+   4.4.1 on Windows can crash so on its way out of a first import).
 2. `instrument.py` puts a counter bump on the same line, before every statement of `scenes/**/*.gd`
    (`CoverageProbe.h[7] += 1; <statement>`), so a line in the map, in the copy and in an engine error are the same
    line. It copies `probe.gd` in as `tools/coverage/coverage_probe.gd`, registers it **first** in the copy's

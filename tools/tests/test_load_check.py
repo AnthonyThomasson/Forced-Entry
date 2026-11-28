@@ -5,7 +5,8 @@ naming nothing that runs) it fails with a message and runs nothing.
 
 Each case is a temp tree holding a copy of this checkout's load_check.sh and scan_godot_log.py, run with GODOT set to
 a fake Godot that logs each call's arguments and its GODOT_CMD_PORT, writes an empty log where `--log-file` asks, and
-fails an import when FAKE_IMPORT_FAIL=1: every call runs with GODOT_CMD_PORT=off, the dev command server off, even
+writes the class cache on an import when FAKE_IMPORT_CACHE=1 and fails the import when FAKE_IMPORT_FAIL=1 (with
+status FAKE_IMPORT_EXIT, else 1): every call runs with GODOT_CMD_PORT=off, the dev command server off, even
 when the caller named a port. CommandPortTests runs the real check on this checkout while 127.0.0.1:9080 (the
 project's command port) is held: it passes.
 """
@@ -29,9 +30,14 @@ for a in "$@"; do
   [[ "$prev" == --log-file ]] && : > "$a"
   prev="$a"
 done
-if [[ " $* " == *" --import "* && "${FAKE_IMPORT_FAIL:-}" == 1 ]]; then
-  echo "ERROR: import broke"
-  exit 1
+if [[ " $* " == *" --import "* ]]; then
+  if [[ "${FAKE_IMPORT_CACHE:-}" == 1 ]]; then
+    mkdir -p .godot && : > .godot/global_script_class_cache.cfg
+  fi
+  if [[ "${FAKE_IMPORT_FAIL:-}" == 1 ]]; then
+    echo "ERROR: import broke"
+    exit "${FAKE_IMPORT_EXIT:-1}"
+  fi
 fi
 exit 0
 """
@@ -126,6 +132,36 @@ class LoadCheckTests(unittest.TestCase):
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("import failed", r.stdout + r.stderr)
             self.assertIn("import broke", r.stdout + r.stderr, "with what the engine said")
+            self.assertEqual(len(tree.godot_calls()), 1, "no check after it")
+
+    def test_a_first_import_that_crashes_on_its_way_out_goes_on_to_the_check(self):
+        # Godot 4.4.1 on Windows: the first import of a checkout writes the class cache, then dies with an access
+        # violation, which Git Bash reports as 139.
+        with LoadCheckTree() as tree:
+            tree.cache.unlink()
+            r = tree.run("--import", FAKE_IMPORT_FAIL="1", FAKE_IMPORT_EXIT="139", FAKE_IMPORT_CACHE="1")
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(len(tree.godot_calls()), 2, tree.godot_calls())
+            self.assertIn("--quit-after", tree.godot_calls()[1], "the check ran")
+            self.assertIn("exit 139", r.stdout + r.stderr, "the crash is said")
+            self.assertNotIn("import failed", r.stdout + r.stderr)
+
+    def test_a_first_import_that_fails_any_other_way_still_fails(self):
+        for why, status, cache in (("a crash before the class cache", "139", ""),
+                                   ("an error that is no crash", "1", "1")):
+            with self.subTest(why), LoadCheckTree() as tree:
+                tree.cache.unlink()
+                r = tree.run("--import", FAKE_IMPORT_FAIL="1", FAKE_IMPORT_EXIT=status, FAKE_IMPORT_CACHE=cache)
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertIn("import failed", r.stdout + r.stderr)
+                self.assertEqual(len(tree.godot_calls()), 1, "no check after it")
+
+    def test_a_crashing_import_of_an_already_imported_checkout_fails(self):
+        # The class cache was there before, so it says nothing about this import.
+        with LoadCheckTree() as tree:
+            r = tree.run("--import", FAKE_IMPORT_FAIL="1", FAKE_IMPORT_EXIT="139")
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("import failed", r.stdout + r.stderr)
             self.assertEqual(len(tree.godot_calls()), 1, "no check after it")
 
     def test_every_call_runs_with_the_command_server_off_over_the_callers_port(self):
