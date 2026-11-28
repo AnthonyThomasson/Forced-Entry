@@ -4,7 +4,7 @@ extends RefCounted
 ## runs it each physics frame: the foot is thrown out along the facing (STRIKE), then drawn back
 ## (RECOVER); no new kick starts until it is done. The rig draws the foot at `amount()` of the way
 ## out (`character.anatomy.leg_kick_amount(i)`), and during the strike a shape query at the foot
-## reports every body it reaches, once each per kick: it shoves a pushable (`apply_impulse`) and
+## reports every body it reaches, once each per kick: it shoves a pushable (`Knockback.push`) and
 ## damages whatever takes damage (`take_damage`), then emits `kicked`. Like a punch it never deforms
 ## what it hits. Tuning: CharacterMeleeConfig.kick_*.
 

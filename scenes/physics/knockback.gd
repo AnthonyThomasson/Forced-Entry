@@ -4,8 +4,7 @@ class_name Knockback
 ## (`TwinSpace.leader_of`, interface 29: furniture, a vehicle, a fallen door) is shoved through that
 ## body, at the point's real height, so every pusher goes through `push`: it answers to the 3D body
 ## when there is one and to the body's own `apply_impulse` otherwise (a piece or vehicle with no 3D
-## body: a no-op). The engine integrates motion, collisions, pivoting and settling in 3D. All tuning
-## is PhysicsImpactConfig.
+## body: a no-op). The engine integrates motion, collisions, pivoting and settling in 3D.
 
 
 ## The mass a body of catalogue `weight` has: floored so featherweight decor still reacts.
