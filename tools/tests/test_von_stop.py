@@ -221,8 +221,8 @@ class ProctreeTests(unittest.TestCase):
                 self.assertLess(found.index(boot), found.index(server))
                 self.assertTrue(proctree.kill_tree(game.pid))
                 self.assertTrue(wait_for(lambda: not answers(game.port)))
-                game.process.wait(timeout=120)  # reaps it: a Mac lists a killed, unreaped process in ps
-                self.assertNotIn(game.pid, proctree.snapshot())
+                # A killed game, not one that ran to its end once its children were gone (that one exits 0).
+                self.assertNotEqual(game.process.wait(timeout=120), 0)
             finally:
                 proctree.kill_tree(game.pid)
                 game.process.wait(timeout=120)
