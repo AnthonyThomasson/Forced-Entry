@@ -1,7 +1,7 @@
 extends GameTest
 ## #270, docs/civilians.md CV11: a civilian running from shooting that is then shot at from
-## another side, by one who can see it, starts a flight from there: it comes no nearer the second
-## shot.
+## another side, by one who can see it, starts a flight from there. A second shot early in the
+## flight, before it may be turned, is not lost: it turns once it may, and ends out of that sight.
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
@@ -11,13 +11,15 @@ const FIRST := Vector2(-360, -12)
 const SECOND := Vector2(-1160, 40)
 ## The second fires once the civilian is running (px west of its start).
 const GONE := 40.0
+## A flight is not turned before it has had this long (s, the default).
+const SETTLE := 1.5
 
 
 func describe() -> Dictionary:
 	return {
 		"name": "A civilian turns from a shot ahead of it",
-		"description": "Running west from one gunman, a civilian is shot at from the west: it "
-			+ "turns, coming no nearer the second.",
+		"description": "Running west from one gunman, a civilian is soon shot at from the west: it "
+			+ "turns and hides from the second.",
 		"tags": ["ai", "civilian", "district", "flight"],
 		"timeout": 40.0,
 	}
@@ -26,9 +28,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
 	s.von_down()
-	# The least time a flight is held to before another side turns it: none, so the second shot
-	# can come early in the run.
-	s.set_static(CivilianFlightTuning, &"settle_time", 0.0)
 	s.actor(&"civ", &"civilian", START)
 	s.actor(&"first", &"puppet", FIRST, { "start_slot": 3 })
 	s.actor(&"second", &"puppet", SECOND, { "start_slot": 3 })
@@ -40,18 +39,24 @@ func run(t: TestContext) -> void:
 	var first: Vector2 = await Flight.shot(t, &"first", FIRST + Vector2(300, 0))
 	if not t.require(first != Vector2.INF, "premise: the first gunman fires"):
 		return
+	var began := t.time
 	var off := func() -> bool: return civ.global_position.x < START.x - GONE
 	if not t.require(await t.until(off, 5.0), "premise: it runs west (%s)" % civ.position):
 		return
 	var second: Vector2 = await Flight.shot(t, &"second", SECOND + Vector2(-300, 0))
 	if not t.require(second != Vector2.INF, "premise: the second gunman fires"):
 		return
+	t.require(t.time - began < SETTLE, "premise: early in the flight")
 	t.require(Flight.seen_from(civ, second), "premise: the second gunman sees the civilian")
 	var then := civ.global_position.distance_to(second)
-	var seen: Dictionary = await Flight.until_hidden(t, civ, second, 20.0)
-	t.check(seen["hidden"], "it stops, crouched (at %s)" % civ.global_position.round())
-	# A running body takes a few px to turn.
+	# Time for it to be turned, to look and to get well away: stopped only where it first made
+	# for, it would be no further off than at the shot.
+	await t.seconds(3.0)
+	var now := civ.global_position.distance_to(second)
+	t.check(now >= then + 80.0, "it has turned and got away: %.0f px from %.0f" % [now, then])
+	var down := func() -> bool: return Flight.hidden(civ)
+	t.check(await t.until(down, 15.0), "it stops, crouched (at %s)" % civ.global_position.round())
 	t.check(
-		seen["least"] >= then - 40.0,
-		"it comes no nearer the second shot: %.0f px from %.0f" % [seen["least"], then],
+		not Flight.seen_from(civ, second),
+		"out of the second gunman's sight: %s" % civ.position,
 	)

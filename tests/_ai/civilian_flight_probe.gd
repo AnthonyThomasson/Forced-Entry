@@ -84,3 +84,20 @@ static func door_at(t: TestContext, at: Vector2) -> Node2D:
 		if door.leaf_pose(0.0).origin.distance_to(at) < 30.0:
 			return door
 	return null
+
+
+## Hand `civ` a ground to flee over in place of its own: the rooms it may hide in and the house,
+## with no walkway (calm, it stands).
+static func hand_ground(civ: Node2D, rooms: Array, house_rect := Rect2()) -> void:
+	var ground := {
+		"nodes": PackedVector2Array(), "neighbours": [], "blocks": PackedInt32Array(),
+		"buildings": [], "solids": [], "rooms": rooms, "house": house_rect, "bounds": Rect2(),
+	}
+	for child: Node in civ.get_children():
+		if child.has_method(&"walk_on"):
+			child.walk_on(ground, 1)
+
+
+## A room whose only hiding spots are at `at` (2 px about it).
+static func spot_room(at: Vector2) -> Rect2:
+	return Rect2(at - Vector2(29, 29), Vector2(58, 58))

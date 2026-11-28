@@ -1,12 +1,14 @@
 extends GameTest
-## #270, docs/civilians.md CV9: with a corner near and no tower's room as near, a civilian hides
+## #270, docs/civilians.md CV9: with a corner near and no tower's room in reach, a civilian hides
 ## round the corner. It stands on the house's north sidewalk, the house being no hiding place, and
-## the nearest other tower lies across a road.
+## looks no further than the nearest other tower.
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 const START := Vector2(-200, -800)
 const GUNMAN := Vector2(250, -800)
+## How far off (px) it may look for a spot here.
+const REACH := 300.0
 
 
 func describe() -> Dictionary:
@@ -22,6 +24,8 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
 	s.von_down()
+	# Short of any tower's room, so there is none to take.
+	s.set_static(CivilianFlightTuning, &"search_radius", REACH)
 	s.actor(&"civ", &"civilian", START)
 	s.actor(&"gunman", &"puppet", GUNMAN, { "start_slot": 3 })
 
@@ -29,6 +33,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var civ := t.actor(&"civ") as Node2D
 	await t.frames(5)
+	t.require(_no_room_within(t, REACH), "premise: no tower's room is in reach")
 	var source: Vector2 = await Flight.shot(t, &"gunman", GUNMAN + Vector2(300, 0))
 	if not t.require(source != Vector2.INF, "premise: the gunman fires"):
 		return
@@ -49,3 +54,15 @@ func run(t: TestContext) -> void:
 	)
 	t.check(not indoors, "outdoors")
 	t.check(not seen["entered"], "it never enters the house")
+
+
+## Whether no room of a tower but the house lies within `reach` px of the start.
+func _no_room_within(t: TestContext, reach: float) -> bool:
+	for entry: Dictionary in DistrictReads.get_towers(t.world.district):
+		if entry["block"] == 4:
+			continue
+		for room: Dictionary in WorldGen.get_rooms(entry["node"]):
+			var rect: Rect2 = room["rect"]
+			if START.clamp(rect.position, rect.end).distance_to(START) <= reach:
+				return false
+	return true

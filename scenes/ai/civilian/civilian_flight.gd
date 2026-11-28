@@ -23,6 +23,9 @@ const AHEAD := 24.0
 ## The turns (rad) off straight away tried in order when held up, none past a right angle, so it
 ## never comes nearer the source.
 const BENDS: Array[float] = [0.0, 0.8, -0.8, 1.5, -1.5]
+## Noises kept from under way: one within `SAME_PLACE` px of another stands for it, `KEPT` at most.
+const SAME_PLACE := 96.0
+const KEPT := 6
 
 ## The physics frame a way out of a building was last routed: one a frame among all civilians,
 ## whose quiet spells end together.
@@ -44,6 +47,10 @@ var _dash := Dash.new()
 ## Running straight away: where it set off, where it last made headway, the seconds since, and
 ## the turn of `BENDS` it is on.
 var _straight := [Vector2.ZERO, Vector2.ZERO, 0.0, 0]
+## Noises heard under way that did not turn it, `[from, hit]`, oldest first: judged again once
+## `settle_time` has passed, and where it stops. And whether the first of those has been done.
+var _kept: Array = []
+var _settled := false
 
 
 ## Flee over `ground` (see `civilian_controller.gd` `walk_on`).
@@ -74,6 +81,11 @@ func move(character: Node2D, delta: float, walk: RefCounted) -> bool:
 	for noise: Array in _heard:
 		_heed(character, noise[0], noise[1])
 	_heard.clear()
+	if (not _settled
+			and _age >= CivilianFlightTuning.settle_time
+			and state in [State.SEARCHING, State.RUNNING, State.STRAIGHT]):
+		_settled = true
+		_turn_to_kept(character)
 	character.movement.move_input = Vector2.ZERO
 	character.movement.run_input = state in [State.RUNNING, State.STRAIGHT]
 	if character.movement.run_input:
@@ -103,7 +115,7 @@ func drop(character: Node) -> void:
 
 ## Take in a noise at `point` (a hit's direction `way`): the quiet starts afresh. Calm or walking
 ## out, it flees it. Hiding, it flees anew from a hit and from a place that can see it. Under way,
-## only from such a place well round to another side (`CivilianFlightTuning.new_side`).
+## only what `_turns` it does; the rest is kept, to be judged again.
 func _heed(character: Node2D, point: Vector2, way: Vector2) -> void:
 	_quiet = 0.0
 	var hit := way != Vector2.ZERO
@@ -115,12 +127,51 @@ func _heed(character: Node2D, point: Vector2, way: Vector2) -> void:
 			if hit or _sees(character, from):
 				_flee(character, from)
 		_:
-			var here := character.global_position
-			var round_from := absf(here.direction_to(from).angle_to(here.direction_to(source)))
-			if (_age >= CivilianFlightTuning.settle_time
-					and round_from > CivilianFlightTuning.new_side
-					and (hit or _sees(character, from))):
+			if _turns(character, from, hit):
 				_flee(character, from)
+			else:
+				_kept = _apart_from(from)
+				_kept.append([from, hit])
+				if _kept.size() > KEPT:
+					_kept.pop_front()
+
+
+## Whether a noise from `from` turns a flight under way: its place is well round to another side of
+## the civilian than the one it flees (`CivilianFlightTuning.new_side`) and can see it (a hit's
+## always does), and the flight has had `settle_time`.
+func _turns(character: Node2D, from: Vector2, hit: bool) -> bool:
+	var here := character.global_position
+	var turned := absf(here.direction_to(from).angle_to(here.direction_to(source)))
+	return (_age >= CivilianFlightTuning.settle_time
+			and turned > CivilianFlightTuning.new_side
+			and (hit or _sees(character, from)))
+
+
+## Flee the newest kept noise that turns it now, if one does.
+func _turn_to_kept(character: Node2D) -> void:
+	for i in range(_kept.size() - 1, -1, -1):
+		if _turns(character, _kept[i][0], _kept[i][1]):
+			_flee(character, _kept[i][0])
+			return
+
+
+## It has stopped: it hides, unless the place of a noise kept from the way can see it crouched
+## here, which it flees.
+func _arrive(character: Node2D) -> void:
+	state = State.HIDING
+	character.movement.run_input = false
+	for i in range(_kept.size() - 1, -1, -1):
+		if _sees(character, _kept[i][0], BodyHeights.DUCK):
+			_flee(character, _kept[i][0])
+			return
+	_kept.clear()
+
+
+## The kept noises but those of the place `from`.
+func _apart_from(from: Vector2) -> Array:
+	return _kept.filter(
+		func(noise: Array) -> bool: return from.distance_to(noise[0]) > SAME_PLACE,
+	)
 
 
 ## Where a hit going `way` is taken to have come from.
@@ -134,13 +185,14 @@ func _back_along(character: Node2D, way: Vector2) -> Vector2:
 	return far if met.is_empty() else PlanSpace.plan_of(met["position"]) + way * 4.0
 
 
-## Whether a standing eye at `from` sees the body as it is.
-func _sees(character: Node2D, from: Vector2) -> bool:
+## Whether a standing eye at `from` sees the body in `posture` where it is ("": as it is).
+func _sees(character: Node2D, from: Vector2, posture := &"") -> bool:
 	return SightRay.sees(
 		TwinSpace.space_of(character),
 		PlanSpace.lift(from, BodyHeights.eye(BodyHeights.STAND)),
 		character.global_position,
-		BodyHeights.sight_points(character.movement.body_posture()),
+		BodyHeights.sight_points(
+			character.movement.body_posture() if posture == &"" else posture),
 	)
 
 
@@ -148,7 +200,9 @@ func _sees(character: Node2D, from: Vector2) -> bool:
 func _flee(character: Node2D, from: Vector2) -> void:
 	drop(character)
 	source = from
+	_kept = _apart_from(from)
 	_age = 0.0
+	_settled = false
 	state = State.SEARCHING
 	_search = Search.new(character, _ground, from)
 	Search.begin(_search)
@@ -166,7 +220,15 @@ func _await_search(character: Node2D) -> void:
 		_go_straight(character)
 		return
 	Spots.take(_ground, character.get_instance_id(), found["spot"])
-	_dash.start(character, found["route"])
+	# A way routed afresh keeps the rule the one chosen did.
+	var began := character.global_position
+	var fled := source
+	var house: Rect2 = _ground.get("house", Rect2())
+	_dash.start(
+		character,
+		found["route"],
+		func(way: PackedVector2Array) -> bool: return Search.keeps_off(way, fled, began, house),
+	)
 	state = State.RUNNING
 
 
@@ -182,13 +244,13 @@ func _go_straight(character: Node2D) -> void:
 func _run(character: Node2D, delta: float) -> void:
 	_dash.move(character, delta)
 	if _dash.done:
-		state = State.HIDING
+		_arrive(character)
 	elif _dash.failed:
 		if _sees(character, source):
 			Spots.release(_ground, character.get_instance_id())
 			_go_straight(character)
 		else:
-			state = State.HIDING
+			_arrive(character)
 
 
 ## No spot to be had: away from the source, bending round what holds it up, until it has run far
@@ -209,8 +271,7 @@ func _run_straight(character: Node2D, delta: float) -> void:
 		_straight[3] += 1
 	if (_straight[3] >= BENDS.size()
 			or here.distance_to(_straight[0]) >= CivilianFlightTuning.straight_run):
-		state = State.HIDING
-		character.movement.run_input = false
+		_arrive(character)
 		return
 	var way := away.rotated(BENDS[_straight[3]])
 	character.movement.move_input = way

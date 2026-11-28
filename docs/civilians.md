@@ -93,32 +93,41 @@ body crouched: along a sidewalk (round a corner) or in a room of a tower other t
 The house is never one, and no way goes into it. The way is a NavBuilder route (it may cross a road anywhere and go
 into towers), at most `route_cap` long and never nearer that place than where it set off. Of the spots that qualify it
 takes the one least seen on the way, the length counting for a little. All civilians share a budget of work a physics
-frame (`units_per_frame`), first begun first served, so with 20 fleeing at once one may stand about 2 s before it runs.
+frame (`units_per_frame`), first begun first served, so with 20 fleeing at once one may stand about 1 s before it runs.
+It takes no spot another has taken.
 With no spot it runs straight away, bending up to a right angle round what holds it up, never into the house or off the
 district, up to `straight_run` px, and crouches there, seen or not.
 
 Tests: `ai/civilian/civilian_flees_away_from_a_shot`, `ai/civilian/civilian_hides_in_a_tower`,
 `ai/civilian/civilian_hides_round_a_corner`, `ai/civilian/civilian_never_hides_in_the_house`,
-`ai/civilian/civilian_never_runs_past_the_shooter`, `ai/civilian/civilian_with_no_cover_runs_away`.
+`ai/civilian/civilian_never_runs_past_the_shooter`, `ai/civilian/civilian_with_no_cover_runs_away`,
+`ai/civilian/civilian_takes_the_covered_way`, `ai/civilian/civilian_route_keeps_out_of_the_house`,
+`ai/civilian/civilian_straight_run_keeps_out_of_the_house`, `ai/civilian/civilians_share_the_search_budget`.
 
 **CV10. Doors and people on the way.** A shut or ajar door across its way is opened from beside its latch and gone
 through, and is left open. Running, it bends past whoever is just ahead rather than minding them (CV4). A door that
 will not open, or a way on which it keeps getting nowhere, is given up: it hides where it is if out of sight, else runs
-straight away.
+straight away. A way it routes afresh when stuck keeps CV9's rule (never nearer, never into the house), or is given up
+the same.
 
-Tests: `ai/civilian/civilian_hides_in_a_tower`, `ai/civilian/civilian_walks_again_after_quiet`.
+Tests: `ai/civilian/civilian_hides_in_a_tower`, `ai/civilian/civilian_walks_again_after_quiet`,
+`ai/civilian/civilian_gives_up_a_stuck_door`.
 
 **CV11. At the spot.** It crouches, watching where the shooting came from, and stays. A new shot or burst from a place
 that can see it (a standing eye), or a new hit, starts a flight from there; one from a place that cannot does not move
 it. While still looking or running, only such a place well round to another side (`new_side`, as the civilian sees it)
-turns it, and no sooner than `settle_time` after the flight began.
+turns it, and no sooner than `settle_time` after the flight began. What does not turn it then is not forgotten: it is
+judged again once `settle_time` has passed, and where the civilian stops, where any of those places that can see it
+crouched there starts a flight.
 
 Tests: `ai/civilian/civilian_hides_in_a_tower`, `ai/civilian/civilian_flees_again_when_seen`,
-`ai/civilian/civilian_unseen_shot_resets_the_quiet`, `ai/civilian/civilian_turns_from_a_shot_ahead`.
+`ai/civilian/civilian_unseen_shot_resets_the_quiet`, `ai/civilian/civilian_turns_from_a_shot_ahead`,
+`ai/civilian/civilian_judges_again_on_arrival`, `ai/civilian/civilian_hit_while_hidden_flees`.
 
 **CV12. Quiet again.** Every noise it hears (CV8) starts the quiet spell afresh. After 30 s of quiet (`quiet_time`) a
 hidden one stands and walks calmly again: from inside a tower it first walks out by a NavBuilder route, opening doors,
 at its own pace; from there, or from where it hid outdoors, CV5 takes it back to the walkway (one left in a road walks
 off it to the nearest sidewalk). While walking out, anything heard starts a new flight.
 
-Tests: `ai/civilian/civilian_walks_again_after_quiet`, `ai/civilian/civilian_unseen_shot_resets_the_quiet`.
+Tests: `ai/civilian/civilian_walks_again_after_quiet`, `ai/civilian/civilian_unseen_shot_resets_the_quiet`,
+`ai/civilian/civilian_flees_a_shot_walking_out`.

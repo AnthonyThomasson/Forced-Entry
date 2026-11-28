@@ -122,8 +122,6 @@ func _try_next(body: Node2D) -> int:
 	var spots := Spots.of(_ask["ground"])
 	var at: Vector2 = spots["at"][index]
 	var room: Rect2 = spots["rooms"][index]
-	if Spots.taken_by_another(_ask["ground"], body.get_instance_id(), at):
-		return 0
 	if not _unseen(body, at, []):
 		return RAY
 	var on_map := NavBuilder.snap(_ask["map"], at)
@@ -132,7 +130,9 @@ func _try_next(body: Node2D) -> int:
 			or (room.has_area() and not room.has_point(on_map))
 			or on_map.distance_to(_ask["source"]) < (_ask["from"] as Vector2).distance_to(
 				_ask["source"])
-			or (on_map.distance_to(at) > MOVED and not _unseen(body, on_map, []))):
+			or (on_map.distance_to(at) > MOVED and not _unseen(body, on_map, []))
+			# What a civilian takes is the point on the map, not the spot asked for.
+			or Spots.taken_by_another(_ask["ground"], body.get_instance_id(), on_map)):
 		return cost
 	return cost + _try_route(body, on_map)
 
@@ -143,7 +143,8 @@ func _try_route(body: Node2D, spot: Vector2) -> int:
 	var length := NavBuilder.path_length(route)
 	if (route[route.size() - 1].distance_to(spot) > REACH
 			or length > CivilianFlightTuning.route_cap
-			or not _qualifies(route)):
+			or not keeps_off(
+				route, _ask["source"], _ask["from"], _ask["ground"].get("house", Rect2()))):
 		return ROUTE
 	var cost := ROUTE
 	var shut := Doors.shut_on(body, route)
@@ -164,13 +165,16 @@ func _try_route(body: Node2D, spot: Vector2) -> int:
 	return cost
 
 
-## Whether `route` never comes nearer the source than where it starts, and never goes into the
-## house (but to leave it).
-func _qualifies(route: PackedVector2Array) -> bool:
-	var source: Vector2 = _ask["source"]
-	var least := (_ask["from"] as Vector2).distance_to(source) - SLACK
-	var house: Rect2 = _ask["ground"].get("house", Rect2())
-	var outside: bool = not house.has_point(_ask["from"])
+## Whether `route` keeps the rule of a flight from `source` begun at `began`: never nearer
+## `source` than `began` is, and never into the rect `house` (but to leave it).
+static func keeps_off(
+	route: PackedVector2Array,
+	source: Vector2,
+	began: Vector2,
+	house: Rect2,
+) -> bool:
+	var least := began.distance_to(source) - SLACK
+	var outside := not house.has_point(began)
 	for i in range(1, route.size()):
 		var near := Geometry2D.get_closest_point_to_segment(source, route[i - 1], route[i])
 		if near.distance_to(source) < least:

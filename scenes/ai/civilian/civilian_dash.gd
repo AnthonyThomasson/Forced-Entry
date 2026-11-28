@@ -34,6 +34,8 @@ var failed := false
 var _path := PackedVector2Array()
 var _next := 0
 var _doors: Array = []
+## What a way routed afresh must pass (`PackedVector2Array -> bool`), if anything.
+var _allows := Callable()
 ## The door being worked, and for how long (s).
 var _door: Node2D
 var _worked := 0.0
@@ -43,8 +45,10 @@ var _still := 0.0
 var _stalls := 0
 
 
-## Walk `route` for `character`.
-func start(character: Node2D, route: PackedVector2Array) -> void:
+## Walk `route` for `character`. A way it routes afresh when stuck must pass `allows`, when given:
+## one that does not fails the dash.
+func start(character: Node2D, route: PackedVector2Array, allows := Callable()) -> void:
+	_allows = allows
 	_stalls = 0
 	failed = false
 	_lay(character, route)
@@ -204,13 +208,23 @@ func _watch_headway(character: Node2D, delta: float) -> void:
 		failed = true
 		return
 	_mark = Vector2.INF
+	_go_round(character)
+
+
+## Round an open leaf in the way, else route afresh to the way's end.
+func _go_round(character: Node2D) -> void:
+	var here := character.global_position
 	var rest := _path.slice(_next)
 	for door: Node2D in character.get_tree().get_nodes_in_group(&"doors"):
 		if _round_leaf(door, here, rest, 0):
 			_path = rest
 			_next = 0
 			return
-	_lay(character, NavBuilder.route(NavWorld.map_of(character), here, _path[_path.size() - 1]))
+	var again := NavBuilder.route(NavWorld.map_of(character), here, _path[_path.size() - 1])
+	if _allows.is_valid() and not _allows.call(again):
+		failed = true
+		return
+	_lay(character, again)
 
 
 ## Look toward `point`.
