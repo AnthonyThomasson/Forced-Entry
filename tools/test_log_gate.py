@@ -977,6 +977,7 @@ else:
 HOLDER = (
     "import os, sys, time\n"
     + HOLDER_LOCK
+    + "os.ftruncate(fd, 0)\n"  # as godot_slot.take: an older, longer pid leaves no digits behind
     + "os.write(fd, sys.argv[2].encode())\n"
     "print('held', flush=True)\n"
     "sys.stdin.buffer.read()\n"  # holds until the test lets go (it kills it, or ends and the pipe closes), not on a timer
@@ -1125,6 +1126,11 @@ class SlotPoolTests(unittest.TestCase):
 
     def ids(self, n):
         return "--id=" + ",".join(f"a/t{i}" for i in range(n))
+
+    def test_a_holder_names_only_its_own_pid_over_an_older_longer_one(self):
+        (self.slots / "slot0.lock").write_text("9" * 9)  # a dead pid with more digits than any live one here
+        self.hold(0, os.getpid())
+        self.assertEqual(self.slot_tool("status"), (0, f"1 {pool_size()}"), "the slot a live holder holds counts as taken")
 
     def test_two_concurrent_runs_never_hold_more_godot_processes_than_the_pool(self):
         size = pool_size()
