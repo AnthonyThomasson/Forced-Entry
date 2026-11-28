@@ -1155,6 +1155,39 @@ class SlotPoolTests(unittest.TestCase):
         out = run.finish()
         self.assertEqual((run.proc.returncode, out), (0, f"waiting for a Godot slot ({size} of {size} taken)\n"))
 
+    def test_the_first_run_import_says_it_waits_and_shows_nothing_of_the_engine(self):
+        """A fresh checkout (no .godot/) imports first, behind a slot. Run with fd 3 closed, so that the notice fd does
+        not reach godot_slot.py on any system, as Git Bash's does not on Windows."""
+        repo = self.work / "fresh"
+        tools = repo / "tools"
+        tools.mkdir(parents=True)
+        for name in ("run_tests.sh", "scan_godot_log.py", "godot_slot.py"):
+            shutil.copy2(ROOT / "tools" / name, tools / name)
+        copy_setup(repo)
+        script = (tools / "run_tests.sh").read_text(encoding="utf-8")
+        self.assertEqual(script.count("\nexec 3>&2 "), 1, "premise: the one line that opens fd 3")
+        (tools / "run_tests.sh").write_text(script.replace("\nexec 3>&2 ", "\nexec 3>&- "), encoding="utf-8", newline="\n")
+        imported = self.work / "imported"
+        fake = self.work / "noisy_godot"
+        fake.write_text(FAKE_CONCURRENT_GODOT.replace(
+            '[ "$a" = "--import" ] && exit 0;',
+            f'[ "$a" = "--import" ] && {{ echo engine-out; echo engine-err >&2; touch "{imported.as_posix()}"; exit 0; }};'),
+            newline="\n")
+        fake.chmod(0o755)
+        size = pool_size()
+        for i in range(size):
+            self.hold(i, os.getpid())
+        run = Watched(subprocess.Popen(["bash", str(tools / "run_tests.sh"), "--no-lint", "--list"], cwd=repo,
+                                       env=dict(self.env(), GODOT=str(fake)), stdout=subprocess.PIPE,
+                                       stderr=subprocess.STDOUT, text=True))
+        waiting = run.wait_for("waiting for a Godot slot", timeout=60)
+        self.release_holders()
+        out = run.finish()
+        self.assertTrue(waiting, "no slot is free: the import says it waits\n" + out)
+        self.assertIn("importing the project", out)
+        self.assertTrue(imported.exists(), "premise: the import ran\n" + out)
+        self.assertNotRegex(out, "engine-(out|err)", "the import's own output is not shown")
+
     def test_a_process_waiting_for_a_slot_says_how_many_are_taken_once(self):
         size = pool_size()
         for i in range(size):
