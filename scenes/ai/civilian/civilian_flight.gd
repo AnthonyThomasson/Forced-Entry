@@ -15,6 +15,7 @@ enum State {
 const Search := preload("res://scenes/ai/civilian/civilian_hide_search.gd")
 const Spots := preload("res://scenes/ai/civilian/civilian_hide_spots.gd")
 const Dash := preload("res://scenes/ai/civilian/civilian_dash.gd")
+const WayOut := preload("res://scenes/ai/civilian/civilian_way_out.gd")
 ## Running straight away, it is held up when it covers under `CRAWL` px in `STALL` s, and looks
 ## this far (px) ahead for the house and the edge of the ground.
 const STALL := 0.3
@@ -26,10 +27,8 @@ const BENDS: Array[float] = [0.0, 0.8, -0.8, 1.5, -1.5]
 ## Noises kept from under way: one within `SAME_PLACE` px of another stands for it, `KEPT` at most.
 const SAME_PLACE := 96.0
 const KEPT := 6
-
-## The physics frame a way out of a building was last routed: one a frame among all civilians,
-## whose quiet spells end together.
-static var _routed := -1
+## With no way out of a building, or one it did not get out by, it tries again this long (s) after.
+const RETRY := 2.0
 
 ## Where the flight stands.
 var state := State.CALM
@@ -53,6 +52,8 @@ var _kept: Array = []
 var _settled := false
 ## The place the flight under way was turned from (INF: none).
 var _left := Vector2.INF
+## Seconds before it looks for a way out again.
+var _retry := 0.0
 
 
 ## Flee over `ground` (see `civilian_controller.gd` `walk_on`).
@@ -100,7 +101,7 @@ func move(character: Node2D, delta: float, walk: RefCounted) -> bool:
 		State.STRAIGHT:
 			_run_straight(character, delta)
 		State.HIDING:
-			_hide(character, walk)
+			_hide(character, delta, walk)
 		State.LEAVING:
 			_leave(character, delta, walk)
 	return state != State.CALM
@@ -216,6 +217,7 @@ func _sees(character: Node2D, from: Vector2, posture := &"") -> bool:
 func _flee(character: Node2D, from: Vector2) -> void:
 	_left = source if state in [State.SEARCHING, State.RUNNING, State.STRAIGHT] else Vector2.INF
 	drop(character)
+	_retry = 0.0
 	source = from
 	_kept = _apart_from(from)
 	_age = 0.0
@@ -303,31 +305,52 @@ func _barred(here: Vector2, way: Vector2) -> bool:
 			or (bounds.has_area() and bounds.has_point(here) and not bounds.has_point(ahead)))
 
 
-## Crouched and still, watching where it came from, until the quiet spell is over.
-func _hide(character: Node2D, walk: RefCounted) -> void:
+## Crouched and still, watching where it came from, until the quiet spell is over; then it stands
+## and, indoors, sets off out by the way `walk` gives it, trying again in a while when there is
+## none.
+func _hide(character: Node2D, delta: float, walk: RefCounted) -> void:
 	if _quiet < CivilianFlightTuning.quiet_time:
 		character.movement.set_posture(&"crouch")
 		character.movement.aim_point = source
 		return
-	var here := character.global_position
-	var indoors: bool = walk.is_indoors(here)
-	if (indoors and _routed == Engine.get_physics_frames()
-			or not character.movement.set_posture(&"stand")):
+	var indoors: bool = walk.is_indoors(character.global_position)
+	if indoors:
+		_retry -= delta
+		if _retry > 0.0 or not walk.may_ask(character):
+			return
+	if not character.movement.set_posture(&"stand"):
 		return
-	Spots.release(_ground, character.get_instance_id())
-	state = State.CALM
 	# Indoors it walks out by the doors; the calm walk takes it from the sidewalk.
-	var out: Vector2 = walk.way_back(here) if indoors else Vector2.INF
-	if out != Vector2.INF:
-		_routed = Engine.get_physics_frames()
-		_dash.start(character, NavBuilder.route(NavWorld.map_of(character), here, out))
-		state = State.LEAVING
+	var out := PackedVector2Array()
+	if indoors:
+		out = walk.way_out(character)
+		if out.is_empty():
+			_retry = RETRY
+			return
+	Spots.release(_ground, character.get_instance_id())
+	if not indoors:
+		state = State.CALM
+		return
+	var map := NavWorld.map_of(character)
+	var goal := out[out.size() - 1]
+	_dash.start(
+		character,
+		out,
+		func(way: PackedVector2Array) -> bool: return WayOut.gets_there(map, way, goal),
+	)
+	state = State.LEAVING
 
 
-## Walk out of the building, at its own pace.
+## Walk out of the building, at its own pace. One that is not out at the end of it, or gets no
+## further, tries again in a while.
 func _leave(character: Node2D, delta: float, walk: RefCounted) -> void:
 	character.movement.set_posture(&"stand")
 	_dash.move(character, delta)
 	character.movement.move_input *= walk.pace()
-	if _dash.done or _dash.failed:
+	if not (_dash.done or _dash.failed):
+		return
+	if walk.is_indoors(character.global_position):
+		_retry = RETRY
+		state = State.HIDING
+	else:
 		state = State.CALM

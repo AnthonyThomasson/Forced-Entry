@@ -8,6 +8,7 @@ extends RefCounted
 const Steer := preload("res://scenes/ai/civilian/civilian_steer.gd")
 const Lane := preload("res://scenes/ai/civilian/civilian_lane.gd")
 const Headway := preload("res://scenes/ai/civilian/civilian_headway.gd")
+const WayOut := preload("res://scenes/ai/civilian/civilian_way_out.gd")
 ## A civilian stands this long (s, drawn between) before its first step.
 const FIRST_STAND_MIN := 0.2
 const FIRST_STAND_MAX := 1.0
@@ -17,9 +18,6 @@ const LOST := 24.0
 const SAMPLE := 8.0
 ## With no way back to be had, it looks again this long (s) after.
 const RETRY := 2.0
-
-## The physics frame a civilian last asked for a route in: one a frame among them all.
-static var _routed_on := -1
 
 ## `{ nodes, neighbours, blocks, buildings, solids }`: the walkway graph (`DistrictWalkways.of`),
 ## the rects it never walks into and the solid footprints on the streets; {} or no node: it stands.
@@ -44,12 +42,15 @@ var _headway := Headway.new()
 var _steer := Steer.new()
 ## The lane along the edge walked.
 var _lane := Lane.new()
+## The way out of a building it is in.
+var _out := WayOut.new()
 
 
 ## Walk `ground` (see `_ground`), its pace and choices drawn from `walk_seed`.
 func setup(ground: Dictionary, walk_seed: int) -> void:
 	_leave_graph()
 	_ground = ground
+	_out = WayOut.new()
 	_rng.seed = walk_seed
 	_pace = _rng.randf_range(CivilianTuning.pace_min, CivilianTuning.pace_max)
 	_wait = _rng.randf_range(FIRST_STAND_MIN, FIRST_STAND_MAX)
@@ -80,12 +81,29 @@ func is_indoors(point: Vector2) -> bool:
 	return _inside(point)
 
 
-## The nearest point of a sidewalk edge to `here`, or INF with no sidewalk.
-func way_back(here: Vector2) -> Vector2:
-	if (_ground.get("nodes", PackedVector2Array()) as PackedVector2Array).is_empty():
-		return Vector2.INF
+## It stands at `here` (every physics frame, calm or not): the way it came is its way out of a
+## building.
+func note(here: Vector2) -> void:
+	_out.note(here, _ground.get("buildings", []))
+
+
+## Whether `character` may ask for a way out this frame: its map answers, and no other civilian has
+## taken the frame's route.
+func may_ask(character: Node2D) -> bool:
+	return WayOut.slot_free() and NavBuilder.ready(NavWorld.map_of(character))
+
+
+## A way out of the building `character` is in, to the nearest point of a sidewalk
+## (`civilian_way_out.gd`); empty when there is none.
+func way_out(character: Node2D) -> PackedVector2Array:
+	var here := character.global_position
 	var edges := _sidewalk_edges(here)
-	return Vector2.INF if edges.is_empty() else edges[0]["on"]
+	if edges.is_empty():
+		return PackedVector2Array()
+	return _out.way(
+		NavWorld.map_of(character), here, edges[_skip % edges.size()]["on"],
+		_ground.get("buildings", []),
+	)
 
 
 ## Whether it has stopped at a node for a while (it will walk on by itself).
@@ -122,7 +140,7 @@ func move(character: Node2D, delta: float) -> Vector2:
 	if _path.is_empty() and not _plan(character):
 		return Vector2.ZERO
 	if _advance(here):
-		_arrive()
+		_arrive(here)
 		return Vector2.ZERO
 	# Waiting behind one that pauses is not being stuck; nothing holds it for ever.
 	var speed: float = character.movement.walk_speed() * _pace
@@ -220,8 +238,8 @@ func _plan(character: Node2D) -> bool:
 
 ## The way back to the walkway. On foot (a sidewalk edge within `_reach`): on along such an edge,
 ## toward an end nothing shuts it off from. Further off: straight to the nearest point of the
-## nearest sidewalk edge, whence it goes on as on foot. Inside a building: out by a NavBuilder
-## route. Shut in, round a seal (`_escape`). False, and a wait, when there is none to be had.
+## nearest sidewalk edge, whence it goes on as on foot. Inside a building: out (`way_out`). Shut
+## in, round a seal (`_escape`). False, and a wait, when there is none to be had.
 func _plan_back(character: Node2D) -> bool:
 	var here := character.global_position
 	if _inside(here):
@@ -290,20 +308,15 @@ func _escape(edge: Vector2i, here: Vector2) -> bool:
 	return false
 
 
-## Out of the building it is in: a route to the nearest point of the graph, one route a physics
-## frame among all civilians.
+## Out of the building it is in (`way_out`), one route a physics frame among all civilians. False
+## when it may not ask yet, and a wait when there is no way.
 func _walk_out(character: Node2D) -> bool:
-	var frame := Engine.get_physics_frames()
-	var map := NavWorld.map_of(character)
-	if frame == _routed_on or not NavBuilder.ready(map):
+	if not may_ask(character):
 		return false
-	var here := character.global_position
-	var edges := _sidewalk_edges(here)
-	if edges.is_empty():
+	_path = way_out(character)
+	if _path.is_empty():
 		_wait = RETRY
 		return false
-	_routed_on = frame
-	_path = NavBuilder.route(map, here, edges[_skip % edges.size()]["on"])
 	return true
 
 
@@ -365,10 +378,12 @@ func _reached(here: Vector2, index: int) -> bool:
 			or (index > 0 and (here - point).dot(point - _path[index - 1]) > 0.0))
 
 
-## The leg is walked. A way back: the next plan goes on from here. At a node: on to the next
-## (`_next_node`), sometimes after a pause.
-func _arrive() -> void:
+## The leg is walked, to `here`. A way back: the next plan goes on from here, after a wait when it
+## is still indoors. At a node: on to the next (`_next_node`), sometimes after a pause.
+func _arrive(here: Vector2) -> void:
 	_escaping = false
+	if _to < 0 and _inside(here):
+		_wait = RETRY
 	if _to >= 0:
 		var next := _next_node()
 		_from = _to

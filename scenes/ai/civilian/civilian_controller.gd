@@ -56,6 +56,7 @@ func pausing() -> bool:
 
 ## Flee while there is something to flee; else walk calmly, never running, looking the way it goes.
 func control(character: Node, delta: float) -> void:
+	_walk.note((character as Node2D).global_position)
 	if _flight.active():
 		if not _flight.move(character, delta, _walk):
 			_walk.rejoin()
