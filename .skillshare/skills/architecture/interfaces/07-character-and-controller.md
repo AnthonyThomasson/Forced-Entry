@@ -5,17 +5,17 @@
    (`CharacterUse`), `anatomy`, `wardrobe`, `stun`; `typed-components.md`):
    - **Acts:** `posture.set_stance(s) -> bool` (`stand` / `crouch`; idempotent; the player's C: `posture.toggle()`), `weapon.melee()` (F), `anatomy.leg_kick() -> bool` (right leg, along the facing;
      false while dead, crouched, busy or kicking; `anatomy.is_kicking()`: tests; **not** the recoil `weapon.kick`),
-     `weapon.shoot(latch := true) -> bool` (LMB; true = a round left the barrel; ignored while running, reloading or a long gun raised; a controller
+     `weapon.shoot(latch := true) -> bool` (LMB; true = a round fired; ignored while running, reloading or a long gun raised; a controller
      re-presses it every frame while `weapon.is_automatic()`; a pull while a ducked body rises is
      false; `latch`ed (player, scripted) it fires once risen unless the rise drops, the gun is put away,
-     or then a reload runs or the barrel is blocked; the AI passes false: it fires on its own beat),
+     or a reload or wall then stops it; the AI passes false (own beat)),
      `weapon.ammo.reload()` (R: swap to the fullest magazine; refused while running or busy, cancelled by running, switching
      items or dying), `inventory.select_slot(id)`, `use.try_interact()` (Space) / `use.interact_with(object, id)` / `use.end_interaction()`,
      `use.interact_target()` (what Space acts on; 8, 19, 24) and `use.doors` (24), `inventory.set_loadout(kit: CharacterKit)` (`items/character_kit.gd`: carry only
      `slots`, hold `hold_slot`, `spare_types` magazines, the gun loaded with `loaded_magazine`, `grenades` counts, every item in
      `weapon_style`; `MatchBuilder.arm`'s way, 23).
    - **Reads:** `damage_taken()` (accumulated hit damage), `posture.stance()` / `pose()` (real height) / `firing_pose(direction, run, aim_height)`
-     (a shot's pose, or `NONE`; the AI's fire line);
+     (lowest pose a line needs, or `NONE`; fired from the higher of it, `pose()`; AI's gate);
      `movement.is_running()` / `stamina_fraction()` / `run_speed()` / `walk_speed()` (px/s, slower while stunned or by outfit weight);
      `weapon.ammo.rounds(slot := -1)` / `capacity(slot)` / `can_reload(slot)` / `spare_magazines()` / `is_reloading()` (slot -1 = held item;
      -1 rounds = no ammo); `inventory.item_name(slot := -1)` / `current_item()` / `current_slot()` / `item_reach()` / `has_item(id)` /

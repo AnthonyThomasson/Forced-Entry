@@ -150,13 +150,14 @@ func has_room_for(wanted: StringName) -> bool:
 	return lead == null or lead.fits(wanted)
 
 
-## The pose a round fired along the plan `direction` for `run` px, up or down to `aim_height` (px
-## above the floor, negative for a level line), leaves the muzzle from. A standing body answers its
-## pose. A ducked one answers the lowest pose whose muzzle clears the cover in that line
-## (`BodyHeights.DUCK` for none): cover is what the line meets anywhere between the body and the
-## aim, near or far, and the line is cast again from each higher pose, so a part behind the first (a
-## backsplash) counts. `BodyHeights.NONE` when no pose clears it, or the one that would has no
-## headroom (`has_room_for`).
+## The lowest pose a shot along the plan `direction` for `run` px, up or down to `aim_height` (px
+## above the floor, negative for a level line), needs; the body fires from the higher of that and
+## `pose()` (a risen body does not drop for a lower line, `rise_for_shot`). A standing body answers
+## its pose. A crouched one, risen or not, answers the lowest pose whose muzzle clears the cover in
+## that line (`BodyHeights.DUCK` for none): cover is what the line meets anywhere between the body
+## and the aim, near or far, and the line is cast again from each higher pose, so a part behind the
+## first (a backsplash) counts. `BodyHeights.NONE` when no pose clears it, or when the one that
+## would is higher than `pose()` and has no headroom (`has_room_for`).
 func firing_pose(direction: Vector2, run: float, aim_height: float) -> StringName:
 	if _stance != &"crouch":
 		return pose()
