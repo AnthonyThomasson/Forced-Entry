@@ -50,7 +50,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # run as a script: the repo root, for tools.setup
 from tools.coverage.tests.support import copy_setup  # noqa: E402
-from tools.setup import fe_env  # noqa: E402
+from tools.setup import fe_env, pidalive  # noqa: E402
 SCAN = ROOT / "tools" / "scan_godot_log.py"
 RUN = ROOT / "tools" / "run_tests.sh"
 WINDOWS = sys.platform == "win32"
@@ -1059,12 +1059,33 @@ class SlotPoolTests(unittest.TestCase):
         self.holders = []
         self.addCleanup(self.release_holders)
 
+    HOLDER_END_SECONDS = 30  # what a killed holder gets to end
+
     def release_holders(self):
-        for h in self.holders:
-            h.kill()
-            h.wait()
-            h.stdout.close()
-            h.stdin.close()
+        """Kill and reap every holder, going on past an error so one bad holder does not keep the others, then check
+        that every holder's pid has ended: one still running is killed by its pid and fails the test. Errors are raised
+        last."""
+        holders, self.holders = self.holders, []  # each is checked once: a released pid may be another process's later
+        errors = []
+        for h in holders:
+            for step in (h.kill, lambda: h.wait(timeout=self.HOLDER_END_SECONDS), h.stdout.close, h.stdin.close):
+                try:
+                    step()
+                except Exception as err:
+                    errors.append(err)
+        for h in holders:
+            h.poll()  # reaps an ended holder: a zombie counts as alive
+        left = [h for h in holders if pidalive.alive(h.pid)]
+        for h in left:
+            try:
+                os.kill(h.pid, getattr(signal, "SIGKILL", signal.SIGTERM))  # on Windows either is TerminateProcess
+                h.wait(timeout=self.HOLDER_END_SECONDS)
+            except (OSError, subprocess.TimeoutExpired) as err:
+                errors.append(err)
+        if left:
+            self.fail(f"holder pids {[h.pid for h in left]} outlived their release (killed by pid); errors: {errors}")
+        if errors:
+            raise errors[0] if len(errors) == 1 else ExceptionGroup("release_holders", errors)
 
     def env(self, **extra):
         env = {k: v for k, v in os.environ.items() if k not in ("GAME_TEST_JOBS", "GAME_TEST_CHANGED_FILES")}
@@ -1159,7 +1180,6 @@ class SlotPoolTests(unittest.TestCase):
         self.hold(size - 1, os.getpid())
         self.assertEqual(self.slot_tool("free"), (0, "0"))
         self.release_holders()
-        self.holders.clear()
         out = self.run_wrapper("--jobs=auto", self.ids(size + 4), FAKE_SLEEP="0")
         self.assertEqual(WrapperTests.shards(out), size if size > 1 else 1, out)
 
@@ -1198,6 +1218,38 @@ class SlotPoolTests(unittest.TestCase):
         self.assertLess(lines.index(header), next(i for i, l in enumerate(lines) if "passed," in l), "before the tests")
         totals = next(l for l in lines if re.match(r"^\d+ passed, ", l))
         self.assertRegex(totals, r"  load 7\.77$")
+
+    def end_for_certain(self, proc):
+        """Ends a deliberately broken holder at cleanup, whatever the test stubbed on it and the check missed."""
+        self.addCleanup(subprocess.Popen.wait, proc, 30)
+        self.addCleanup(subprocess.Popen.kill, proc)
+
+    def test_a_holder_that_outlives_its_release_fails_the_test_and_is_ended(self):
+        # The leak: a "holder" that does not end when its pipes close, and a kill that does nothing.
+        leaker = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, text=True)
+        self.end_for_certain(leaker)
+        leaker.kill = lambda: None
+        self.holders.append(leaker)
+        self.HOLDER_END_SECONDS = 1
+        with self.assertRaisesRegex(AssertionError, rf"{leaker.pid}.*outlived their release"):
+            self.release_holders()
+        self.assertFalse(pidalive.alive(leaker.pid), "the check ends what it found")
+
+    def test_one_holder_that_errors_does_not_keep_the_others(self):
+        bad = self.hold(0, os.getpid())
+        good = self.hold(1, os.getpid())
+        self.end_for_certain(bad)
+        self.end_for_certain(good)
+
+        def kill_then_raise():
+            subprocess.Popen.kill(bad)
+            raise OSError("this holder's kill is broken")
+
+        bad.kill = kill_then_raise
+        with self.assertRaisesRegex(OSError, "this holder's kill is broken"):
+            self.release_holders()
+        self.assertIsNotNone(good.poll(), "the holder after the bad one is released")
 
     def running_engines(self):
         return [int(f.name.split(".")[1]) for f in self.conc.glob("running.*")]
