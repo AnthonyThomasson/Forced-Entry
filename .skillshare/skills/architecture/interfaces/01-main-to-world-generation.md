@@ -19,6 +19,12 @@
 	 (`get_towers(district)`: `{ block, plan, turn, node, rect, front, shadow, podium, awning, sign }` per tower, block 4 the house;
 	 `get_shells(district)`: `{ rect, node, holder }`; `get_district_street(district)`: `{ kind, role, rect, node, block }` per street
 	 floor) and `WorldGen.get_streetlights` / `get_clutter` on the district root (the lamps of every sidewalk, the sidewalk clutter).
+   - `DistrictWalkways.of(district) -> Dictionary` — a district's walkway graph, for walking (a copy):
+	 `{ nodes, neighbours }`, `nodes` a `PackedVector2Array` of world-space waypoints, `neighbours` an `Array` parallel to it of
+	 `PackedInt32Array`s, the nodes a straight walk away (listed from both ends). Corner nodes mid-sidewalk round every block,
+	 edges along the sidewalks and over each inner-road crossing (not the outer ring roads); none enters a tower, the
+	 house included, or leaves the sidewalk outside a crossing. Clutter is not routed round. Empty for no district.
+	 `DistrictWalkways.nearest(graph, point) -> int` — its node nearest `point` in a straight line, -1 for none.
    - `WorldGen.get_rooms(house) -> Array` — `{ key, type, rect }` dicts (world-space `rect`), from the house's `rooms` metadata.
    - `WorldGen.get_openings(house) -> Array` — `{ pos, width, front, exit, rooms, outward, door }` dicts, from its `openings` metadata:
 	 `rooms` = keys of the rooms the doorway joins, `outward` parallel to `rooms` (each the unit normal out of that room through the

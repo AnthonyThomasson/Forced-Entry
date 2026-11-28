@@ -7,7 +7,7 @@ class_name WorldGen
 ## catalogue lookups and the test reads `get_wear`, `get_clutter`, `get_street` and
 ## `get_streetlights` and `get_lobbies` are the whole surface World-Gen exposes, with
 ## `generate_district` and its reads `house_of`, `district_rooms` and `district_bounds` (a
-## district's test reads are `DistrictReads`).
+## district's test reads are `DistrictReads`, its walkway graph `DistrictWalkways`).
 
 ## Whether the shared art and the furniture's flat 3D art have been handed to PixelArt (once a
 ## process each: the art is cached for good).

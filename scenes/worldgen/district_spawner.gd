@@ -12,7 +12,7 @@ const HOUSE_BLOCK := DistrictLayout.HOUSE_BLOCK
 ## none) is the centre tower's plan, any house or tower plan. The root carries what was placed as
 ## metadata, read through WorldGen: `house`, `towers`
 ## (`{ block, plan, turn, node, rect, front, podium, awning, sign }`), `rooms`
-## (`WorldGen.district_rooms`), `streets` and `shells`.
+## (`WorldGen.district_rooms`), `streets` and `shells`, and `walkways` (`DistrictWalkways.of`).
 static func spawn(
 	district_seed: int,
 	force_plan: String,
@@ -32,6 +32,7 @@ static func spawn(
 	root.set_meta("towers", towers)
 	root.set_meta("house", towers[HOUSE_BLOCK]["node"])
 	root.set_meta("rooms", _rooms(towers))
+	root.set_meta("walkways", DistrictWalkways.build(layout, delta))
 	root.set_meta("shells", DistrictShells.build(layout["shells"], delta, root, district_seed))
 	return root
 
