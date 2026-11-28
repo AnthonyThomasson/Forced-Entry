@@ -6,8 +6,8 @@ extends Node2D
 ## `_integrate_forces` from the drive intent its driver hands on. This node is the plan handle, a
 ## plain `Node2D` in the groups `vehicles` and `TwinSpace.BODIES` (no 2D shape, no 2D layer) that
 ## the twin space writes from the 3D body each frame, so everything that reads where a vehicle is
-## reads it here; its `linear_velocity`, `angular_velocity`, `mass`, `apply_impulse` and
-## `sleeping` are a rigid body's reads and writes, answered by the 3D body. Its `cabin`
+## reads it here; its `linear_velocity`, `angular_velocity` and `sleeping` are a rigid body's reads
+## and writes, answered by the 3D body (`mass` is its kind row's). Its `cabin`
 ## (vehicle_cabin.gd) holds its doors (vehicle_door.gd) and seats, and the rides of the characters
 ## getting in and out (vehicle_boarding.gd, stepped by each character's CharacterVehicleUse). The 3D
 ## mirror shows it (`VehicleMeshRig`, `art/`).
@@ -17,13 +17,13 @@ extends Node2D
 ## `exit(character)`, `drive_input(...)`, and the reads `speed()`, `engine_state()`, `slip()`,
 ## `wheel_angle()`, `brake_lights()`, `view_zoom_out()`.
 ## It is also hittable like furniture (`get_surface` / `take_hit`: dents through Physics'
-## Deformable, debris and a shove) and pushable through `apply_impulse(v, at)` / `get_mass()`
-## (`Knockback.push` is the way to shove it at a height). Its contacts post crashes, and a character
-## it strikes (directly, or through a piece of furniture pressed against it) is knocked back and
-## hurt by the closing speed, the vehicle losing only the momentum the character and what it is
-## pressed against take. A piece of furniture it meets is a free 3D body too: the two are solved by
-## the physics engine. The `vehicle`,
-## `engine` and `skid` EventBus topics are posted here and by its parts (`post`).
+## Deformable, debris and a shove) and pushable (`apply_impulse(v, at)` / `get_mass()`;
+## `Knockback.push` is what shoves it, through the 3D body). Its contacts post crashes, and a
+## character it strikes (directly, or through a piece of furniture pressed against it) is knocked
+## back and hurt by the closing speed, the vehicle losing only the momentum the character and what
+## it is pressed against take. A piece of furniture it meets is a free 3D body too: the two are
+## solved by the physics engine. The `vehicle`, `engine` and `skid` EventBus topics are posted here
+## and by its parts (`post`).
 
 const VehicleDrive = preload("res://scenes/vehicle/vehicle_drive.gd")
 const VehicleBoarding = preload("res://scenes/vehicle/vehicle_boarding.gd")
@@ -122,12 +122,10 @@ func get_mass() -> float:
 	return mass
 
 
-## Shove it by `impulse` (plan space) at `at` px from its origin: the pushable contract. Through
-## `Knockback.push`, at its centre's height.
-func apply_impulse(impulse: Vector2, at: Vector2 = Vector2.ZERO) -> void:
-	var lead := _lead()
-	if lead != null:
-		lead.call(&"push", impulse, at, -1.0)
+## The pushable contract's own shove, a no-op: `Knockback.push` shoves the 3D body and calls this
+## only on a vehicle with no 3D body yet. Pushers tell a pushable by it.
+func apply_impulse(_impulse: Vector2, _at: Vector2 = Vector2.ZERO) -> void:
+	pass
 
 
 # --- The drivable contract (interface 19) ------------------------------------------------

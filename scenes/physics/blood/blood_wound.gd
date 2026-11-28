@@ -1,6 +1,6 @@
 class_name BloodWound
 extends Node
-## Physics System, blood: a wounded body's bleeding, composed by the character like Knockback /
+## Physics System, blood: a wounded body's bleeding, composed by the character like Deformable /
 ## Deformable. Each hit throws a quick spray of splatters out of the wound (`record`) and adds to a
 ## budget of drips; then, while the budget lasts, one drop falls every
 ## BloodDripConfig.interval_min..max seconds from where the body's blood leaves it, landing as a

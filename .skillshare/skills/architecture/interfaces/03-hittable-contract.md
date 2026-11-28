@@ -39,7 +39,7 @@
    a punch or a kick (`take_damage`: a punch).
 
    `Explosion` finds characters by the group `characters` (interface 7), reads `is_dead`, `facing`, `get_surface()`, calls `take_stun` /
-   `take_damage` / `blast_push` / `take_hit` on them and `apply_impulse` on a pushable (capped by `get_mass()`): the sanctioned surface.
+   `take_damage` / `blast_push` / `take_hit` on them and shoves a pushable through `Knockback.push` (5; capped by `get_mass()`): the sanctioned surface.
    Its cover rule (G7, `docs/grenades.md`) is two read-only line queries the AI's perception asks of a grenade (a live one, its own
    throw, or the frag or stun an entry may throw in, `docs/leadership.md` LD15), so the AI keeps no copy:
    `Explosion.shields(space, burst: Vector3, p, cover: CoverRule) -> bool` (`CoverRule`, `projectile/cover_rule.gd`: `posture` := `BodyHeights.STAND`,

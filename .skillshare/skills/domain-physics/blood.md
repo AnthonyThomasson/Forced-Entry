@@ -10,7 +10,7 @@ smears). Separate from debris and deformation: the rest of `physics/` reaches it
 
 | File | Role |
 |---|---|
-| `blood_wound.gd` (`BloodWound`) | Node the character composes like `Knockback`; its `take_hit` calls `record(hit)`. Spray and drips. |
+| `blood_wound.gd` (`BloodWound`) | Node the character composes like `Deformable`; its `take_hit` calls `record(hit)`. Spray and drips. |
 | `blood_spawner.gd`, `blood_throw.gd` | Spawns each splat and pool with a readable name (`BloodSplat`, `BloodSplat2`, …, `BloodPool`); `BloodThrow` carries a splat's throw (and the `surface` it lands on). |
 | `blood_splat.gd`, `blood_pool.gd`, `blood_pool_field.gd`, `blood_flow.gd`, `blood_surface.gd` | A splat (outlines and wet highlight as data); a bleed-out pool, its fill field (`BloodPoolField`: the blurred bytes the 3D pool shows), its flood-fill and the floor that steers it. |
 | `blood_field.gd`, `blood_decals.gd`, `blood_footprints.gd`, `footfall.gd`, `blood_smear.gd` | Wetness queries, the batched print layer, a walker's prints, a body's smear. |

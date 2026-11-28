@@ -8,8 +8,9 @@ extends RefCounted
 ## height, so a piece struck high leans and one struck low slides), logged, reported to
 ## `on_hit(body, damage)` and dealt the damage: by its kind, shove and height
 ## (`take_blow(kind, amount, impulse, height)`) when the body takes a blow by kind (a door), else
-## `take_damage`. A strike never deforms; a wall (no `apply_impulse`) takes the damage without
-## moving. The floor is no body to strike. Stateless.
+## `take_damage`. A strike never deforms. A wall has none of `apply_impulse`, `take_blow` and
+## `take_damage`: the blow is logged and reported to `on_hit`, and the wall takes nothing from it
+## (no shove, damage or dent). The floor is no body to strike. Stateless.
 
 ## How high (px) a strike's volume starts at the lowest: clear of a floor slab's top.
 const FLOOR_CLEAR := 1.0

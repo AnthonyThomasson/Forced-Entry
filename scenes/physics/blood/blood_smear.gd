@@ -1,7 +1,7 @@
 class_name BloodSmear
 extends Node
 ## Physics System, blood: smears blood along the floor for a body that slides through it (a
-## Node child of the body, composed like Knockback). The owner gives the body's footprint
+## Node child of the body, composed like Deformable). The owner gives the body's footprint
 ## (`set_footprint`, a polygon in the body's local space); across it sits a grid of "fingers", fixed
 ## to the body so they turn with it. While the body moves, each finger soaks up wet blood
 ## (BloodField) under it and, every `BloodSmearConfig.segment_length` px, extends a ribbon

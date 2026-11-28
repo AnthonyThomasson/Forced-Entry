@@ -17,7 +17,7 @@ Character / Vehicles → Physics; `PhysicsMeshes`), 12 and 27 (the 3D meshes), 5
 |---|---|
 | `physics.gd` (`Physics`) | The entry points `impact_impulse`, `spawn_debris`, `bleed_out`, `spawn_explosion`. |
 | `hit_info.gd` (`HitInfo`) | The one packet a striker fills in. |
-| `knockback.gd` (`Knockback`) | the shove of furniture (its mass); the static `Knockback.push(body, impulse, at, height)` is the one way a pusher shoves a pushable (5): through the free 3D body that leads a piece (`TwinSpace.leader_of`, interface 29) at its real height, else `apply_impulse`. |
+| `knockback.gd` (`Knockback`) | Statics only. `push(body, impulse, at, height)` is the one way a pusher shoves a pushable (5): through the free 3D body that leads it (`TwinSpace.leader_of`, interface 29) at its real height, else `apply_impulse`. `mass_of(weight)` floors a mass at 0.5. |
 | `deformable.gd`, `deformation.gd`, `dent_limits.gd` | Dents: records, polygon math and the damage darkening. |
 | `debris_spawner.gd`, `debris.gd`, `debris_layer.gd`, `mark_layer.gd` | Chips (a flying one is a plain node, a landed one a record) and the capped mark store. |
 | `hit_particles.gd` (`HitParticles`) | Entry, exit and impact bursts, made as plain data. |
@@ -31,17 +31,16 @@ Character / Vehicles → Physics; `PhysicsMeshes`), 12 and 27 (the 3D meshes), 5
 - `HitInfo.height` is how high the striker met the object, px above the floor (a bullet's height at the contact, which picks a character's hit zone by `BodyHeights.zones`); −1 is
   none (the default, and a frag's blast: the whole body). `spray_direction()` (the normal, or back along the shot when degenerate)
   is what debris, hit particles and `BloodWound` spray along.
-- `Knockback` configures its parent furniture body (no gravity, mass, `PhysicsImpactConfig.body_*` damping, origin-pinned centre
-  of mass, contact reporting) and feeds it impulses; off the centre the body pivots under its own torque. The engine does the
-  sweeping and settling; a free piece hands momentum to a character it slides into in 3D (`PieceBody`, `transfer_scale`).
+- `Knockback` holds no state and configures no body: a free piece's 3D body sets itself up (Objects' `PieceBody`, its mass through
+  `mass_of`). Off the centre that body pivots under its own torque; the engine does the sweeping and settling, and a free piece
+  hands momentum to a character it slides into in 3D (`transfer_scale`).
 
 ## Deformation
 
 - `Deformable` records impacts (dents, carved "missing pieces") and emits `changed`; the owner shows it and lays what it has
   from the same deformed polygon (a piece: its smear's footprint and its mesh; a wall: its twin's cut). `record(hit, turn)` stores the impact un-turned by `turn`, for a body shown turned beyond its
   node rotation (a character facing its aim); the owner turns it back when reading it. A vehicle composes one with `allow_chunks` off
-  and its own `max_depth` / `max_impacts`, does not listen to `changed` (it leaves its collider alone), has no `Knockback` (it is a
-  free 3D body), and its meshes read the dents (`hit_marks()`). A house door's leaf composes one the same way (a child of the door, so impacts are
+  and its own `max_depth` / `max_impacts`, does not listen to `changed` (it leaves its collider alone), and its meshes read the dents (`hit_marks()`). A house door's leaf composes one the same way (a child of the door, so impacts are
   stored in the leaf's frame; `max_depth` `DoorConfig.dent_depth`, `max_impacts` `DoorConfig.dents`), and its debris is `Physics.spawn_debris`.
 - `Deformation` owns the impact schema (`new_impact`, `push_impact`); `Deformable.record` and Objects' wall segments both record
   through them. `deform` keeps each ring point inside the outline and at most `NEIGHBOUR_REACH` of the way to either ring

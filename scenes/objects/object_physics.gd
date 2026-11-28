@@ -1,14 +1,12 @@
 extends RefCounted
 ## Objects domain (private): a piece's physics, `piece.physics`: the Physics components it composes
-## — a Knockback child (its mass, how take_hit shoves it), a Deformable child (damage dents/chunks)
-## and, on a solid piece, a BloodSmear child (drags blood out of a puddle) —, the silhouette its
-## dents leave (laid under the smear, and what its mesh follows: `reshaped`) and a cloth piece's
-## BloodSurface. It holds its piece (a Node, built once with it); the force and deformation MATH
-## lives in the Physics domain. A piece has no collider: its body is its 3D twin, built from the
-## parts of `PieceHeights` (`ObjectTwins`), which a dent does not reshape.
+## — a Deformable child (damage dents/chunks) and, on a solid piece, a BloodSmear child (drags
+## blood out of a puddle) —, the silhouette its dents leave (laid under the smear, and what its
+## mesh follows: `reshaped`) and a cloth piece's BloodSurface. It holds its piece (a Node, built
+## once with it); the force and deformation MATH lives in the Physics domain. A piece has no
+## collider: its body is its 3D twin, built from the parts of `PieceHeights` (`ObjectTwins`), which
+## a dent does not reshape.
 
-## Knockback child; take_hit shoves the body through it.
-var knockback: Knockback
 ## Damage dents/chunks; read by the furniture rig and the silhouette rebuild.
 var deformable: Deformable
 ## The EnvironmentObject whose physics this is.
@@ -28,13 +26,9 @@ func _init(piece: Node2D) -> void:
 	_piece = piece
 
 
-## Add the Knockback child (its mass the piece's `weight`), then the Deformable child, whose changes
-## rebuild the silhouette. Created in the piece's _ready() (runtime-shape convention).
+## Add the Deformable child, whose changes rebuild the silhouette. Created in the piece's _ready()
+## (runtime-shape convention).
 func compose() -> void:
-	knockback = Knockback.new()
-	knockback.mass = _piece.weight
-	_piece.add_child(knockback)
-
 	deformable = Deformable.new()
 	_piece.add_child(deformable)
 	deformable.changed.connect(_on_deformable_changed)

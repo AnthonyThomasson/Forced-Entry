@@ -2,8 +2,7 @@ extends Node2D
 ## An Objects-domain world object (furniture, decor), a plain `Node2D` plan handle (no engine body,
 ## no 2D shape: its place and turn are the plan's, in the groups `TwinSpace.BODIES` and `PIECES`).
 ## Owns its surface data (shape, size, color, penetration, material, mass) and, through its
-## `physics` part (object_physics.gd), composes two Physics components — a Knockback child (the
-## piece's mass and how take_hit shoves it), a Deformable child (damage dents/chunks) — and, on a
+## `physics` part (object_physics.gd), composes a Deformable child (damage dents/chunks) and, on a
 ## solid piece, a BloodSmear child (drags blood out of a puddle). The 3D twin the twin space builds
 ## from its parts (`ObjectTwins`, `PieceHeights`) is its body: a free piece is a `PieceBody`
 ## (`RigidBody3D`) that moves it, an anchored or wall-hung one a static twin, a non-solid one
@@ -12,7 +11,7 @@ extends Node2D
 ##   • get_surface() / take_hit(HitInfo)  — the "hittable" contract (Projectile, melee)
 ##   • apply_impulse(Vector2, at) / get_mass() — the "pushable" contract (blasts, a character's
 ##     push, legs, punch, kick). A pusher goes through `Knockback.push`, which shoves a piece
-##     through its free 3D body at the push's real height
+##     through its free 3D body at the push's real height; `apply_impulse` itself moves nothing
 ##   • get_lights() — the lights it gives (object_lights.gd), which the Lighting domain reads
 ##     duck-typed
 ## The force and deformation MATH lives in the Physics domain; this file only wires it up.
@@ -55,7 +54,7 @@ const ObjectPhysics = preload("res://scenes/objects/object_physics.gd")
 ## What its mesh shows (`object_look.gd`): `art`, `art_opts`, `facing`, `overhang`. Built here,
 ## so it exists before `ObjectFactory` fills it.
 var look := ObjectLook.new()
-## Its Physics components (`object_physics.gd`: Knockback, Deformable, BloodSmear) and a cloth
+## Its Physics components (`object_physics.gd`: Deformable, BloodSmear) and a cloth
 ## piece's BloodSurface. Built here, holding the piece; composed in _ready().
 var physics := ObjectPhysics.new(self)
 ## How many times its footprint hull changed since it was twinned (a tipped piece's turning over
@@ -128,7 +127,12 @@ func hit_marks() -> Array:
 ## fills in a HitInfo.
 func take_hit(hit: HitInfo) -> void:
 	if not anchored:
-		physics.knockback.apply_impulse(Physics.impact_impulse(hit), hit.position, hit.height)
+		Knockback.push(
+			self,
+			Physics.impact_impulse(hit),
+			hit.position - global_position,
+			hit.height,
+		)
 	physics.deformable.record(hit)
 	Physics.spawn_debris(get_parent(), hit, get_surface())
 
@@ -176,10 +180,9 @@ func restore_footprint() -> void:
 
 # --- Pushable contract (interface 5: blasts, a character's walking push, legs, punch, kick) ---
 # A piece is a plan handle: the twin space's free 3D body (`PieceBody`) is what moves, so a pusher
-# calls `Knockback.push(piece, v, at, height)`, which shoves that body at the push's height. The
-# methods here answer the contract for a caller that asks by name (`apply_impulse(v, at)`,
-# `get_mass()`): a shove given to a piece with no free 3D body (an anchored or wall-hung piece,
-# decor, a world with no twin space) moves nothing.
+# calls `Knockback.push(piece, v, at, height)`, which shoves that body at the push's height and
+# calls `apply_impulse` only on a piece with none (anchored, wall-hung, decor, a world with no twin
+# space), which nothing moves.
 
 
 ## The piece's mass: its catalogue `weight`, floored so featherweight decor still reacts.
@@ -187,9 +190,6 @@ func get_mass() -> float:
 	return Knockback.mass_of(weight)
 
 
-## Shove the piece by `impulse` (plan space) at `at` px from its origin: through its free 3D body
-## when it has one, else nothing moves it.
-func apply_impulse(impulse: Vector2, at: Vector2 = Vector2.ZERO) -> void:
-	var lead := TwinSpace.leader_of(self)
-	if lead != null:
-		lead.call(&"push", impulse, at, -1.0)
+## The contract's own shove, a no-op: the handle has nothing to move. Pushers tell a pushable by it.
+func apply_impulse(_impulse: Vector2, _at: Vector2 = Vector2.ZERO) -> void:
+	pass
