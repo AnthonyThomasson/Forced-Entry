@@ -57,6 +57,9 @@ PROCESS_WALL_BASE = 120.0        # wall seconds a game process may take, plus PR
 PROCESS_WALL_PER_MATCH = 600.0   # before it is killed (its last flush is kept)
 IMPORT_TIMEOUT = 600.0           # wall seconds the import of a copy with no class cache may take (ensure_imported)
 IMPORT_LOG_TAIL = 20             # lines of a failed import's log said with its failure (ensure_imported)
+# An access violation (0xC0000005) as Python reports it on Windows, signed, and as Git Bash makes it: tools/lint_engine.py's
+# codes, kept here too because this package is copied without it.
+ACCESS_VIOLATION = (3221225477, -1073741819, 139)
 RUNS_DIR = Path("artifacts") / "coverage"
 VON_PORT = 8000
 VON_HEALTH = "/v1/systemone"
@@ -281,15 +284,22 @@ def ensure_imported(copy, log_path: Path) -> str:
     for workspace.create to carry over, and without the cache every script naming a global class fails to parse, so
     Main never loads. tools/run_tests.sh imports a fresh checkout the same way (the tests run goes through it).
     Returns "" when the copy is imported, else why not (a non-zero exit, or no end within IMPORT_TIMEOUT) with the last
-    IMPORT_LOG_TAIL lines of its log, which lives in the hit folder the run removes."""
-    if (Path(copy) / ".godot" / "global_script_class_cache.cfg").is_file():
+    IMPORT_LOG_TAIL lines of its log, which lives in the hit folder the run removes. Godot 4.4.1 on Windows can crash
+    with an access violation on a first import. The class cache is written long before the import ends, so after such a
+    crash with the cache written it imports once more, and that one's status is the answer."""
+    cache = Path(copy) / ".godot" / "global_script_class_cache.cfg"
+    if cache.is_file():
         return ""
     with open(log_path, "w") as out:
-        try:
-            done = subprocess.run([godot_binary(), "--headless", "--path", str(copy), "--import"], cwd=copy,
+        def import_once() -> int:
+            return subprocess.run([godot_binary(), "--headless", "--path", str(copy), "--import"], cwd=copy,
                                   env=game_env(copy), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
-                                  timeout=IMPORT_TIMEOUT, check=False)
-            why = f"exited with {done.returncode}" if done.returncode != 0 else ""
+                                  timeout=IMPORT_TIMEOUT, check=False).returncode
+        try:
+            status = import_once()
+            if status in ACCESS_VIOLATION and cache.is_file():
+                status = import_once()
+            why = f"exited with {status}" if status != 0 else ""
         except subprocess.TimeoutExpired:
             why = f"did not finish within {IMPORT_TIMEOUT:g} s"
     if not why:

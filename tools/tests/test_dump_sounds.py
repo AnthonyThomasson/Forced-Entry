@@ -1,17 +1,22 @@
 """tools/dump_sounds.gd, the dev aid that renders the SoundBank's sounds to .wav files (domain-audio): a smoke test on
 the real engine. Run headless on this checkout with `--filter=tinnitus/whine`, a profile name no other profile
 contains, it exits 0, says it rendered one sound and writes that profile's one file, a WAV, and nothing else: the
-filter kept that profile alone. Skipped with no Godot to be had, as the other real-engine tool tests are.
+filter kept that profile alone. A checkout never imported (a fresh worktree, as `device run` makes) is imported first:
+the script's class names resolve only with the class cache. The import writes this checkout's own .godot/ (untracked),
+as tools/run_tests.sh's first run does: the dump runs on this checkout, not on a copy. Skipped with no Godot to be had,
+as the other real-engine tool tests are.
 """
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
+from tools.coverage.runner import ensure_imported
 from tools.coverage.tests.support import env_with_godot, godot_binary, needs_godot
 
 ROOT = Path(__file__).resolve().parents[2]
 DUMP = ROOT / "tools" / "dump_sounds.gd"
+CLASS_CACHE = ROOT / ".godot" / "global_script_class_cache.cfg"
 # The profile it renders is the grenade family's (SoundGrenades), listed by the bank and rendered by the synth.
 SOURCES = (ROOT / "scenes" / "audio" / "sound_bank.gd", ROOT / "scenes" / "audio" / "sound_grenades.gd",
            ROOT / "scenes" / "audio" / "sound_synth.gd")
@@ -27,6 +32,10 @@ class DumpSoundsTests(unittest.TestCase):
             self.assertTrue(path.is_file(), f"premise: {path.relative_to(ROOT)} exists")
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "out"
+            why = ensure_imported(ROOT, Path(tmp) / "import.log")
+            # The premise is the class cache, which the dump's class names resolve through, not the import's exit status
+            # (tools/run_tests.sh ignores that too): what did not import shows in the dump itself.
+            self.assertTrue(CLASS_CACHE.is_file(), f"premise: the project is imported. {why}")
             # A log of its own, so the run does not rotate the project's shared user://logs/godot.log.
             r = subprocess.run(
                 [godot_binary(), "--headless", "--path", str(ROOT), "--log-file", str(Path(tmp) / "godot.log"),

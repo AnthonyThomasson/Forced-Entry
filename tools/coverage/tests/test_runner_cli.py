@@ -518,6 +518,56 @@ class ImportFailureTests(unittest.TestCase):
         self.assertEqual(left, [])
 
 
+class ImportCrashTests(unittest.TestCase):
+    """Godot 4.4.1 on Windows can die with an access violation on a copy's first import. It writes the class cache early,
+    long before the resources are imported, so after such a crash with the cache written runner.ensure_imported imports
+    once more and takes only a zero status of that one for an import; any other first status is a failure at once. The
+    engine is a stand-in for subprocess.run, so every OS runs these."""
+
+    # 0xC0000005 as Windows Python reports it, signed, and as Git Bash makes it.
+    CRASHES = (3221225477, -1073741819, 139)
+
+    def imported(self, *statuses: int, writes_cache: bool = True) -> tuple[str, int]:
+        """What ensure_imported says when its imports exit `statuses` in turn, and how many it ran."""
+        left, ran = list(statuses), []
+        with TempDir() as d:
+            def engine(cmd, **_kwargs):
+                self.assertIn("--import", cmd, "premise: the call is the import")
+                ran.append(cmd)
+                if writes_cache:
+                    (d / ".godot").mkdir(exist_ok=True)
+                    (d / ".godot" / "global_script_class_cache.cfg").write_text("")
+                return subprocess.CompletedProcess(cmd, left.pop(0))
+
+            with mock.patch.object(runner, "godot_binary", lambda: "godot"), \
+                    mock.patch.object(runner, "game_env", lambda _copy: {}), \
+                    mock.patch.object(runner.subprocess, "run", engine):
+                why = runner.ensure_imported(d, d / "import.log")
+        return why, len(ran)
+
+    def test_a_crash_followed_by_a_clean_import_is_an_import(self):
+        for status in self.CRASHES:
+            with self.subTest(status=status):
+                self.assertEqual(self.imported(status, 0), ("", 2))
+
+    def test_a_crash_whose_second_import_fails_too_is_a_failure(self):
+        for second in (3, 3221225477):
+            with self.subTest(second=second):
+                why, ran = self.imported(3221225477, second)
+                self.assertIn(f"exited with {second},", why)
+                self.assertEqual(ran, 2)
+
+    def test_a_crash_with_no_class_cache_is_a_failure(self):
+        why, ran = self.imported(3221225477, writes_cache=False)
+        self.assertIn("exited with 3221225477,", why)
+        self.assertEqual(ran, 1)
+
+    def test_another_status_is_a_failure_though_the_class_cache_was_written(self):
+        why, ran = self.imported(3)
+        self.assertIn("exited with 3,", why)
+        self.assertEqual(ran, 1)
+
+
 @posix_only('POSIX signals (SIGTERM, SIGHUP, SIGKILL, kill -9, process groups): Windows has none of them')
 @needs_godot
 class KillTests(unittest.TestCase):

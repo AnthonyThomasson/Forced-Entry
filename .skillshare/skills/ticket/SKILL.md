@@ -108,10 +108,13 @@ Invoke `show-me` (it reuses an open editor) once the plan is accepted, before bu
   seam is a question for the user, not a guess.
 - **Checks:** typechecking is the load check and lint (`godot-run`); one test is `tools/run_tests.sh
   --id=<domain>/[<topic>/]<name>`; the full suite (`tools/run_tests.sh --summary --jobs=auto`) once at the end; tool tests
-  `tools/tool_tests.sh --changed` while working, the whole discovery once at green.
+  `tools/tool_tests.sh --changed` while working, the whole discovery once at green; the `tools/test_*.py` scripts due
+  (`domain-testing` (`windows.md`), "Test scripts").
 - **Self-review:** `mattpocock-skills:code-review` with the fixed point the starting commit and the spec the ticket's
   `## Agent Brief`; fix the findings you agree with (a behaviour defect as one more `tdd` slice), list the rest.
 - **Commit** once green, `#<n>` in the message, with the session's attribution line; never push or merge.
+- **Windows:** a change or ticket that `domain-testing` "Test on Windows" sends to the device then adds the
+  Windows run(s) of that commit and reports the Windows verdict (there: the command, the suite, the verdict).
 
 ### Feedback gate (before the audit)
 
@@ -125,17 +128,18 @@ after a `change-report`), test first, code, green, ask again. Audit only once th
 
 First rebase as in "Rebase after acceptance", so the audit reviews the current `origin/main`. Run
 `mattpocock-skills:code-review` with the fixed point `origin/main` and the spec the ticket's `## Agent Brief` (its Standards
-and Spec axes), then `audit` to its checklist, every step but Spec (5b). Run its step 5 checks; a sub-agent runs at most one
-named test module (`python3 -m unittest <module>`) or one `tools/run_tests.sh --id=<id>`. Report only: no fix, edit, stage,
+and Spec axes), then `audit` to its checklist, every step but Spec (5b). Run its step 5 checks, the standard pair and the
+Windows verdict included; a sub-agent runs at most one named test module (`python3 -m unittest <module>`) or one `tools/run_tests.sh --id=<id>`. Report only: no fix, edit, stage,
 commit, push or ticket comment. The report is `code-review`'s `## Standards` and `## Spec`, then `audit`'s checklist, with a
 verdict line.
 
 With the report in hand: show the findings ranked high / medium / low, one line each with its fix (and why not, where you
 disagree), and ask (recommended first): fix all, then feedback; feedback first, folded in; or fix only high and medium.
 Each behaviour defect is fixed as a `tdd` slice; a test set-up mistake only as the report names it, with no assertion
-loosened. After the fixes rerun the green checks: new tests `--repeat=10`, `tools/tool_tests.sh`, the whole suite, perf
+loosened. After the fixes rerun the green checks: new tests `--repeat=10`, `tools/tool_tests.sh`, the test scripts due, the whole suite, perf
 with `tools/run_tests.sh --domain=perf --quiet`, and, for a change under `scenes/ai/` or `scenes/testing/`, recordings refreshed with
-`--record-von` where it staled them (the whole suite replays them) and, when the change moves what Von answers (decision tree, scored wording, `NpcDecisionTuning`, model), a live `--require-von --domain=ai` first; no doc or skill may claim a run that did not happen. Fixes beyond the
+`--record-von` where it staled them (the whole suite replays them) and, when the change moves what Von answers (decision tree, scored wording, `NpcDecisionTuning`, model), a live `--require-von --domain=ai` first; no doc or skill may claim a run that did not happen. A Windows run that
+Building owes is run again on the committed fixes (`HEAD` moved). Fixes beyond the
 report's list, or added behaviour, get a second audit.
 
 ### Report

@@ -1,10 +1,11 @@
 """tools/setup/bootstrap.sh and bootstrap.ps1: the one command that installs what Forced-Entry needs, pinned in
 tools/setup/versions.env, each step logged as installed, upgraded or up to date.
 
-Every scenario runs through bash (bootstrap.sh) and, on Windows, through Windows PowerShell 5.1 (bootstrap.ps1), on a
-per-user root of its own (FORCED_ENTRY_HOME in a temp folder) holding the fake Von home of fake_von.py: a real venv with
-a stand-in von-sdk. No test touches the network (a dead proxy makes any attempt fail), the real per-user root or the
-user's PATH. What they cannot cover is what needs the network or an installer: the real downloads, winget and brew.
+Every scenario runs through bash (bootstrap.sh) and, on Windows, through Windows PowerShell 5.1 as well (`each`) unless
+other PowerShell scenarios already run all it would of bootstrap.ps1. Each has a per-user root of its own
+(FORCED_ENTRY_HOME in a temp folder) holding the fake Von home of fake_von.py: a real venv with a stand-in von-sdk. No
+test touches the network (a dead proxy makes any attempt fail), the real per-user root or the user's PATH. What they
+cannot cover is what needs the network or an installer: the real downloads, winget and brew.
 Those are checked by hand (README's list, the ticket's fresh-machine run).
 
 The Godot and skillshare steps are driven with fake `--version` programs; the hooks step with a stub
@@ -130,9 +131,10 @@ class BootstrapCase(unittest.TestCase):
         return env
 
     def each(self, check, ps: bool = True) -> None:
-        """`check(runner)` for the bash runner and, on Windows, the PowerShell one (unless `ps` is False: a Windows
-        PowerShell start costs seconds, so only the scenarios that exercise its own code run through it), each its own
-        subtest."""
+        """`check(runner)` for the bash runner and, on Windows, the PowerShell one, each its own subtest. A Windows
+        PowerShell start costs seconds, so `ps` is False for a scenario that runs no code of bootstrap.ps1 a `ps`
+        scenario does not run already: keep it True for its argument parsing, its parsing and comparing of what a
+        program or file says, and its own handling of a program that fails."""
         for runner in runners(self.tree):
             if runner.name == "powershell" and not ps:
                 continue
@@ -149,6 +151,7 @@ class CheckTests(BootstrapCase):
             self.assertTrue(steps["venv"].startswith("up to date"), out.stdout)
             self.assertTrue(steps["weights"].startswith("up to date"), out.stdout)
             self.assertIn("0 installed, 0 upgraded, 2 up to date", out.stdout)
+            self.assertIn("5 skipped", out.stdout)
         self.each(check)
 
     def test_check_reports_what_is_missing_and_exits_1(self):
@@ -158,7 +161,7 @@ class CheckTests(BootstrapCase):
             self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
             self.assertRegex(step_lines(out.stdout)["weights"], r"^missing")
             self.assertIn("1 missing or outdated", out.stdout)
-        self.each(check)
+        self.each(check, ps=False)
 
     def test_a_home_with_no_venv_misses_the_venv_and_the_weights(self):
         empty = self.tmp / "empty"
@@ -168,6 +171,7 @@ class CheckTests(BootstrapCase):
             steps = step_lines(out.stdout)
             self.assertRegex(steps["venv"], r"^missing")
             self.assertRegex(steps["weights"], r"^missing")
+            self.assertIn("2 missing or outdated", out.stdout)
             self.assertFalse(empty.exists(), "--check must not create anything")
         self.each(check)
 
@@ -176,18 +180,18 @@ class CheckTests(BootstrapCase):
         def check(r):
             out = r.run(["--check", f"--skip={SKIP_MACHINE}"], self.env())
             self.assertRegex(step_lines(out.stdout)["weights"], r"^missing or not revision")
-        self.each(check)
+        self.each(check, ps=False)
 
     def test_weights_of_another_revision_or_with_a_file_gone_are_not_up_to_date(self):
         self.fake.put_weights("0" * 40)
         def check(r):
             self.assertRegex(step_lines(r.run(["--check", f"--skip={SKIP_MACHINE}"], self.env()).stdout)["weights"], r"^missing")
-        self.each(check, ps=False)
+        self.each(check)
         self.fake.put_weights(REVISION)
         (self.fake.weights / "model.safetensors").unlink()
         def check(r):
             self.assertRegex(step_lines(r.run(["--check", f"--skip={SKIP_MACHINE}"], self.env()).stdout)["weights"], r"^missing")
-        self.each(check, ps=False)
+        self.each(check)
 
     def test_a_venv_whose_base_python_is_gone_is_named(self):
         cfg = self.fake.venv / "pyvenv.cfg"
@@ -217,7 +221,7 @@ class CheckTests(BootstrapCase):
         def check(r):
             out = r.run(["--check", f"--skip={SKIP_MACHINE}"], self.env(FE_VON_PYTHON=None))
             self.assertRegex(step_lines(out.stdout)["venv"], rf"^it is Python \d+\.\d+, Von needs {re.escape(want)}")
-        self.each(check, ps=False)
+        self.each(check)
 
     def test_bad_arguments_exit_2_with_a_message(self):
         def check(r):
@@ -249,7 +253,7 @@ class RerunTests(BootstrapCase):
             self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
             self.assertIn("0 installed, 0 upgraded, 2 up to date", out.stdout)
             self.assertNotIn("downloading", out.stdout)
-        self.each(check)
+        self.each(check, ps=False)
 
     def test_incomplete_weights_are_downloaded_again_and_marked(self):
         self.fake.put_weights()  # the files, no marker: what a download stopped before its last step leaves
@@ -285,7 +289,7 @@ class RerunTests(BootstrapCase):
             self.assertRegex(out.stdout, r"venv: FAILED: pip install von-sdk==1\.3\.1 failed")
             again = r.run(["--check", f"--skip={SKIP_MACHINE},weights"], self.env(FORCED_ENTRY_HOME=str(empty)))
             self.assertRegex(step_lines(again.stdout)["venv"], r"^von-sdk is not installed")
-        self.each(check)
+        self.each(check, ps=False)
 
 
 class VenvRepairTests(BootstrapCase):
@@ -334,7 +338,7 @@ class WeightsOfflineTests(BootstrapCase):
             out = r.run([f"--skip={SKIP_MACHINE}"], self.env(FAKE_HF_FAIL="1"))
             self.assertEqual(out.returncode, 1, out.stdout)
             self.assertRegex(out.stdout, r"weights: FAILED: hf download failed")
-        self.each(check, ps=False)
+        self.each(check)
 
     def test_the_weight_files_are_one_list_in_the_manifest(self):
         self.assertEqual(tuple(manifest()["VON_WEIGHT_FILES"].split(",")), fake_von.WEIGHT_FILES)
@@ -674,13 +678,14 @@ class HooksTests(BootstrapCase):
     def test_one_skill_not_linked_is_not_up_to_date(self):
         # An entry in .claude/skills is not enough: every skill under .skillshare/skills has to be linked.
         def check(r):
+            shutil.rmtree(self.tree / ".claude", ignore_errors=True)
             self.assertEqual(r.run([self.SKIP], self.env()).returncode, 0)
             shutil.rmtree(self.tree / ".claude" / "skills" / "other")
             (self.tree / ".claude" / "skills" / "stale").mkdir()
             out = r.run(["--check", self.SKIP], self.env())
             self.assertEqual(out.returncode, 1, out.stdout)
             self.assertRegex(step_lines(out.stdout)["hooks"], r"^missing .*a skill is not linked")
-        self.each(check, ps=False)
+        self.each(check)
 
     def test_an_install_that_leaves_a_skill_unlinked_fails_the_step(self):
         stub = self.tree / "tools" / "install_hooks.sh"
@@ -692,7 +697,7 @@ class HooksTests(BootstrapCase):
             out = r.run([self.SKIP], self.env())
             self.assertEqual(out.returncode, 1, out.stdout)
             self.assertRegex(out.stdout, r"hooks: FAILED: .*not every skill")
-        self.each(check, ps=False)
+        self.each(check)
 
 
 class ManifestUseTests(unittest.TestCase):

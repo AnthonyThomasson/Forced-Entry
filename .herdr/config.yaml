@@ -4,3 +4,6 @@ buttons:
     command: ./tools/godot_open.cmd --editor
   - name: Play
     command: ./tools/godot_open.cmd
+# What the Test device needs on its PATH: `herdr-tasks device check` shows yellow when one is missing (it never blocks).
+test_device:
+  requires: [py]

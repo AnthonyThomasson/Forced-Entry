@@ -286,6 +286,7 @@ def load_tests(loader, tests, pattern):
     return tests
 '''
 SENTINEL = '''import os
+import sys
 import unittest
 from pathlib import Path
 
@@ -298,6 +299,9 @@ class SentinelTests(unittest.TestCase):
     def test_sentinel(self):
         with open(os.environ["TOOL_TESTS_LOG"], "a") as log:
             log.write("{name}\\n")
+        if "TOOL_TESTS_STDIN" in os.environ:
+            with open(os.environ["TOOL_TESTS_STDIN"], "a") as read:
+                read.write(sys.stdin.read())
         self.assertNotEqual(os.environ.get("FAIL"), "{name}", "told to fail")
 '''
 
@@ -345,6 +349,36 @@ class ScriptTests(unittest.TestCase):
                            capture_output=True, text=True, timeout=120,
                            env=clean_env(TOOL_TESTS_LOG=str(self.log), **env))
         return r.returncode, r.stdout + r.stderr, self.log.read_text().split()
+
+    # A picked run and the whole discovery: the script's two ways to start unittest.
+    BOTH_RUNS = (("--changed=HEAD",), ())
+
+    def run_apart(self, *args, **kwargs):
+        """The script with stdout and stderr kept apart, tools/a.sh edited so `--changed=HEAD` picks test_a."""
+        self.log.write_text("")
+        (self.root / "tools" / "a.sh").write_text("echo edited\n")
+        env = clean_env(TOOL_TESTS_LOG=str(self.log), **kwargs.pop("env", {}))
+        return subprocess.run(["bash", str(self.root / "tools" / "tool_tests.sh"), *args], cwd=self.root,
+                              capture_output=True, text=True, timeout=120, env=env, **kwargs)
+
+    def test_the_results_come_out_on_stdout_after_the_header(self):
+        # A background or `device run` reader may keep stdout only; unittest writes its report to stderr.
+        for args in self.BOTH_RUNS:
+            with self.subTest(args=args):
+                r = self.run_apart(*args)
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertRegex(r.stdout, r"(?s)\Atool tests: .*\nRan \d+ tests? in .*\nOK\n")
+
+    def test_the_tests_get_no_stdin_from_the_caller(self):
+        # A child of a test that inherits a detached terminal's stdin, which never ends, can wait on it for good.
+        read = self.root.parent / "stdin.txt"
+        for args in self.BOTH_RUNS:
+            with self.subTest(args=args):
+                read.write_text("")
+                r = self.run_apart(*args, env={"TOOL_TESTS_STDIN": str(read)}, input="from the caller\n")
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                self.assertIn("a", self.log.read_text().split(), "premise: a test that reads its stdin ran")
+                self.assertEqual(read.read_text(), "")
 
     def stage(self, *rels):
         for rel in rels:

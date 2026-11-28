@@ -50,7 +50,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # run as a script: the repo root, for tools.setup
 from tools.coverage.tests.support import copy_setup  # noqa: E402
-from tools.setup import fe_env  # noqa: E402
+from tools.setup import fe_env, pidalive  # noqa: E402
 SCAN = ROOT / "tools" / "scan_godot_log.py"
 RUN = ROOT / "tools" / "run_tests.sh"
 WINDOWS = sys.platform == "win32"
@@ -977,6 +977,7 @@ else:
 HOLDER = (
     "import os, sys, time\n"
     + HOLDER_LOCK
+    + "os.ftruncate(fd, 0)\n"  # as godot_slot.take: an older, longer pid leaves no digits behind
     + "os.write(fd, sys.argv[2].encode())\n"
     "print('held', flush=True)\n"
     "sys.stdin.buffer.read()\n"  # holds until the test lets go (it kills it, or ends and the pipe closes), not on a timer
@@ -1059,12 +1060,33 @@ class SlotPoolTests(unittest.TestCase):
         self.holders = []
         self.addCleanup(self.release_holders)
 
+    HOLDER_END_SECONDS = 30  # what a killed holder gets to end
+
     def release_holders(self):
-        for h in self.holders:
-            h.kill()
-            h.wait()
-            h.stdout.close()
-            h.stdin.close()
+        """Kill and reap every holder, going on past an error so one bad holder does not keep the others, then check
+        that every holder's pid has ended: one still running is killed by its pid and fails the test. Errors are raised
+        last."""
+        holders, self.holders = self.holders, []  # each is checked once: a released pid may be another process's later
+        errors = []
+        for h in holders:
+            for step in (h.kill, lambda: h.wait(timeout=self.HOLDER_END_SECONDS), h.stdout.close, h.stdin.close):
+                try:
+                    step()
+                except Exception as err:
+                    errors.append(err)
+        for h in holders:
+            h.poll()  # reaps an ended holder: a zombie counts as alive
+        left = [h for h in holders if pidalive.alive(h.pid)]
+        for h in left:
+            try:
+                os.kill(h.pid, getattr(signal, "SIGKILL", signal.SIGTERM))  # on Windows either is TerminateProcess
+                h.wait(timeout=self.HOLDER_END_SECONDS)
+            except (OSError, subprocess.TimeoutExpired) as err:
+                errors.append(err)
+        if left:
+            self.fail(f"holder pids {[h.pid for h in left]} outlived their release (killed by pid); errors: {errors}")
+        if errors:
+            raise errors[0] if len(errors) == 1 else ExceptionGroup("release_holders", errors)
 
     def env(self, **extra):
         env = {k: v for k, v in os.environ.items() if k not in ("GAME_TEST_JOBS", "GAME_TEST_CHANGED_FILES")}
@@ -1105,6 +1127,11 @@ class SlotPoolTests(unittest.TestCase):
     def ids(self, n):
         return "--id=" + ",".join(f"a/t{i}" for i in range(n))
 
+    def test_a_holder_names_only_its_own_pid_over_an_older_longer_one(self):
+        (self.slots / "slot0.lock").write_text("9" * 9)  # a dead pid with more digits than any live one here
+        self.hold(0, os.getpid())
+        self.assertEqual(self.slot_tool("status"), (0, f"1 {pool_size()}"), "the slot a live holder holds counts as taken")
+
     def test_two_concurrent_runs_never_hold_more_godot_processes_than_the_pool(self):
         size = pool_size()
         runs = [self.wrapper(f"--jobs={size}", self.ids(size), FAKE_SLEEP=self.DWELL) for _ in range(2)]
@@ -1112,6 +1139,56 @@ class SlotPoolTests(unittest.TestCase):
         self.assertEqual([r.returncode for r in runs], [0, 0], outs)
         self.assertEqual(self.peak(), size, "the pool is used up and never passed")
         self.assertTrue(any("waiting for a Godot slot" in o for o in outs), "the run that had to wait says so\n" + "\n".join(outs))
+
+    def test_a_muted_run_still_says_it_waits_when_the_notice_fd_does_not_reach_it(self):
+        """The first-run import's call: the engine's output is dropped, the wait is not, also when the notice fd is not
+        open in godot_slot.py (Windows: Git Bash's fd 3 does not reach it, so the notice goes to its stderr)."""
+        size = pool_size()
+        for i in range(size):
+            self.hold(i, os.getpid())
+        noisy = "import sys; print('engine out'); print('engine err', file=sys.stderr)"
+        run = Watched(subprocess.Popen(
+            [sys.executable, "-I", str(SLOT_TOOL), "run", "--notice-fd=99", "--mute", "--", sys.executable, "-c", noisy],
+            env=self.env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
+        self.assertTrue(run.wait_for("waiting for a Godot slot"), "no slot is free: it says it waits\n" + run.text())
+        self.release_holders()
+        out = run.finish()
+        self.assertEqual((run.proc.returncode, out), (0, f"waiting for a Godot slot ({size} of {size} taken)\n"))
+
+    def test_the_first_run_import_says_it_waits_and_shows_nothing_of_the_engine(self):
+        """A fresh checkout (no .godot/) imports first, behind a slot. Run with fd 3 closed, so that the notice fd does
+        not reach godot_slot.py on any system, as Git Bash's does not on Windows."""
+        repo = self.work / "fresh"
+        tools = repo / "tools"
+        tools.mkdir(parents=True)
+        for name in ("run_tests.sh", "scan_godot_log.py", "godot_slot.py"):
+            shutil.copy2(ROOT / "tools" / name, tools / name)
+        copy_setup(repo)
+        script = (tools / "run_tests.sh").read_text(encoding="utf-8")
+        self.assertEqual(script.count("\nexec 3>&2 "), 1, "premise: the one line that opens fd 3")
+        (tools / "run_tests.sh").write_text(script.replace("\nexec 3>&2 ", "\nexec 3>&- "), encoding="utf-8", newline="\n")
+        imported = self.work / "imported"
+        fake = self.work / "noisy_godot"
+        fake.write_text(FAKE_CONCURRENT_GODOT.replace(
+            '[ "$a" = "--import" ] && exit 0;',
+            f'[ "$a" = "--import" ] && {{ echo engine-out; echo engine-err >&2; touch "{imported.as_posix()}"; exit 0; }};'),
+            newline="\n")
+        fake.chmod(0o755)
+        size = pool_size()
+        for i in range(size):
+            self.hold(i, os.getpid())
+        run = Watched(subprocess.Popen(["bash", str(tools / "run_tests.sh"), "--no-lint", "--list"], cwd=repo,
+                                       env=dict(self.env(), GODOT=str(fake)), stdout=subprocess.PIPE,
+                                       stderr=subprocess.STDOUT, text=True))
+        waiting = run.wait_for("waiting for a Godot slot", timeout=60)
+        early = imported.exists()  # the list waits too: an import that took no slot has run by now
+        self.release_holders()
+        out = run.finish()
+        self.assertTrue(waiting, "no slot is free: the import says it waits\n" + out)
+        self.assertFalse(early, "the import waits behind the slot\n" + out)
+        self.assertIn("importing the project", out)
+        self.assertTrue(imported.exists(), "premise: the import ran\n" + out)
+        self.assertNotRegex(out, "engine-(out|err)", "the import's own output is not shown")
 
     def test_a_process_waiting_for_a_slot_says_how_many_are_taken_once(self):
         size = pool_size()
@@ -1159,7 +1236,6 @@ class SlotPoolTests(unittest.TestCase):
         self.hold(size - 1, os.getpid())
         self.assertEqual(self.slot_tool("free"), (0, "0"))
         self.release_holders()
-        self.holders.clear()
         out = self.run_wrapper("--jobs=auto", self.ids(size + 4), FAKE_SLEEP="0")
         self.assertEqual(WrapperTests.shards(out), size if size > 1 else 1, out)
 
@@ -1198,6 +1274,38 @@ class SlotPoolTests(unittest.TestCase):
         self.assertLess(lines.index(header), next(i for i, l in enumerate(lines) if "passed," in l), "before the tests")
         totals = next(l for l in lines if re.match(r"^\d+ passed, ", l))
         self.assertRegex(totals, r"  load 7\.77$")
+
+    def end_for_certain(self, proc):
+        """Ends a deliberately broken holder at cleanup, whatever the test stubbed on it and the check missed."""
+        self.addCleanup(subprocess.Popen.wait, proc, 30)
+        self.addCleanup(subprocess.Popen.kill, proc)
+
+    def test_a_holder_that_outlives_its_release_fails_the_test_and_is_ended(self):
+        # The leak: a "holder" that does not end when its pipes close, and a kill that does nothing.
+        leaker = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, text=True)
+        self.end_for_certain(leaker)
+        leaker.kill = lambda: None
+        self.holders.append(leaker)
+        self.HOLDER_END_SECONDS = 1
+        with self.assertRaisesRegex(AssertionError, rf"{leaker.pid}.*outlived their release"):
+            self.release_holders()
+        self.assertFalse(pidalive.alive(leaker.pid), "the check ends what it found")
+
+    def test_one_holder_that_errors_does_not_keep_the_others(self):
+        bad = self.hold(0, os.getpid())
+        good = self.hold(1, os.getpid())
+        self.end_for_certain(bad)
+        self.end_for_certain(good)
+
+        def kill_then_raise():
+            subprocess.Popen.kill(bad)
+            raise OSError("this holder's kill is broken")
+
+        bad.kill = kill_then_raise
+        with self.assertRaisesRegex(OSError, "this holder's kill is broken"):
+            self.release_holders()
+        self.assertIsNotNone(good.poll(), "the holder after the bad one is released")
 
     def running_engines(self):
         return [int(f.name.split(".")[1]) for f in self.conc.glob("running.*")]
