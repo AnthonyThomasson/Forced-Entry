@@ -22,6 +22,8 @@ import unittest
 import urllib.request
 from pathlib import Path
 
+from tools import proctree
+from tools.setup.pidalive import alive
 from tools.tests import fake_von
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,6 +47,13 @@ def answers(port: int) -> bool:
             return r.status == 200
     except OSError:
         return False
+
+
+def end_pid(pid: int) -> None:
+    try:
+        os.kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))  # on Windows either is TerminateProcess
+    except OSError:
+        pass  # it ended in the meantime
 
 
 def wait_for(cond, seconds: float) -> bool:
@@ -187,26 +196,69 @@ class CheckTests(BootCase):
 
 
 class StartTests(BootCase):
+    """Every test here fails when a process it started outlives it. start() records the pids (the boot script, the
+    server's own from served.json, and what runs under the script when the server answers); after the stops, each one
+    still running is ended by its pid. Only recorded pids are looked at, never a name: other sessions on this machine
+    run fake servers of their own."""
+
+    END_SECONDS = 20  # what the processes of a stopped script get to be gone
+
+    def setUp(self):
+        super().setUp()
+        self.servers = {}  # script pid -> the server's own pid (served.json)
+        self.scripts = []  # the boot scripts started
+        self.started = {}  # every pid recorded -> what it is
+        self.addCleanup(self.assert_nothing_left)  # registered before any start, so it runs after every stop
+
     def start(self, boot: Boot, *extra, **over) -> tuple:
-        if not hasattr(self, "servers"):
-            self.servers = {}  # script pid -> the server's own pid
         port = free_port()
+        served = self.fake.von_home / "served.json"
+        served.unlink(missing_ok=True)  # an earlier start's file holds another server's pid
         proc = subprocess.Popen(boot.command(["--port", str(port), *extra]), env=self.env(**over),
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.scripts.append(proc)
+        self.started[proc.pid] = f"the boot script ({boot.name})"
         self.addCleanup(proc.stdout.close)  # runs after stop
         self.addCleanup(self.stop, proc)
-        self.assertTrue(wait_for(lambda: answers(port), 60), f"{boot.name}: no answer on {port}; exit {proc.poll()}")
+        answered = wait_for(lambda: answers(port), 60)
+        # One snapshot, now: once the script ends, a Mac re-parents its children and they no longer hang under it.
+        for child in proctree.descendants(proctree.snapshot(), proc.pid):
+            self.started.setdefault(child.pid, f"a child of the boot script ({child.cmd[:80]})")
+        self.assertTrue(answered, f"{boot.name}: no answer on {port}; exit {proc.poll()}")
         # Read now: a later start in the same test (the other boot script) overwrites served.json with its own pid.
-        try:
-            self.servers[proc.pid] = json.loads((self.fake.von_home / "served.json").read_text()).get("pid")
-        except (OSError, ValueError):
-            pass
+        self.servers[proc.pid] = self.server_pid(served)
+        self.started.setdefault(self.servers[proc.pid], "the server (served.json)")
         return proc, port
+
+    def still_running(self) -> dict:
+        for proc in self.scripts:
+            proc.poll()  # reaps an ended script: a zombie counts as alive
+        return {pid: what for pid, what in self.started.items() if alive(pid)}
+
+    def assert_nothing_left(self) -> None:
+        if wait_for(lambda: not self.still_running(), self.END_SECONDS):
+            return
+        left = self.still_running()
+        for pid in left:
+            end_pid(pid)
+        ended = wait_for(lambda: not self.still_running(), self.END_SECONDS)
+        self.fail(f"left running after the test ({'ended by pid' if ended else 'and a kill by pid did not end all'}): "
+                  + "; ".join(f"pid {pid}, {what}" for pid, what in left.items()))
+
+    def server_pid(self, served: Path) -> int:
+        """The pid the server wrote; a test that cannot read it cannot tell whether its server ended, so it fails."""
+        try:
+            pid = json.loads(served.read_text())["pid"]
+        except (OSError, ValueError, KeyError, TypeError) as err:
+            self.fail(f"no server pid from {served}: {err!r}")
+        if type(pid) is not int or pid <= 0:
+            self.fail(f"no server pid from {served}: pid is {pid!r}")
+        return pid
 
     def stop(self, proc: subprocess.Popen) -> None:
         """What the game does (a kill of the script's pid), then whatever server is left: a script that does not end its
         server (bash on Windows, where exec starts a child) must not leave one behind the tests."""
-        pid = getattr(self, "servers", {}).get(proc.pid)
+        pid = self.servers.get(proc.pid)
         if proc.poll() is None:
             proc.kill()
         proc.wait(timeout=30)
@@ -218,7 +270,6 @@ class StartTests(BootCase):
 
     def test_it_serves_from_the_von_home_with_the_arguments_given(self):
         def check(boot):
-            (self.fake.von_home / "served.json").unlink(missing_ok=True)
             proc, port = self.start(boot, "--device", "cpu", PYTHONPATH=str(self.tmp))
             served = json.loads((self.fake.von_home / "served.json").read_text())
             self.assertTrue(os.path.samefile(served["cwd"], self.fake.von_home), served)
@@ -253,6 +304,56 @@ class StartTests(BootCase):
         proc.terminate()  # a kill of boot.sh's pid is a kill of the server: nothing is left listening
         self.assertTrue(wait_for(lambda: not answers(port), 20))
 
+
+class LeftoverCheckTests(BootCase):
+    """StartTests' own check, driven by cases that go wrong on purpose."""
+
+    def run_start_case(self, body) -> str:
+        """Runs `body(case)` as a StartTests case and gives the text of its failures. Every pid `body` puts in
+        `case.leaked` is ended here by pid, so a check that misses it leaves nothing behind."""
+        leaked = []
+        self.addCleanup(lambda: [os.kill(pid, signal.SIGTERM) for pid in leaked if alive(pid)])
+
+        class Deliberate(StartTests):
+            fake = self.fake
+            END_SECONDS = 3
+
+            def runTest(case):
+                case.leaked = leaked
+                body(case)
+
+        result = unittest.TestResult()
+        Deliberate().run(result)
+        self.assertEqual(result.errors, [])
+        self.leaked = leaked
+        return "\n".join(text for _case, text in result.failures)
+
+    def test_a_server_pid_that_cannot_be_read_fails_the_test(self):
+        for content in ("none", "{", "{}", '{"pid": null}'):
+            with self.subTest(served=content):
+                def body(case):
+                    case.start(Boot("bash", BOOT_SH), FAKE_VON_SERVED=content)
+                self.assertRegex(self.run_start_case(body), r"no server pid from .*served\.json")
+
+    def test_a_script_that_outlives_the_test_fails_it_and_is_ended(self):
+        def body(case):
+            case.stop = lambda proc: None  # the leak: nothing ends what was started
+            proc, _port = case.start(Boot("bash", BOOT_SH))
+            case.leaked.append(proc.pid)
+            self.addCleanup(lambda: (proc.kill(), proc.wait(30)))  # should the check miss it
+        failures = self.run_start_case(body)
+        pid = self.leaked[0]
+        self.assertRegex(failures, rf"left running after the test .*pid {pid}, the boot script")
+        self.assertTrue(wait_for(lambda: not alive(pid), 20), "the check ends what it found")
+
+    def test_a_child_that_outlives_the_test_fails_it_and_is_ended(self):
+        def body(case):
+            case.start(Boot("bash", BOOT_SH), FAKE_VON_CHILD="1")  # the leak: stop() ends only script and server
+            case.leaked.append(json.loads((self.fake.von_home / "served.json").read_text())["child"])
+        failures = self.run_start_case(body)
+        pid = self.leaked[0]
+        self.assertRegex(failures, rf"left running after the test .*pid {pid}, a child of the boot script")
+        self.assertTrue(wait_for(lambda: not alive(pid), 20), "the check ends what it found")
 
 if __name__ == "__main__":
     unittest.main()

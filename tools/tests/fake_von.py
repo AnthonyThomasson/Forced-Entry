@@ -8,6 +8,9 @@ What the fake does, so the scripts can be driven end to end:
   von --version                           prints a version line and exits 0
   von serve --host H --port N --device D  writes served.json (its cwd and arguments) into its working directory, then
                                           answers every GET with 200 on H:N until it is ended (SIGTERM, Ctrl+C and Ctrl+Break end it cleanly, with no traceback); `--device crash` exits 7
+                                          For the tests of the leftover checks: FAKE_VON_SERVED=<text> is written as
+                                          served.json instead (`none`: no file at all), and FAKE_VON_CHILD starts a child
+                                          process that a stop of the server does not end (its pid: served.json "child")
   hf download REPO --revision R --local-dir DIR
                                           writes the weight files into DIR (what `hf download` would leave there); with
                                           FAKE_HF_FAIL set it fails with exit 1 instead (the network is down)
@@ -36,7 +39,7 @@ WEIGHT_FILES = tuple(fe_env.manifest()["VON_WEIGHT_FILES"].strip().split(","))
 WINDOWS = sys.platform == "win32"
 
 SOURCE = '''
-import http.server, json, os, signal, sys, threading
+import http.server, json, os, signal, subprocess, sys, threading
 
 def main():
     args = sys.argv[1:]
@@ -48,8 +51,15 @@ def main():
         if opts.get("--device") == "crash":
             return 7
         print("fake von serving on", opts["--host"], opts["--port"], flush=True)
-        with open("served.json", "w") as f:
-            json.dump({"pid": os.getpid(), "cwd": os.getcwd(), "args": args, "pythonpath": os.environ.get("PYTHONPATH")}, f)
+        record = {"pid": os.getpid(), "cwd": os.getcwd(), "args": args, "pythonpath": os.environ.get("PYTHONPATH")}
+        if os.environ.get("FAKE_VON_CHILD"):
+            quiet = subprocess.DEVNULL
+            record["child"] = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"], stdin=quiet,
+                                               stdout=quiet, stderr=quiet).pid
+        content = os.environ.get("FAKE_VON_SERVED")
+        if content != "none":
+            with open("served.json", "w") as f:
+                f.write(content or json.dumps(record))
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 self.send_response(200); self.send_header("Content-Length", "2"); self.end_headers(); self.wfile.write(b"ok")
