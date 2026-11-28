@@ -60,7 +60,7 @@ func run(t: TestContext) -> void:
 	var front := Vector2.from_angle(targets[target_id]["a"]["front"])
 	var left := Flank.side_point(TARGET_POS, front, "left")
 	# A new decision, forced: it is in its throw piece for frames, and the claim goes out then.
-	brain.get("_cadence").force("probe")
+	brain.get("_cadence").wish("probe")
 	var searching := await t.until(func(): return job.get("_stage") == Job.Stage.THROW, 10.0)
 	if not t.require(searching, "set-up: a decision is searching for a throw"):
 		return

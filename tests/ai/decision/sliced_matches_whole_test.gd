@@ -100,7 +100,7 @@ func _without_phase(text: String) -> String:
 ## or {} when it did not land. `frames` counts the physics frames from its claim to its landing.
 func _decide(t: TestContext, brain: Node, cadence: RefCounted) -> Dictionary:
 	var before := int(brain.debug_state()["decisions"])
-	cadence.force("probe")
+	cadence.wish("probe")
 	var claimed := -1
 	var landed := -1
 	for frame in 120:

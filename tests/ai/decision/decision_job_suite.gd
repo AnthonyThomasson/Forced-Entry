@@ -162,11 +162,9 @@ func test_an_interrupt_cancels_a_walk_in_flight_without_a_signal() -> void:
 
 
 func test_a_refused_claim_leaves_the_wish_and_a_job_in_flight_alone() -> void:
-	assert_bool(_job.request(false)).is_true()
+	assert_bool(_job.request(false, "cadence", 0.25)).is_true()  # booked: 0.25 s to the next
 	_job.advance()
-	_cadence.forced = true
-	_cadence.force_reason = "hit"
-	_cadence.decide_timer = 0.25
+	_cadence.wish("hit")
 	_frame += 1
 	assert_bool(_someone_else_spends(1)).is_true()  # an NPC ahead took this frame's unit
 	assert_bool(_job.request(true)).is_false()
@@ -352,15 +350,13 @@ func test_an_answer_that_comes_at_once_does_not_run_advance_inside_itself() -> v
 
 func test_an_order_overtakes_only_a_job_begun_before_it() -> void:
 	assert_bool(_job.overtaken_by_order()).is_false()  # nothing in flight
-	_cadence.decisions = 4  # the controller books the claim of the job in flight
-	assert_bool(_job.request(false)).is_true()
+	assert_bool(_job.request(false)).is_true()  # the job books its claim
 	_job.advance()
 	assert_bool(_job.overtaken_by_order()).is_false()  # no order awaited
-	_cadence.order_from = 4  # an order taken while decision 4 was the latest
+	_cadence.order_taken()  # an order taken while that decision was the latest
 	assert_bool(_job.overtaken_by_order()).is_true()  # made without it: restarted
 	_frame += 1
-	assert_bool(_job.request(true)).is_true()  # the restart
-	_cadence.decisions = 5  # booked
+	assert_bool(_job.request(true)).is_true()  # the restart, booked by its claim
 	assert_bool(_job.overtaken_by_order()).is_false()  # made with the order: not restarted for it
 
 

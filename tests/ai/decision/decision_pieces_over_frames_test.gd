@@ -60,7 +60,7 @@ func run(t: TestContext) -> void:
 		if claimed < 0 and int(brain.debug_state()["decisions"]) > 0:
 			claimed = frame
 			# Something forces a decision now, mid-build: a hit, say.
-			brain.get("_cadence").force("probe")
+			brain.get("_cadence").wish("probe")
 			forced_at = frame
 		elif forced_at >= 0 and frame == forced_at + 2:
 			# Two frames on the build is still under way: it was not restarted, the wish is kept.

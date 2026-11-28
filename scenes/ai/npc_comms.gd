@@ -44,7 +44,7 @@ func process_events() -> void:
 					continue
 				var relevant: bool = perception.hearing.process_hit(ev[1])
 				if relevant and not behavior.in_combat():
-					cadence.force("attacked")
+					cadence.wish("attacked")
 				if relevant or ev[1].get("victim") == controller._character:
 					urgent = true
 			&"callout":
@@ -65,10 +65,9 @@ func process_events() -> void:
 				# decision).
 				if perception.orders.process(ev[1]):
 					urgent = true
-					cadence.force("ordered")
-					# A walk it replaces stands until a decision started from here on lands
-					# (the controller's `_on_decided`).
-					cadence.order_from = cadence.decisions
+					# Decide at once; a walk it replaces stands until a decision started from here
+					# on lands (the gate's `accepts_leaf`).
+					cadence.order_taken()
 					behavior.orders.await_next(true)
 	event_queue.clear()
 

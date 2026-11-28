@@ -74,7 +74,7 @@ func follow_squad() -> void:
 	controller._perception.follows = follows
 	if follows != _follows:
 		_follows = follows
-		controller._cadence.force("follows its leader" if follows else "leads its squad")
+		controller._cadence.wish("follows its leader" if follows else "leads its squad")
 	var confinement: RefCounted = refresh_confinement()
 	if confinement.leash_center == Vector2.INF:
 		_leash_broke = false
@@ -87,7 +87,7 @@ func follow_squad() -> void:
 			and not behavior.committed()
 			and not behavior.orders.walk_pending()):
 		_leash_broke = true
-		controller._cadence.force("off the leash")
+		controller._cadence.wish("off the leash")
 
 
 ## Refreshes the perception's confinement from this tick's rules and returns it: the preset's
@@ -140,5 +140,5 @@ func react_to_grenades() -> void:
 		var chance: float = controller.tuning.grenades.blind_fire_chance
 		behavior.grenades.set_blind_fire(draw < chance or chance >= 1.0)
 	if _was_blind and not blind:
-		controller._cadence.force("sight returned")
+		controller._cadence.wish("sight returned")
 	_was_blind = blind

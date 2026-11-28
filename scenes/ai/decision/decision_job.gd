@@ -45,7 +45,8 @@ const GroupBuild := preload("res://scenes/ai/perception/snapshot/group_build.gd"
 var planner: Object
 ## The perception that builds the snapshot (`begin_sense`) and holds the order.
 var perception: Object
-## What the last completed build held, for the observers (npc_cadence.gd).
+## The decision gate (npc_cadence.gd): a claim is booked with it, it says whether an order overtakes
+## the job, and it keeps what the last completed build held, for the observers.
 var cadence: RefCounted
 ## What a build starts from: `{ goal, activity, engaged }` (the goal as written, the behaviour's
 ## activity line, the engaged contact's id).
@@ -112,22 +113,23 @@ func stale(entry: StringName) -> bool:
 	return pending() and _entry != entry
 
 
-## Whether an order taken since (`cadence.order_from`, the decisions booked when it came) overtakes
-## the job in flight: one begun before it, which was made without it. A job begun after the order
-## already weighs it, and an event does not restart it for the order's sake again.
+## Whether an order taken since overtakes the job in flight: one begun before it, which was made
+## without it (the gate's `overtaken`). A job begun after the order already weighs it, and an event
+## does not restart it for the order's sake again.
 func overtaken_by_order() -> bool:
-	return pending() and cadence.order_from >= 0 and cadence.decisions <= cadence.order_from
+	return pending() and cadence.overtaken()
 
 
 ## Ask to begin a decision: claims its first piece, the build's start, from the frame's pool, at
 ## most one decision beginning in a physics frame whatever the pool holds, and behind the jobs in
 ## flight (`decision_roster.gd`). Claimed, any job in flight is dropped and a new one begins (its
-## first piece runs on the next `advance`); the caller then books the decision. Refused (the pool
+## first piece runs on the next `advance`), and the job books the decision with the gate, the next
+## one allowed in `interval` s (`tuning.decision.decide_interval`). Refused (the pool
 ## is spent, or a decision already began this frame), nothing changes: the job in flight carries on
 ## and the wish stands for the caller to ask again next frame. A cadence wish (`forced` false)
 ## never claims over a job in flight. `reason` ranks the claim in the pool's order
 ## (`decision_roster.gd`).
-func request(forced: bool, reason := "cadence") -> bool:
+func request(forced: bool, reason := "cadence", interval := 0.0) -> bool:
 	if pending() and not forced:
 		return false
 	var rank := Roster.rank_of(reason)
@@ -139,6 +141,7 @@ func request(forced: bool, reason := "cadence") -> bool:
 	cancel()
 	Roster.began(get_instance_id(), rank)
 	_stage = Stage.CLAIMED
+	cadence.booked(interval)
 	return true
 
 

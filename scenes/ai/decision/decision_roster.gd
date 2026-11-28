@@ -34,7 +34,7 @@ extends RefCounted
 
 ## The rank of a forced decision's reason: 0 is served first. Reasons not named here (and "cadence")
 ## rank `OTHER_RANK`. The engaged contact lost is a change of the hostile belief too
-## (`goal_controller.gd`'s salient key): it ranks with it. "sight returned" is the NPC's own
+## (the salient key, `Behavior.salient_key`): it ranks with it. "sight returned" is the NPC's own
 ## blindness ending (`npc_reflexes.gd`), not a hostile seen again: rank 0 because an NPC just
 ## unblinded must decide again at once.
 const REASON_RANK := {

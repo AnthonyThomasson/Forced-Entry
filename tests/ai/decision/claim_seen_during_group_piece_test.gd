@@ -78,7 +78,7 @@ func run(t: TestContext) -> void:
 	var perception: Node = brain.get("_perception")
 	if not await t.until(func(): return not perception.quick_facts()["engaged"], 5.0):
 		return
-	brain.get("_cadence").force("probe")
+	brain.get("_cadence").wish("probe")
 	var building := await t.until(
 		func(): return job.get("_stage") == Job.Stage.GROUP and _analysed(job, target_id), 10.0
 	)
