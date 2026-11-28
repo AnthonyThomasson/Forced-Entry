@@ -280,8 +280,8 @@ func apply_evade(delta: float) -> void:
 	behavior.entries.guard_clock += delta
 	behavior.gait.apply_posture(delta)
 	behavior.gait.running = character.movement.is_running()
-	behavior.gait.posture = character.movement.posture()
-	behavior.fight.reloading = character.ammo.is_reloading()
+	behavior.gait.posture = character.posture.stance()
+	behavior.fight.reloading = character.weapon.ammo.is_reloading()
 
 
 ## Whether the evade runs to its spot: running is on and a run can go on or start (stamina

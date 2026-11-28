@@ -41,7 +41,7 @@ func control(character: Node2D, _delta: float) -> void:
 		character.inventory.select_slot(selected)
 
 	if Keybinds.is_crouch_just_pressed():
-		character.movement.toggle_crouch()
+		character.posture.toggle()
 
 	if Keybinds.is_punch_just_pressed():
 		character.weapon.melee()
@@ -49,7 +49,7 @@ func control(character: Node2D, _delta: float) -> void:
 		character.anatomy.leg_kick()
 	_fire(character)
 	if Keybinds.is_reload_just_pressed():
-		character.ammo.reload()
+		character.weapon.ammo.reload()
 	_interact(character)
 
 
@@ -110,12 +110,13 @@ func _fire(character: Node2D) -> void:
 		return
 	var clicked := Keybinds.is_fire_just_pressed()
 	var held: bool = Keybinds.is_fire_pressed() and character.weapon.is_automatic()
-	var rising: bool = character.weapon.rise.rising()
+	var posture: CharacterPosture = character.posture
+	var rising: bool = posture.is_rising()
 	# The rise dropped (stood up, changed posture) before the body could fire: the click is void.
-	if _click_pending and character.weapon.rise.pose() == BodyHeights.NONE:
+	if _click_pending and (posture.stance() != &"crouch" or posture.pose() == BodyHeights.DUCK):
 		_click_pending = false
 	if clicked or held or (_click_pending and not rising):
 		# The click that came while the body rose is taken once, as it has risen.
 		var fired: bool = character.weapon.shoot()
-		var waits: bool = character.weapon.rise.rising() and not fired
+		var waits: bool = posture.is_rising() and not fired
 		_click_pending = (clicked or _click_pending) and waits

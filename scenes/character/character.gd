@@ -1,13 +1,13 @@
 extends Node2D
 ## Character domain: a generic top-down character. It owns the body's health, its aim-based
 ## "facing" and the hit and push contracts, and holds a typed component per topic (`movement`,
-## `inventory`, `weapon`, `ammo`, `stun`, `use`, `anatomy`, `wardrobe`). It reads its intent from
-## a pluggable controller child (any node with a `control(character, delta)` method): the
-## controller writes `movement.move_input` / `movement.aim_point` and calls `weapon.melee` /
-## `weapon.shoot` / `inventory.select_slot`. The 3D body mesh shows it (`BodyMesh`); the body's
-## animate parts (the living motion, the rig, the hands, the legs, the kick, the footsteps, the
-## wounds, the shadow and the fall on death) are its `anatomy` (character_anatomy.gd), stepped here
-## each physics frame.
+## `posture`, `inventory`, `weapon` and its `weapon.ammo`, `stun`, `use`, `anatomy`, `wardrobe`).
+## It reads its intent from a pluggable controller child (any node with a
+## `control(character, delta)` method): the controller writes `movement.move_input` /
+## `movement.aim_point` and calls `weapon.melee` / `weapon.shoot` / `inventory.select_slot`. The 3D
+## body mesh shows it (`BodyMesh`); the body's animate parts (the living motion, the rig, the hands,
+## the legs, the kick, the footsteps, the wounds, the shadow and the fall on death) are its
+## `anatomy` (character_anatomy.gd), stepped here each physics frame.
 
 ## Emitted once when health drops to zero.
 signal died
@@ -36,15 +36,17 @@ var health: float
 var is_dead: bool = false
 ## Unit vector from the character toward its aim point; read by the hands and the 3D body.
 var facing := Vector2.RIGHT
-## The controller's intent, the posture, running and stamina, knockback and the push slow
+## The controller's intent, running and stamina, knockback and the push slow
 ## (`character_movement.gd`).
 var movement := CharacterMovement.new(self)
+## The stance, the rise to fire, the headroom check and the drawn ease and fold
+## (`character_posture.gd`).
+var posture := CharacterPosture.new(self)
 ## The items carried and the held slot (`character_inventory.gd`).
 var inventory := CharacterInventory.new(self)
-## The held item's use: firing, melee, the raise, recoil and aim (`character_weapon.gd`).
+## The held item's use: firing, melee, the raise, recoil and aim, and its magazines and reload
+## (`character_weapon.gd`).
 var weapon := CharacterWeapon.new(self)
-## The magazines carried and the reload (`character_ammo.gd`).
-var ammo := CharacterAmmo.new(self)
 ## The stun (a grenade's flash and bang; `take_stun`; `character_stun.gd`).
 var stun := CharacterStun.new(self)
 ## What occupies the body: an object interaction, a vehicle ride, and the collision exceptions
@@ -77,7 +79,7 @@ func _ready() -> void:
 
 	movement.controller = _find_controller()
 	inventory.stock()
-	ammo.restock(ammo.spare_magazine_types)
+	weapon.ammo.restock(weapon.ammo.spare_magazine_types)
 	anatomy.attach()
 	# Re-emit the hands' punch as a unified hit_landed (melee → hand 0/1, with its dealt damage).
 	anatomy.hands.punched.connect(_on_punched)
@@ -97,7 +99,7 @@ func _physics_step(delta: float) -> void:
 		anatomy.step(delta)
 		return
 
-	movement.tick(delta)
+	posture.tick(delta)
 	stun.update(delta)
 	# Items keep their own clocks (a gun's time between rounds, a grenade's wind-up); tick them
 	# before the controller pulls the trigger, so a round that is due this frame can leave this
@@ -108,7 +110,7 @@ func _physics_step(delta: float) -> void:
 	# A ride in a vehicle overrides the controller's intent: it walks the character to the door,
 	# poses it in and out, and hands its keys on to the vehicle from the driver's seat.
 	use.control(delta)
-	ammo.update(delta)
+	weapon.ammo.update(delta)
 	# A ride or an interaction holds the body still: no move_and_slide, aim, knockback or push.
 	if use.hold_frame(delta):
 		return
@@ -134,7 +136,7 @@ func _walk_frame(delta: float) -> void:
 ## `turn` rate (rad/s) crouched, so a low body takes longer to come round. The aim point itself is
 ## never held back.
 func _turned_toward(want: Vector2, delta: float) -> Vector2:
-	var rate: float = CharacterPostureConfig.postures[movement.posture()]["turn"]
+	var rate: float = CharacterPostureConfig.postures[posture.stance()]["turn"]
 	if rate <= 0.0:
 		return want
 	var step := rate * delta
@@ -193,7 +195,7 @@ func sight() -> Dictionary:
 		"fov_degrees": CharacterVisionConfig.fov_degrees,
 		"view_distance": CharacterVisionConfig.view_distance,
 		"awareness_radius": CharacterVisionConfig.awareness_radius,
-		"eye_height": BodyHeights.eye(movement.body_posture()),
+		"eye_height": BodyHeights.eye(posture.pose()),
 	}
 
 
@@ -249,7 +251,7 @@ func get_surface_at(height: float, direction: Vector2) -> Dictionary:
 func _hit_zone(height: float) -> StringName:
 	if height < 0.0:
 		return &""
-	return BodyHeights.zone_at(movement.body_posture(), height)
+	return BodyHeights.zone_at(posture.pose(), height)
 
 
 ## The side (`&"front"`, `&"flank"`, `&"back"`) a blow travelling along `direction` strikes: the
@@ -326,7 +328,7 @@ func _apply_damage(amount: float, direction := Vector2.ZERO) -> void:
 ## the hand lets go of what it held. Emits `died` for observers.
 func _die(direction: Vector2) -> void:
 	is_dead = true
-	ammo.cancel()
+	weapon.ammo.cancel()
 	# The body stops bleeding, is drawn beneath the living and casts no shadow.
 	anatomy.die()
 	# A corpse is just a body on the floor: its twin leaves the character layer (`is_dead`, read by
@@ -336,8 +338,8 @@ func _die(direction: Vector2) -> void:
 	use.abandon()  # Killed boarding or getting out: the ride ends where the body is.
 	var momentum := movement.momentum()
 	# The body falls from the standing skeleton, whatever it was doing.
-	movement.stand_up()
-	movement.fold(0.0)
+	posture.stand_up()
+	posture.fold(0.0)
 	stun.clear()  # A dead body sees and hears nothing more to fade.
 	anatomy.fall(momentum, direction)
 	inventory.drop_held(momentum)

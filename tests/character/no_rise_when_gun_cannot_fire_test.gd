@@ -59,7 +59,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	for who: StringName in [&"empty", &"slow"]:
-		t.require(t.actor(who).movement.set_posture(&"crouch"), "premise: %s ducks" % who)
+		t.require(t.actor(who).posture.set_stance(&"crouch"), "premise: %s ducks" % who)
 		var lane := int(t.actor(who).global_position.y)
 		t.puppet(who).aim_at(t.actor(StringName("target_%d" % lane)))
 	await t.seconds(0.5)
@@ -72,16 +72,16 @@ func run(t: TestContext) -> void:
 	t.puppet(&"slow").hold_fire(true)
 	await t.seconds(0.6)
 	var empty := t.actor(&"empty")
-	t.expect_eq(empty.movement.body_posture(), BodyHeights.DUCK, "the empty gun does not rise")
-	t.check(not empty.weapon.rise.rising(), "and is not rising")
+	t.expect_eq(empty.posture.pose(), BodyHeights.DUCK, "the empty gun does not rise")
+	t.check(not empty.posture.is_rising(), "and is not rising")
 	t.expect_eq(_rounds(t, &"empty"), 0, "and fires nothing")
 
 	var slow := t.actor(&"slow")
 	t.expect_eq(_rounds(t, &"slow"), 1, "the slow gun fired its first round")
-	t.expect_eq(slow.movement.body_posture(), BodyHeights.FIRE_OVER, "risen to fire it")
+	t.expect_eq(slow.posture.pose(), BodyHeights.FIRE_OVER, "risen to fire it")
 	await t.seconds(SLOW - 0.4)
 	t.expect_eq(
-		slow.movement.body_posture(),
+		slow.posture.pose(),
 		BodyHeights.FIRE_OVER,
 		"it stays risen through the cooldown, past the dwell",
 	)
@@ -89,14 +89,15 @@ func run(t: TestContext) -> void:
 	t.check(second, "and fires its next round when it is due, still risen")
 
 	# Ducked mid-cooldown, it does not rise for a round it cannot fire.
-	slow.weapon.rise.drop()
+	t.require(slow.posture.set_stance(&"stand"), "premise: it stands, dropping the rise")
+	t.require(slow.posture.set_stance(&"crouch"), "premise: and ducks again")
 	await t.seconds(0.5)
-	t.expect_eq(slow.movement.body_posture(), BodyHeights.DUCK, "cooling, it does not rise")
-	t.check(not slow.weapon.rise.rising(), "and is not rising")
+	t.expect_eq(slow.posture.pose(), BodyHeights.DUCK, "cooling, it does not rise")
+	t.check(not slow.posture.is_rising(), "and is not rising")
 	t.expect_eq(_rounds(t, &"slow"), 2, "and fires nothing meanwhile")
 	var fired := await t.until(func(): return _rounds(t, &"slow") == 3, 3.0)
 	t.check(fired, "once the cooldown is over it rises and fires")
-	t.expect_eq(slow.movement.body_posture(), BodyHeights.FIRE_OVER, "risen to fire it")
+	t.expect_eq(slow.posture.pose(), BodyHeights.FIRE_OVER, "risen to fire it")
 
 
 func _rounds(t: TestContext, who: StringName) -> int:

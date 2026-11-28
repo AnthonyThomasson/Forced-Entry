@@ -57,7 +57,7 @@ func run(t: TestContext) -> void:
 		PieceHeights.top_of(WorldGen.object_definition("sofa")), SOFA_BACK, 0.5,
 		"premise: a sofa's back is 38 px",
 	)
-	t.check(t.actor(&"body_crouch").movement.set_posture(&"crouch"), "the body takes a crouch")
+	t.check(t.actor(&"body_crouch").posture.set_stance(&"crouch"), "the body takes a crouch")
 	for lane: StringName in LANES:
 		t.puppet(StringName("shooter_%s" % lane)).aim_at(t.actor(StringName("body_%s" % lane)))
 	await t.seconds(0.5)

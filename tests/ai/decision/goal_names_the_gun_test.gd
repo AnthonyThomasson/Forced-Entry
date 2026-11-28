@@ -33,7 +33,7 @@ func configure(s: TestSetup) -> void:
 			Vector2(150, lane[3]),
 			{
 				"start_slot": lane[1], "inventory:start_rounds": 2,
-				"ammo:spare_magazine_types": [lane[2]],
+				"weapon:ammo:spare_magazine_types": [lane[2]],
 				"max_health": 400.0,
 			},
 		)

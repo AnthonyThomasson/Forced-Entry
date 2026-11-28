@@ -50,7 +50,7 @@ func run(t: TestContext) -> void:
 			var body := t.actor(_id(posture, zone))
 			t.puppet(_id(posture, zone)).aim_at(Vector2(0, _lane(i)))
 			if posture == &"crouch":
-				t.check(body.movement.set_posture(&"crouch"), "%s takes a crouch" % body.name)
+				t.check(body.posture.set_stance(&"crouch"), "%s takes a crouch" % body.name)
 			i += 1
 	await t.seconds(0.5)
 

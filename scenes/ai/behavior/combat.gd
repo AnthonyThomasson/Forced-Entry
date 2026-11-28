@@ -84,8 +84,8 @@ func tick(delta: float) -> void:
 func can_fire_at(target: Dictionary) -> bool:
 	var gun: int = _character.inventory.gun_slot()
 	if (gun < 0
-			or _character.ammo.rounds(gun) == 0
-			or _character.ammo.is_reloading()
+			or _character.weapon.ammo.rounds(gun) == 0
+			or _character.weapon.ammo.is_reloading()
 			or target.is_empty()):
 		return false
 	return has_line_of_fire(target)
@@ -164,7 +164,7 @@ func peek_cover(delta: float, node: Node2D, pos: Vector2) -> void:
 		# it.
 		if fire_timer <= 0.0 and faces(_character, pos):
 			var fired := shoot()
-			if fired or _character.ammo.rounds(_character.inventory.gun_slot()) == 0:
+			if fired or _character.weapon.ammo.rounds(_character.inventory.gun_slot()) == 0:
 				phase = "cover"
 				cover_timer = tuning.combat.cover_time
 				dest_timer = 0.0  # Pick a cover spot immediately after shooting.
@@ -203,12 +203,12 @@ func melee(pos: Vector2) -> void:
 ## rest at the
 ##     gun's own rate.
 func shoot() -> bool:
-	if _character.movement.is_running() or _character.ammo.is_reloading() or holds_fire():
+	if _character.movement.is_running() or _character.weapon.ammo.is_reloading() or holds_fire():
 		return false
 	var gun: int = _character.inventory.gun_slot()
 	if gun < 0:
 		return false
-	if _character.ammo.rounds(gun) == 0:
+	if _character.weapon.ammo.rounds(gun) == 0:
 		fire_timer = tuning.combat.fire_cooldown
 		dry.emit()
 		return false
@@ -231,8 +231,8 @@ func continue_burst() -> void:
 	if _burst_left <= 0:
 		return
 	if not _character.weapon.is_automatic() or _character.movement.is_running() \
-			or _character.ammo.is_reloading() or _character.weapon.blocked() \
-			or _character.ammo.rounds() <= 0 or holds_fire():
+			or _character.weapon.ammo.is_reloading() or _character.weapon.blocked() \
+			or _character.weapon.ammo.rounds() <= 0 or holds_fire():
 		_burst_left = 0
 		return
 	if _character.weapon.shoot():
@@ -257,7 +257,7 @@ func reload_if_dry() -> void:
 	if not reload_due():
 		return
 	_character.inventory.select_slot(_character.inventory.gun_slot())
-	_character.ammo.reload()
+	_character.weapon.ammo.reload()
 
 
 ## A tactical reload (docs/tactical-entry.md E11): swap a part-spent magazine for a full one in a
@@ -268,13 +268,13 @@ func top_off() -> bool:
 	var gun: int = _character.inventory.gun_slot()
 	if gun < 0:
 		return false
-	if _character.ammo.is_reloading():
+	if _character.weapon.ammo.is_reloading():
 		return true
-	if (_character.ammo.rounds(gun) >= _character.ammo.capacity(gun)
-			or not _character.ammo.can_reload(gun)):
+	if (_character.weapon.ammo.rounds(gun) >= _character.weapon.ammo.capacity(gun)
+			or not _character.weapon.ammo.can_reload(gun)):
 		return false
 	_character.inventory.select_slot(gun)
-	_character.ammo.reload()
+	_character.weapon.ammo.reload()
 	return true
 
 
@@ -282,8 +282,8 @@ func top_off() -> bool:
 ## rest tops up such a one, LD22: not only a dry one).
 func magazine_low(fraction: float) -> bool:
 	var gun: int = _character.inventory.gun_slot()
-	return (gun >= 0
-			and _character.ammo.rounds(gun) <= ceili(_character.ammo.capacity(gun) * fraction))
+	var ammo: CharacterAmmo = _character.weapon.ammo
+	return gun >= 0 and ammo.rounds(gun) <= ceili(ammo.capacity(gun) * fraction)
 
 
 ## Whether the reload reflex is due: `tuning.combat.auto_reload` is on and the gun is empty with a
@@ -293,15 +293,15 @@ func reload_due() -> bool:
 	var gun: int = _character.inventory.gun_slot()
 	return (tuning.combat.auto_reload
 			and gun >= 0
-			and not _character.ammo.is_reloading()
-			and _character.ammo.rounds(gun) == 0
-			and _character.ammo.can_reload(gun))
+			and not _character.weapon.ammo.is_reloading()
+			and _character.weapon.ammo.rounds(gun) == 0
+			and _character.weapon.ammo.can_reload(gun))
 
 
 ## Land a blow, refreshing the combat engagement: a standing NPC with a gun in hand keeps it and
 ## kicks; otherwise (a crouched NPC cannot kick) it equips the fists and punches.
 func _strike() -> void:
-	if _character.ammo.capacity() >= 0 and _character.movement.posture() == &"stand":
+	if _character.weapon.ammo.capacity() >= 0 and _character.posture.stance() == &"stand":
 		_kick()
 	else:
 		_punch()

@@ -297,7 +297,7 @@ func _characters(t: TestContext) -> void:
 		var at := centre + Vector2((col - 1.5) * 70.0, (row - 0.5) * 80.0)
 		people.append(_spawn(at, kinds[i], true))
 	await t.seconds(0.8)
-	people[4].movement.set_posture(&"crouch")
+	people[4].posture.set_stance(&"crouch")
 	people[5].health = 1.0
 	people[5].take_damage(1000.0)
 	people[6].inventory.drop_held(Vector2(40.0, 0.0))

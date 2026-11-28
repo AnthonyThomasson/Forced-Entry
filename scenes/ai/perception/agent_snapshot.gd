@@ -534,7 +534,7 @@ func _shared(ctx: Dictionary, knowledge: Dictionary) -> Dictionary:
 			or ctx["callouts"].any(func(c): return int(StackClaim.decode(c).get("stuns", 0)) > 0))
 	# Rounds in the gun it fights with (-1 without one): the AI shoots, reloads and plans around it.
 	var gun: int = _character.inventory.gun_slot()
-	var ammo: int = _character.ammo.rounds(gun) if gun >= 0 else -1
+	var ammo: int = _character.weapon.ammo.rounds(gun) if gun >= 0 else -1
 	return { "stun_stack": stun_stack, "gun": gun, "ammo": ammo }
 
 
@@ -552,14 +552,14 @@ func _facts(ctx: Dictionary, parts: Dictionary, knowledge: Dictionary) -> Dictio
 	var facts := {
 		"hostile_known": not hostiles.is_empty(),
 		"threat_known": not hostiles.is_empty() or _memory.under_fire(),
-		"gun_loaded": ammo > 0 and not _character.ammo.is_reloading(),
+		"gun_loaded": ammo > 0 and not _character.weapon.ammo.is_reloading(),
 		"weapon_low": (
 			ammo >= 0
 			and ammo <= ceili(
-				_character.ammo.capacity(gun) * vocab.tuning.context.low_ammo_fraction
+				_character.weapon.ammo.capacity(gun) * vocab.tuning.context.low_ammo_fraction
 			)
 		),
-		"can_reload": gun >= 0 and _character.ammo.can_reload(gun),
+		"can_reload": gun >= 0 and _character.weapon.ammo.can_reload(gun),
 		"under_fire": _memory.under_fire(),
 		"engaged": _memory.engaged(),
 		"stack_has_stun": parts["stun_stack"],

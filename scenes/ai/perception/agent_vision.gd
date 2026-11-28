@@ -236,9 +236,9 @@ func blocked(space: PhysicsDirectSpaceState3D, from: Vector2, to: Vector2, exclu
 ## `to`: the 3D line of a round from its muzzle to where it aims, clear of every wall, door, piece
 ## and vehicle (a body is no obstacle to sight; a glass pane stops a bullet) and of any living body
 ## but a `welcome` one (`body_in_fire_line`). The muzzle is that of the posture it fires in: the one
-## it is in, or, ducked, the pose its shot would rise to (`CharacterRise.pose_along`, near cover or
-## far, so what the AI gates its trigger on and what the body does when it pulls it are one rule,
-## `docs/cover-and-stance.md` P6): no pose clears cover too tall to fire over, so none. It aims
+## it is in, or, ducked, the pose its shot would rise to (`CharacterPosture.firing_pose`, near cover
+## or far, so what the AI gates its trigger on and what the body does when it pulls it are one rule,
+## `docs/cover-and-stance.md` P6): none for cover no pose clears or a rise with no headroom. It aims
 ## where its shot would, from the eye of the pose it fires in and at `to`, where it last knew the
 ## target (`SightRay.aim_at`: the middle of the part of it that shows, else of its torso; a plain
 ## point is a standing body's torso), so a piece the round clears at a standing body's torso may
@@ -261,7 +261,7 @@ func fire_line_clear(
 	var key := [
 		shooter.global_position,
 		SightRay.posture_of(shooter),
-		shooter.movement.posture(),
+		shooter.posture.stance(),
 		welcome,
 		target.get_instance_id() if is_instance_valid(target) else 0,
 		SightRay.posture_of(target) if is_instance_valid(target) else &"",
@@ -282,7 +282,7 @@ func _fire_clear(
 ) -> bool:
 	var line := _fire_line(shooter, target, to)
 	if line.is_empty():
-		return false  # standing on the point, or no pose clears the cover
+		return false  # standing on the point, or no pose the body can take clears the cover
 	_fire_ray.from = line["from"]
 	_fire_ray.to = line["to"]
 	_fire_ray.collision_mask = SightRay.MASK
@@ -343,9 +343,10 @@ func _end_body_ray(body: Node2D) -> Node2D:
 
 ## The 3D line `shooter`'s round flies to `to`, `{ from, to }` as points of the twin space: from its
 ## muzzle at the posture it fires in to the height it aims at; {} when it stands on the point or,
-## ducked, no pose clears the cover on the way. The pose is the one the shot asks of the rise rule,
-## from the aim of the eye it has ducked (`CharacterWeapon.aim_height_from`); the round then flies
-## to the aim of the eye of the pose it has risen to, as the shot's does.
+## ducked, there is no pose it can fire over the cover from. The pose is the one the shot asks for
+## (`CharacterPosture.firing_pose`), from the aim of the eye it has ducked
+## (`CharacterWeapon.aim_height_from`); the round then flies to the aim of the eye of the pose it
+## has risen to, as the shot's does.
 func _fire_line(shooter: Node2D, target: Node2D, to: Vector2) -> Dictionary:
 	var offset: Vector2 = to - shooter.global_position
 	if offset.length() < 1.0:
@@ -353,13 +354,12 @@ func _fire_line(shooter: Node2D, target: Node2D, to: Vector2) -> Dictionary:
 	var run := offset.length()
 	var pose: StringName = SightRay.posture_of(shooter)
 	var height := _aim_from(shooter, pose, target, to)
-	if shooter.movement.posture() == &"crouch":
-		var risen: StringName = shooter.weapon.rise.pose_along(offset / run, run, height)
-		if risen == BodyHeights.NONE:
-			return {}
-		if BodyHeights.muzzle(risen) > BodyHeights.muzzle(pose):
-			pose = risen
-			height = _aim_from(shooter, pose, target, to)
+	var firing: StringName = shooter.posture.firing_pose(offset / run, run, height)
+	if firing == BodyHeights.NONE:
+		return {}
+	if BodyHeights.muzzle(firing) > BodyHeights.muzzle(pose):
+		pose = firing
+		height = _aim_from(shooter, pose, target, to)
 	return {
 		"from": PlanSpace.lift(shooter.global_position, BodyHeights.muzzle(pose)),
 		"to": PlanSpace.lift(to, height),
@@ -407,9 +407,10 @@ func hiding_piece(
 ## rest is what an NPC aims at, `SightRay.aim_height`); the stop is the torso line's. The line of
 ## fire of a spot the NPC could stand at, where no shooter is to ask `fire_line_clear` of: a
 ## standing muzzle is the highest it fires from, and a ducked body rises as high as it needs
-## (`CharacterRise.pose_along`, no reach limit), so what a standing muzzle clears a rise clears
-## too (`tests/ai/perception/rise_line_matches_rise`). A body in the way is not looked for: it
-## moves, the trigger's gate holds the shot for it.
+## (`CharacterPosture.firing_pose`, no reach limit), so what a standing muzzle clears a rise clears
+## too where there is headroom (`tests/ai/perception/rise_line_matches_rise`; a beam over the spot
+## is not looked for, the trigger's gate holds the shot there). A body in the way is not looked
+## for: it moves, the gate holds the shot for it.
 func fire_stop_from(
 	space: PhysicsDirectSpaceState3D,
 	from: Vector2,

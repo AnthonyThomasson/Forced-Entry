@@ -46,21 +46,20 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var shooter := t.actor(&"shooter")
 	var puppet := t.puppet(&"shooter")
-	t.require(shooter.movement.set_posture(&"crouch"), "premise: the shooter ducks")
+	t.require(shooter.posture.set_stance(&"crouch"), "premise: the shooter ducks")
 	puppet.aim_at(t.actor(&"target"))
 	await t.seconds(0.5)
 
 	# Stand up mid-dwell.
 	puppet.hold_fire(true)
 	await t.seconds(RISE_TIME + 0.2)
-	t.expect_eq(shooter.movement.body_posture(), BodyHeights.FIRE_OVER, "premise: risen")
+	t.expect_eq(shooter.posture.pose(), BodyHeights.FIRE_OVER, "premise: risen")
 	puppet.hold_fire(false)
-	t.require(shooter.movement.set_posture(&"stand"), "it stands up")
-	t.expect_eq(shooter.movement.body_posture(), BodyHeights.STAND, "standing")
-	t.expect_eq(shooter.weapon.rise.pose(), BodyHeights.NONE, "no rise is left")
-	t.require(shooter.movement.set_posture(&"crouch"), "it crouches again")
-	t.expect_eq(shooter.movement.body_posture(), BodyHeights.DUCK, "the new crouch is the duck")
-	t.check(not shooter.weapon.rise.rising(), "and nothing is rising")
+	t.require(shooter.posture.set_stance(&"stand"), "it stands up")
+	t.expect_eq(shooter.posture.pose(), BodyHeights.STAND, "standing")
+	t.require(shooter.posture.set_stance(&"crouch"), "it crouches again")
+	t.expect_eq(shooter.posture.pose(), BodyHeights.DUCK, "the new crouch is the duck")
+	t.check(not shooter.posture.is_rising(), "and nothing is rising")
 	await t.seconds(0.3)
 
 	# A reload does not hold the rise.
@@ -68,20 +67,20 @@ func run(t: TestContext) -> void:
 	await t.until(func(): return _rounds(t) >= 2, 3.0)
 	puppet.reload()
 	await t.frames(2)
-	t.require(shooter.ammo.is_reloading(), "premise: it is reloading")
+	t.require(shooter.weapon.ammo.is_reloading(), "premise: it is reloading")
 	var before := _rounds(t)
 	await t.seconds(DWELL + 0.4)
-	t.expect_eq(shooter.movement.body_posture(), BodyHeights.DUCK, "reloading, it ducks again")
+	t.expect_eq(shooter.posture.pose(), BodyHeights.DUCK, "reloading, it ducks again")
 	t.expect_eq(_rounds(t), before, "and fires nothing meanwhile")
 	var again := await t.until(func(): return _rounds(t) > before, 5.0)
 	t.check(again, "after the reload it fires again")
-	t.expect_eq(shooter.movement.body_posture(), BodyHeights.FIRE_OVER, "having risen for it")
+	t.expect_eq(shooter.posture.pose(), BodyHeights.FIRE_OVER, "having risen for it")
 
 	# Death mid-dwell.
 	shooter.take_damage(1000.0)
 	t.check(shooter.is_dead, "premise: it dies")
-	t.expect_eq(shooter.weapon.rise.pose(), BodyHeights.NONE, "nothing of the rise is left")
-	t.check(not shooter.weapon.rise.rising(), "and nothing is rising")
+	t.expect_eq(shooter.posture.pose(), BodyHeights.STAND, "nothing of the rise is left")
+	t.check(not shooter.posture.is_rising(), "and nothing is rising")
 
 
 func _rounds(t: TestContext) -> int:

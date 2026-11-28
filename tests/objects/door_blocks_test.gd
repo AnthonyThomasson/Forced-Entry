@@ -98,8 +98,9 @@ func run(t: TestContext) -> void:
 		"a pistol round stops in a steel door (%.0f / %.0f)"
 			% [steel_target.health, steel_target.max_health],
 	)
+	var ammo: CharacterAmmo = t.actor(&"steel_shooter").weapon.ammo
 	t.check(
-		t.actor(&"steel_shooter").ammo.rounds(3) < t.actor(&"steel_shooter").ammo.capacity(3),
+		ammo.rounds(3) < ammo.capacity(3),
 		"the pistol did fire at the steel door",
 	)
 	t.check(

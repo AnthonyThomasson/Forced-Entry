@@ -40,7 +40,7 @@ func run(t: TestContext) -> void:
 	defender.movement.aim_point = FOE_AT
 	t.check(
 		await t.until(
-			func(): return defender.movement.body_posture() == BodyHeights.FIRE_OVER,
+			func(): return defender.posture.pose() == BodyHeights.FIRE_OVER,
 			20.0,
 		),
 		"behind the sofa it rises to the fire-over pose to shoot",
@@ -57,7 +57,7 @@ func run(t: TestContext) -> void:
 
 
 func _ducked(who: Node) -> bool:
-	return who.movement.body_posture() == BodyHeights.DUCK and who.movement.posture() == &"crouch"
+	return who.posture.pose() == BodyHeights.DUCK and who.posture.stance() == &"crouch"
 
 
 func _rounds(t: TestContext, who: Node) -> int:

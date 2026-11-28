@@ -47,27 +47,27 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var you := t.actor(&"you")
-	t.require(you.movement.set_posture(&"crouch"), "premise: the player ducks")
+	t.require(you.posture.set_stance(&"crouch"), "premise: the player ducks")
 	await t.seconds(0.6)
 	# Once the camera has settled on the player: the screen point of the target then is the aim.
 	Pointer.inject(Pointer.screen_of(you, TARGET_AT))
 	await t.frames(2)
 	var aimed: float = you.weapon.aim_target().distance_to(TARGET_AT)
 	t.expect_near(aimed, 0.0, 8.0, "premise: the player aims at the target")
-	t.expect_eq(you.movement.body_posture(), BodyHeights.DUCK, "premise: ducked until it fires")
+	t.expect_eq(you.posture.pose(), BodyHeights.DUCK, "premise: ducked until it fires")
 
 	await _click(t)
-	t.expect_eq(you.movement.body_posture(), BodyHeights.FIRE_OVER, "the click makes it rise")
+	t.expect_eq(you.posture.pose(), BodyHeights.FIRE_OVER, "the click makes it rise")
 	t.expect_eq(_rounds(t), 0, "no round leaves while it rises")
 	await t.seconds(RISE_TIME + 0.15)
 	t.expect_eq(_rounds(t), 1, "the click's round leaves once it has risen")
 	await t.seconds(0.3)
 	t.expect_eq(_rounds(t), 1, "and the one click fires it once, not again")
 	await t.seconds(DWELL + 0.3)
-	t.expect_eq(you.movement.body_posture(), BodyHeights.DUCK, "premise: ducked again")
+	t.expect_eq(you.posture.pose(), BodyHeights.DUCK, "premise: ducked again")
 
 	await _click(t)
-	t.require(you.movement.set_posture(&"stand"), "the player stands up mid-rise")
+	t.require(you.posture.set_stance(&"stand"), "the player stands up mid-rise")
 	await t.seconds(RISE_TIME + 0.4)
 	t.expect_eq(_rounds(t), 1, "the click that lost its rise fires nothing as a standing body")
 	Pointer.release()

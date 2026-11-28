@@ -64,7 +64,7 @@ func run(t: TestContext) -> void:
 	t.expect_eq(BodyHeights.lowest_clearing(splash_top), BodyHeights.STAND, "premise: splash")
 	for lane: StringName in TARGETS:
 		var shooter := t.actor(StringName("shooter_%s" % lane))
-		t.require(shooter.movement.set_posture(&"crouch"), "premise: %s shooter ducks" % lane)
+		t.require(shooter.posture.set_stance(&"crouch"), "premise: %s shooter ducks" % lane)
 		# The counter's lane is a level shot: a shot aimed up at the torso already climbs over the
 		# 44 px splash from the fire-over muzzle (43 px) and needs no more rise.
 		var height := CharacterMovement.AIM_AUTO
@@ -80,7 +80,7 @@ func run(t: TestContext) -> void:
 	for lane: StringName in TARGETS:
 		var shooter := t.actor(StringName("shooter_%s" % lane))
 		t.expect_eq(
-			shooter.movement.body_posture(),
+			shooter.posture.pose(),
 			BodyHeights.STAND,
 			"the %s shooter rises all the way to stand" % lane,
 		)

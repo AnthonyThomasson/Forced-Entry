@@ -54,7 +54,7 @@ func run(t: TestContext) -> void:
 	for lane: StringName in [&"sofa", &"table"]:
 		t.require(
 			await t.until(
-				func(): return t.actor(StringName("foe_%s" % lane)).movement.set_posture(&"crouch"),
+				func(): return t.actor(StringName("foe_%s" % lane)).posture.set_stance(&"crouch"),
 				3.0,
 			),
 			"premise: the %s lane's hostile ducks behind its piece" % lane,

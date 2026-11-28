@@ -644,7 +644,7 @@ func _posture_world(t: TestContext) -> void:
 	for posture in [&"crouch", &"stand", &"crouch", &"stand"]:
 		# A change of posture waits out its cooldown: ask until the body holds it.
 		if not t.require(
-			await t.until(func(): return eye.movement.set_posture(posture), 3.0),
+			await t.until(func(): return eye.posture.set_stance(posture), 3.0),
 			"the viewer takes the posture %s" % posture,
 		):
 			break

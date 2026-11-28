@@ -1,5 +1,5 @@
 class_name CharacterAmmo extends RefCounted
-## The magazines a character carries and its reloading (`character.gd`'s `ammo`). The spare
+## The magazines a character carries and its reloading (`character.weapon.ammo`). The spare
 ## magazines (`Magazine` items) are never inventory slots, so no number key or interaction can
 ## select them; magazines are lost with the body. A reload (`reload`) runs the held item's
 ## `ammo.reload_time()` and is counted down each physics frame (`update`), right after the
@@ -10,7 +10,7 @@ class_name CharacterAmmo extends RefCounted
 var character: Node2D
 ## The spare magazines carried, as `MagazineConfig.types` ids (several of a kind are fine): two for
 ## each gun. Carried from the character's `_ready` (`restock`); tests and sandboxes set it through
-## `actor(..., props)` as `"ammo:spare_magazine_types"`.
+## `actor(..., props)` as `"weapon:ammo:spare_magazine_types"`.
 var spare_magazine_types: Array = [
 	&"standard", &"standard", &"smg_standard", &"smg_standard", &"rifle_standard",
 	&"rifle_standard",

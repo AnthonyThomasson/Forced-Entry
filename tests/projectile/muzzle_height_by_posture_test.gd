@@ -34,7 +34,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	t.check(t.actor(&"ducker").movement.set_posture(&"crouch"), "the second shooter crouches")
+	t.check(t.actor(&"ducker").posture.set_stance(&"crouch"), "the second shooter crouches")
 	t.puppet(&"stander").aim_at(Vector2(880, STAND_AT.y), CharacterMovement.AIM_LEVEL)
 	t.puppet(&"ducker").aim_at(Vector2(880, CROUCH_AT.y), CharacterMovement.AIM_LEVEL)
 	await t.seconds(0.5)
@@ -54,7 +54,7 @@ func run(t: TestContext) -> void:
 		"a crouched shooter's in the open, at the duck's muzzle (nothing is in its way)",
 	)
 	t.expect_eq(
-		t.actor(&"ducker").movement.body_posture(), BodyHeights.DUCK, "and it stayed ducked",
+		t.actor(&"ducker").posture.pose(), BodyHeights.DUCK, "and it stayed ducked",
 	)
 	await t.seconds(1.0)
 

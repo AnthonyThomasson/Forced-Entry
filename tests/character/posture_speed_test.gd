@@ -25,7 +25,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var puppet := t.puppet(&"walker")
 	var body := t.actor(&"walker")
-	t.expect_eq(body.movement.posture(), &"stand", "a character starts standing")
+	t.expect_eq(body.posture.stance(), &"stand", "a character starts standing")
 
 	puppet.walk(Vector2.RIGHT)
 	await t.seconds(0.3)
@@ -38,7 +38,7 @@ func run(t: TestContext) -> void:
 
 	puppet.set_posture(&"crouch")
 	await t.seconds(0.3)
-	t.check(body.movement.posture() == &"crouch", "the puppet crouches")
+	t.check(body.posture.stance() == &"crouch", "the puppet crouches")
 	var crouch_speed: float = (
 		WALK_SPEED * float(CharacterPostureConfig.postures[&"crouch"]["speed"])
 	)

@@ -39,7 +39,7 @@ func run(t: TestContext) -> void:
 		await t.frames(1)
 		if runner.movement.is_running():
 			ran = true
-			if runner.movement.posture() != &"stand":
+			if runner.posture.stance() != &"stand":
 				ran_low += 1
 	t.check(ran, "the runner ran")
 	t.expect_eq(ran_low, 0, "never while crouched")

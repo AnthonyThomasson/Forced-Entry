@@ -39,9 +39,9 @@ func run(t: TestContext) -> void:
 		body.global_position, REACH, CharacterPushConfig.leg_radius,
 		BodyHeights.contact(&"ankle", BodyHeights.STAND))
 	t.expect_near(stood.x, REACH.x, 0.01, "standing, a foot sweeps the whole stride")
-	t.require(body.movement.set_posture(&"crouch"), "premise: it can crouch")
+	t.require(body.posture.set_stance(&"crouch"), "premise: it can crouch")
 	await t.frames(3)
 	var crouched: Vector2 = sweep.circle(
 		body.global_position, REACH, CharacterPushConfig.leg_radius,
-		BodyHeights.contact(&"ankle", body.movement.body_posture()))
+		BodyHeights.contact(&"ankle", body.posture.pose()))
 	t.expect_near(crouched.x, REACH.x, 0.01, "crouched, it sweeps the whole stride too")

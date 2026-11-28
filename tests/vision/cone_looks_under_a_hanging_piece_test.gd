@@ -37,12 +37,12 @@ func run(t: TestContext) -> void:
 	if not t.require(await Probe.place(t, eye, EYE_AT, Vector2.RIGHT), "the eye faces east"):
 		return
 	t.check(not view.sees(BEHIND), "standing (69 px), a point behind the mirror is not seen")
-	t.require(eye.movement.set_posture(&"crouch"), "premise: the viewer can duck")
+	t.require(eye.posture.set_stance(&"crouch"), "premise: the viewer can duck")
 	await t.frames(5)
 	t.require(await Probe.place(t, eye, EYE_AT, Vector2.RIGHT), "the ducked eye faces east")
 	t.check(view.sees(BEHIND), "ducked (32 px), a point behind the mirror is seen under it")
 	t.require(
-		await t.until(func(): return eye.movement.set_posture(&"stand"), 3.0),
+		await t.until(func(): return eye.posture.set_stance(&"stand"), 3.0),
 		"premise: the viewer stands up",
 	)
 	await t.frames(5)

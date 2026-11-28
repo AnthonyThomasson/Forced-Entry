@@ -70,10 +70,10 @@ func run(t: TestContext) -> void:
 	await _shoot_dressed(t)
 	await _shoot_aiming(t)
 	await _shoot_walking(t)
-	_character.movement.set_posture(&"crouch")
+	_character.posture.set_stance(&"crouch")
 	await t.seconds(0.8)
 	await _shoot_zooms(t, "crouched")
-	_character.movement.set_posture(&"stand")
+	_character.posture.set_stance(&"stand")
 	_character.health = 1.0
 	_character.take_damage(1000.0)
 	await t.seconds(2.5)

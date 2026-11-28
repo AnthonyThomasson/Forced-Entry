@@ -54,7 +54,7 @@ func configure(s: TestSetup) -> void:
 			"facing": Vector2.RIGHT,
 			"start_slot": 2,
 			"inventory:start_rounds": 0,
-			"ammo:spare_magazine_types": [],
+			"weapon:ammo:spare_magazine_types": [],
 		},
 	)
 	s.actor(&"over_table", &"puppet", BEHIND_TABLE, { "max_health": 100_000.0 })
@@ -72,7 +72,7 @@ func run(t: TestContext) -> void:
 	):
 		return
 	var ducked := t.actor(&"over_sofa")
-	t.require(ducked.movement.set_posture(&"crouch"), "premise: the hostile can duck")
+	t.require(ducked.posture.set_stance(&"crouch"), "premise: the hostile can duck")
 	var lost := await _frames_until(t, func(): return not _sees(brain, "over_sofa"))
 	t.check(
 		lost <= IN_VIEW_FRAMES,
@@ -80,7 +80,7 @@ func run(t: TestContext) -> void:
 	)
 	t.check(_sees(brain, "over_table"), "the standing body behind the table is still seen")
 	await t.frames(30)
-	await t.until(func(): return ducked.movement.set_posture(&"stand"), 3.0)
+	await t.until(func(): return ducked.posture.set_stance(&"stand"), 3.0)
 	var back := await _frames_until(t, func(): return _sees(brain, "over_sofa"))
 	t.check(back <= IN_VIEW_FRAMES, "it is seen again as it stands up (took %d frames)" % back)
 	await _ducked_viewer(t, brain)
@@ -98,14 +98,14 @@ func _ducked_viewer(t: TestContext, brain: Node) -> void:
 		await t.until(func(): return _sees(brain, "over_table"), 3.0),
 		"premise: standing at the counter the NPC sees the hostile beyond it",
 	)
-	t.require(npc.movement.set_posture(&"crouch"), "premise: the NPC can duck")
+	t.require(npc.posture.set_stance(&"crouch"), "premise: the NPC can duck")
 	var lost := await _frames_until(t, func(): return not _sees(brain, "over_table"))
 	t.check(
 		lost <= IN_VIEW_FRAMES,
 		"ducked at the counter the NPC cannot see over it (took %d frames)" % lost,
 	)
-	t.check(npc.movement.posture() == &"crouch", "premise: it stayed ducked")
-	await t.until(func(): return npc.movement.set_posture(&"stand"), 3.0)
+	t.check(npc.posture.stance() == &"crouch", "premise: it stayed ducked")
+	await t.until(func(): return npc.posture.set_stance(&"stand"), 3.0)
 	var back := await _frames_until(t, func(): return _sees(brain, "over_table"))
 	t.check(back <= IN_VIEW_FRAMES, "standing up it sees over the counter (took %d frames)" % back)
 

@@ -22,32 +22,33 @@ func configure(s: TestSetup) -> void:
 		{
 			"start_slot": 3,
 			"inventory:start_rounds": 5,
-			"ammo:spare_magazine_types": [&"standard", &"extended"],
+			"weapon:ammo:spare_magazine_types": [&"standard", &"extended"],
 		},
 	)
 	s.actor(
 		&"dry",
 		&"puppet",
 		Vector2(200, 400),
-		{ "start_slot": 3, "inventory:start_rounds": 5, "ammo:spare_magazine_types": [] },
+		{ "start_slot": 3, "inventory:start_rounds": 5, "weapon:ammo:spare_magazine_types": [] },
 	)
 
 
 func run(t: TestContext) -> void:
 	var gunman := t.puppet(&"gunman")
 	var body := t.actor(&"gunman")
-	t.expect_eq(body.ammo.spare_magazines(), 2, "two spare magazines are carried")
-	t.check(body.ammo.can_reload(), "a fuller magazine is carried, so a reload would add rounds")
+	var ammo: CharacterAmmo = body.weapon.ammo
+	t.expect_eq(ammo.spare_magazines(), 2, "two spare magazines are carried")
+	t.check(ammo.can_reload(), "a fuller magazine is carried, so a reload would add rounds")
 
 	gunman.reload()
 	await t.seconds(0.2)
-	t.check(body.ammo.is_reloading(), "the reload is under way")
-	t.expect_eq(body.ammo.rounds(), 5, "the old magazine is still in until the reload is done")
+	t.check(ammo.is_reloading(), "the reload is under way")
+	t.expect_eq(ammo.rounds(), 5, "the old magazine is still in until the reload is done")
 	await t.seconds(MagazineConfig.reload_time + 0.3)
-	t.check(not body.ammo.is_reloading(), "the reload finished")
-	t.expect_eq(body.ammo.rounds(), 20, "the fullest spare (extended, 20 rounds) is seated")
-	t.expect_eq(body.ammo.capacity(), 20, "its capacity is the gun's now")
-	t.expect_eq(body.ammo.spare_magazines(), 2, "the half-spent magazine was kept as a spare")
+	t.check(not ammo.is_reloading(), "the reload finished")
+	t.expect_eq(ammo.rounds(), 20, "the fullest spare (extended, 20 rounds) is seated")
+	t.expect_eq(ammo.capacity(), 20, "its capacity is the gun's now")
+	t.expect_eq(ammo.spare_magazines(), 2, "the half-spent magazine was kept as a spare")
 
 	# The spares are a 12 and a 5: a reload only helps while one holds more than what is loaded.
 	gunman.select_slot(2)
@@ -56,10 +57,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.1)
 	gunman.reload()
 	await t.seconds(0.2)
-	t.check(
-		not body.ammo.is_reloading(),
-		"20 rounds loaded against spares of 12 and 5: nothing to gain",
-	)
+	t.check(not ammo.is_reloading(), "20 rounds loaded against spares of 12 and 5: nothing to gain")
 
 	# Spend the pistol down, then start a reload and switch away: the reload is cancelled.
 	var shooter := t.puppet(&"gunman")
@@ -69,17 +67,17 @@ func run(t: TestContext) -> void:
 		shooter.shoot()
 		# The pistol cycles between rounds.
 		await t.seconds(float(GunConfig.row(&"pistol")["fire_interval"]) + 0.03)
-	t.expect_eq(body.ammo.rounds(), 8, "twelve shots left 8 rounds")
+	t.expect_eq(ammo.rounds(), 8, "twelve shots left 8 rounds")
 	gunman.reload()
 	await t.seconds(0.2)
-	t.check(body.ammo.is_reloading(), "a 12-round spare beats 8 loaded: reloading")
+	t.check(ammo.is_reloading(), "a 12-round spare beats 8 loaded: reloading")
 	gunman.select_slot(2)
 	await t.seconds(0.2)
-	t.check(not body.ammo.is_reloading(), "switching items cancels the reload")
-	t.expect_eq(body.ammo.rounds(3), 8, "the pistol kept its rounds")
+	t.check(not ammo.is_reloading(), "switching items cancels the reload")
+	t.expect_eq(ammo.rounds(3), 8, "the pistol kept its rounds")
 
 	# No spares: nothing to reload.
 	var dry := t.puppet(&"dry")
 	dry.reload()
 	await t.seconds(0.3)
-	t.check(not t.actor(&"dry").ammo.is_reloading(), "no spare magazine, no reload")
+	t.check(not t.actor(&"dry").weapon.ammo.is_reloading(), "no spare magazine, no reload")

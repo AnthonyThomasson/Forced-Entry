@@ -48,10 +48,10 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var shooter := t.actor(&"shooter")
 	var puppet := t.puppet(&"shooter")
-	t.require(shooter.movement.set_posture(&"crouch"), "premise: the shooter ducks")
+	t.require(shooter.posture.set_stance(&"crouch"), "premise: the shooter ducks")
 	puppet.aim_at(t.actor(&"target"))
 	await t.seconds(0.6)
-	t.expect_eq(shooter.movement.body_posture(), BodyHeights.DUCK, "premise: ducked until it fires")
+	t.expect_eq(shooter.posture.pose(), BodyHeights.DUCK, "premise: ducked until it fires")
 	t.check(
 		BodyHeights.lowest_clearing(PieceHeights.top_of(WorldGen.object_definition("sofa")))
 			== BodyHeights.FIRE_OVER,
@@ -59,12 +59,12 @@ func run(t: TestContext) -> void:
 	)
 	puppet.hold_fire(true)
 	await t.frames(3)
-	t.expect_eq(shooter.movement.body_posture(), BodyHeights.FIRE_OVER, "it rises to fire over")
+	t.expect_eq(shooter.posture.pose(), BodyHeights.FIRE_OVER, "it rises to fire over")
 	t.expect_eq(_rounds(t), 0, "and holds its fire while it rises")
 	await t.seconds(RISE_TIME + 0.4)
 	t.check(_rounds(t) > 0, "then fires")
 	t.expect_eq(
-		shooter.movement.body_posture(),
+		shooter.posture.pose(),
 		BodyHeights.FIRE_OVER,
 		"it stays risen while firing",
 	)
@@ -73,13 +73,13 @@ func run(t: TestContext) -> void:
 	t.check(_hits(t, t.actor(&"target")) > 0, "the rounds hit the body beyond the sofa")
 	t.expect_eq(_hits(t, t.object(&"sofa")), 0, "and none strikes the sofa")
 	t.expect_eq(
-		shooter.movement.body_posture(),
+		shooter.posture.pose(),
 		BodyHeights.FIRE_OVER,
 		"it holds the rise for the dwell",
 	)
 	await t.seconds(DWELL)
-	t.expect_eq(shooter.movement.body_posture(), BodyHeights.DUCK, "then drops back to the duck")
-	t.expect_eq(shooter.movement.posture(), &"crouch", "still crouching")
+	t.expect_eq(shooter.posture.pose(), BodyHeights.DUCK, "then drops back to the duck")
+	t.expect_eq(shooter.posture.stance(), &"crouch", "still crouching")
 
 
 func _rounds(t: TestContext) -> int:

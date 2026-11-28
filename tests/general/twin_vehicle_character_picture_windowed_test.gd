@@ -129,7 +129,7 @@ func _stage(t: TestContext, car: Node2D) -> void:
 		await t.frames(1)
 	driver.drive(0.0, 0.0, false)
 	t.puppet(&"walker").walk_to(Vector2(260, 120))
-	t.actor(&"duck").movement.set_posture(&"crouch")
+	t.actor(&"duck").posture.set_stance(&"crouch")
 	var fallen := t.actor(&"fallen")
 	fallen.health = 1.0
 	fallen.take_damage(1000.0)

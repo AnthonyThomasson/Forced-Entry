@@ -1,10 +1,10 @@
 extends GameTest
 ## P6 (docs/cover-and-stance.md): an NPC's choice to fire from behind cover and the rise of its shot
-## are one rule (`CharacterRise.pose_along`, D7b: no reach limit, near or far). The trigger's gate
-## (`AgentVision.fire_line_clear`) and the line of a spot (`fire_stop_from`, which the snapshot and
-## the fire spots ask) say yes exactly where the body, trigger held, does hit the body beyond: over
-## a filing cabinet at its face or 96 px on (the rise is to STAND), over a sofa 130 px ahead of a
-## body 300 px past it (to FIRE_OVER); not behind a wardrobe, at its face or 150 px on (no pose
+## are one rule (`CharacterPosture.firing_pose`, D7b: no reach limit, near or far). The trigger's
+## gate (`AgentVision.fire_line_clear`) and the line of a spot (`fire_stop_from`, which the snapshot
+## and the fire spots ask) say yes exactly where the body, trigger held, does hit the body beyond:
+## over a filing cabinet at its face or 96 px on (the rise is to STAND), over a sofa 130 px ahead of
+## a body 300 px past it (to FIRE_OVER); not behind a wardrobe, at its face or 150 px on (no pose
 ## clears: it stays ducked and its rounds meet the wardrobe).
 
 const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
@@ -85,7 +85,7 @@ func run(t: TestContext) -> void:
 			_shooter(
 				t,
 				lane,
-			).movement.set_posture(&"crouch"), "premise: the %s shooter ducks" % lane
+			).posture.set_stance(&"crouch"), "premise: the %s shooter ducks" % lane
 		)
 		t.puppet(StringName("shooter_%s" % lane)).aim_at(_target(t, lane))
 	await t.seconds(0.6)
@@ -108,14 +108,14 @@ func run(t: TestContext) -> void:
 		t.puppet(StringName("shooter_%s" % lane)).hold_fire(true)
 	await t.seconds(1.2)
 	for lane: StringName in SHOOTERS:
-		var risen: bool = _shooter(t, lane).movement.body_posture() != BodyHeights.DUCK
+		var risen: bool = _shooter(t, lane).posture.pose() != BodyHeights.DUCK
 		t.expect_eq(risen, CLEAR[lane], "the %s shooter rises exactly where the AI would" % lane)
 		var hits := _hits(t, _target(t, lane))
 		t.expect_eq(hits > 0, CLEAR[lane], "and its rounds reach the body (%d) just then" % hits)
 	for lane: StringName in SHOOTERS:
 		if CLEAR[lane]:
 			t.expect_eq(
-				_shooter(t, lane).movement.body_posture(),
+				_shooter(t, lane).posture.pose(),
 				POSE[lane],
 				"the %s shooter fires from the lowest pose that clears" % lane,
 			)

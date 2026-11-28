@@ -40,7 +40,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	t.check(t.actor(&"body_ducked").movement.set_posture(&"crouch"), "the body ducks")
+	t.check(t.actor(&"body_ducked").posture.set_stance(&"crouch"), "the body ducks")
 	await t.frames(5)
 	var vision := AgentVision.new()
 	var welcome := func(body: Node) -> bool: return body == t.actor(&"body_hostile")

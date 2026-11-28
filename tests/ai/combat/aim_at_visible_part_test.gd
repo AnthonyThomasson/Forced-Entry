@@ -56,7 +56,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var foe_head := t.actor(&"foe_head")
 	t.require(
-		await t.until(func(): return foe_head.movement.set_posture(&"crouch"), 3.0),
+		await t.until(func(): return foe_head.posture.set_stance(&"crouch"), 3.0),
 		"premise: the target ducks behind the counter",
 	)
 	var aimed := { &"head": [], &"torso": [] }
@@ -74,7 +74,7 @@ func run(t: TestContext) -> void:
 			"the %s lane's defender hit its target (%d hits)" % [lane, _hits(t, lane)],
 		)
 		t.check(
-			t.actor(StringName("npc_%s" % lane)).movement.posture() == &"stand",
+			t.actor(StringName("npc_%s" % lane)).posture.stance() == &"stand",
 			"the %s lane's defender stood to fight" % lane,
 		)
 	t.expect_eq(_hits(t, &"counter"), 0, "no round was wasted into the counter")

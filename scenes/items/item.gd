@@ -7,8 +7,9 @@ class_name Item extends RefCounted
 ## (facing, weapon.facing(), weapon.raise(), anatomy.hands.punch(), anatomy.hands.punch_amount(),
 ## weapon.kick(), anatomy.hands.hand_position(), anatomy.hands.world(), weapon.muzzle_origin(),
 ## world_root(), report_shot(), weapon.aim_target(), weapon.aim_sway(), weapon.one_handed(),
-## current_item(), and for its `ammo` part's reload ammo.best_magazine() / ammo.take_magazine() /
-## ammo.stow_magazine()), so Items and the Character are otherwise independent.
+## current_item(), and for its `ammo` part's reload weapon.ammo.best_magazine() /
+## weapon.ammo.take_magazine() / weapon.ammo.stow_magazine()), so Items and the Character are
+## otherwise independent.
 
 ## Shown in the HUD.
 var display_name := "Item"
@@ -17,9 +18,9 @@ var reach := 28.0
 ## Its melee geometry, which the character's hands read through a blow (`ItemStrike`): a fist's
 ## unless its kind hands up its own. Built once with the item.
 var strike: ItemStrike
-## What it is loaded with and its reload (`ItemAmmo`), which the character's `ammo` and `inventory`
-## components call: no ammo unless its kind hands up its own (a gun's `GunAmmo`). Built once with
-## the item.
+## What it is loaded with and its reload (`ItemAmmo`), which the character's `weapon.ammo` and
+## `inventory` components call: no ammo unless its kind hands up its own (a gun's `GunAmmo`). Built
+## once with the item.
 var ammo: ItemAmmo
 ## How it is drawn and in which weapon style (`ItemArt`), which the character's visuals, a
 ## `DroppedItem` and a `ThrownGrenade` call: nothing drawn unless its kind hands up its own (a

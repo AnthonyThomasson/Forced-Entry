@@ -44,7 +44,7 @@ func run(t: TestContext) -> void:
 	var viewer := t.actor(&"viewer")
 	var target := t.actor(&"target")
 	t.require(
-		await t.until(func(): return target.movement.set_posture(&"crouch"), 3.0),
+		await t.until(func(): return target.posture.set_stance(&"crouch"), 3.0),
 		"premise: the target can duck",
 	)
 	await t.frames(3)
@@ -78,7 +78,7 @@ func run(t: TestContext) -> void:
 ## A standing body away from the counter shows head, chest and hips.
 func _standing_in_the_open(t: TestContext, viewer: Node2D, target: Node2D) -> void:
 	t.require(
-		await t.until(func(): return target.movement.set_posture(&"stand"), 3.0),
+		await t.until(func(): return target.posture.set_stance(&"stand"), 3.0),
 		"premise: the target stands up",
 	)
 	target.global_position = Vector2(300, 150)

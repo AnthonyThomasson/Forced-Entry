@@ -49,18 +49,18 @@ func run(t: TestContext) -> void:
 		"the defender holds the SMG",
 	)
 	t.expect_eq(
-		home.ammo.rounds(),
+		home.weapon.ammo.rounds(),
 		MagazineConfig.capacity_of(&"smg_extended"),
 		"loaded with the extended magazine",
 	)
-	t.expect_eq(home.ammo.spare_magazines(), 3, "and carries three spares")
+	t.expect_eq(home.weapon.ammo.spare_magazines(), 3, "and carries three spares")
 	t.expect_eq(
 		raider.inventory.current_slot(),
 		int(GunConfig.row(&"rifle")["slot"]),
 		"the invader holds the rifle",
 	)
 	t.expect_eq(
-		raider.ammo.spare_magazines(),
+		raider.weapon.ammo.spare_magazines(),
 		int(GunConfig.row(&"rifle")["spare_magazines"]),
 		"with the rifle's own spares",
 	)

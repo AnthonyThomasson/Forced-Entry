@@ -70,7 +70,7 @@ func run(t: TestContext) -> void:
 	puppet.shoot()
 	var path: Array = []
 	while t.time < clicked + 6.0 and Probe.booms(t, &"frag").is_empty():
-		path.append({ "t": t.time, "p": d.global_position, "posture": d.movement.body_posture() })
+		path.append({ "t": t.time, "p": d.global_position, "posture": d.posture.pose() })
 		await t.frames(1)
 	if not t.require(not Probe.booms(t, &"frag").is_empty(), "the frag went off"):
 		return

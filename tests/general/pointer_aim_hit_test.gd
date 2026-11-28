@@ -59,7 +59,7 @@ func run(t: TestContext) -> void:
 	var rig := RigProbe.open(t.world, camera, 90.0)
 	await t.frames(4)
 	var you := t.actor(&"you")
-	t.check(t.actor(&"ducker").movement.set_posture(&"crouch"), "the second body ducks")
+	t.check(t.actor(&"ducker").posture.set_stance(&"crouch"), "the second body ducks")
 	var look := -rig.camera.global_transform.basis.z
 	var run_dir := Vector2(look.x, look.z).normalized()
 	t.require(

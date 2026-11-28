@@ -86,7 +86,7 @@ func _blocked_by_a_handle_only(t: TestContext) -> void:
 func _beam(t: TestContext) -> void:
 	var beam := _block(t, Rect2(BEAM_X, 200, 30, 200), 40.0, 60.0)
 	var ducker := t.actor(&"ducker")
-	t.require(t.actor(&"ducker").movement.set_posture(&"crouch"), "premise: it can crouch")
+	t.require(t.actor(&"ducker").posture.set_stance(&"crouch"), "premise: it can crouch")
 	t.puppet(&"ducker").walk(Vector2.RIGHT)
 	await t.until(func() -> bool: return ducker.global_position.x > BEAM_X + 60.0, 4.0)
 	t.check(

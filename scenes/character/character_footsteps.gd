@@ -55,6 +55,6 @@ func _report(character: Node2D, foot: int) -> void:
 		{
 			"position": fall.at, "foot": foot, "speed": fall.speed,
 			"running": character.movement.is_running(), "character": character,
-			"crouched": character.movement.posture() == &"crouch",
+			"crouched": character.posture.stance() == &"crouch",
 		},
 	)

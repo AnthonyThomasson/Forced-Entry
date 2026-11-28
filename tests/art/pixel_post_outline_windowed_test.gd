@@ -137,7 +137,7 @@ func _check_buried(t: TestContext, now: Dictionary, old: Dictionary) -> void:
 ## body, where walls and furniture meet at an edge (a flag read as set on every pixel would lose
 ## them), and does not differ over the body (the silhouette is all that outlines it).
 func _check_creases(t: TestContext) -> void:
-	_character.movement.set_posture(&"stand")
+	_character.posture.set_stance(&"stand")
 	_character.movement.aim_point = _character.global_position + Vector2(200.0, 200.0)
 	await t.seconds(0.6)
 	# The game's time stopped, so the breath and the springs do not move the body between shots, and
@@ -211,7 +211,7 @@ func _round(t: TestContext, prefix: String, now: bool) -> Dictionary:
 		PixelPostConfig.figure_darken = 0.0
 		PixelPostConfig.figure_creases = true
 	PixelPost.refresh(_quad, _oversample)
-	_character.movement.set_posture(&"stand")
+	_character.posture.set_stance(&"stand")
 	var numbers := {}
 	for look: String in ["", "away_"]:
 		var toward := Vector2(1, 1) if look == "" else Vector2(-1, -1)
@@ -234,7 +234,7 @@ func _round(t: TestContext, prefix: String, now: bool) -> Dictionary:
 			"%svest_zoom%d" % [prefix, int(zoom)],
 		)
 	wardrobe.outfit.set_ids(worn)
-	_character.movement.set_posture(&"crouch")
+	_character.posture.set_stance(&"crouch")
 	await t.seconds(0.8)
 	for zoom: float in ZOOMS:
 		_save(

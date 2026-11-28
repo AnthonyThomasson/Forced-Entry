@@ -150,13 +150,13 @@ func _check_hands(t: TestContext) -> void:
 func _check_hands_now(t: TestContext, body: Node2D, when: String) -> void:
 	var hands = body.anatomy.hands
 	var item: Item = body.inventory.current_item()
-	var ahead: float = body.movement.posture_hand_ahead()
+	var ahead: float = body.posture.hand_ahead()
 	var fresh := Sweep.new(body)
 	# The swing's tween has stepped since the hands were placed: their frame's extension is the
 	# one they kept for the speed.
 	var thrown: Array = hands.get("_punch")
 	hands.set("_punch", (hands.get("_prev_punch") as Array).duplicate())
-	var fist := BodyHeights.contact(&"fist", body.movement.body_posture())
+	var fist := BodyHeights.contact(&"fist", body.posture.pose())
 	for hand in 2:
 		var raw: Vector2 = hands.call("_raw_hand_position", hand, item, ahead)
 		var want := raw

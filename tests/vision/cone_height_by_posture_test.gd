@@ -57,7 +57,7 @@ func run(t: TestContext) -> void:
 	t.check(not view.sees(BEHIND_WARDROBE), "a point behind the wardrobe is not seen")
 	t.check(view.sees(BEHIND_CAR), "standing, a point behind a car is seen over it")
 	t.check(not view.sees(BEHIND_VAN), "standing, a point behind a van's cabin is not seen")
-	t.require(eye.movement.set_posture(&"crouch"), "premise: the viewer can duck")
+	t.require(eye.posture.set_stance(&"crouch"), "premise: the viewer can duck")
 	await t.frames(5)
 	t.require(await Probe.place(t, eye, EYE_AT, Vector2.RIGHT), "the ducked eye faces east")
 	t.check(not view.sees(BEHIND_COUNTER), "ducked, a point behind the counter is not seen")
@@ -65,7 +65,7 @@ func run(t: TestContext) -> void:
 	t.check(not view.sees(BEHIND_CAR), "ducked, a point behind a car is not seen")
 	t.check(view.sees(Vector2(330, 300)), "ducked, the room before the counter is seen")
 	t.require(
-		await t.until(func(): return eye.movement.set_posture(&"stand"), 3.0),
+		await t.until(func(): return eye.posture.set_stance(&"stand"), 3.0),
 		"premise: the viewer stands up",
 	)
 	await t.frames(5)

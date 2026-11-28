@@ -20,7 +20,10 @@ func configure(s: TestSetup) -> void:
 		&"defender",
 		&"defender",
 		Vector2(450, 300),
-		{ "inventory:start_rounds": 2, "ammo:spare_magazine_types": [&"standard", &"standard"] },
+		{
+			"inventory:start_rounds": 2,
+			"weapon:ammo:spare_magazine_types": [&"standard", &"standard"],
+		},
 	)
 
 
@@ -32,7 +35,7 @@ func run(t: TestContext) -> void:
 		"the decision path is the quiet reload (%s)" % brain.current_act(),
 	)
 	t.check(
-		await t.until(func(): return defender.ammo.rounds(3) == 12, 6.0),
-		"the pistol is full again (%d)" % defender.ammo.rounds(3),
+		await t.until(func(): return defender.weapon.ammo.rounds(3) == 12, 6.0),
+		"the pistol is full again (%d)" % defender.weapon.ammo.rounds(3),
 	)
-	t.expect_eq(defender.ammo.spare_magazines(), 2, "the old magazine was kept as a spare")
+	t.expect_eq(defender.weapon.ammo.spare_magazines(), 2, "the old magazine was kept as a spare")

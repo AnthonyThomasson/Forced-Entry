@@ -22,7 +22,7 @@ func configure(s: TestSetup) -> void:
 		&"defender",
 		&"defender",
 		Vector2(300, 300),
-		{ "start_slot": 2, "inventory:start_rounds": 0, "ammo:spare_magazine_types": [] },
+		{ "start_slot": 2, "inventory:start_rounds": 0, "weapon:ammo:spare_magazine_types": [] },
 	)
 	s.actor(
 		&"stranger",

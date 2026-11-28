@@ -24,7 +24,7 @@ extends CharacterBody3D
 ##
 ## **Posture.** The cylinder follows the body's pose; one that would grow into a solid (stand up
 ## under a shelf, or a piece lying over it: `fits`) is refused where it is asked for
-## (`CharacterMovement.set_posture`, the rise). A riding body (`use.is_riding()`) has no
+## (`CharacterPosture.set_stance`, the rise). A riding body (`use.is_riding()`) has no
 ## cylinder (it is disabled), and a dead body's twin is off the layer.
 
 const Character = preload("res://scenes/character/character.gd")
@@ -106,7 +106,7 @@ static func build(node: Node2D) -> Node3D:
 	twin._shape.radius = twin._character.radius * RenderConfig.unit
 	twin._holder.shape = twin._shape
 	twin.add_child(twin._holder)
-	twin._set_posture(twin._character.movement.body_posture())
+	twin._set_posture(twin._character.posture.pose())
 	return twin
 
 
@@ -134,7 +134,7 @@ func adopt(footprint: Node2D) -> void:
 
 ## The twin space's per-frame hook: the cylinder follows the posture, and is off while seated.
 func twin_update(_body: Node2D) -> void:
-	var now: StringName = _character.movement.body_posture()
+	var now: StringName = _character.posture.pose()
 	if now != _posture:
 		_wake_what_is_left(false, global_transform)
 		_set_posture(now)

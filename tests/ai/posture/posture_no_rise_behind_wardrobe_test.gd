@@ -52,8 +52,8 @@ func run(t: TestContext) -> void:
 		"the defender behind the wardrobe fires",
 	)
 	await t.seconds(2.0)
-	t.expect_eq(defender.movement.posture(), &"crouch", "it fights crouched")
-	t.expect_eq(defender.movement.body_posture(), BodyHeights.DUCK, "and does not rise")
+	t.expect_eq(defender.posture.stance(), &"crouch", "it fights crouched")
+	t.expect_eq(defender.posture.pose(), BodyHeights.DUCK, "and does not rise")
 	t.check(_hits(t, wardrobe) > 0, "its rounds meet the wardrobe")
 	t.expect_eq(_hits(t, t.actor(&"foe")), 0, "and none reaches the hostile")
 

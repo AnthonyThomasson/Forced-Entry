@@ -114,18 +114,18 @@ static func visible_heights(
 	return seen
 
 
-## The posture of `body` (`BodyHeights`): a character's by its stance (read duck-typed from its
-## `movement`), a standing one for anything else.
+## The pose of `body` (`BodyHeights`): a character's by what its `posture` component says (read
+## duck-typed), a standing one for anything else.
 static func posture_of(body: Object) -> StringName:
-	var movement: Variant = body.get("movement") if body != null else null
-	return _posture_in(movement)
+	var posture: Variant = body.get("posture") if body != null else null
+	return _posture_in(posture)
 
 
-## The posture of the character whose `movement` component is `movement` (a standing one for
-## anything that cannot say).
-static func _posture_in(movement: Variant) -> StringName:
-	if movement is Object and (movement as Object).has_method(&"body_posture"):
-		return (movement as Object).call(&"body_posture")
+## The pose of the character whose `posture` component is `posture` (a standing one for anything
+## that cannot say).
+static func _posture_in(posture: Variant) -> StringName:
+	if posture is Object and (posture as Object).has_method(&"pose"):
+		return (posture as Object).call(&"pose")
 	return BodyHeights.STAND
 
 
@@ -144,9 +144,9 @@ static func eye_point(viewer: Node2D) -> Vector3:
 ## (a grenade, a dropped item) the floor's `GROUND_POINT`.
 static func target_heights(target: Object) -> PackedFloat32Array:
 	if target != null:
-		var movement: Variant = target.get("movement")
-		if movement != null:
-			return _points_of(_posture_in(movement))
+		var posture: Variant = target.get("posture")
+		if posture is Object:
+			return _points_of(_posture_in(posture))
 	var twin := TwinSpace.twin_for(target) if target != null else null
 	if twin != null:
 		return PackedFloat32Array([0.5 * TwinShapes.top_of(twin)])

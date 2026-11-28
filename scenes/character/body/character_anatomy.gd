@@ -99,7 +99,7 @@ func invalidate_rig() -> void:
 func leg_kick() -> bool:
 	if (character.is_dead
 			or character.use.is_busy()
-			or character.movement.posture() != &"stand"):
+			or character.posture.stance() != &"stand"):
 		return false
 	return kick.start()
 
@@ -161,9 +161,9 @@ func wound_by(hit: HitInfo) -> void:
 	wound.record(hit)
 
 
-## The body dies: the rig is solved afresh and the bleeding stops.
+## The body dies: the bleeding stops (the rig is dropped as the dying body is stood and folded,
+## `posture`).
 func die() -> void:
-	invalidate_rig()
 	wound.stop()
 
 

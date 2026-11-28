@@ -93,7 +93,6 @@ class FakeCharacter extends Node:
 	var reloading := false
 	var shots := 0
 	var inventory := FakeParts.new(self)
-	var ammo: FakeParts = inventory
 	var weapon: FakeParts = inventory
 	var movement: FakeParts = inventory
 
@@ -105,6 +104,10 @@ class FakeCharacter extends Node:
 ## running).
 class FakeParts extends RefCounted:
 	var move_input := Vector2.ZERO
+	## The weapon's magazines: this same object.
+	var ammo: FakeParts:
+		get:
+			return self
 	var _me: FakeCharacter
 
 	func _init(me: FakeCharacter) -> void:

@@ -618,11 +618,11 @@ func lob_clear(
 
 
 ## The height (px) a grenade leaves the NPC's hand at: the release of the pose its body is in now
-## (`CharacterMovement.body_posture`: a crouch risen over its cover to fire included).
+## (`CharacterPosture.pose`: a crouch risen over its cover to fire included).
 func _release_height() -> float:
 	var posture: StringName = (
-		_character.movement.body_posture()
-		if _character != null and "movement" in _character
+		_character.posture.pose()
+		if _character != null and "posture" in _character
 		else BodyHeights.STAND
 	)
 	return BodyHeights.release(posture)

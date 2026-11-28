@@ -94,5 +94,5 @@ func _strike(character: Node2D) -> void:
 		"Kick",
 	)
 	blow.kind = &"kick"
-	blow.height = BodyHeights.contact(&"leg", character.movement.body_posture())
+	blow.height = BodyHeights.contact(&"leg", character.posture.pose())
 	Strike.strike(character, blow, _hit_bodies, true, kicked.emit)
