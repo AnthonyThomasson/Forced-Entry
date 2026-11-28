@@ -42,6 +42,8 @@ When `tools/` or a `.gd` changed, the **standard pair** (`tools/tool_tests.sh`, 
 herdr-tasks device run -- "tools/load_check.sh --import && tools/tool_tests.sh --changed=$SHA && tools/lint.sh && tools/run_tests.sh --no-lint --changed=$SHA --summary --jobs=auto"
 ```
 
+The pair never runs the `tools/test_*.py` scripts. When `tools/run_tests.sh`, `tools/godot_slot.py` or one of those scripts changed, the script that tests it (e.g. `py tools/test_log_gate.py`) joins the same `device run` line, and its `Ran N tests`, `FAIL:` / `ERROR:` lines join the verdict.
+
 - **Smallest suite:** `--changed=$SHA`, or `--domain=<d>` when the change maps to one domain. The full `tools/run_tests.sh --summary --jobs=auto` only when the ticket asks or before a `harness` PR.
 - **Von:** its tests replay their recordings, so no server is needed. Live is for a Von ticket only, with `--require-von` (`--include-von` would only skip the tests on a broken setup). It starts the server itself when none answers on port 8000, and first stops, naming the cause, when the device's Von setup is missing or broken.
 

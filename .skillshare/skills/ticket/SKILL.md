@@ -112,8 +112,9 @@ Invoke `show-me` (it reuses an open editor) once the plan is accepted, before bu
 - **Self-review:** `mattpocock-skills:code-review` with the fixed point the starting commit and the spec the ticket's
   `## Agent Brief`; fix the findings you agree with (a behaviour defect as one more `tdd` slice), list the rest.
 - **Commit** once green, `#<n>` in the message, with the session's attribution line; never push or merge.
-- **Windows:** an OS-sensitive ticket then adds one `device run` of that commit and reports its Windows verdict
-  (`domain-testing`, "Test on Windows": what counts, the command, the verdict).
+- **Windows:** an OS-sensitive or `harness` ticket then adds one `device run` of that commit and reports its Windows
+  verdict (`domain-testing`, "Test on Windows": what counts, the command, the verdict; for `harness`, also
+  `harness.md`, "Before the PR").
 
 ### Feedback gate (before the audit)
 
@@ -137,7 +138,8 @@ disagree), and ask (recommended first): fix all, then feedback; feedback first, 
 Each behaviour defect is fixed as a `tdd` slice; a test set-up mistake only as the report names it, with no assertion
 loosened. After the fixes rerun the green checks: new tests `--repeat=10`, `tools/tool_tests.sh`, the whole suite, perf
 with `tools/run_tests.sh --domain=perf --quiet`, and, for a change under `scenes/ai/` or `scenes/testing/`, recordings refreshed with
-`--record-von` where it staled them (the whole suite replays them) and, when the change moves what Von answers (decision tree, scored wording, `NpcDecisionTuning`, model), a live `--require-von --domain=ai` first; no doc or skill may claim a run that did not happen. Fixes beyond the
+`--record-von` where it staled them (the whole suite replays them) and, when the change moves what Von answers (decision tree, scored wording, `NpcDecisionTuning`, model), a live `--require-von --domain=ai` first; no doc or skill may claim a run that did not happen. A Windows run that
+Building owes is run again on the committed fixes (`HEAD` moved). Fixes beyond the
 report's list, or added behaviour, get a second audit.
 
 ### Report

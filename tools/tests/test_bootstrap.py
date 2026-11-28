@@ -391,7 +391,7 @@ class GodotAndSkillshareTests(BootstrapCase):
             if step_lines(out.stdout)["godot"].startswith("up to date"):
                 self.skipTest("a Godot of the pinned version is on this machine's PATH")
             self.assertRegex(step_lines(out.stdout)["godot"], r"^missing")
-        self.each(check, ps=False)
+        self.each(check)
 
     def skillshare_env(self, **over) -> dict:
         """PATH with the real skillshare folders out and self.bin first; an empty per-user root and no go/bin."""
