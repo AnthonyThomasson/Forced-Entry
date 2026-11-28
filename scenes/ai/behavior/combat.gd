@@ -102,8 +102,8 @@ func has_line_of_fire(target: Dictionary) -> bool:
 
 ## The line-of-fire rule, once: whether `pos` (where `node` is known to be) is within
 ## `tuning.combat.shoot_range` and a round from the NPC's muzzle reaches where it aims at `node`:
-## the real 3D line, from the muzzle of the posture it fires in (ducked, the pose its shot rises to:
-## `docs/cover-and-stance.md` P6) to the middle of the part of the target it sees
+## the real 3D line, from the muzzle of the posture it fires in (the higher of `posture.firing_pose`
+## and `pose()`: `docs/cover-and-stance.md` P6) to the middle of the part of the target it sees
 ## (`perception.has_fire_line_to`). What the acts that pull the trigger (the ambush, the peek,
 ## `fire_at_will`), the combat overlay and the snapshot's `fire_clear` all read.
 func has_line_of_fire_to(node: Node2D, pos: Vector2) -> bool:

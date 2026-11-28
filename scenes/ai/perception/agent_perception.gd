@@ -448,9 +448,9 @@ func fill_goal(goal: String) -> String:
 
 
 ## Whether the NPC can fire at `target` (a plain world `point` when null) from here: a clear 3D line
-## from its muzzle, at the posture it fires in (ducked: the pose its shot would rise to), to where
-## it aims at the target, `AgentVision.fire_line_clear`. Any living body in the line holds the shot
-## (an ally, a bystander, the human player) but a known hostile, which a round may hit. The
+## from its muzzle, at the posture it fires in (the higher of `posture.firing_pose` and `pose()`),
+## to where it aims at the target, `AgentVision.fire_line_clear`. Any living body in the line holds
+## the shot (an ally, a bystander, the human player) but a known hostile, which a round may hit. The
 ## behaviour gates FIRING on this.
 func has_fire_line_to(target: Node2D, point: Vector2) -> bool:
 	return sight.vision.fire_line_clear(_character, target, point, _is_known_hostile)
