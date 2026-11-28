@@ -133,7 +133,7 @@ done
   `ERROR:`.
 - **Standard pair:** report the results of `tools/lint.sh` and `tools/tool_tests.sh`, run on the Mac. A change or
   ticket that `domain-testing` "Test on Windows" sends to the device: also the **Windows verdict**, the build's, or from
-  one `device run` if there is none or `HEAD` moved. A missing check is a finding.
+  the Windows run(s) if there is none or `HEAD` moved. A missing check is a finding.
 - **Tests:** `tools/run_tests.sh --changed="$BASE" --summary`: the branch's commits, working tree and untracked files, and
   the tests of a doc paragraph it changed (`domain-testing` (`runner-flags-changed.md`)); a change that runs everything shards over the free Godot slots by
   itself. Von tests replay their recordings (no server); a FAIL naming `--record-von` is a stale recording to refresh, and

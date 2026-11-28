@@ -113,8 +113,8 @@ Invoke `show-me` (it reuses an open editor) once the plan is accepted, before bu
 - **Self-review:** `mattpocock-skills:code-review` with the fixed point the starting commit and the spec the ticket's
   `## Agent Brief`; fix the findings you agree with (a behaviour defect as one more `tdd` slice), list the rest.
 - **Commit** once green, `#<n>` in the message, with the session's attribution line; never push or merge.
-- **Windows:** a change or ticket that `domain-testing` "Test on Windows" sends to the device then adds one
-  `device run` of that commit and reports its Windows verdict (there: the command, the suite, the verdict).
+- **Windows:** a change or ticket that `domain-testing` "Test on Windows" sends to the device then adds the
+  Windows run(s) of that commit and reports the Windows verdict (there: the command, the suite, the verdict).
 
 ### Feedback gate (before the audit)
 
