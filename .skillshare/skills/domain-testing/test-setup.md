@@ -26,7 +26,7 @@ only (the browser also calls it to list the switches).
   places nothing and `t.vehicle(id)` is null.
 - **Actors:** kind `puppet` (scripted), `player` (human-driven), `defender`, `invader` or a scene path. `props` are set
   before `_ready`; a `component:prop` key reaches a component through `set_indexed` (`"anatomy:pose:gait:_stride"`,
-  `"inventory:start_rounds"`, `"ammo:spare_magazine_types"`, `"movement:speed"`; the default is two standard magazines per
+  `"inventory:start_rounds"`, `"weapon:ammo:spare_magazine_types"`, `"movement:speed"`; the default is two standard magazines per
   gun, so a test counting spares sets it). `start_slot` is an `ItemRegistry` slot.
   - Actors built here keep `default_inventory()` (every item): only a match (Main's, or `declared_match`) arms a spawn
     with its side's loadout (`MatchBuilder.arm`). Retune a gun for one test with `set_static(GunConfig, "guns", copy)`.

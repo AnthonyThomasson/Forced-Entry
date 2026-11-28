@@ -76,16 +76,22 @@ mattress and headboard) and the base of a piece that hangs or stands over the he
 least as tall as a posture's head top hides that posture. (The garage's car is a prop, 40 to 60 px; the drivable cars' own heights, `VehicleMeshConfig`, are the vehicles').
 _Avoid_: coverage (the 0 to 100 abstract height, gone: cover is the real 3D line against real heights), cover height
 
+**Stance** and **pose**:
+A character's stance is what its controller chose, stand or crouch; its pose is the real height of its body, a `BodyHeights`
+pose: standing, the duck, or the one a ducked body has risen to. Both are `character.posture`'s (`CharacterPosture`), with the
+rise to fire and the headroom check. A hand's stance (`CharacterStanceConfig`) is another thing: how one hand is held.
+_Avoid_: body posture (the pose's old name)
+
 **Duck**:
 The low posture of a character behind cover: a head top of about 0.85 m (36 px) (`BodyHeights.DUCK`), so a piece of at
-least that top hides the whole body. The crouch (C, `movement.set_posture(&"crouch")`) is the duck: the drawn body, the twin and sight
+least that top hides the whole body. The crouch (C, `character.posture.set_stance(&"crouch")`) is the duck: the drawn body, the twin and sight
 are all 36 px tall. A ducked character fires by rising to a fire-over (or standing) pose.
 _Avoid_: kneel
 
 **Fire-over**:
 The pose a ducked character rises to for a burst when the cover it is behind blocks its muzzle line: its bore about 1.02 m
 (43 px), clearing 0.9 m cover with the head and shoulders exposed (`BodyHeights.FIRE_OVER`); it drops back after a short
-dwell (`CharacterRiseConfig`, `character.weapon.rise`: `docs/cover-and-stance.md` P6). Player and NPCs alike. It rises only as far as it must (`BodyHeights.lowest_clearing`): fire-over for cover up to
+dwell (`CharacterRiseConfig`, `character.posture`: `docs/cover-and-stance.md` P6). Player and NPCs alike. It rises only as far as it must (`BodyHeights.lowest_clearing`): fire-over for cover up to
 its muzzle (about 1.0 m), standing for taller cover up to a standing muzzle (about 1.55 m), and above that it does not rise: it fires from where it stands and the round meets the cover.
 _Avoid_: pop-up, peek
 
@@ -150,7 +156,7 @@ _Avoid_: header, transom
 
 **Release height**:
 How high (px above the floor) a thrown grenade leaves the hand: the thrower's posture's, standing about 72 px, ducked about 55,
-a risen pose between (`BodyHeights.release`, from `CharacterMovement.body_posture()`).
+a risen pose between (`BodyHeights.release`, from `CharacterPosture.pose()`).
 _Avoid_: throw height, hand height
 
 **Arc planner**:

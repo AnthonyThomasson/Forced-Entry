@@ -107,6 +107,7 @@ func _physics_step(delta: float) -> void:
 	inventory.tick(delta)
 	# Pull intent from the controller first, so facing/movement use this frame's input.
 	movement.pull(delta)
+	weapon.tick()
 	# A ride in a vehicle overrides the controller's intent: it walks the character to the door,
 	# poses it in and out, and hands its keys on to the vehicle from the driver's seat.
 	use.control(delta)

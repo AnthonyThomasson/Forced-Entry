@@ -14,7 +14,7 @@ Owns the player character, built so other character types can exist. It reads in
 - The body (skeleton, pose, rig, hands, punch, kick, legs, ragdoll fall, all pixel art) → `body.md`.
 - Space on a door, a house door in reach, the scroll that turns it, a door in the way → `doors.md`.
 
-**The twin.** `character_twin.gd` (`CharacterTwin`, a `CharacterBody3D`, interface 29) is the character's 3D body in General's twin space, **the truth of where it stands (D13)**; the `Node2D` plan handle is its footprint, written from it. `movement.walk` moves it (`TwinSpace.walker_of`), a stand-up or a rise it would grow into a solid is refused (`movement.has_room_for`), read a body's pace with `TwinSpace.real_velocity_of`, never `get_real_velocity()`. Its height is the head top of `movement.body_posture()` (`BodyHeights`); the whole of it is `movement.md`. `movement.aim_height` / `weapon.aim_height()` say what a shot is aimed at (px up; `AIM_LEVEL`, `AIM_AUTO` = the torso of the body at the aim: interface 7), `character._hit_zone(height)` is `BodyHeights.zone_at` of `movement.body_posture()`.
+**The twin.** `character_twin.gd` (`CharacterTwin`, a `CharacterBody3D`, interface 29) is the character's 3D body in General's twin space, **the truth of where it stands (D13)**; the `Node2D` plan handle is its footprint, written from it. `movement.walk` moves it (`TwinSpace.walker_of`), a stand-up or a rise it would grow into a solid is refused (`posture.has_room_for`), read a body's pace with `TwinSpace.real_velocity_of`, never `get_real_velocity()`. Its height is the head top of `posture.pose()` (`BodyHeights`); the whole of it is `movement.md`. `movement.aim_height` / `weapon.aim_height()` say what a shot is aimed at (px up; `AIM_LEVEL`, `AIM_AUTO` = the torso of the body at the aim: interface 7), `character._hit_zone(height)` is `BodyHeights.zone_at` of `posture.pose()`.
 
 ## Components
 
@@ -24,11 +24,12 @@ The three verbs (control, animate, draw) live in separate files wired through th
 
 | Property | File | Owns |
 |---|---|---|
-| `movement` | `character_movement.gd` | the controller's intent, posture, running and stamina, knockback, the push slow |
+| `movement` | `character_movement.gd` | the controller's intent, running and stamina, knockback, the push slow |
+| `posture` | `character_posture.gd` | how tall the body is: stance, the rise to fire, the headroom check, the drawn ease and fold (`movement.md`) |
 | `use` | `character_use.gd` | what occupies the body: an interaction, a vehicle ride, its doors (`use.doors`: `doors.md`), the collision exceptions both leave |
 | `inventory` | `character_inventory.gd` | items carried, the held slot |
-| `weapon` | `character_weapon.gd` | using the held item: firing, melee, the raise, recoil, muzzle and aim, each hand's stance; `weapon.rise` (`character_rise.gd`): a ducked gun's rise over its cover to fire |
-| `ammo` | `character_ammo.gd` | magazines carried, the reload |
+| `weapon` | `character_weapon.gd` | using the held item: firing (and the pull kept during a rise), melee, the raise, recoil, muzzle and aim, each hand's stance |
+| `weapon.ammo` | `character_ammo.gd` | magazines carried, the reload |
 | `stun` | `character_stun.gd` | a grenade's flash and bang on the body |
 | `anatomy` | `body/character_anatomy.gd` | the animate parts (pose, rig, hands, legs, kick, footsteps, ragdoll, dents, wound, shadow): `body.md` |
 | `wardrobe` | `character_wardrobe.gd` | a `Node` child (`Wardrobe` of `character_base.tscn`, found in `_enter_tree` before any child's `_ready`): style, look seed, rank and the `Outfit` worn; it steps nothing |
@@ -41,7 +42,7 @@ Also here: `character_footsteps.gd`, `character_push.gd` (the shared `shove`), `
 
 ## Ordering
 
-A parent's `_physics_process` runs before its children's, so the hands see the character's fresh `facing`. `_physics_step` pulls the controller's intent after `movement.tick`, `stun.update` and `inventory.tick` (so a due gun fires this frame), then the ride (`use.control`) overrides it, then `ammo.update`; a ride or an interaction holds the body (`use.hold_frame`), else the walk frame runs. `facing` is pointed at `movement.aim_point` each frame; the node is never rotated, so hand math stays in local space.
+A parent's `_physics_process` runs before its children's, so the hands see the character's fresh `facing`. `_physics_step` pulls the controller's intent after `posture.tick`, `stun.update` and `inventory.tick` (so a due gun fires this frame), then `weapon.tick` (a pull kept from a rise, once risen), then the ride (`use.control`) overrides the intent, then `weapon.ammo.update`; a ride or an interaction holds the body (`use.hold_frame`), else the walk frame runs. `facing` is pointed at `movement.aim_point` each frame; the node is never rotated, so hand math stays in local space.
 
 ## Runtime shapes
 
@@ -49,7 +50,7 @@ The character is a plain `Node2D` plan handle with no shape; its 3D twin (`Chara
 
 ## Death
 
-`_apply_damage` (from `take_hit`, `take_damage`) calls `_die(direction)` at zero health. `_die` cancels a reload (`ammo.cancel()`), calls `anatomy.die()`, leaves layer 1 and ends what held the body: `use.end_interaction()`, `use.abandon()` (a vehicle ride: the body falls where it is, the door left as it is). It then takes `movement.momentum()` in the posture it died in, stands the body (`movement.stand_up()`, `movement.fold(0.0)`, so the ragdoll starts from the standing skeleton) and calls `stun.clear()`. `anatomy.die()` stops the bleeding. `anatomy.fall` builds the ragdoll with the body's momentum (`movement.momentum()`: walk + knockback, including the killing blow's shove). The held item is dropped through `Item.drop(self, momentum + toss)`; a returned node removes the slot, so `inventory.current_item()` may be null on a corpse. Then `died` is emitted. While dead `_physics_process` only steps the ragdoll. `blood_origin()` is the position alive and the trunk's middle once fallen; when the ragdoll first settles `anatomy.step` calls `Physics.bleed_out`.
+`_apply_damage` (from `take_hit`, `take_damage`) calls `_die(direction)` at zero health. `_die` cancels a reload (`weapon.ammo.cancel()`), calls `anatomy.die()`, leaves layer 1 and ends what held the body: `use.end_interaction()`, `use.abandon()` (a vehicle ride: the body falls where it is, the door left as it is). It then takes `movement.momentum()` in the posture it died in, stands the body (`posture.stand_up()`, `posture.fold(0.0)`, so the ragdoll starts from the standing skeleton) and calls `stun.clear()`. `anatomy.die()` stops the bleeding. `anatomy.fall` builds the ragdoll with the body's momentum (`movement.momentum()`: walk + knockback, including the killing blow's shove). The held item is dropped through `Item.drop(self, momentum + toss)`; a returned node removes the slot, so `inventory.current_item()` may be null on a corpse. Then `died` is emitted. While dead `_physics_process` only steps the ragdoll. `blood_origin()` is the position alive and the trunk's middle once fallen; when the ragdoll first settles `anatomy.step` calls `Physics.bleed_out`.
 
 ## The body's shadow
 
@@ -71,7 +72,7 @@ A living character has no 2D occluder any more: the 3D render draws its shadow (
 
 `use` composes the Vehicles domain's `CharacterVehicleUse` (preloaded and added by `use.attach()` in `_ready`) and forwards its vehicle calls; `use.try_interact()` is the one entry for Space (`doors.md`; it acts on the chair, door or vehicle door nearest the mouse, ends an interaction in progress, gets out of a vehicle, and stands a crouched character up), `use.vehicle()`, `use.is_in_vehicle()`. While the ride lasts, `use.is_busy()` is true and `try_interact` / `interact_with` are refused.
 
-The Vehicles domain poses the body with `use.set_ride_pose(at, toward, fold, step)`: the first pose cancels a reload and disables the collision shape (`set_deferred`); each pose sets position, `facing`, aim and the drawn height (`movement.fold`) and drops the cached rig. While riding, `inventory.current_item()` returns null (the item put away: nothing fires or draws in the hands) and `use.hold_frame` replaces the rest of the frame: no movement, knockback or push, stamina refilling, `anatomy.pose.update` with the ride's step as the motion and no stun look. `use.end_ride()` re-enables the shape.
+The Vehicles domain poses the body with `use.set_ride_pose(at, toward, fold, step)`: the first pose cancels a reload and disables the collision shape (`set_deferred`); each pose sets position, `facing`, aim and the drawn height (`posture.fold`, which drops the cached rig). While riding, `inventory.current_item()` returns null (the item put away: nothing fires or draws in the hands) and `use.hold_frame` replaces the rest of the frame: no movement, knockback or push, stamina refilling, `anatomy.pose.update` with the ride's step as the motion and no stun look. `use.end_ride()` re-enables the shape.
 
 **Clearing a body just left** (interfaces 8, 19). `use.keep_clear_of(body)` keeps the collision exception with an object an interaction's `move_to` put the character on, or a vehicle it rode, until the character's circle (+`CLEAR_MARGIN`, a 3D query) no longer overlaps it, checked once a physics frame (`use.restore_cleared()`); a freed body is forgotten. Going straight back calls `use.stop_clearing(body)`, so the exception stays.
 

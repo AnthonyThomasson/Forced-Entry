@@ -41,7 +41,7 @@ Tests: `tests/ui/` — `match_hud_verdict_test.gd`, `inspector_right_click_card_
   - **Bounded to the window:** the sections sit in a `ScrollContainer`; the card is as tall as its text up to the window's bottom edge less `BOTTOM` (`_fit`, on each refresh and viewport resize).
     The panel is `MOUSE_FILTER_PASS`: `_gui_input` scrolls `WHEEL_STEP` per wheel notch and accepts the wheel (the camera zooms by the wheel in `_unhandled_input`, so it never sees it); every other click passes through to the inspector.
   - Fixed sections, always shown, an empty one saying "—": the title `name · side · rank` (side from `OverlayRegistry.side_of`; rank `trooper` / `sergeant` / `lead` from `wardrobe.rank`, invaders only);
-    **Health**; **Item** (the held item and its ammo through `ammo.rounds()` / `capacity()` / `spare_magazines()` / `is_reloading()`, "—" for an item without ammo, "—" alone for an empty hand; a grenades line through
+    **Health**; **Item** (the held item and its ammo through `weapon.ammo.rounds()` / `capacity()` / `spare_magazines()` / `is_reloading()`, "—" for an item without ammo, "—" alone for an empty hand; a grenades line through
     `inventory.item_count(slot)` for the slots of `LoadoutConfig.grenade_options()`); **Outfit** (`OutfitLines.of(wardrobe.outfit.view())`, `docs/outfits.md` O13); **Decision**, **Von brain**, **Search**, **Entry**
     (the `card_lines()` of the NPC's `AgentDebug`, `BrainDebug`, `SearchDebug`, `EntryDebug` children, duck-typed through `OVERLAY_SECTIONS`: the card never formats a controller getter, so card and world say one thing); **Point**.
 - **Stack markers** (`docs/tactical-entry.md` E16, E19; `docs/leadership.md` LD18; interfaces 17, 21). Two sources: `watch(stack)` (the human's

@@ -1,6 +1,6 @@
 # AI behaviour sub-domain
 
-The ACT half of the AI (`scenes/ai/behavior/`): `Behavior` runs the LEAF the decision planner chose, one primitive with its params, as movement and actions, and holds the System-Two state Von (a stateless ranker) lacks. It never chooses WHAT to do. It reads the world only through perception and drives the character only through the controller contract (interface 7: `movement.move_input` / `aim_point` / `run_input`, `movement.set_posture`, `inventory.select_slot`, `weapon.shoot`, `weapon.melee`, `anatomy.leg_kick`, `ammo.reload`, `use.interact_with`).
+The ACT half of the AI (`scenes/ai/behavior/`): `Behavior` runs the LEAF the decision planner chose, one primitive with its params, as movement and actions, and holds the System-Two state Von (a stateless ranker) lacks. It never chooses WHAT to do. It reads the world only through perception and drives the character only through the controller contract (interface 7: `movement.move_input` / `aim_point` / `run_input`, `posture.set_stance`, `inventory.select_slot`, `weapon.shoot`, `weapon.melee`, `anatomy.leg_kick`, `weapon.ammo.reload`, `use.interact_with`).
 
 ## Files
 
@@ -19,7 +19,7 @@ The controller calls `setup(perception, nav_agent, tuning)` once, then `apply_co
 | `engage` | fight | Walk to the anchor firing at will (by the leaf's `via` first when a flank's route bends round the target, B2), then peek-and-cover or ambush (`combat.md`). ENGAGE and FLANK use it. | Moving: `max_commit_time`. In position: `tactic_interval`, or `engaged` lapse |
 | `melee` | fight | Closes in only while the confinement allows the contact's last-known spot. | `tactic_interval` / `engaged` lapse |
 | `interact` | errand | Walk to the object, face it, run it, hold `interaction_dwell`. | Dwell over, or approach cap |
-| `reload` | fight | Equip the gun, stand, `ammo.reload()`. | The reload ending, or `max_commit_time` |
+| `reload` | fight | Equip the gun, stand, `weapon.ammo.reload()`. | The reload ending, or `max_commit_time` |
 | `entry` | entries | A tactical entry through a doorway (`entry.md`). The entry guard also runs it as a detour in the middle of another order. | When the entry is over; never on the cadence |
 | `throw` | grenades | The GRENADE tactic (G17): optional walk to the throw spot (guarded like an engage's), take the grenade, aim, throw, radio `frag_out` / `bang_out` (`grenades.take_throw_calls`), gun back, stand out the fuse. | The grenade has gone off or the throw failed; none in the wind-up (committed) |
 | `defend` | orders | Walk to the post (`DEFEND_REACH`), stand, the watch stage on `door_pos`; walks back when pushed `DEFEND_DRIFT` off. Crouches in a fight like a hold. LD8, D2. | Walking: `max_commit_time`. At the post: only when `engaged` is fresh or forced |

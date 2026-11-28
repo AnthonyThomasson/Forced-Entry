@@ -13,7 +13,7 @@
       drive intent. The ride API: `use.set_ride_pose(at, toward, fold, step := Vector2.ZERO)` (world point, facing, fold 0 standing .. 1
       seated, `step` the legs' motion through the vehicle's frame in px/s so a carried body does not walk at the vehicle's speed). The first
       pose cancels a reload, puts the held item away (`inventory.current_item()` null) and disables the collision shape; the fold is the
-      drawn crouch fold (`movement.posture_folded()` reads it). `use.end_ride()` puts it back on its own feet. It also reads `facing`,
+      drawn crouch fold (`posture.drawn_fold()` reads it). `use.end_ride()` puts it back on its own feet. It also reads `facing`,
       `radius`, `movement.speed`, `global_position`; for a character it strikes (a body in the group `characters`, 7) it reads `is_dead`,
       `health`, `velocity`, `get_mass()` and calls `apply_impulse` / `take_damage(amount)`. After a ride the vehicle goes to
       `use.keep_clear_of(body)` (as in 8: the collision exception is dropped once the body is clear); boarding the vehicle just left calls

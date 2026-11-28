@@ -216,7 +216,7 @@ func shoot() -> bool:
 	if _character.weapon.blocked():
 		_back_off_timer = tuning.combat.back_off_time
 		return false
-	if not _character.weapon.shoot():
+	if not _character.weapon.shoot(false):
 		return false
 	_perception.note_engaged()
 	fire_timer = tuning.combat.fire_cooldown
@@ -235,7 +235,7 @@ func continue_burst() -> void:
 			or _character.weapon.ammo.rounds() <= 0 or holds_fire():
 		_burst_left = 0
 		return
-	if _character.weapon.shoot():
+	if _character.weapon.shoot(false):
 		_burst_left -= 1
 
 

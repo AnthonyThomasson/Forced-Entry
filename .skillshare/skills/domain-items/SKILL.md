@@ -35,7 +35,7 @@ Every number a gun has comes live from its `GunConfig.guns` row, a static-var ho
 
 ## Magazines and reloading
 
-`Magazine` (an `Item` subclass; `Magazine.create(type, loaded := -1)`) fits only its own `gun`. Magazines are **carried, never held**: in no slot, nothing can switch to them, several can be carried (`ItemRegistry.create_magazines`). A gun spends one round of `ammo.magazine` per shot (empty or reloading: no casing, no recoil). `ammo.finish_reload(user)` seats the fullest compatible spare (`user.ammo.take_magazine`) and stows the old one with its rounds (`stow_magazine`), dropping it only when empty. The reload timer and R binding are the character's. Tests: `tests/items/reload_swaps_magazine_test.gd`, `gun_magazines_test.gd`.
+`Magazine` (an `Item` subclass; `Magazine.create(type, loaded := -1)`) fits only its own `gun`. Magazines are **carried, never held**: in no slot, nothing can switch to them, several can be carried (`ItemRegistry.create_magazines`). A gun spends one round of `ammo.magazine` per shot (empty or reloading: no casing, no recoil). `ammo.finish_reload(user)` seats the fullest compatible spare (`user.weapon.ammo.take_magazine`) and stows the old one with its rounds (`stow_magazine`), dropping it only when empty. The reload timer and R binding are the character's. Tests: `tests/items/reload_swaps_magazine_test.gd`, `gun_magazines_test.gd`.
 
 ## Loadouts (`LoadoutConfig`)
 

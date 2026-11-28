@@ -131,7 +131,7 @@ class FakeParts extends RefCounted:
 	func is_automatic() -> bool:
 		return false
 
-	func shoot() -> bool:
+	func shoot(_latch := true) -> bool:
 		if _me.reloading or _me.rounds == 0:
 			return false
 		_me.rounds -= 1

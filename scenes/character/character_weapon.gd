@@ -2,8 +2,9 @@ class_name CharacterWeapon extends RefCounted
 ## Using the held item (`character.gd`'s `weapon`): firing and melee, a long gun raised against a
 ## wall, the recoil a fired gun throws the hands with, the muzzle and the aim an item reads, and how
 ## each hand is held (`stances`). Its `ammo` is the magazines carried and the reload
-## (`character_ammo.gd`). The character judges the raise each physics frame (`update_raise`, after
-## the facing is set) and hands the pose its stances.
+## (`character_ammo.gd`). Each physics frame the character fires a round latched during a rise
+## (`tick`, after its controller), judges the raise (`update_raise`, after the facing is set) and
+## hands the pose its stances.
 
 ## The character holding the item.
 var character: Node2D
@@ -15,6 +16,9 @@ var ammo: CharacterAmmo
 var _blocked := false
 ## How far the held weapon is raised off the aim, 0..1, easing toward `_blocked`.
 var _raise := 0.0
+## The gun whose trigger was pulled while the body rose over its cover: it fires once the body has
+## risen (`tick`); null with nothing latched.
+var _latched: Item
 
 
 ## The weapon use of `host`.
@@ -34,8 +38,11 @@ func melee() -> void:
 ## Shoot the held item (left-click): runs its secondary action; true when a round left the barrel.
 ## Ignored while locked in an interaction, running (the arms are down at the sides), reloading, or
 ## with the weapon's barrel against a wall or object (`blocked()`). A gun also holds back between
-## rounds, per its fire rate.
-func shoot() -> bool:
+## rounds, per its fire rate. A ducked body behind cover rises first: a pull made while it rises is
+## kept and fired once it has (`tick`), so no click-driven controller (the player's, a scripted one)
+## holds the click itself. A controller that pulls on its own beat and counts each round it fires
+## (the AI's) passes `latch` false and is not kept.
+func shoot(latch := true) -> bool:
 	var item: Item = character.inventory.current_item()
 	if (character.use.is_busy()
 			or item == null
@@ -54,8 +61,30 @@ func shoot() -> bool:
 			and item.gun_id() != &""
 			and item.can_fire()
 			and not _rise_for(item)):
+		if latch:
+			_latched = item
 		return false
-	return item.secondary(character)
+	var fired: bool = item.secondary(character)
+	if fired:
+		_latched = null
+	return fired
+
+
+## Pull the trigger kept from a rise (`shoot`), once the body has risen: one try, whatever comes of
+## it (a higher cover keeps it again). A rise dropped first (stood up, changed stance) or the gun
+## put away voids it. The character ticks this after its controller, so a controller that pulls
+## again on the same frame spends it itself.
+func tick() -> void:
+	if _latched == null:
+		return
+	var posture: CharacterPosture = character.posture
+	if (character.inventory.current_item() != _latched
+			or posture.stance() != &"crouch"
+			or posture.pose() == BodyHeights.DUCK):
+		_latched = null
+	elif not posture.is_rising():
+		_latched = null
+		shoot()
 
 
 ## True while the held item keeps firing as long as the trigger is held (an automatic gun): a
