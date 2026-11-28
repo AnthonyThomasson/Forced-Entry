@@ -4,9 +4,13 @@ extends RefCounted
 ## it each sighting and the controller feeds it each attack, and it records its verdicts in the
 ## agent's memory as `&"hostile"` events (`{ id, reason }`), so hostility persists and decays like
 ## any other knowledge. The same rules serve every NPC: a defender is "hostile on trespass + on
-## attack", an invader "hostile on sight". Allies (same faction, or a listed one) are never hostile.
+## attack", an invader "hostile on sight". Allies (same faction, or a listed one) are never hostile,
+## and nor is a civilian (`CIVILIAN_FACTION`), whatever it does.
 ## The perception sets the four rules from the NPC's tuning (`tuning.hostility`: `on_sight`,
 ## `on_trespass`, `on_attack`, `ttl`).
+
+## The civilians' faction (their scene's tag, `MatchBuilder.CIVILIAN_FACTION`).
+const CIVILIAN_FACTION := &"civilian"
 
 ## Every non-allied character seen is hostile.
 var on_sight: bool
@@ -25,7 +29,8 @@ var bulk_reads := 0
 ## Classify one sighting (`{ id, faction, inside, … }` from the perception) and remember a hostility
 ## verdict when a rule applies and the character is not already known to be hostile.
 func classify(sighting: Dictionary, memory: RefCounted) -> void:
-	if is_ally(sighting.get("faction", &"")) or is_hostile(sighting.get("id", 0), memory):
+	var f: StringName = sighting.get("faction", &"")
+	if is_ally(f) or is_civilian(f) or is_hostile(sighting.get("id", 0), memory):
 		return
 	if on_sight:
 		_mark(sighting["id"], "seen", memory)
@@ -37,8 +42,9 @@ func classify(sighting: Dictionary, memory: RefCounted) -> void:
 func on_attacked(attacker: Node, memory: RefCounted) -> void:
 	if not retaliate or attacker == null or not is_instance_valid(attacker):
 		return
-	var f = attacker.get("faction")
-	if is_ally(f if f != null else &""):
+	var raw = attacker.get("faction")
+	var f: StringName = raw if raw != null else &""
+	if is_ally(f) or is_civilian(f):
 		return
 	var id := attacker.get_instance_id()
 	# An empty reason (not yet hostile) also fails this test, so it covers the not-hostile case too.
@@ -49,6 +55,11 @@ func on_attacked(attacker: Node, memory: RefCounted) -> void:
 ## Whether `f` is this NPC's faction or one of its allies.
 func is_ally(f: StringName) -> bool:
 	return f != &"" and f == faction
+
+
+## Whether `f` is the civilians' faction: never hostile, on no side.
+func is_civilian(f: StringName) -> bool:
+	return f == CIVILIAN_FACTION
 
 
 ## Whether character `id` is currently remembered as hostile.

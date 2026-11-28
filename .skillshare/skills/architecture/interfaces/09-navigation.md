@@ -16,11 +16,11 @@
    - `NavBuilder.furniture_holes(house) -> Array` — the carved footprints (anchored pieces, open doors and leaning fallen ones, `NavLeaves.fallen_hole`, included) as world-space polygons: what
 	 `nav_debug.gd` draws, `nav_updater.gd` watches for a moved piece, and `match_spawner.gd` keeps a spawn's clearance from.
    - **Characters at rest are holes too, on a second map.** `NavBuilder.character_holes(root) -> Array` (footprints of the living characters
-	 at rest under the region's parent), `NavBuilder.OBSTACLE_MARGIN` (px every carved footprint is grown by; the AI's entry geometry grows
+	 at rest under the region's parent, none in the group `UNCARVED`: civilians), `NavBuilder.OBSTACLE_MARGIN` (px every carved footprint is grown by; the AI's entry geometry grows
 	 a body at rest by it to match the carve), `NavBuilder.steering_map(planning_map) -> RID` (a map of its own holding the furniture *and*
 	 those holes; named from the frame `build` returns, before it has synchronized (`ready` tells when it answers); invalid with none), `steering_region(region)` and `steering_regions(region)` (re-baked by `nav_updater.gd` too). A lone house's steering map is the one
 	 region; a district's (a `bounds` was given) is a grid of 512 px tiles (`nav_tiles.gd`), each baked from what reaches it and re-baked only
-	 when that changes, so a character stopping re-bakes the tile it stands in, not the district. A wall shot up elsewhere stays in a district's map until a piece moves or a character stops near it. The world's own map stays furniture-only because the AI
+	 when that changes, so a stopping character re-bakes its tile only. A wall shot up elsewhere stays in a district's map until a piece moves or a character stops near it. The world's own map stays furniture-only because the AI
 	 plans on it; the AI's `Locomotion` puts its `NavigationAgent3D` on the steering map for a walk round a body at rest it knows of (what
 	 a walker accounts for is the AI's rule, `domain-ai` (`behavior-locomotion.md`)).
    - **Map queries**, what the AI asks of a baked map: `NavBuilder.ready(map) -> bool` (valid, synchronized at least once and has taken in

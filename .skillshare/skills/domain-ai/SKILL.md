@@ -56,6 +56,10 @@ Team and debug
 - `debug.md` — editing `scenes/ai/debug/`: the vision cone, action label, path, tactics, search and behaviour overlays, and the controller's observer getters.
 - `debug-words.md` — the overlays' words: `text_in_world`, the brain's `brain_labels`, `card_lines()` for the spectator's detail card, `drawn_texts()` and `BrainDebug.drawn()` for tests.
 
+**Civilians** (`civilian/`: `civilian.tscn`, faction `civilian`) are the district's bystanders, not NPCs: their own brainless
+controller, outside `npc_controllers`, empty-handed. To an NPC they are never hostile, their steps are no lead, Von is not told of
+them, and no walk rounds one (none is carved out of the steering map). Tests: `tests/ai/civilian/`.
+
 ## The decision tree
 
 ORDER (auto-picked) → COMBAT (engage, flank, grenade, advance, melee, reload, retreat, locate) → FOLLOW (auto-picked) → RELOAD_QUIET → INVESTIGATE (asked of Von; STAY declines an outside lead) → SEARCH (enter, stun entry, a room or unexplored area) → IDLE (use, go, wait). Entry rules skip the broad levels when the situation is clear (under fire or engaged → COMBAT; ordered → ORDER; pursuing and a hostile known → COMBAT; a follower → FOLLOW); a level with one option is taken without asking. `decision_tree.gd` is the source.

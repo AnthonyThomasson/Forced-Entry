@@ -108,7 +108,8 @@ func _note_shot_from(at: Vector2, from: Vector2) -> void:
 ## `tuning.senses.hear_crouch` crouched, else `tuning.senses.hear_walk`, is remembered as
 ## `heard_footsteps` (`{ pos }`, keyed per walker, so the latest step stands for it;
 ## `tuning.memory.lead_ttl`): an investigation lead and a reason to suspect the room it came from
-## (docs/hearing.md H1). A character it sees right now is no news. The controller drops every
+## (docs/hearing.md H1). A civilian's steps are no one's to follow, and are not remembered. A
+## character it sees right now is no news. The controller drops every
 ## footfall while the NPC is deaf (G15).
 func process_footfall(data: Dictionary) -> void:
 	var walker = data.get("character")
@@ -122,8 +123,10 @@ func process_footfall(data: Dictionary) -> void:
 		reach = perception.tuning.senses.hear_run
 	if perception._character.global_position.distance_to(pos) > reach:
 		return
-	var f = walker.get("faction")
-	if (perception.contacts.hostility.is_ally(f if f != null else &"")
+	var raw = walker.get("faction")
+	var f: StringName = raw if raw != null else &""
+	if (perception.contacts.hostility.is_ally(f)
+			or perception.contacts.hostility.is_civilian(f)
 			or perception.sight.visible_now.has(walker.get_instance_id())):
 		return
 	perception._memory.remember(

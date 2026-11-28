@@ -15,6 +15,7 @@ const ACTOR_SCENES := {
 	&"player": "res://scenes/character/character_base.tscn",
 	&"defender": "res://scenes/ai/npc_defender.tscn",
 	&"invader": "res://scenes/ai/npc_invader.tscn",
+	&"civilian": "res://scenes/ai/civilian/civilian.tscn",
 }
 ## Where the scratch settings file lives (`settings_scratch`).
 const SETTINGS_SCRATCH := "user://test_scratch/settings_%d.json"
@@ -298,6 +299,8 @@ func _build_spec(setup: TestSetup, world: Dictionary) -> Dictionary:
 		"seed": int(world.get("seed", 0)),
 		"wait_nav": true,
 		"overlays": _overlay_flags.duplicate(),
+		# No civilians unless the test's declared match names a count.
+		"civilians": 0,
 	}
 	if world["kind"] == "district":
 		spec["plan"] = String(world.get("plan", ""))

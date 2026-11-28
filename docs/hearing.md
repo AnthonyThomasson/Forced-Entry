@@ -20,7 +20,8 @@ the gait:
 | crouched | 100 px | `hear_crouch` |
 
 (Running wins over walking; a crouched body cannot run.) Its own side's steps it never takes for anyone's: the walker's `faction` is how
-it knows its own team, as a person knows the sound of the squad around them. A character it can see right now is no news. A deafened
+it knows its own team, as a person knows the sound of the squad around them. A civilian's steps (faction `civilian`) are no
+one's to follow either: nothing is remembered of them (`ai/civilian/civilian_footsteps_no_lead`). A character it can see right now is no news. A deafened
 NPC (`docs/grenades.md` G15) hears none.
 
 A heard step is remembered as `heard_footsteps` (`{ pos }`, one per walker, the latest step standing for it, kept `tuning.memory.lead_ttl`, 20 s;

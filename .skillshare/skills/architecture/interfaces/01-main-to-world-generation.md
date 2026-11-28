@@ -56,6 +56,5 @@
 
    `MatchBuilder` (interface 23) generates a district (else stages the spec's house) with the house's front entrance where the spec puts
    it, fixes draw order and builds the nav map over every tower and street (interface 9). Its `match_spawner.gd` places defenders and the invader team through the house's `get_rooms` / `get_openings`
-   only (a neighbour tower is outside for the AI) (rules: `spawn_clearance` / `invader_margin` of the match spec read off `NavBuilder.furniture_holes`; the invader group beside
-   the front door, `docs/leadership.md` LD27), and hands every NPC the house's `get_openings` (tactical entry) and an invader the
+   only (a neighbour tower is outside for the AI) (rules: `domain-main` (`placement.md`)), civilians on `get_district_street`'s sidewalks off `get_towers`' rects, and hands every NPC the house's `get_openings` (tactical entry) and an invader the
    front entrance. It never touches world-gen internals.
