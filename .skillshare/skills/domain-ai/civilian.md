@@ -29,4 +29,4 @@ and the district's, and hands them over as plain data.
 NavBuilder route is asked only to walk out of a building, at most one a physics frame among all civilians; the look for
 others is one frame in three. A flight's ray, snap and route work is capped per
 frame for all civilians together (`units_per_frame`), so 20 fleeing at once queue instead of spiking a frame; the spot
-list is built once per ground.
+list is built once per ground. Guard: `perf/match_civilians_stress` (a 5v5 with 20, some walking, some fleeing).
