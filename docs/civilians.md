@@ -93,7 +93,7 @@ body crouched: along a sidewalk (round a corner) or in a room of a tower other t
 The house (a lone house too) is never one, and no way goes into it. The way is a NavBuilder route (it may cross a road
 anywhere and go into towers), at most `route_cap` long and never nearer that place than where it set off. Of the spots
 that qualify it takes the one least seen on the way, the length counting for a little. All civilians share a budget of
-work a physics frame (`units_per_frame`), first begun first served, so with 20 fleeing at once one may stand about 1 s
+work a physics frame (`units_per_frame`), first begun first served, so with 50 fleeing at once one may stand about 3 s
 before it runs. It takes no spot another has taken: a spot is taken the moment it is chosen. With no spot it runs
 straight away, bending up to a right angle round what holds it up, never into the house or off the district, up to
 `straight_run` px, and crouches there, seen or not.

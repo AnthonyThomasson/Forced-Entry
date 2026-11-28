@@ -1,6 +1,6 @@
 extends GameTest
 ## Performance guard for a district match with its civilians (#270): the 5v5 match of
-## `perf/match_5v5_stress` (`Perf.configure_match`) with the 20 civilians Main builds on the
+## `perf/match_5v5_stress` (`Perf.configure_match`) with the 100 civilians Main builds on the
 ## district's sidewalks, held to the same standard. After the warm-up and first contact 300 frames
 ## are measured with both civilian loads in them: calm walkers, and flights (the hide search under
 ## its shared budget, the runs). The fight's own shooting is over the house and most civilians are
@@ -9,16 +9,18 @@ extends GameTest
 ## listens to `shot`). Some civilians walking in every frame and some running in the window are
 ## checked. The fight fingerprint records the civilians after the combatants.
 ## Headless measures CPU only; rendering is not in these numbers.
-## The window plays the same every run (walking 2 to 11, running up to 10 and in 278 of the frames,
-## 3 shots posted). Five runs through the `--quiet` gate (#270, load 4.6 to 5.3 at the gate): avg
-## 11.2 to 11.7, p95 14.4 to 15.9, max 19.9 to 24.5 ms; `perf/match_5v5_stress`, the same match
-## with no civilians, beside them: avg 7.1 to 7.5, p95 10.2 to 11.2, max 13.9 to 17.0 ms. Most of
-## the difference is twenty more character bodies, not the civilians' controllers (about 0.3 ms a
-## frame).
+## The window plays the same every run (walking 8 to 35, running up to 25 and in all 300 of the
+## frames, 3 shots posted).
+## RED since the default went from 20 to 100 (#270): each civilian is a whole character, about
+## 0.19 ms a frame headless. Three `--quiet` runs (load 3.6 to 4.4): avg 24.8 to 26.3, p95 28.8 to
+## 30.9, max 33.4 to 36.5 ms against 16.7, 20 and 33.4; `perf/match_5v5_stress`, the same match with
+## no civilians, beside them: avg 7.0 to 7.5, p95 10.5 to 11.0, max 14.2 to 16.4 ms. Most of it is
+## the character body: the pose, and the hands' and legs' sweeps, which run for nearly every
+## civilian because the near-solid gate (88 px) takes in the others. The budget is not loosened.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const PER_SIDE := 5
-const CIVILIANS := 20
+const CIVILIANS := 100
 const MEASURE_FRAMES := 300
 ## A posted shot every this many frames of the window, from its first.
 const SHOT_EVERY := 100
@@ -26,15 +28,15 @@ const SHOT_EVERY := 100
 const SHOT_OFF := 200.0
 ## Calm walking is over the ground faster than this (px/s), upright and not running.
 const WALKING := 10.0
-## Of the 20, this many are running at once at the least somewhere in the window.
-const RUNNING_AT_ONCE := 3
+## Of the civilians, this many are running at once at the least somewhere in the window.
+const RUNNING_AT_ONCE := 15
 
 
 func describe() -> Dictionary:
 	return {
-		"name": "A 5v5 match with 20 civilians runs without frame loss",
+		"name": "A 5v5 match with 100 civilians runs without frame loss",
 		"description": "Five defenders and five invaders fight over a house in a downtown "
-			+ "district with 20 civilians on its streets, some walking and some fleeing; the "
+			+ "district with 100 civilians on its streets, some walking and some fleeing; the "
 			+ "average frame stays under 16.7 ms and no frame takes over two.",
 		"tags": ["match", "ai", "civilian", "flight", "scripted", "crowd"],
 		"timeout": 50.0,
@@ -52,7 +54,7 @@ func run(t: TestContext) -> void:
 	var civilians: Array = t.world.match_handle.get("civilians", [])
 	if not t.require(
 			combatants.size() == PER_SIDE * 2 and civilians.size() == CIVILIANS,
-			"ten combatants and twenty civilians spawned (%d, %d)"
+			"ten combatants and a hundred civilians spawned (%d, %d)"
 				% [combatants.size(), civilians.size()],
 	):
 		return

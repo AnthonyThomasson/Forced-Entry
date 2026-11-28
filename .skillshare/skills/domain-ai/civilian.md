@@ -27,8 +27,9 @@ streets' solid footprints (the towers' walls among them) and, for a flight, the 
 (a lone house's: its rooms' bounds) and the district's, and hands them over as plain data.
 
 **Cost.** A leg's way is worked out once per edge from the solid rects, and with no way open again only every 2 s; a
-NavBuilder route is asked to walk out of a building at most one a physics frame among all civilians, and a civilian with
-no way out asks again only every 2 s (a walk out that gets no further may route afresh, as any run's does); the look for
-others is one frame in three. A flight's ray, snap and route work is capped per
-frame for all civilians together (`units_per_frame`), so 20 fleeing at once queue instead of spiking a frame; the spot
-list is built once per ground. Guard: `perf/match_civilians_stress` (a 5v5 with 20, some walking, some fleeing).
+NavBuilder route is asked to walk out of a building at most one a physics frame among all civilians, and a civilian
+with no way out asks again only every 2 s (a walk out that gets no further may route afresh, as any run's does); the
+look for others is one frame in three. A flight's ray, snap and route work is capped per frame for all civilians
+together (`units_per_frame`), so a crowd fleeing at once queues instead of spiking a frame; the spot list is built
+once per ground. Each civilian is a whole character, and that body is most of what it costs a frame. Guard:
+`perf/match_civilians_stress` (a 5v5 with 100, some walking, some fleeing).
