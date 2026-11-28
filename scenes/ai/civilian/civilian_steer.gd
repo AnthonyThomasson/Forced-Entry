@@ -2,8 +2,9 @@ extends RefCounted
 ## AI domain: how a walking civilian keeps out of others' way (docs/civilians.md), NPCs not minding
 ## civilians. Every few frames it looks for a living character just ahead and, while one is there,
 ## bends its step to the side away from it (head on: to its own right) where its lane has the room.
-## With no room there it waits for one coming the other way to go round it, and goes round one
-## standing by its other side.
+## With no room there it waits for one that is walking (to go round it, or to draw ahead), and goes
+## round one that stands by its other side. It never walks on into someone it is up against: its
+## push would put them off the sidewalk.
 
 ## Frames between two looks.
 const LOOK_EVERY := 3
@@ -11,6 +12,12 @@ const LOOK_EVERY := 3
 const BEND := 1.5
 ## Another within this (px) of its line is head on.
 const HEAD_ON := 3.0
+## Up against another: this near (px, centre to centre: two bodies and a little), and stepping
+## within 60 degrees of straight at it.
+const TOUCH := 31.0
+const INTO := 0.5
+## Another slower than this (px/s) stands.
+const STANDING := 5.0
 ## A bent step is taken only while its lane is free this far (px) along it.
 const PROBE := 8.0
 
@@ -20,6 +27,8 @@ var _push := 0.0
 var _halt := false
 ## Frames to the next look.
 var _look_in := 0
+## The unit way to each it is up against.
+var _against := PackedVector2Array()
 
 
 ## Spread the looks of many civilians over the frames.
@@ -34,6 +43,25 @@ func round_others(character: Node2D, want: Vector2, lane: RefCounted) -> Vector2
 		_look_in = LOOK_EVERY
 		_look(character, want, lane)
 	_look_in -= 1
+	var step := _bent(character, want, lane)
+	if not _walks_into(step):
+		return step
+	# Up against someone: straight aside, past them, where there is room and no one that way.
+	var aside := want.rotated(PI * 0.5) * _push
+	if _halt or _push == 0.0 or _walks_into(aside):
+		return Vector2.ZERO
+	if lane != null and not lane.is_clear_at(character.global_position + aside * PROBE):
+		return Vector2.ZERO
+	return aside
+
+
+## Whether `step` goes on into someone it is up against.
+func _walks_into(step: Vector2) -> bool:
+	return Array(_against).any(func(way: Vector2) -> bool: return step.dot(way) > INTO)
+
+
+## `want` bent to the side settled on, or ZERO to wait.
+func _bent(character: Node2D, want: Vector2, lane: RefCounted) -> Vector2:
 	if _halt:
 		return Vector2.ZERO
 	if _push == 0.0:
@@ -49,6 +77,7 @@ func round_others(character: Node2D, want: Vector2, lane: RefCounted) -> Vector2
 func _look(character: Node2D, want: Vector2, lane: RefCounted) -> void:
 	var here := character.global_position
 	var right := want.rotated(PI * 0.5)
+	_against = _up_against(character)
 	var other := _nearest_ahead(character, want)
 	_halt = false
 	_push = 0.0
@@ -60,8 +89,8 @@ func _look(character: Node2D, want: Vector2, lane: RefCounted) -> void:
 	if _room(here, want, right * side, CivilianTuning.berth + off * side, lane):
 		_push = side
 		return
-	var oncoming: bool = other.movement.velocity.dot(want) < 0.0
-	if not oncoming and _room(here, want, -right * side, CivilianTuning.berth - off * side, lane):
+	var walking: bool = other.movement.velocity.length() > STANDING
+	if not walking and _room(here, want, -right * side, CivilianTuning.berth - off * side, lane):
 		_push = -side
 		return
 	_halt = here.distance_to(other.global_position) < CivilianTuning.notice
@@ -70,6 +99,17 @@ func _look(character: Node2D, want: Vector2, lane: RefCounted) -> void:
 ## Whether the lane is free `aside` px to `side` of `here`.
 func _room(here: Vector2, want: Vector2, side: Vector2, aside: float, lane: RefCounted) -> bool:
 	return lane == null or lane.is_clear_at(here + side * aside + want * PROBE)
+
+
+## The unit way to each living character it is up against.
+func _up_against(character: Node2D) -> PackedVector2Array:
+	var here := character.global_position
+	var out := PackedVector2Array()
+	for other: Node2D in character.get_tree().get_nodes_in_group(&"characters"):
+		var near := here.distance_to(other.global_position) < TOUCH
+		if near and other != character and not other.is_dead:
+			out.append(here.direction_to(other.global_position))
+	return out
 
 
 ## The nearest living character in its way, or null.

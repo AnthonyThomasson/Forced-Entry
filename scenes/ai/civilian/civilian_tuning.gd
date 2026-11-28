@@ -9,13 +9,19 @@ static var pace_max: float = 0.7
 static var pause_chance: float = 0.25
 static var pause_min: float = 1.5
 static var pause_max: float = 4.0
-## How near (px) a point of its way counts as reached.
-static var arrive: float = 8.0
-## How far (px) off its edge's line it goes to get round something: along a sidewalk (keep it under
-## `WorldGenDistrictConfig.walkway_inset`, or the body's centre leaves the curb) and over a road
-## (keep the line this far inside the crossing's strip).
+## How near (px) a point of its way counts as reached (small: a corner cut is a body rubbing what it
+## goes round).
+static var arrive: float = 3.0
+## How far (px) off a sidewalk edge's line it may go to get round something (keep it under
+## `WorldGenDistrictConfig.walkway_inset`, or the body's centre leaves the curb).
 static var stray: float = 38.0
-static var crossing_stray: float = 15.0
+## Each way along an edge keeps to its own right, this far (px) from the other's way.
+static var apart: float = 34.0
+## Over a road, how far off the line it may go toward the block (`crossing_in`) and toward the
+## junction (`crossing_out`): both inside the crossing's strip (`walkway_inset` and
+## `crossing_reach` of `WorldGenDistrictConfig`); the two ways over lie about the middle of those.
+static var crossing_in: float = 15.0
+static var crossing_out: float = 38.0
 ## Another character ahead within `notice` px, nearer than `berth` px to its line, is steered round.
 static var notice: float = 56.0
 static var berth: float = 32.0

@@ -1,7 +1,6 @@
 extends GameTest
 ## #270, docs/civilians.md: a civilian put off the walkway, here in the middle of a road, walks
-## back onto a sidewalk and goes on walking it; one with no walkway graph (a world that is no
-## district) stands where it is.
+## back onto a sidewalk and goes on walking it.
 
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 

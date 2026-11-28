@@ -11,7 +11,7 @@
       carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Factions: `DEFENDER_FACTION` (`household`), `INVADER_FACTION` (`invader`), `CIVILIAN_FACTION` (`civilian`: no side, never hostile).
     - **Building:** `build(match_spec, world: Node2D) -> Dictionary` is a coroutine: `stage`, then `populate`; `{}` when the match was torn
       down during the wait.
-      - `stage(match_spec, world) -> Dictionary` is the world stage: the spec's `house` moved under `world`, or a district
+      - `stage(match_spec, world) -> Dictionary` (coroutine) is the world stage: the spec's `house` moved under `world`, or a district
         generated from its `seed`, `plan` and `entrance` (1); `NavBuilder.build` over the district root with every tower's rooms and `WorldGen.district_bounds` (house:
         its own), the `nav_debug.gd` overlay, the `nav_updater.gd` re-baker (9; ticks after the wait);
         it lights nothing (Main's 3D view lights the match, `WorldLighting3D`, 20); `world` is registered with `WorldRng` first (11). With `wait_nav`: two physics frames, then until `NavBuilder.ready` holds on the
@@ -27,7 +27,7 @@
     - **The bind rule, once:** `bind_npc(npc, rooms, openings, entry_point := Vector2.ZERO)` hands the NPC's controller its `rooms`,
       `openings` and, when given, `entry_point`, **before the NPC joins the tree**; the controller is found by the group `npc_controllers`
       (7: authored on the scene, so it holds before the tree). `entry_point_for(faction, openings) -> Vector2` is the front entrance for an
-      invader (ZERO in a house with none), ZERO for a defender. `bind_civilians(civilians, district, walk_seed)` hands each civilian's
+      invader (ZERO in a house with none), ZERO for a defender. `bind_civilians(civilians, district, walk_seed)` hands each
       `walk_on(ground, seed)` the district's walkways (1; null: none), tower rects and street solids. `bind_squad(npc, squad, stack := null,
       own_claims := false)` (21), `bind_player(player, rooms, openings) -> Node` (17) and `callout_ttl_of(members) -> float` (21) are
       the squad's and the human's.

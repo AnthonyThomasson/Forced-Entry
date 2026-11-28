@@ -91,12 +91,24 @@ func build(setup: TestSetup) -> void:
 		await get_tree().physics_frame
 	for a in setup.actors:
 		actors[a["id"]] = _spawn_actor(a, setup.switches)
+	_bind_civilians(int(world.get("seed", 0)))
 	if setup.match_spec is Dictionary:
 		_populate_match(setup, staged, spec)
 	elif setup.squads_spec is Dictionary:
 		_build_squads(setup)
 	_apply_world_switches(setup.switches)
 	_watch_view(setup)
+
+
+## Hand the civilian actors the district's walkways, as a match's are (once: the walking ground is
+## read off the whole district), their paces and choices drawn from `walk_seed`.
+func _bind_civilians(walk_seed: int) -> void:
+	var civilians := actors.values().filter(
+		func(actor: Node) -> bool:
+			return actor != null and actor.get("faction") == MatchBuilder.CIVILIAN_FACTION,
+	)
+	if not civilians.is_empty():
+		MatchBuilder.bind_civilians(civilians, district, walk_seed)
 
 
 ## The view of what one character sees (`PlayerView`, the Vision domain) when the `vision.enabled`
@@ -396,8 +408,6 @@ func _spawn_actor(a: Dictionary, switches: Dictionary) -> Node:
 		openings,
 		MatchBuilder.entry_point_for(character.get("faction"), openings),
 	)
-	# A civilian is handed the district's walkways, as a match's are.
-	MatchBuilder.bind_civilians([character], district, hash(a["id"]))
 	# Positioned before it joins the tree: a body added at the origin and moved afterwards launches
 	# whatever stands there (the same trap `match_spawner.gd` avoids).
 	character.position = to_local(a["position"])

@@ -44,6 +44,8 @@ const STYLE_SEED_SALT := 0x4c4f4f4b
 ## Salt mixed into the house seed for the civilians' spots and looks, so a match's combatants are
 ## placed, armed and styled alike with or without them ("CIVS").
 const CIVILIAN_SEED_SALT := 0x43495653
+## A tower's wall stands this far (px) past its rooms' rect: half the thickest plan's wall.
+const TOWER_WALL := 6.0
 ## What the invaders (and a human invading) carry and wear by default: a stun grenade and a frag
 ## grenade each, in a helmet, a shirt, a plate carrier with a steel III plate front and back,
 ## tactical pants and boots (`docs/outfits.md` O11). The rest (the gun, its magazine and spares) is
@@ -237,8 +239,8 @@ static func populate(handle: Dictionary, match_spec: Dictionary) -> Dictionary:
 ## The one rule civilians' controllers are handed their walk by: the walkway graph of `district`
 ## (`DistrictWalkways.of`; null, a world that is no district: none, and they stand), the rects of
 ## its towers' rooms, which they never walk into, the footprints of what is solid on its streets
-## (read once: `NavBuilder.furniture_holes`) and a seed for each, drawn from `walk_seed`, of its own
-## pace and choices. Nothing for a character whose controller takes no walk.
+## (read once: `NavBuilder.furniture_holes`, and the towers' walls) and a seed for each, drawn from
+## `walk_seed`, of its own pace and choices. Nothing for a character whose controller takes no walk.
 static func bind_civilians(civilians: Array, district: Node2D, walk_seed: int) -> void:
 	var ground := _walking_ground(district)
 	var rng := RandomNumberGenerator.new()
@@ -265,6 +267,9 @@ static func _walking_ground(district: Node2D) -> Dictionary:
 				rect = rect.expand(point)
 			if not buildings.any(func(body: Rect2) -> bool: return body.encloses(rect)):
 				solids.append(rect)
+	# The walls are no furniture: each tower's, grown by the margin a hole has, is solid too.
+	for body: Rect2 in buildings:
+		solids.append(body.grow(TOWER_WALL + NavBuilder.OBSTACLE_MARGIN))
 	ground["buildings"] = buildings
 	ground["solids"] = solids
 	return ground
