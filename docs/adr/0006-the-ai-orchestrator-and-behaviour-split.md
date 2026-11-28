@@ -38,8 +38,8 @@ Two rules were settled while the parts were built:
   hold them: entry's parts hold only the `state` and `world` leaves, and a part method that needs the entry or a sibling
   part takes the `Entry` facade as its first parameter, `entry`, at the call, and never stores it. Combat's `throw`
   holds only the locomotion and the body, and entry's leaves, the decision gate (the cadence) and the data leaves (the
-  running leaf, the planner's walk, the probe) hold no owner (`tests/ai/ai_parts_free_suite.gd`: an NPC's behaviour,
-  entry, combat, locomotion and planner, with their parts and leaves, 36 pieces, all free with it).
+  running leaf, the planner's walk, the probe) hold no owner (`tests/ai/ai_parts_free_suite.gd`: an NPC's AI, with
+  its parts and leaves, frees with it).
 
 ## Consequences
 

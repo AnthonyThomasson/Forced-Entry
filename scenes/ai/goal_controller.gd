@@ -271,9 +271,8 @@ func debug_state() -> Dictionary:
 		"facts": _job.last.facts,
 		"sections": _job.last.sections,
 	}
-	if _job != null:
-		out["decision"] = _job.planner.debug_state()
-		out["decision"]["pending"] = _job.pending()
+	out["decision"] = _job.planner.debug_state()
+	out["decision"]["pending"] = _job.pending()
 	if _perception != null:
 		out["under_fire"] = _perception.under_fire()
 		out["engaged_fresh"] = _perception.engaged_fresh()
