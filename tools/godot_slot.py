@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The machine-wide pool of Godot slots tools/run_tests.sh shares between runs (worktrees, the pre-commit hook).
 
-  python3 tools/godot_slot.py run [--notice-fd=N] -- COMMAND [ARG...]   take a slot, then become COMMAND
+  python3 tools/godot_slot.py run [--notice-fd=N] [--mute] -- COMMAND [ARG...]   take a slot, then become COMMAND
   python3 tools/godot_slot.py free                                       print the number of free slots
   python3 tools/godot_slot.py status                                     print "<taken> <size>"
   python3 tools/godot_slot.py annotate --ancestor=PID [--loaded] [--busy-cpu=X --busy-sample=S]       filter a run's output (stdin to stdout)
@@ -10,13 +10,16 @@
 
 The pool has max(1, cores / 2) slots, each a lock file `slot<i>.lock` in $GAME_TEST_SLOT_DIR (default
 $TMPDIR/forced-entry-godot-slots), taken with flock. `run` waits for a free one (saying so once, `waiting for a Godot
-slot (<n> of <n> taken)`, on fd N, stderr by default; polls every $GAME_TEST_SLOT_POLL seconds, 0.5 by default), writes
+slot (<n> of <n> taken)`, on fd N, stderr by default or when fd N is not open; polls every $GAME_TEST_SLOT_POLL seconds,
+0.5 by default), writes
 its pid into the file and execs COMMAND on the same pid with the lock's file descriptor inherited: the slot is held by
 the command itself, so it is freed when the command exits, however it ends. A process the command started that outlives
 it (a Von server) keeps the lock held, but the file names the command's pid, which is dead: a lock file whose pid is
 dead counts as free, and is replaced by a new file. Takers go one at a time (an flock on `slot-reclaim.lock` in the same
 directory), so two never reclaim the same orphan; `free`, `status` and the wait notice only look (a shared lock that is let
 go at once): they take no slot, write no pid and replace no file.
+`--mute` drops COMMAND's stdout and stderr and keeps the wait notice: a caller that wants a quiet command passes it and
+redirects nothing, since on Windows the notice comes on stderr (Git Bash's fd 3 does not reach a native program).
 
 On Windows the lock is a byte-range lock (msvcrt) held by the `run` process itself, which cannot exec: it starts COMMAND as
 its child, waits for it and exits with its status, the lock released when it exits (a handle is not inherited, so a Von
@@ -570,10 +573,12 @@ def stop(argv: list) -> int:
 
 
 def run(argv: list) -> int:
-    notice_fd = 2
+    notice_fd, mute = 2, False
     while argv and argv[0].startswith("--") and argv[0] != "--":
         if argv[0].startswith("--notice-fd="):
             notice_fd = int(argv[0].split("=", 1)[1])
+        elif argv[0] == "--mute":
+            mute = True
         else:
             print(f"godot_slot.py: unknown option {argv[0]}", file=sys.stderr)
             return 2
@@ -596,18 +601,23 @@ def run(argv: list) -> int:
         time.sleep(poll)
         fd = take_any()
     if WINDOWS:
-        return run_child(argv)  # no exec: this process holds the lock while the command runs, and exits with its status
+        return run_child(argv, mute)  # no exec: this process holds the lock while the command runs, and exits with its status
     os.set_inheritable(fd, True)
+    if mute:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, 1)
+        os.dup2(devnull, 2)
     os.execvp(argv[0], argv)
 
 
-def run_child(argv: list) -> int:
+def run_child(argv: list, mute: bool) -> int:
     """Windows: run `argv` as a child, the slot's lock held by this process meanwhile, and return its exit status."""
     program = find_program(argv[0])
     if program is None:
         print("godot_slot.py run: %s: command not found" % argv[0], file=sys.stderr)
         return 127
-    child = subprocess.Popen(command_for(program, argv[1:]))
+    sink = subprocess.DEVNULL if mute else None
+    child = subprocess.Popen(command_for(program, argv[1:]), stdout=sink, stderr=sink)
     job = kill_on_close_job(child)
     try:
         while True:

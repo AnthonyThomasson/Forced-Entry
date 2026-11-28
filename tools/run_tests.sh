@@ -372,7 +372,8 @@ fi
 # fails to parse and the runner hangs instead of failing, so import first.
 if [[ ! -f .godot/global_script_class_cache.cfg ]]; then
   echo "importing the project (first run in this checkout)..." >&2
-  bg_wait "$PYTHON" "$TOOLS/godot_slot.py" run --notice-fd=3 -- "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
+  # --mute, not a redirect: on Windows the wait for a slot is said on stderr.
+  bg_wait "$PYTHON" "$TOOLS/godot_slot.py" run --notice-fd=3 --mute -- "$GODOT" --headless --path . --import || true
 fi
 
 # The domains the selection args name with --domain (comma list, every flag joined), "" for none.

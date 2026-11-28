@@ -1140,6 +1140,21 @@ class SlotPoolTests(unittest.TestCase):
         self.assertEqual(self.peak(), size, "the pool is used up and never passed")
         self.assertTrue(any("waiting for a Godot slot" in o for o in outs), "the run that had to wait says so\n" + "\n".join(outs))
 
+    def test_a_muted_run_still_says_it_waits_when_the_notice_fd_does_not_reach_it(self):
+        """The first-run import's call: the engine's output is dropped, the wait is not, also when the notice fd is not
+        open in godot_slot.py (Windows: Git Bash's fd 3 does not reach it, so the notice goes to its stderr)."""
+        size = pool_size()
+        for i in range(size):
+            self.hold(i, os.getpid())
+        noisy = "import sys; print('engine out'); print('engine err', file=sys.stderr)"
+        run = Watched(subprocess.Popen(
+            [sys.executable, "-I", str(SLOT_TOOL), "run", "--notice-fd=99", "--mute", "--", sys.executable, "-c", noisy],
+            env=self.env(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
+        self.assertTrue(run.wait_for("waiting for a Godot slot"), "no slot is free: it says it waits\n" + run.text())
+        self.release_holders()
+        out = run.finish()
+        self.assertEqual((run.proc.returncode, out), (0, f"waiting for a Godot slot ({size} of {size} taken)\n"))
+
     def test_a_process_waiting_for_a_slot_says_how_many_are_taken_once(self):
         size = pool_size()
         for i in range(size):
