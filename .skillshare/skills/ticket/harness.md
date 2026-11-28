@@ -51,3 +51,7 @@ as they need.
 `story.md` section 4 is: lint and load check if any `.gd` changed (`godot-run`), `tools/tool_tests.sh --changed`, a read-through of each
 changed skill against the code, and a check that no other skill or doc now disagrees. The audit still runs; its skills step
 is the main check.
+
+## Before the PR
+
+Every harness ticket, skill-only too, gets a Windows run with the full suite (`domain-testing`, "Test on Windows").

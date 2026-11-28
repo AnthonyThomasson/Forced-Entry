@@ -40,7 +40,7 @@ checks of each guard are the replay tests (`perf/match_5v5_replay`, `grenade_mat
 Compare two revisions only through it (`tools/perf_ab.py`'s header holds the flags, the scratch trees and the exit codes):
 
 - **Rounds interleave** (BASE, TIP, BASE, TIP, ...), each round one `run_tests.sh --quiet --verbose` of that revision's own scratch
-  worktree (`${TMPDIR}/forced-entry-perf-ab/<sha>`, built once and reused; BASE and TIP the one sha share one) with `GAME_TEST_FINGERPRINT_DIR` set per round. This replaces
+  worktree (`forced-entry-perf-ab/<sha>` in the system temp folder, built once and reused; BASE and TIP the one sha share one) with `GAME_TEST_FINGERPRINT_DIR` set per round. This replaces
   interleaving by hand: a drifting machine hits both revisions alike.
 - **A round marked `loaded`** (the quiet gate gave up, `runner-flags.md`) is dropped and run again, at most `--retries` times (3), then the
   run ends: a loaded result says nothing about the code.

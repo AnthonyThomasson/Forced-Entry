@@ -31,7 +31,7 @@ own (start it with --log-file <file>) - errors and warnings will NOT fail this t
 - **Headless or windowed:** the gate reads a file, so it is the same either way. The in-game runner started any other way
   watches only the log it was given: a hand start takes `--log-file <file>`; the game the editor's Play starts has one
   when `tools/editor.sh` opened the editor (`GAME_LOG_FILE`, made the game's `--log-file` by `addons/ticket_autorun`,
-  and the game `editor.sh --autorun` opens beside an editor already up: `$TMPDIR/game_<worktree>.engine.log`). A bare
+  and the game `editor.sh --autorun` opens beside an editor already up: `${TMPDIR:-/tmp}/game_<worktree>.engine.log`). A bare
   `-- --play …`, the Tests button from a game started without one and a GdUnit panel run have none and print the NOTE
   (console and banner). In-game, a logged error fails the open test and flips a verdict already shown.
 - **Tested by** `tools/test_log_gate.py` (`--headed` adds the windowed engine): the scanner on crafted logs, `run_tests.sh`

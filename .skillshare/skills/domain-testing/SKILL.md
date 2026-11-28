@@ -12,7 +12,7 @@ through 20 and gives the human its stack radio and squads through 17 and 21. A t
 asserted); the runner is gdUnit4: each folder's `*_suite.gd` wrapper plays that folder's tests as cases, native
 `UnitSuite`s hold pure logic. Any engine error or warning during a test fails it.
 
-File map: `files.md`. `tools/run_tests.sh` (its header documents every flag) drives gdUnit4 headless.
+File map: `files.md`. Every flag: the header of `tools/run_tests.sh`.
 
 ## Running tests
 
@@ -36,7 +36,6 @@ Exit 1: a test failed or timed out, or an error or warning was logged outside an
   | What exists? | `tools/run_tests.sh --list [words]` |
   | Edited `scenes/testing/` | `tools/run_tests.sh --self-test` (`--changed` adds it) |
   | Show a person the change's tests | `tools/play_tests.sh [ids]` (`in-game-runner.md`) |
-  | Run or debug a case in the editor | the GdUnit panel (below) |
 
 - **GAP** is a test tagged `gap`: a behaviour a spec states and the code does not show yet, left red on purpose. It
   reports GAP and never fails the run; a `gap` test that passes FAILs ("drop the gap tag"). `tools/run_tests.sh gap`
@@ -51,10 +50,14 @@ Exit 1: a test failed or timed out, or an error or warning was logged outside an
   its path under `tests/`, a case `<suite id>::<function>`).
 - **Quiet by default:** the game's own log (`GameLog.say`) is off; `--verbose` shows it.
 - **`--self-test`** runs the harness's own tests (`tests/_harness/`, `internal: true`, hidden from normal runs) through
-  `tests/_harness/harness_suite.gd`. `python3 tools/test_coverage.py` lists untested domains, unused switches and interfaces no test calls.
+  `tests/_harness/harness_suite.gd`. `python3 tools/test_coverage.py` (any `.py` tool on Windows: `py`) lists untested domains, unused switches and interfaces no test calls.
 - More flags and the Godot slot pool: `runner-flags.md`; which tests `--changed` picks for a file or a spec paragraph: `runner-flags-changed.md`. A window
   (browser, queues, `--shots`, `--windowed`, locking interactions): `in-game-runner.md`. Errors and warnings failing a
   test (`log_watch.gd`): `log-gate.md`.
+
+## Test on Windows
+
+OS-sensitive changes and `harness` PRs also run headless on the Test device: `windows.md`.
 
 ## The GdUnit panel (editor)
 
@@ -133,7 +136,7 @@ Writing, running or reading a performance test (the standard, the guards, render
 
 ## Tests by topic
 
-Read the file for the topic you write or debug; each holds that topic's probes and gotchas.
+Each file holds that topic's probes and gotchas.
 
 | Topic (tag) | File |
 |---|---|

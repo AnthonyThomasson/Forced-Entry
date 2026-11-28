@@ -8,13 +8,17 @@ description: Use after editing GDScript or scenes, before reporting work done, a
 **Bash sandbox disabled** (`dangerouslyDisableSandbox: true`) for every Godot, `tools/*.sh` and `gcmd.py` command: under the
 sandbox Godot busy-spins with no output. Godot is not on PATH; the scripts find it themselves (`GODOT` overrides), through
 one resolver, `tools/setup/lib.sh`: `GODOT`, then `godot` / `godot4` on PATH, then the setup's install folder, then the
-usual per-OS places (a Mac's Godot apps in `/Applications`, mono or not; on Windows `%LOCALAPPDATA%\Programs`, Program Files).
+usual per-OS places (a Mac's application folders, mono or not; on Windows `%LOCALAPPDATA%\Programs`, Program Files).
 Python is found the same way, at 3.12 or newer (`PYTHON_MIN`): `$PYTHON`, then `python3.14` / `python3.13` / `python3.12`, then
-`python3` if it really runs (on Windows it is the Microsoft Store stub), `py -3`, `python`. For a direct call:
+`python3` if it really runs (on Windows it is the Microsoft Store stub), `py -3`, `python`. For a direct call, set the two in
+the same shell call that uses them (`lib.sh` is bash: zsh cannot source it):
 
 ```bash
-source tools/setup/lib.sh; fe_use_godot; fe_use_python   # exports GODOT and PYTHON; each returns 2 with a message when none is found
+GODOT=$(bash -c 'source tools/setup/lib.sh && fe_use_godot && printf %s "$GODOT"')        # none found: a message, empty
+PYTHON=$(bash -c 'source tools/setup/lib.sh && fe_use_python && printf %s "$PYTHON"')
 ```
+
+Headless checks on Windows from a Mac: `domain-testing`, "Test on Windows".
 
 **Keep logs out of your context:** for a log-heavy run, spawn `Agent` with `model: "haiku"` giving it the worktree root, the
 exact commands, the marker lines for success/failure and "sandbox disabled, edit nothing, reply only verdict + up to ~15
@@ -54,10 +58,10 @@ tools/gdstyle.sh fmt [paths]      # format scripts the way gdstyle wants them (g
 Load check first: never drive a game that doesn't parse.
 
 - Worktree editor: `tools/editor.sh --autorun` (presses Play; `show-me`). It prints `editor pid … | command port <port> | log
-  <log>` (`$TMPDIR/editor_<worktree>.log`), or `editor already running` with the same fields. The port is per worktree, so
+  <log>` (`${TMPDIR:-/tmp}/editor_<worktree>.log`), or `editor already running` with the same fields. The port is per worktree, so
   pass `--port <port>` to `gcmd.py`.
-- Or from Bash: `"$GODOT" --path . --log-file "$TMPDIR/godot_engine.log" > "$TMPDIR/godot_run.log" 2>&1 &` (port
-  9080). A test runner start (`res://scenes/testing/test_runner.tscn -- --play …`) needs a `--log-file` of its own: it
+- Or from Bash: `"$GODOT" --path . --log-file "${TMPDIR:-/tmp}/godot_engine.log" > "${TMPDIR:-/tmp}/godot_run.log" 2>&1 &`
+  (port 9080; Git Bash may leave `TMPDIR` unset). A test runner start (`res://scenes/testing/test_runner.tscn -- --play …`) needs a `--log-file` of its own: it
   fails a test on that log's errors only, and without one says it watches none (`domain-testing`, its log gate).
 - Ready when the log shows `[cmd] listening on 127.0.0.1:<port>`. Nothing after ~10 s (display/GPU init hang): kill it and
   launch again.
@@ -67,14 +71,15 @@ Load check first: never drive a game that doesn't parse.
 
 ## 3. Drive with `tools/gcmd.py`
 
-`python3 tools/gcmd.py [--port N] "<line>"`; port = `--port`, else `$GODOT_CMD_PORT`, else 9080. A line is a curated verb
+`"$PYTHON" tools/gcmd.py [--port N] "<line>"` (`PYTHON` set as at the top; on Windows `py tools/gcmd.py` also works,
+`python3` does not); port = `--port`, else `$GODOT_CMD_PORT`, else 9080. A line is a curated verb
 (`help` lists them) or a GDScript expression evaluated on the command-server node (helpers `player()`, `scene()`,
 `node(path)`; `eval EXPR`). Two verbs worth knowing: `match` (every combatant's health/act/alive, the verdict, elapsed s) and
 `ai` (every NPC's brain as JSON: the state text Von saw, menus and pick, contacts, commitment timers, pathing: use it before
 guessing from logs). `aim X Y` works windowed only.
 
 Each command replies on the socket (`ok`, a value, `error: …`) and is echoed in the game log as `[cmd] <line> -> <reply>`
-beside the gameplay lines it caused. `tail` the editor log or `$TMPDIR/godot_run.log`; failure markers: `SCRIPT ERROR`,
+beside the gameplay lines it caused. `tail` the editor log or `${TMPDIR:-/tmp}/godot_run.log`; failure markers: `SCRIPT ERROR`,
 `error:`.
 
 ## 4. Clean up
@@ -83,6 +88,8 @@ beside the gameplay lines it caused. `tail` the editor log or `$TMPDIR/godot_run
 spawned (port 8000) is orphaned: **run `tools/von_stop.sh <game pid>` first, then `kill <game pid>`** (it stops only the
 server under that game; killing by name would take other worktrees' servers down, and a hook refuses it).
 `<game pid>` is the Godot process's own pid, not a wrapper's (the script that launched it): the script refuses a
-pid whose server branch is the game itself. An orphaned server answers HTTP but its stdout pipe is dead, so every
+pid whose server branch is the game itself. In Git Bash pass the `$!` that `kill` takes: the script maps that MSYS pid to
+its Windows pid (`/proc/$!/winpid`). When it refuses it as a wrapper (a `_console.exe`), the pid it names is a Windows
+one already: `PROCTREE_NATIVE_PID=1 tools/von_stop.sh <named pid>`. An orphaned server answers HTTP but its stdout pipe is dead, so every
 decision fails (`422 Failed to load Option-Marker decision weights … [Errno 32] Broken pipe`) and every NPC sits in
 `HOLD`.

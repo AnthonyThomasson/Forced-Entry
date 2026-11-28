@@ -112,6 +112,8 @@ Invoke `show-me` (it reuses an open editor) once the plan is accepted, before bu
 - **Self-review:** `mattpocock-skills:code-review` with the fixed point the starting commit and the spec the ticket's
   `## Agent Brief`; fix the findings you agree with (a behaviour defect as one more `tdd` slice), list the rest.
 - **Commit** once green, `#<n>` in the message, with the session's attribution line; never push or merge.
+- **Windows:** an OS-sensitive ticket then adds one `device run` of that commit and reports its Windows verdict
+  (`domain-testing`, "Test on Windows": what counts, the command, the verdict).
 
 ### Feedback gate (before the audit)
 
@@ -125,8 +127,8 @@ after a `change-report`), test first, code, green, ask again. Audit only once th
 
 First rebase as in "Rebase after acceptance", so the audit reviews the current `origin/main`. Run
 `mattpocock-skills:code-review` with the fixed point `origin/main` and the spec the ticket's `## Agent Brief` (its Standards
-and Spec axes), then `audit` to its checklist, every step but Spec (5b). Run its step 5 checks; a sub-agent runs at most one
-named test module (`python3 -m unittest <module>`) or one `tools/run_tests.sh --id=<id>`. Report only: no fix, edit, stage,
+and Spec axes), then `audit` to its checklist, every step but Spec (5b). Run its step 5 checks, the standard pair and the
+Windows verdict included; a sub-agent runs at most one named test module (`python3 -m unittest <module>`) or one `tools/run_tests.sh --id=<id>`. Report only: no fix, edit, stage,
 commit, push or ticket comment. The report is `code-review`'s `## Standards` and `## Spec`, then `audit`'s checklist, with a
 verdict line.
 

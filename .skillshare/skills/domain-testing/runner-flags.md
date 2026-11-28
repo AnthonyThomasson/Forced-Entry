@@ -1,7 +1,5 @@
 # Runner flags: what the header of `tools/run_tests.sh` leaves out
 
-The header lists every flag; this file holds the rules and the reasons behind them.
-
 - **Per-run output dir:** every process gets a fresh `mktemp -d` (`--log-file <dir>/godot.log`, `--out=<dir>`). The
   report, failure bundles, shots, gdUnit's reports (`gdunit/`) and its console (`gdunit.txt`) go there, and `LogWatch`
   follows that `godot.log` (`test_batch.gd` derives it from `--out`), so concurrent runs and a game played meanwhile never
@@ -12,16 +10,16 @@ The header lists every flag; this file holds the rules and the reasons behind th
   more). `--jobs` never starts more processes than the `--id` list has ids, and is not used with
   `--list` / `--self-test`; `--windowed`, and `--shots` without `--jobs`, run in one process (`_a` / `_b` restore pairs).
 - **Shards are balanced by measured cost:** the wrapper keeps each test's wall-clock ms in
-  `$TMPDIR/example_godot_costs_<checkout hash>.json` (rewritten after all shards finish; none yet: the declared
+  `${TMPDIR:-/tmp}/example_godot_costs_<checkout hash>.json` (rewritten after all shards finish; none yet: the declared
   `timeout`; an unmeasured id: the median) and passes `--costs=<file>`. A live Von test and the native suites stay in shard 0; a replayed one is dealt by cost.
 - **The Godot slot pool:** every godot test process the wrapper starts (shard, perf phase, `--repeat` native rerun,
   `--base`, `--list`, `--self-test`, the first import) holds one of `max(1, cores / 2)` machine-wide slots (lock files
-  `slot<i>.lock` in `$TMPDIR/forced-entry-godot-slots`, `GAME_TEST_SLOT_DIR` names another). `tools/godot_slot.py`
+  `slot<i>.lock` in `${TMPDIR:-/tmp}/forced-entry-godot-slots` (Windows, unset: `\tmp` on the drive), `GAME_TEST_SLOT_DIR` names another). `tools/godot_slot.py`
   takes the slot and becomes the godot command, so the process holds the `flock` and the slot frees when it exits however
   it ends (a dead pid's lock is reclaimed). Runs in other worktrees and the pre-commit hook therefore share the CPU.
   `auto` = the free slots, at least 1; `--jobs=N` keeps N shards, each waiting for its slot ("waiting for a Godot slot").
   `GAME_TEST_JOBS=N` caps the jobs of every run in a process tree. The lint's engine pass, editors and played games take
-  no slot. `python3 tools/godot_slot.py status` prints `<taken> <size>`, `free` the free count.
+  no slot. `python3 tools/godot_slot.py status` (Windows: `py`) prints `<taken> <size>`, `free` the free count.
 - **Perf after the shards:** with more than one process, perf tests are held back and run alone in one process after
   every shard ends, then folded into the combined summary and `--failed` report. With one process (a selection,
   `--windowed`, perf alone) nothing is held back. Perf budgets are wall-clock ms about 4x their baseline.
@@ -58,7 +56,7 @@ The header lists every flag; this file holds the rules and the reasons behind th
   - The totals line counts the Von tests not run: `N skipped (V need Von, not run: --require-von)` (live-only, or a live
     run with no server); `--changed` adds a `NOTE` naming `--domain=<d> --require-von`. `--record-von` skips a live-only
     test. `--list` marks each `von:replay`, `von:live-only` or `von:unrecorded` (no file: it FAILs).
-- **`--base=<rev>`:** the working tree's tests against `<rev>`'s code, in a temporary `git worktree` under `$TMPDIR` that
+- **`--base=<rev>`:** the working tree's tests against `<rev>`'s code, in a temporary `git worktree` under `${TMPDIR:-/tmp}` that
   gets the working tree's `tests/` whole (`.uid` files and helper folders included). It is removed also on ^C or a kill
   of the wrapper (`tools/godot_slot.py stop` ends the engines first). The working tree is never written, no lint. Combinations
   it refuses are in the `tools/run_tests.sh` usage. `fix` uses it to show a changed regression test still red on the old code.
