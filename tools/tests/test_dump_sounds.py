@@ -16,6 +16,7 @@ from tools.coverage.tests.support import env_with_godot, godot_binary, needs_god
 
 ROOT = Path(__file__).resolve().parents[2]
 DUMP = ROOT / "tools" / "dump_sounds.gd"
+CLASS_CACHE = ROOT / ".godot" / "global_script_class_cache.cfg"
 # The profile it renders is the grenade family's (SoundGrenades), listed by the bank and rendered by the synth.
 SOURCES = (ROOT / "scenes" / "audio" / "sound_bank.gd", ROOT / "scenes" / "audio" / "sound_grenades.gd",
            ROOT / "scenes" / "audio" / "sound_synth.gd")
@@ -31,7 +32,10 @@ class DumpSoundsTests(unittest.TestCase):
             self.assertTrue(path.is_file(), f"premise: {path.relative_to(ROOT)} exists")
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "out"
-            self.assertEqual(ensure_imported(ROOT, Path(tmp) / "import.log"), "", "premise: the project is imported")
+            why = ensure_imported(ROOT, Path(tmp) / "import.log")
+            # Judged by the class cache, not by the import's exit status: Godot 4.4.1 on Windows can crash on its way out
+            # (0xC0000005) of a first import that is complete. tools/run_tests.sh ignores that status too.
+            self.assertTrue(CLASS_CACHE.is_file(), f"premise: the project is imported. {why}")
             # A log of its own, so the run does not rotate the project's shared user://logs/godot.log.
             r = subprocess.run(
                 [godot_binary(), "--headless", "--path", str(ROOT), "--log-file", str(Path(tmp) / "godot.log"),
