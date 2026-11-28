@@ -37,6 +37,7 @@ A match's civilians (the spec's `civilians`: by default 20 in a district, none i
   look seed each, the plain `default_outfit`; the controller empties their hands. Spots and looks draw from `seed` XOR
   `CIVILIAN_SEED_SALT`, so combatants are placed, armed and styled alike with or without them.
 
-- **Walk:** `bind_civilians` hands each the district's walkways and street solids, and a seed (`docs/civilians.md`).
+- **Walk:** `bind_civilians` hands each the walking ground of the district or lone house (the walkways and street solids,
+  the house's rect), and a seed (`docs/civilians.md`).
 
 Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`.

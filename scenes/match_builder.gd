@@ -235,15 +235,16 @@ static func populate(handle: Dictionary, match_spec: Dictionary) -> Dictionary:
 	return out
 
 
-## The one rule civilians' controllers are handed their walk by: the walkway graph of `district`
-## (`DistrictWalkways.of`; null, a world that is no district: none, and they stand), the rects of
-## its towers' rooms, which they never walk into calmly, the footprints of what is solid on its
-## streets (read once: `NavBuilder.furniture_holes`, and the towers' walls), for a flight the rooms
-## of every tower but the house, the house's rect and the district's, and a seed for each, drawn
-## from `walk_seed`, of its own pace and choices. Nothing for a character whose controller takes no
-## walk.
-static func bind_civilians(civilians: Array, district: Node2D, walk_seed: int) -> void:
-	_bind(civilians, _walking_ground(district), walk_seed)
+## The one rule civilians' controllers are handed their walk by, for the `site` they stand at (a
+## district's root, or a lone house; null: neither): a district's walkway graph
+## (`DistrictWalkways.of`; any other site has none, and they stand), the rects of its towers' rooms,
+## which they never walk into calmly, the footprints of what is solid on its streets (read once:
+## `NavBuilder.furniture_holes`, and the towers' walls), for a flight the rooms of every tower but
+## the house, the house's rect (a lone house's own rooms' bounds) and the district's, and a seed for
+## each, drawn from `walk_seed`, of its own pace and choices. Nothing for a character whose
+## controller takes no walk.
+static func bind_civilians(civilians: Array, site: Node2D, walk_seed: int) -> void:
+	_bind(civilians, _walking_ground(site), walk_seed)
 
 
 ## `bind_civilians` with the walking `ground` already read.
@@ -257,38 +258,40 @@ static func _bind(civilians: Array, ground: Dictionary, walk_seed: int) -> void:
 				child.walk_on(ground, drawn)
 
 
-## What a civilian of `district` walks (`bind_civilians`): `{ nodes, neighbours, blocks, buildings,
+## What a civilian of `site` walks (`bind_civilians`): `{ nodes, neighbours, blocks, buildings,
 ## solids, rooms, house, bounds }`, empty for null.
-static func _walking_ground(district: Node2D) -> Dictionary:
-	var ground := DistrictWalkways.of(district)
-	var buildings := DistrictReads.get_towers(district).map(
-		func(tower: Dictionary) -> Rect2: return tower["rect"],
-	)
+static func _walking_ground(site: Node2D) -> Dictionary:
+	var ground := DistrictWalkways.of(site)
+	var towers := DistrictReads.get_towers(site)
+	var buildings := towers.map(func(tower: Dictionary) -> Rect2: return tower["rect"])
 	var solids: Array = []
-	if district != null:
-		for hole: PackedVector2Array in NavBuilder.furniture_holes(district):
+	if not towers.is_empty():
+		for hole: PackedVector2Array in NavBuilder.furniture_holes(site):
 			var rect := Rect2(hole[0], Vector2.ZERO)
 			for point in hole:
 				rect = rect.expand(point)
 			if not buildings.any(func(body: Rect2) -> bool: return body.encloses(rect)):
 				solids.append(rect)
 	# The walls are no furniture: each tower's, grown by the margin a hole has, is solid too.
-	for tower: Dictionary in DistrictReads.get_towers(district):
+	for tower: Dictionary in towers:
 		var past: float = tower["wall"] * 0.5 + NavBuilder.OBSTACLE_MARGIN
 		solids.append((tower["rect"] as Rect2).grow(past))
 	ground["buildings"] = buildings
 	ground["solids"] = solids
-	var house := WorldGen.house_of(district)
+	var house := WorldGen.house_of(site)
 	var rooms: Array = []
-	for tower: Dictionary in DistrictReads.get_towers(district):
+	for tower: Dictionary in towers:
 		if tower["node"] == house:
 			ground["house"] = tower["rect"]
 		else:
 			rooms.append_array(WorldGen.get_rooms(tower["node"]).map(
 				func(room: Dictionary) -> Rect2: return room["rect"],
 			))
+	# A lone house is the house, though it stands among no towers.
+	if towers.is_empty() and not WorldGen.get_rooms(site).is_empty():
+		ground["house"] = WorldGen.bounds(WorldGen.get_rooms(site))
 	ground["rooms"] = rooms
-	ground["bounds"] = WorldGen.district_bounds(district)
+	ground["bounds"] = WorldGen.district_bounds(site)
 	return ground
 
 
@@ -315,9 +318,10 @@ static func _place_civilians(
 		_front_opening(handle["openings"]),
 		handle["rooms"],
 	)
-	var ground := _walking_ground(handle.get("district"))
+	var site: Node2D = handle.get("district", handle["house"])
+	var ground := _walking_ground(site)
 	spawner.shut_in = func(at: Vector2) -> bool: return CIVILIAN_CONTROLLER.shut_in(ground, at)
-	spawner.spawn_civilians(handle.get("district", handle["house"]), count, rng, door, taken)
+	spawner.spawn_civilians(site, count, rng, door, taken)
 	_dress_civilians(spawner.civilians, rng)
 	_bind(spawner.civilians, ground, rng.randi())
 	return spawner.civilians

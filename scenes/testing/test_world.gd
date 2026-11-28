@@ -100,15 +100,16 @@ func build(setup: TestSetup) -> void:
 	_watch_view(setup)
 
 
-## Hand the civilian actors the district's walkways, as a match's are (once: the walking ground is
-## read off the whole district), their paces and choices drawn from `walk_seed`.
+## Hand the civilian actors the walking ground of the district, else of the house, as a match's
+## are (once: a district's is read off the whole of it), their paces and choices drawn from
+## `walk_seed`.
 func _bind_civilians(walk_seed: int) -> void:
 	var civilians := actors.values().filter(
 		func(actor: Node) -> bool:
 			return actor != null and actor.get("faction") == MatchBuilder.CIVILIAN_FACTION,
 	)
 	if not civilians.is_empty():
-		MatchBuilder.bind_civilians(civilians, district, walk_seed)
+		MatchBuilder.bind_civilians(civilians, district if district != null else house, walk_seed)
 
 
 ## The view of what one character sees (`PlayerView`, the Vision domain) when the `vision.enabled`
