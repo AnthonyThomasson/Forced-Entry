@@ -81,6 +81,9 @@ func active() -> bool:
 func move(character: Node2D, delta: float, walk: RefCounted) -> bool:
 	_quiet += delta
 	_age += delta
+	# A flight starting: its way out is to the nearest sidewalk, whatever the walk had given up.
+	if state == State.CALM:
+		walk.forget_ways_given_up()
 	for noise: Array in _heard:
 		_heed(character, noise[0], noise[1])
 	_heard.clear()
@@ -305,32 +308,37 @@ func _barred(here: Vector2, way: Vector2) -> bool:
 			or (bounds.has_area() and bounds.has_point(here) and not bounds.has_point(ahead)))
 
 
-## Crouched and still, watching where it came from, until the quiet spell is over; then it stands
-## and, indoors, sets off out by the way `walk` gives it, trying again in a while when there is
-## none.
+## Crouched and still, watching where it came from, until the quiet spell is over and it can set
+## off (`_set_off`).
 func _hide(character: Node2D, delta: float, walk: RefCounted) -> void:
-	if _quiet < CivilianFlightTuning.quiet_time:
-		character.movement.set_posture(&"crouch")
-		character.movement.aim_point = source
+	var quiet := _quiet >= CivilianFlightTuning.quiet_time
+	if quiet and _set_off(character, delta, walk):
 		return
+	character.movement.set_posture(&"crouch")
+	if not quiet:
+		character.movement.aim_point = source
+
+
+## Stand and be done with hiding: calm outdoors, indoors out by the way `walk` gives. False while
+## there is none, or no room to stand; indoors it asks again no sooner than `RETRY`.
+func _set_off(character: Node2D, delta: float, walk: RefCounted) -> bool:
+	var out := PackedVector2Array()
 	var indoors: bool = walk.is_indoors(character.global_position)
 	if indoors:
 		_retry -= delta
 		if _retry > 0.0 or not walk.may_ask(character):
-			return
-	if not character.movement.set_posture(&"stand"):
-		return
-	# Indoors it walks out by the doors; the calm walk takes it from the sidewalk.
-	var out := PackedVector2Array()
-	if indoors:
+			return false
+		_retry = RETRY
 		out = walk.way_out(character)
 		if out.is_empty():
-			_retry = RETRY
-			return
+			return false
+	if not character.movement.set_posture(&"stand"):
+		return false
 	Spots.release(_ground, character.get_instance_id())
 	if not indoors:
 		state = State.CALM
-		return
+		return true
+	# It walks out by the doors; the calm walk takes it from the sidewalk.
 	var map := NavWorld.map_of(character)
 	var goal := out[out.size() - 1]
 	_dash.start(
@@ -339,10 +347,11 @@ func _hide(character: Node2D, delta: float, walk: RefCounted) -> void:
 		func(way: PackedVector2Array) -> bool: return WayOut.gets_there(map, way, goal),
 	)
 	state = State.LEAVING
+	return true
 
 
 ## Walk out of the building, at its own pace. One that is not out at the end of it, or gets no
-## further, tries again in a while.
+## further, hides where it is, takes that spot and tries again in a while.
 func _leave(character: Node2D, delta: float, walk: RefCounted) -> void:
 	character.movement.set_posture(&"stand")
 	_dash.move(character, delta)
@@ -351,6 +360,7 @@ func _leave(character: Node2D, delta: float, walk: RefCounted) -> void:
 		return
 	if walk.is_indoors(character.global_position):
 		_retry = RETRY
+		Spots.take(_ground, character.get_instance_id(), character.global_position)
 		state = State.HIDING
 	else:
 		state = State.CALM

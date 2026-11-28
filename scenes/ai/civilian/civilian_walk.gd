@@ -33,7 +33,7 @@ var _path := PackedVector2Array()
 var _next := 0
 ## Seconds it still stands.
 var _wait := 0.0
-## How many ways back it has walked into something on.
+## How many ways back it has walked into something on since it last walked an edge or fled.
 var _skip := 0
 ## Whether this leg is the way out of being shut in (`_escape`).
 var _escaping := false
@@ -74,6 +74,11 @@ func rejoin() -> void:
 ## Its own share of walk speed.
 func pace() -> float:
 	return _pace
+
+
+## Forget the ways back given up: the next is to the nearest sidewalk again.
+func forget_ways_given_up() -> void:
+	_skip = 0
 
 
 ## Whether `point` is in a building of its ground.
@@ -270,6 +275,7 @@ func _join(edge: Vector2i, here: Vector2) -> bool:
 			_from = edge[k]
 			_to = edge[1 - k]
 			_path = way
+			_skip = 0
 			return true
 	return false
 
@@ -304,6 +310,7 @@ func _escape(edge: Vector2i, here: Vector2) -> bool:
 			_to = way.y
 			_path = path
 			_escaping = true
+			_skip = 0
 			return true
 	return false
 

@@ -1,9 +1,9 @@
 # Civilians
 
-The district's bystanders: who they are (CV13 to CV16), how they walk, and how they flee shooting. The tests named
-under each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walkway graph (`DistrictWalkways`,
-interface 1) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning` (the walk),
-`CivilianFlightTuning` (the flight).
+The district's bystanders: who they are (CV13 to CV16), how they walk, and how they flee shooting. The tests named under
+each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walkway
+graph (`DistrictWalkways`, interface 1) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning`
+(the walk), `CivilianFlightTuning` (the flight).
 
 ## Calm walking
 
@@ -54,9 +54,9 @@ Tests: `ai/civilian/civilian_steers_round_others`, `ai/civilian/civilian_passes_
 **CV5. Back to the walkway.** A civilian off the graph (where it was placed, or shoved or thrown well off its edge) gets
 back along the sidewalk. By a sidewalk edge (within `stray` + 24 px of it) it walks on along one, toward an end nothing
 seals it off from; from further off it first goes straight to the nearest point of a sidewalk edge, through no tower;
-from inside a tower, out as in CV12 (waiting 2 s when there is no way). It never gets back by a way over a road, nor sets out over one from a
-sidewalk. So a civilian placed on a sidewalk stays on sidewalks and crossings from the start; on a block whose sides are
-all sealed it leaves by a crossing, and at a corner with none it walks what is open to it.
+from inside a tower, out as in CV12 (waiting 2 s when there is no way). It never gets back by a way over a road, nor
+sets out over one from a sidewalk. So a civilian placed on a sidewalk stays on sidewalks and crossings from the start;
+on a block whose sides are all sealed it leaves by a crossing, and at a corner with none it walks what is open to it.
 
 **Shut in.** No civilian is placed between two seals with no node to be reached either way. One that ends up there
 (shoved or thrown, or walled in as it walks) gets out round the nearer seal: for that leg alone it may step over the
@@ -90,13 +90,13 @@ Tests: `ai/civilian/civilian_flees_away_from_a_shot`, `ai/civilian/civilian_hit_
 
 **CV9. Where it runs.** It stands while it looks, then runs at run speed to a spot where the place it flees cannot see a
 body crouched: along a sidewalk (round a corner) or in a room of a tower other than the house, within `search_radius`.
-The house (a lone house too) is never one, and no way goes into it. The way is a NavBuilder route (it may cross a road anywhere and go
-into towers), at most `route_cap` long and never nearer that place than where it set off. Of the spots that qualify it
-takes the one least seen on the way, the length counting for a little. All civilians share a budget of work a physics
-frame (`units_per_frame`), first begun first served, so with 20 fleeing at once one may stand about 1 s before it runs.
-It takes no spot another has taken: a spot is taken the moment it is chosen.
-With no spot it runs straight away, bending up to a right angle round what holds it up, never into the house or off the
-district, up to `straight_run` px, and crouches there, seen or not.
+The house (a lone house too) is never one, and no way goes into it. The way is a NavBuilder route (it may cross a road
+anywhere and go into towers), at most `route_cap` long and never nearer that place than where it set off. Of the spots
+that qualify it takes the one least seen on the way, the length counting for a little. All civilians share a budget of
+work a physics frame (`units_per_frame`), first begun first served, so with 20 fleeing at once one may stand about 1 s
+before it runs. It takes no spot another has taken: a spot is taken the moment it is chosen. With no spot it runs
+straight away, bending up to a right angle round what holds it up, never into the house or off the district, up to
+`straight_run` px, and crouches there, seen or not.
 
 Tests: `ai/civilian/civilian_flees_away_from_a_shot`, `ai/civilian/civilian_hides_in_a_tower`,
 `ai/civilian/civilian_hides_round_a_corner`, `ai/civilian/civilian_never_hides_in_the_house`,
@@ -138,14 +138,18 @@ hidden one stands and walks calmly again: from inside a tower it first walks out
 there, or from where it hid outdoors, CV5 takes it back to the walkway (one left in a road walks off it to the nearest
 sidewalk). While walking out, anything heard starts a new flight.
 
-The way out of a tower is a NavBuilder route that gets there. The map can seal a place it walked into (the open leaf of a
-door it came through is carved where it stands): then it goes back the way it came. With neither, or still inside at the
-end of the way, it waits 2 s and tries again, taking the other of the two first. A civilian with no way out takes none
-of the others' turns to ask for one (one route a physics frame among them all).
+The way out of a tower is toward the nearest sidewalk: a NavBuilder route that gets there. The map can seal a place it
+walked into (the open leaf of a door it came through is carved where it stands): then it goes back the way it came. With
+neither it stays crouched where it is until there is a way. One still inside at the end of its way crouches again there
+and holds that spot, as any hidden one's, so no other is sent to it. Either way it tries again 2 s later, taking the
+other of the two first. A civilian with no way out takes none of the others' turns to ask for one (one route a physics
+frame among them all).
 
 Tests: `ai/civilian/civilian_walks_again_after_quiet`, `ai/civilian/civilian_unseen_shot_resets_the_quiet`,
 `ai/civilian/civilian_flees_a_shot_walking_out`, `ai/civilian/civilian_leaves_a_sealed_pocket`,
-`ai/civilian/civilian_with_no_way_out_leaves_routes_to_others`.
+`ai/civilian/civilian_with_no_way_out_leaves_routes_to_others`,
+`ai/civilian/civilian_walks_out_to_the_nearest_sidewalk`, `ai/civilian/civilian_stays_crouched_with_no_way_out`,
+`ai/civilian/civilian_holds_its_spot_after_a_failed_walk_out`.
 
 ## Who they are
 

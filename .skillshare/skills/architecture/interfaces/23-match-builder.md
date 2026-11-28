@@ -26,11 +26,11 @@
     - **The bind rule, once:** `bind_npc(npc, rooms, openings, entry_point := Vector2.ZERO)` hands the NPC's controller its `rooms`,
       `openings` and, when given, `entry_point`, **before the NPC joins the tree**; the controller is found by the group `npc_controllers`
       (7). `entry_point_for(faction, openings) -> Vector2` is the front entrance for an
-      invader (ZERO in a house with none), ZERO for a defender. `bind_civilians(civilians, site, walk_seed)` (`site`: district root or
-      lone house) hands each civilian's
-      `walk_on(ground, seed)` the walkways (1; lone house: none), tower rects, street solids and, to flee by, other towers' rooms, the house (lone: its rooms' bounds) and district rects. `bind_squad(npc, squad, stack := null,
-      own_claims := false)` (21), `bind_player(player, rooms, openings) -> Node` (17) and `callout_ttl_of(members) -> float` (21) are
-      the squad's and the human's.
+      invader (ZERO in a house with none), ZERO for a defender. `bind_civilians(civilians, site, walk_seed)` (`site`: district
+      root or lone house) hands each civilian's `walk_on(ground, seed)` the walkways (1; lone house: none), tower rects,
+      street solids and, to flee by, other towers' rooms, the house (lone: its rooms' bounds) and district rects.
+      `bind_squad(npc, squad, stack := null, own_claims := false)` (21), `bind_player(player, rooms, openings) -> Node` (17)
+      and `callout_ttl_of(members) -> float` (21) are the squad's and the human's.
     - **Arming and squads:**
       - `arm(characters, match_spec)`: each by its faction's side loadout through `LoadoutConfig.apply` (6), the guns drawn from `seed` XOR
         `LOADOUT_SEED_SALT`.
