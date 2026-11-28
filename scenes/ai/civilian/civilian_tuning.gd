@@ -26,4 +26,4 @@ static var crossing_out: float = 38.0
 static var notice: float = 56.0
 static var berth: float = 32.0
 ## Seconds without headway before it turns back.
-static var stall_time: float = 2.0
+static var stall_time: float = 4.5

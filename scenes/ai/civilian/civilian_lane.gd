@@ -13,6 +13,9 @@ const CLEAR := 9.0
 const LEAD := 40.0
 ## A way keeps this far (px) inside an open interval.
 const SLIP := 0.25
+## One standing this far (px) short of where a way opens is only in the margin round something, not
+## shut off by it.
+const PINCH := 12.0
 ## What a px of the way spent off the kept offset costs, against a px moved across.
 const OFF_COST := 0.02
 
@@ -63,19 +66,19 @@ func is_clear_at(point: Vector2) -> bool:
 
 
 ## The way from `here` to the edge's end, which is its last point. Past something with no way by
-## (`sealed`) it goes straight for the end, and so is stopped there; one already standing in such a
-## pinch walks out of it first.
+## (`sealed`) it goes straight for the end, and so is stopped there. One standing in the margin of
+## such a pinch walks out of it (`sealed` only when that is more than `PINCH` along).
 func way(here: Vector2) -> PackedVector2Array:
 	var start := _local(here)
 	var cuts := _cuts(clampf(start.x, 0.0, _length))
 	var open: Array = []
 	for k in cuts.size() - 1:
 		open.append(_open_between(cuts[k], cuts[k + 1]))
-	sealed = false
+	var from := cuts[0]
 	while not open.is_empty() and (open[0] as Array).is_empty():
 		open.remove_at(0)
 		cuts.remove_at(0)
-		sealed = true
+	sealed = cuts[0] - from > PINCH
 	var chosen := _choose(open, cuts, start.y)
 	sealed = sealed or chosen.size() < open.size()
 	var out := PackedVector2Array()

@@ -16,7 +16,7 @@ func describe() -> Dictionary:
 		"description": "Three people across a sidewalk: a civilian walking up to them stops short, "
 			+ "shoves none, turns round and walks back.",
 		"tags": ["ai", "civilian", "district", "walkway", "steering"],
-		"timeout": 40.0,
+		"timeout": 50.0,
 	}
 
 
@@ -61,6 +61,6 @@ func _walk_into(t: TestContext, edge: Vector2i, line: Array, stood: Array) -> vo
 			var apart: float = wall.global_position.distance_to(civ.global_position)
 			seen["nearest"] = minf(seen["nearest"], apart)
 		return (civ.global_position - middle).dot(along) < -180.0
-	t.check(await t.until(back, 12.0), "it turned back (at %s)" % (civ.global_position - middle))
+	t.check(await t.until(back, 20.0), "it turned back (at %s)" % (civ.global_position - middle))
 	t.check(seen["shoved"] < 4.0, "it shoved none of them (%.1f px)" % seen["shoved"])
 	t.check(seen["nearest"] > SHORT, "it waited short of them (%.1f px)" % seen["nearest"])

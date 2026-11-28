@@ -16,7 +16,7 @@
 	 `get_lobbies` read as for a lone house; null for no district), `district_rooms(district) -> Array` (every tower's rooms in world
 	 space, the house's keys plain and a neighbour's `<block>:<key>`, block 0 to 8, so no two clash) and `district_bounds(district) ->
 	 Rect2` (the street pieces' rect out to where the shells begin: what the nav bake must cover). Other reads: `DistrictReads`
-	 (`get_towers(district)`: `{ block, plan, turn, node, rect, front, shadow, podium, awning, sign }` per tower, block 4 the house;
+	 (`get_towers(district)`: `{ block, plan, turn, node, rect, front, wall, shadow, podium, awning, sign }` per tower, block 4 the house;
 	 `get_shells(district)`: `{ rect, node, holder }`; `get_district_street(district)`: `{ kind, role, rect, node, block }` per street
 	 floor) and `WorldGen.get_streetlights` / `get_clutter` on the district root (the lamps of every sidewalk, the sidewalk clutter).
    - `DistrictWalkways.of(district) -> Dictionary` — a district's walkway graph, for walking (a copy):

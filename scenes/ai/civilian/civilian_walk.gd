@@ -1,8 +1,8 @@
 extends RefCounted
 ## AI domain: a civilian's calm walk (docs/civilians.md): edge by edge along the walkway graph it
 ## is handed (plain data, a district's), round what is solid on each edge (`civilian_lane.gd`), and
-## by a NavBuilder route back to the graph when it is off it. `move` answers each physics frame's
-## move input.
+## back onto it along the sidewalk when it is off it, never along a road (`_plan_back`). `move`
+## answers each physics frame's move input.
 
 const Steer := preload("res://scenes/ai/civilian/civilian_steer.gd")
 const Lane := preload("res://scenes/ai/civilian/civilian_lane.gd")
@@ -12,11 +12,10 @@ const FIRST_STAND_MIN := 0.2
 const FIRST_STAND_MAX := 1.0
 ## It takes itself to be off its edge this far (px) past what it strays to.
 const LOST := 24.0
-## A route is checked for entering a building at points this far apart (px).
+## A straight way back is checked for entering a building at points this far apart (px).
 const SAMPLE := 8.0
-## It waits this long (s) after a way back it refused, so the others get their routes.
-const REFUSED := 0.25
-const NO_EDGE := Vector2i(-1, -1)
+## With no way back to be had, it looks again this long (s) after.
+const RETRY := 2.0
 
 ## The physics frame a civilian last asked for a route in: one a frame among them all.
 static var _routed_on := -1
@@ -35,9 +34,7 @@ var _path := PackedVector2Array()
 var _next := 0
 ## Seconds it still stands.
 var _wait := 0.0
-## The edge it is walking back to, `NO_EDGE` when it is on one; and how many of the nearest edges
-## it has given up on.
-var _rejoin := NO_EDGE
+## How many ways back it has walked into something on.
 var _skip := 0
 ## Whether it is getting anywhere on this leg.
 var _headway := Headway.new()
@@ -64,6 +61,11 @@ func head_for(from: int, to: int) -> void:
 	_wait = 0.0
 
 
+## Whether it has stopped at a node for a while (it will walk on by itself).
+func pausing() -> bool:
+	return _wait > 0.0 and _to >= 0
+
+
 ## This frame's move input for `character`.
 func move(character: Node2D, delta: float) -> Vector2:
 	if (_ground.get("nodes", PackedVector2Array()) as PackedVector2Array).is_empty():
@@ -79,7 +81,9 @@ func move(character: Node2D, delta: float) -> Vector2:
 	if _advance(here):
 		_arrive()
 		return Vector2.ZERO
-	if _headway.stuck(here, character.movement.walk_speed() * _pace, delta):
+	# Waiting its turn behind another is not being stuck.
+	var speed: float = character.movement.walk_speed() * _pace
+	if not _steer.queued() and _headway.stuck(here, speed, delta):
 		_give_up()
 		return Vector2.ZERO
 	var lane: RefCounted = _lane if _to >= 0 else null
@@ -124,14 +128,18 @@ func _off_edge(here: Vector2) -> bool:
 	if _to < 0:
 		return false
 	var on := Geometry2D.get_closest_point_to_segment(here, _node(_from), _node(_to))
-	return here.distance_to(on) > CivilianTuning.stray + LOST
+	return here.distance_to(on) > _reach()
+
+
+## How far (px) off an edge it can be and still be on it.
+func _reach() -> float:
+	return CivilianTuning.stray + LOST
 
 
 ## Off the graph: the next plan walks back to it.
 func _leave_graph() -> void:
 	_from = -1
 	_to = -1
-	_rejoin = NO_EDGE
 	_skip = 0
 	_new_leg()
 
@@ -143,77 +151,94 @@ func _new_leg() -> void:
 	_headway.restart(_rng)
 
 
-## Lay this leg's way: along the edge's lane to its far node, or by a route back to the graph.
-## False when it has none yet.
+## Lay this leg's way: along the edge's lane to its far node, or back to the graph. False when it
+## has none yet.
 func _plan(character: Node2D) -> bool:
 	_new_leg()
+	if _to < 0:
+		return _plan_back(character)
+	_lay(_lane, _from, _to)
+	_path = _lane.way(character.global_position)
+	return true
+
+
+## The way back to the walkway. On foot (a sidewalk edge within `_reach`): on along such an edge,
+## toward an end nothing shuts it off from. Further off: straight to the nearest point of the
+## nearest sidewalk edge, whence it goes on as on foot. Inside a building: out by a NavBuilder
+## route. False, and a wait, when there is none to be had.
+func _plan_back(character: Node2D) -> bool:
 	var here := character.global_position
-	if _to >= 0:
-		_lay(_lane, _from, _to)
-		_path = _lane.way(here)
-	else:
-		_path = _way_back(character)
-	return not _path.is_empty()
+	if _inside(here):
+		return _walk_out(character)
+	var edges := _edges_near(here)
+	if not edges.is_empty() and edges[0]["far"] > _reach():
+		_path = PackedVector2Array([edges[_skip % edges.size()]["on"]])
+		return true
+	for edge: Dictionary in edges:
+		if edge["far"] <= _reach() and _join(edge["edge"], here):
+			return true
+	_wait = RETRY
+	return false
 
 
-## The route to the nearest point of its block's sidewalks not given up on. Empty when another
-## civilian had this frame's route, when the map is not ready, and when the route would go through a
-## building (one it stands in, it must walk out of): that edge is then given up on.
-func _way_back(character: Node2D) -> PackedVector2Array:
+## Walk `edge` from `here`, toward either end (drawn) that nothing shuts it off from. False when
+## something does both ways.
+func _join(edge: Vector2i, here: Vector2) -> bool:
+	var first := _rng.randi() % 2
+	for k: int in [first, 1 - first]:
+		_lay(_lane, edge[k], edge[1 - k])
+		var way := _lane.way(here)
+		if not _lane.sealed:
+			_from = edge[k]
+			_to = edge[1 - k]
+			_path = way
+			return true
+	return false
+
+
+## Out of the building it is in: a route to the nearest point of the graph, one route a physics
+## frame among all civilians.
+func _walk_out(character: Node2D) -> bool:
 	var frame := Engine.get_physics_frames()
 	var map := NavWorld.map_of(character)
 	if frame == _routed_on or not NavBuilder.ready(map):
-		return PackedVector2Array()
+		return false
 	var here := character.global_position
-	var edges := _edges_by_distance(here)
+	var edges := _sidewalk_edges(here)
 	if edges.is_empty():
-		return PackedVector2Array()
+		_wait = RETRY
+		return false
 	_routed_on = frame
-	var edge: Dictionary = edges[_skip % edges.size()]
-	var route := NavBuilder.route(map, here, edge["on"])
-	if not _inside(here) and _enters(route):
-		_skip += 1
-		_wait = REFUSED
-		return PackedVector2Array()
-	_rejoin = edge["edge"]
-	return route
+	_path = NavBuilder.route(map, here, edges[_skip % edges.size()]["on"])
+	return true
 
 
-## The block it is in, or nearest: the one whose walkway nodes bound the nearest rect.
-func _home_block(here: Vector2) -> int:
-	var rects := {}
-	var blocks: PackedInt32Array = _ground["blocks"]
-	for i in blocks.size():
-		var rect: Rect2 = rects.get(blocks[i], Rect2(_node(i), Vector2.ZERO))
-		rects[blocks[i]] = rect.expand(_node(i))
-	var best := -1
-	var near := INF
-	for block: int in rects:
-		var rect: Rect2 = rects[block]
-		var far := here.distance_squared_to(here.clamp(rect.position, rect.end))
-		if far < near:
-			near = far
-			best = block
-	return best
-
-
-## The sidewalk edges of its block that nothing seals (never a way over a road: a way back does not
-## cross one) as
-## `{ edge, on, far }`, `on` the point of each nearest `here`, nearest first.
-func _edges_by_distance(here: Vector2) -> Array:
+## The sidewalk edges (a way back never goes along a way over a road) as `{ edge, on, far }`, `on`
+## the point of each nearest `here` and `far` its distance, nearest first.
+func _sidewalk_edges(here: Vector2) -> Array:
 	var out: Array = []
-	var home := _home_block(here)
 	var blocks: PackedInt32Array = _ground["blocks"]
 	var neighbours: Array = _ground["neighbours"]
 	for a in neighbours.size():
 		for b: int in neighbours[a]:
-			if a < b and blocks[a] == home and blocks[b] == home and _passable(a, b):
+			if a < b and blocks[a] == blocks[b]:
 				var on := Geometry2D.get_closest_point_to_segment(here, _node(a), _node(b))
-				var far := here.distance_squared_to(on)
-				out.append({ "edge": Vector2i(a, b), "on": on, "far": far })
+				out.append({ "edge": Vector2i(a, b), "on": on, "far": here.distance_to(on) })
 	out.sort_custom(
 		func(x: Dictionary, y: Dictionary) -> bool: return x["far"] < y["far"],
 	)
+	return out
+
+
+## Of `_sidewalk_edges`, those with no building straight between here and them, no more than
+## `_reach` further than the nearest of those.
+func _edges_near(here: Vector2) -> Array:
+	var out: Array = []
+	for edge: Dictionary in _sidewalk_edges(here):
+		if not out.is_empty() and edge["far"] > out[0]["far"] + _reach():
+			break
+		if not _enters(here, edge["on"]):
+			out.append(edge)
 	return out
 
 
@@ -223,13 +248,12 @@ func _inside(point: Vector2) -> bool:
 	return buildings.any(func(rect: Rect2) -> bool: return rect.has_point(point))
 
 
-## Whether `route` goes into a building.
-func _enters(route: PackedVector2Array) -> bool:
-	for i in range(1, route.size()):
-		var steps := ceili(route[i - 1].distance_to(route[i]) / SAMPLE)
-		for k in steps + 1:
-			if _inside(route[i - 1].lerp(route[i], float(k) / maxi(steps, 1))):
-				return true
+## Whether the straight walk from `a` to `b` goes into a building.
+func _enters(a: Vector2, b: Vector2) -> bool:
+	var steps := maxi(ceili(a.distance_to(b) / SAMPLE), 1)
+	for k in steps + 1:
+		if _inside(a.lerp(b, float(k) / steps)):
+			return true
 	return false
 
 
@@ -247,16 +271,10 @@ func _reached(here: Vector2, index: int) -> bool:
 			or (index > 0 and (here - point).dot(point - _path[index - 1]) > 0.0))
 
 
-## The leg is walked. Back at the graph: on along that edge, either way. At a node: on to the next
+## The leg is walked. A way back: the next plan goes on from here. At a node: on to the next
 ## (`_next_node`), sometimes after a pause.
 func _arrive() -> void:
-	if _rejoin != NO_EDGE:
-		var first := _rng.randi() % 2
-		_from = _rejoin[first]
-		_to = _rejoin[1 - first]
-		_rejoin = NO_EDGE
-		_skip = 0
-	else:
+	if _to >= 0:
 		var next := _next_node()
 		_from = _to
 		_to = next
@@ -289,6 +307,5 @@ func _give_up() -> void:
 		_from = _to
 		_to = back
 	else:
-		_rejoin = NO_EDGE
 		_skip += 1
 	_new_leg()

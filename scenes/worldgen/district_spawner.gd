@@ -11,7 +11,7 @@ const HOUSE_BLOCK := DistrictLayout.HOUSE_BLOCK
 ## Build the district of `district_seed` under `parent` and return its root. `force_plan` ("" for
 ## none) is the centre tower's plan, any house or tower plan. The root carries what was placed as
 ## metadata, read through WorldGen: `house`, `towers`
-## (`{ block, plan, turn, node, rect, front, podium, awning, sign }`), `rooms`
+## (`{ block, plan, turn, node, rect, front, wall, podium, awning, sign }`), `rooms`
 ## (`WorldGen.district_rooms`), `streets` and `shells`, and `walkways` (`DistrictWalkways.of`).
 static func spawn(
 	district_seed: int,
@@ -95,6 +95,7 @@ static func _towers(blocks: Array, delta: Vector2, root: Node2D) -> Array:
 			"plan": block["plan"],
 			"turn": block["turn"],
 			"node": node,
+			"wall": HouseSpawner.plan_of(block["plan"])["wall_thickness"],
 			"rect": WorldGen.bounds(WorldGen.get_rooms(node)),
 			"front": WorldGen.get_openings(node).filter(
 				func(o: Dictionary) -> bool: return o["front"],

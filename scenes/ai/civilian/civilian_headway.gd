@@ -12,10 +12,10 @@ var _mark := Vector2.INF
 var _stalled := 0.0
 
 
-## A new leg: its patience drawn from `rng` between `stall_time` and half again, so two in each
+## A new leg: its patience drawn from `rng` between `stall_time` and twice it, so two in each
 ## other's way do not give up at once.
 func restart(rng: RandomNumberGenerator) -> void:
-	_patience = CivilianTuning.stall_time * rng.randf_range(1.0, 1.5)
+	_patience = CivilianTuning.stall_time * rng.randf_range(1.0, 2.0)
 	_mark = Vector2.INF
 	_stalled = 0.0
 

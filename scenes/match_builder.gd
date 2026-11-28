@@ -44,8 +44,6 @@ const STYLE_SEED_SALT := 0x4c4f4f4b
 ## Salt mixed into the house seed for the civilians' spots and looks, so a match's combatants are
 ## placed, armed and styled alike with or without them ("CIVS").
 const CIVILIAN_SEED_SALT := 0x43495653
-## A tower's wall stands this far (px) past its rooms' rect: half the thickest plan's wall.
-const TOWER_WALL := 6.0
 ## What the invaders (and a human invading) carry and wear by default: a stun grenade and a frag
 ## grenade each, in a helmet, a shirt, a plate carrier with a steel III plate front and back,
 ## tactical pants and boots (`docs/outfits.md` O11). The rest (the gun, its magazine and spares) is
@@ -268,8 +266,9 @@ static func _walking_ground(district: Node2D) -> Dictionary:
 			if not buildings.any(func(body: Rect2) -> bool: return body.encloses(rect)):
 				solids.append(rect)
 	# The walls are no furniture: each tower's, grown by the margin a hole has, is solid too.
-	for body: Rect2 in buildings:
-		solids.append(body.grow(TOWER_WALL + NavBuilder.OBSTACLE_MARGIN))
+	for tower: Dictionary in DistrictReads.get_towers(district):
+		var past: float = tower["wall"] * 0.5 + NavBuilder.OBSTACLE_MARGIN
+		solids.append((tower["rect"] as Rect2).grow(past))
 	ground["buildings"] = buildings
 	ground["solids"] = solids
 	return ground

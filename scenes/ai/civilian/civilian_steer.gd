@@ -18,13 +18,16 @@ const TOUCH := 31.0
 const INTO := 0.5
 ## Another slower than this (px/s) stands.
 const STANDING := 5.0
+## Another walks the same way within 60 degrees of it.
+const SAME_WAY := 0.5
 ## A bent step is taken only while its lane is free this far (px) along it.
 const PROBE := 8.0
 
 ## The side the step bends to: 1 its right, -1 its left, 0 none.
 var _push := 0.0
-## Whether it waits for the one ahead.
+## Whether it waits for the one ahead, and whether that one will move on by itself.
 var _halt := false
+var _queued := false
 ## Frames to the next look.
 var _look_in := 0
 ## The unit way to each it is up against.
@@ -34,6 +37,11 @@ var _against := PackedVector2Array()
 ## Spread the looks of many civilians over the frames.
 func stagger(walk_seed: int) -> void:
 	_look_in = posmod(walk_seed, LOOK_EVERY)
+
+
+## Whether it waits behind one that will move on: one walking its way, or pausing at a node.
+func queued() -> bool:
+	return _halt and _queued
 
 
 ## `want` (a unit step) bent round whoever is ahead of `character`, or ZERO to wait. `lane` is the
@@ -94,6 +102,17 @@ func _look(character: Node2D, want: Vector2, lane: RefCounted) -> void:
 		_push = -side
 		return
 	_halt = here.distance_to(other.global_position) < CivilianTuning.notice
+	_queued = _moves_on(other, want)
+
+
+## Whether `other` is walking the way of `want`, or is a civilian pausing at a node.
+func _moves_on(other: Node2D, want: Vector2) -> bool:
+	var velocity: Vector2 = other.movement.velocity
+	if velocity.length() > STANDING:
+		return velocity.normalized().dot(want) > SAME_WAY
+	return other.get_children().any(
+		func(child: Node) -> bool: return child.has_method("pausing") and child.pausing(),
+	)
 
 
 ## Whether the lane is free `aside` px to `side` of `here`.

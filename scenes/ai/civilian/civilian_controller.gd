@@ -32,6 +32,11 @@ func head_for(from: int, to: int) -> void:
 	_walk.head_for(from, to)
 
 
+## Whether it has stopped at a node for a while: one behind it waits for it.
+func pausing() -> bool:
+	return _walk.pausing()
+
+
 ## Walk calmly, never running, looking the way it goes.
 func control(character: Node, delta: float) -> void:
 	var step := _walk.move(character, delta)
