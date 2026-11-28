@@ -27,6 +27,14 @@ func walk_on(ground: Dictionary, walk_seed: int) -> void:
 	_walk.setup(ground, walk_seed)
 
 
+## Whether one standing at `at` on `ground` (see `walk_on`) is shut in between what is solid. For
+## `MatchBuilder`, which places none there.
+static func shut_in(ground: Dictionary, at: Vector2) -> bool:
+	var walk := Walk.new()
+	walk.setup(ground, 0)
+	return walk.shut_in(at)
+
+
 ## Walk the graph's edge from node `from` to node `to` now (a test's seam).
 func head_for(from: int, to: int) -> void:
 	_walk.head_for(from, to)

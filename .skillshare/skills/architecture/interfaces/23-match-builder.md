@@ -20,13 +20,13 @@
       - `populate(handle, match_spec) -> Dictionary` over a staged handle: defenders and the invader team placed through `match_spawner.gd`
         from one RNG seeded with `seed` (or at the sides' `at`), each NPC bound before it joins the tree (the spawner's `bind`:
         `bind_npc` with `entry_point_for` the NPC's faction); the human joined to its side (faction, start, reparented just above the
-        district or lone house); civilians stood on sidewalks outside; the combatants armed, styled and ranked (`arm`); `squads_over`; every overlay but the holes (the stage's) started through
+        district or lone house); civilians on sidewalks outside, none where the controller's `shut_in` says; the combatants armed, styled and ranked (`arm`); `squads_over`; every overlay but the holes (the stage's) started through
         `set_overlay` by the spec's `overlays`. Adds to the handle `combatants` (spawn order, the human last), `squads` (faction ->
-        `Squad`), `player_stack` (or null), `leader_overlay` and `view` (the human's `PlayerView`, built last by `PlayerView.watch`, 25: null
+        `Squad`), `player_stack` (or null), `leader_overlay` and `view` (the human's `PlayerView`, by `PlayerView.watch`, 25: null
         with no human and while `VisionConfig.enabled` is off), and `civilians` (never in `combatants`, armed or squads).
     - **The bind rule, once:** `bind_npc(npc, rooms, openings, entry_point := Vector2.ZERO)` hands the NPC's controller its `rooms`,
       `openings` and, when given, `entry_point`, **before the NPC joins the tree**; the controller is found by the group `npc_controllers`
-      (7: authored on the scene, so it holds before the tree). `entry_point_for(faction, openings) -> Vector2` is the front entrance for an
+      (7: authored on the scene). `entry_point_for(faction, openings) -> Vector2` is the front entrance for an
       invader (ZERO in a house with none), ZERO for a defender. `bind_civilians(civilians, district, walk_seed)` hands each civilian's
       `walk_on(ground, seed)` the district's walkways (1; null: none), tower rects and street solids. `bind_squad(npc, squad, stack := null,
       own_claims := false)` (21), `bind_player(player, rooms, openings) -> Node` (17) and `callout_ttl_of(members) -> float` (21) are

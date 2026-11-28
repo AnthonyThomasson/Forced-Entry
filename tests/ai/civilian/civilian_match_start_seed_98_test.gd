@@ -1,0 +1,25 @@
+extends "res://tests/_ai/civilian_match_start.gd"
+## #270, docs/civilians.md: seed 98's district has a stretch of sidewalk shut in between two seals,
+## where a civilian would be placed but for the rule against it.
+
+const Controller := preload("res://scenes/ai/civilian/civilian_controller.gd")
+## A point of that stretch.
+const SHUT := Vector2(-528, -578)
+
+
+func seed_of() -> int:
+	return 98
+
+
+func run(t: TestContext) -> void:
+	var ground: Dictionary = MatchBuilder._walking_ground(t.world.district)
+	if not t.require(Controller.shut_in(ground, SHUT), "premise: %s is shut in" % SHUT):
+		return
+	var shut: Array = t.world.match_handle["civilians"].filter(
+		func(c: Node2D) -> bool: return Controller.shut_in(ground, c.global_position),
+	)
+	t.check(
+		shut.is_empty(),
+		"none was placed shut in: %s" % [shut.map(func(c: Node) -> StringName: return c.name)],
+	)
+	await super.run(t)

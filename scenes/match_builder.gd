@@ -23,6 +23,7 @@ const MATCH_SPAWNER := preload("res://scenes/match_spawner.gd")
 ## One side's squad: its leader, succession and the orders its leader gives (`docs/leadership.md`,
 ## interface 21).
 const SQUAD := preload("res://scenes/ai/team/squad.gd")
+const CIVILIAN_CONTROLLER := preload("res://scenes/ai/civilian/civilian_controller.gd")
 ## Faction tags the two NPC scenes carry (authored on the scenes); a human joining a side takes its
 ## tag so that side's NPCs treat them as an ally.
 const DEFENDER_FACTION := &"household"
@@ -240,7 +241,11 @@ static func populate(handle: Dictionary, match_spec: Dictionary) -> Dictionary:
 ## (read once: `NavBuilder.furniture_holes`, and the towers' walls) and a seed for each, drawn from
 ## `walk_seed`, of its own pace and choices. Nothing for a character whose controller takes no walk.
 static func bind_civilians(civilians: Array, district: Node2D, walk_seed: int) -> void:
-	var ground := _walking_ground(district)
+	_bind(civilians, _walking_ground(district), walk_seed)
+
+
+## `bind_civilians` with the walking `ground` already read.
+static func _bind(civilians: Array, ground: Dictionary, walk_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = walk_seed
 	for civilian: Node in civilians:
@@ -277,8 +282,8 @@ static func _walking_ground(district: Node2D) -> Dictionary:
 ## The civilians of `match_spec` over the staged match `handle`: its `civilians` count
 ## (`CIVILIANS_BY_WORLD`: `DISTRICT_CIVILIANS` in a district, none in a lone house), stood outside
 ## through `spawner` (`spawn_civilians`: on the district's sidewalks or the lone house's, clear of
-## the front entrance, the spec's `human` and every NPC) and dressed (`_dress_civilians`), all drawn
-## from the spec's `seed` XOR `CIVILIAN_SEED_SALT`.
+## the front entrance, the spec's `human` and every NPC, and never shut in) and dressed
+## (`_dress_civilians`), all drawn from the spec's `seed` XOR `CIVILIAN_SEED_SALT`.
 static func _place_civilians(
 	spawner: RefCounted,
 	handle: Dictionary,
@@ -297,9 +302,11 @@ static func _place_civilians(
 		_front_opening(handle["openings"]),
 		handle["rooms"],
 	)
+	var ground := _walking_ground(handle.get("district"))
+	spawner.shut_in = func(at: Vector2) -> bool: return CIVILIAN_CONTROLLER.shut_in(ground, at)
 	spawner.spawn_civilians(handle.get("district", handle["house"]), count, rng, door, taken)
 	_dress_civilians(spawner.civilians, rng)
-	bind_civilians(spawner.civilians, handle.get("district"), rng.randi())
+	_bind(spawner.civilians, ground, rng.randi())
 	return spawner.civilians
 
 

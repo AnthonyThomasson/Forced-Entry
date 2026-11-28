@@ -47,6 +47,9 @@ var civilians: Array = []
 ## How an NPC is handed the house (`bind.call(npc)`), called on each one before it joins the tree;
 ## an invalid Callable (the default) binds nothing.
 var bind := Callable()
+## Whether a civilian stood at `at` could not walk away from it (`shut_in.call(at)`); an invalid
+## Callable (the default) says so of nowhere.
+var shut_in := Callable()
 
 
 ## Drop defender number `index` at a clear spot (`clear_spot`) in a random room. `rng` is seeded
@@ -146,8 +149,9 @@ func spawn_invader_team(
 ## Stand `count` civilians outside at `site` (a district's root or a lone house), each at a
 ## candidate point (`_civilian_candidate`) out of the straight strip of the front entrance `door`
 ## (`front_door`) and clear (`is_clear`) of solid furniture, of every combatant, of the points
-## `taken` and of each other. Fewer when CIVILIAN_TRIES draws find no such point; none where there
-## is no ground outside (`_civilian_ground`).
+## `taken` and of each other, and none where `shut_in` says one could not walk away. Fewer when
+## CIVILIAN_TRIES draws find no such point; none where there is no ground outside
+## (`_civilian_ground`).
 func spawn_civilians(
 	site: Node2D,
 	count: int,
@@ -169,7 +173,8 @@ func spawn_civilians(
 		var at := Vector2.INF
 		for attempt in CIVILIAN_TRIES:
 			var p := _civilian_candidate(ground, bodies, rng)
-			if p != Vector2.INF and not _in_strip(p, door) and is_clear(p, holes, stood):
+			var free := p != Vector2.INF and not _in_strip(p, door) and is_clear(p, holes, stood)
+			if free and not (shut_in.is_valid() and shut_in.call(p)):
 				at = p
 				break
 		if at == Vector2.INF:

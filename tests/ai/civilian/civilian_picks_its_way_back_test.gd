@@ -80,8 +80,8 @@ func _the_open_way(t: TestContext, at: Transform2D) -> void:
 	t.check(await t.until(out, 5.0), "out of the margin (at %s)" % Ground.local(at, near))
 
 
-## Sealed both ways on its side, and a way over a road starting close by: it stands where it is,
-## and sets off along its side once a way opens.
+## Sealed both ways on its side, past where it may step round, and a way over a road starting
+## close by: it stands where it is, and sets off along its side once a way opens.
 func _boxed_in(t: TestContext, at: Transform2D) -> void:
 	var ground := Ground.of(
 		at,
@@ -89,7 +89,7 @@ func _boxed_in(t: TestContext, at: Transform2D) -> void:
 		[0, 0, 0, 1],
 		[[0, 1], [2, 3]],
 	)
-	ground["solids"] = [at * Rect2(-60, -60, 20, 120), at * Rect2(40, -60, 20, 120)]
+	ground["solids"] = [at * Rect2(-60, -100, 20, 200), at * Rect2(40, -100, 20, 200)]
 	var civ := Ground.put(t, &"civ", ground, at.origin, 5)
 	await t.seconds(4.0)
 	var stood := Ground.local(at, civ)

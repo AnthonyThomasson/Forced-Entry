@@ -1,12 +1,12 @@
 extends GameTest
 ## #270, docs/civilians.md: a civilian held up behind one that has stopped for a while does not take
 ## the way for blocked: it waits, longer than it waits for one that just stands, and does not turn
-## back.
+## back, until it has been held as long as anything may hold it.
 
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 const Ground := preload("res://tests/_ai/civilian_ground_probe.gd")
 ## The pause (s) the one ahead takes: longer than the follower's patience could be.
-const PAUSE := 20.0
+const PAUSE := 40.0
 ## How long (s) the follower is watched waiting.
 const WATCH := 13.0
 
@@ -15,9 +15,9 @@ func describe() -> Dictionary:
 	return {
 		"name": "A civilian waits behind one that pauses",
 		"description": "One civilian pauses at a node of a way with no room to pass; the one "
-			+ "behind waits for it and does not turn back.",
+			+ "behind waits for it, and turns back only once held too long.",
 		"tags": ["ai", "civilian", "district", "walkway", "steering"],
-		"timeout": 40.0,
+		"timeout": 60.0,
 	}
 
 
@@ -69,3 +69,5 @@ func _queue(t: TestContext, at: Transform2D, ground: Dictionary) -> void:
 	)
 	t.check(far["x"] < stopped - 28.0, "premise: the other stopped short (%.0f)" % far["x"])
 	t.check(far["back"] < 8.0, "it did not turn back (%.0f px)" % far["back"])
+	var turned := func() -> bool: return far["x"] - Ground.local(at, behind).x > 30.0
+	t.check(await t.until(turned, CivilianTuning.hold_cap), "held too long, it turns back")

@@ -1,8 +1,9 @@
 extends RefCounted
 ## AI domain: a civilian's calm walk (docs/civilians.md): edge by edge along the walkway graph it
 ## is handed (plain data, a district's), round what is solid on each edge (`civilian_lane.gd`), and
-## back onto it along the sidewalk when it is off it, never along a road (`_plan_back`). `move`
-## answers each physics frame's move input.
+## back onto it along the sidewalk when it is off it, never along a road (`_plan_back`): only one
+## shut in between two seals steps over the curb, to get round one (`_escape`). `move` answers each
+## physics frame's move input.
 
 const Steer := preload("res://scenes/ai/civilian/civilian_steer.gd")
 const Lane := preload("res://scenes/ai/civilian/civilian_lane.gd")
@@ -36,6 +37,8 @@ var _next := 0
 var _wait := 0.0
 ## How many ways back it has walked into something on.
 var _skip := 0
+## Whether this leg is the way out of being shut in (`_escape`).
+var _escaping := false
 ## Whether it is getting anywhere on this leg.
 var _headway := Headway.new()
 var _steer := Steer.new()
@@ -66,6 +69,22 @@ func pausing() -> bool:
 	return _wait > 0.0 and _to >= 0
 
 
+## Whether one standing at `at` is shut in: between seals, with no node to be reached either way.
+## One further off the sidewalk is asked of where it would first walk to.
+func shut_in(at: Vector2) -> bool:
+	if (_ground.get("nodes", PackedVector2Array()) as PackedVector2Array).is_empty():
+		return false
+	var edges := _edges_near(at)
+	if edges.is_empty():
+		return false
+	if edges[0]["far"] > _reach():
+		return shut_in(edges[0]["on"])
+	return edges.all(
+		func(edge: Dictionary) -> bool:
+			return edge["far"] > _reach() or not _open(edge["edge"], at),
+	)
+
+
 ## This frame's move input for `character`.
 func move(character: Node2D, delta: float) -> Vector2:
 	if (_ground.get("nodes", PackedVector2Array()) as PackedVector2Array).is_empty():
@@ -81,9 +100,13 @@ func move(character: Node2D, delta: float) -> Vector2:
 	if _advance(here):
 		_arrive()
 		return Vector2.ZERO
-	# Waiting its turn behind another is not being stuck.
+	# Waiting behind one that pauses is not being stuck; nothing holds it for ever.
 	var speed: float = character.movement.walk_speed() * _pace
-	if not _steer.queued() and _headway.stuck(here, speed, delta):
+	var stuck: bool = not _steer.queued() and _headway.stuck(here, speed, delta)
+	var held := _headway.held(here, delta)
+	if held:
+		_steer.press_on()
+	if held or stuck:
 		_give_up()
 		return Vector2.ZERO
 	var lane: RefCounted = _lane if _to >= 0 else null
@@ -96,8 +119,9 @@ func _node(index: int) -> Vector2:
 
 
 ## Lay `lane` along the edge from node `a` to node `b`, kept to the walker's own right of it:
-## along a sidewalk within `stray` of the line, over a road inside the crossing's strip.
-func _lay(lane: RefCounted, a: int, b: int) -> void:
+## along a sidewalk within `stray` of the line (`over` px of it on the road's side), over a road
+## inside the crossing's strip.
+func _lay(lane: RefCounted, a: int, b: int, over := CivilianTuning.stray) -> void:
 	var bounds := Vector2(-CivilianTuning.stray, CivilianTuning.stray)
 	var keep := -CivilianTuning.apart * 0.5
 	var blocks: PackedInt32Array = _ground["blocks"]
@@ -110,6 +134,10 @@ func _lay(lane: RefCounted, a: int, b: int) -> void:
 		)
 		# `across` is the walker's left, so its right is the lesser offset.
 		keep = (bounds.x + bounds.y - CivilianTuning.apart) * 0.5
+	elif _inward(a, _node(a).direction_to(_node(b)).orthogonal()) > 0.0:
+		bounds.x = -over
+	else:
+		bounds.y = over
 	lane.lay(_node(a), _node(b), bounds, keep, _ground["solids"])
 
 
@@ -133,7 +161,7 @@ func _off_edge(here: Vector2) -> bool:
 
 ## How far (px) off an edge it can be and still be on it.
 func _reach() -> float:
-	return CivilianTuning.stray + LOST
+	return (CivilianTuning.escape_out if _escaping else CivilianTuning.stray) + LOST
 
 
 ## Off the graph: the next plan walks back to it.
@@ -141,6 +169,7 @@ func _leave_graph() -> void:
 	_from = -1
 	_to = -1
 	_skip = 0
+	_escaping = false
 	_new_leg()
 
 
@@ -157,15 +186,18 @@ func _plan(character: Node2D) -> bool:
 	_new_leg()
 	if _to < 0:
 		return _plan_back(character)
+	var here := character.global_position
 	_lay(_lane, _from, _to)
-	_path = _lane.way(character.global_position)
+	_path = _lane.way(here)
+	if _lane.sealed and not _open(Vector2i(_from, _to), here):
+		_escape(Vector2i(_from, _to), here)
 	return true
 
 
 ## The way back to the walkway. On foot (a sidewalk edge within `_reach`): on along such an edge,
 ## toward an end nothing shuts it off from. Further off: straight to the nearest point of the
 ## nearest sidewalk edge, whence it goes on as on foot. Inside a building: out by a NavBuilder
-## route. False, and a wait, when there is none to be had.
+## route. Shut in, round a seal (`_escape`). False, and a wait, when there is none to be had.
 func _plan_back(character: Node2D) -> bool:
 	var here := character.global_position
 	if _inside(here):
@@ -174,8 +206,12 @@ func _plan_back(character: Node2D) -> bool:
 	if not edges.is_empty() and edges[0]["far"] > _reach():
 		_path = PackedVector2Array([edges[_skip % edges.size()]["on"]])
 		return true
-	for edge: Dictionary in edges:
-		if edge["far"] <= _reach() and _join(edge["edge"], here):
+	var near := edges.filter(func(edge: Dictionary) -> bool: return edge["far"] <= _reach())
+	for edge: Dictionary in near:
+		if _join(edge["edge"], here):
+			return true
+	for edge: Dictionary in near:
+		if _escape(edge["edge"], here):
 			return true
 	_wait = RETRY
 	return false
@@ -192,6 +228,40 @@ func _join(edge: Vector2i, here: Vector2) -> bool:
 			_from = edge[k]
 			_to = edge[1 - k]
 			_path = way
+			return true
+	return false
+
+
+## Whether something does not shut `edge` off from `here` at least one way.
+func _open(edge: Vector2i, here: Vector2) -> bool:
+	return [edge, Vector2i(edge.y, edge.x)].any(
+		func(way: Vector2i) -> bool:
+			var lane := Lane.new()
+			_lay(lane, way.x, way.y)
+			lane.way(here)
+			return not lane.sealed,
+	)
+
+
+## Shut in on `edge` at `here`: round the nearer seal (else the other), stepping over the curb as
+## far as `escape_out` from the line where it has to, and on along the sidewalk. False when there
+## is no way by even so.
+func _escape(edge: Vector2i, here: Vector2) -> bool:
+	var ways := [edge, Vector2i(edge.y, edge.x)]
+	var short := {}
+	for way: Vector2i in ways:
+		_lay(_lane, way.x, way.y)
+		_lane.way(here)
+		short[way] = _lane.got
+	ways.sort_custom(func(x: Vector2i, y: Vector2i) -> bool: return short[x] < short[y])
+	for way: Vector2i in ways:
+		_lay(_lane, way.x, way.y, CivilianTuning.escape_out)
+		var path := _lane.way(here)
+		if not _lane.sealed:
+			_from = way.x
+			_to = way.y
+			_path = path
+			_escaping = true
 			return true
 	return false
 
@@ -274,6 +344,7 @@ func _reached(here: Vector2, index: int) -> bool:
 ## The leg is walked. A way back: the next plan goes on from here. At a node: on to the next
 ## (`_next_node`), sometimes after a pause.
 func _arrive() -> void:
+	_escaping = false
 	if _to >= 0:
 		var next := _next_node()
 		_from = _to

@@ -9,12 +9,12 @@ out of the steering map: group `NavBuilder.UNCARVED`).
 
 | File | Role |
 |---|---|
-| `civilian_controller.gd` | The character's `control` child: empty hands, the death line, `walk_on` / `head_for` (a test's seam), writes the intent. |
-| `civilian_walk.gd` | The walk's state: the edge walked, the next node, pauses, the way back onto the sidewalks. |
+| `civilian_controller.gd` | The character's `control` child: empty hands, the death line, `walk_on` / `head_for` (a test's seam), the static `shut_in(ground, at)` `MatchBuilder` places by, writes the intent. |
+| `civilian_walk.gd` | The walk's state: the edge walked, the next node, pauses, the way back onto the sidewalks, the way out from between two seals. |
 | `civilian_lane.gd` | The way along one edge: nearest the kept offset, clear of every solid, within bounds; `sealed` when nothing gets by. |
-| `civilian_steer.gd` | Bending round the character just ahead, waiting, never walking into one it touches. |
-| `civilian_headway.gd` | Stuck: no headway over the ground for its patience (waits for one that will move on not counted), so it turns back. |
-| `civilian_tuning.gd` (`CivilianTuning`) | Pace, pause, stray, way-apart, notice and stall tunables. |
+| `civilian_steer.gd` | Bending round the character just ahead, waiting, never walking into one it touches; `press_on` lifts that for a while. |
+| `civilian_headway.gd` | Stuck: no headway over the ground for its patience (waits behind one pausing not counted), so it turns back. Held about one spot for `hold_cap`, by anything: turns back and presses on. |
+| `civilian_tuning.gd` (`CivilianTuning`) | Pace, pause, stray, escape, way-apart, notice, stall and hold tunables. |
 
 **No AI → World Generation edge:** `MatchBuilder.bind_civilians` (23) reads the walkway graph, the towers' rects and the
 streets' solid footprints (the towers' walls among them) and hands them over as plain data.

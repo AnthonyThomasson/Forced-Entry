@@ -21,6 +21,8 @@ const OFF_COST := 0.02
 
 ## Whether the last `way` met something with no way past it.
 var sealed := false
+## How far (px) on from where it stands the last `way` gets before what seals it.
+var got := 0.0
 ## How far across the line it may go (x the least, y the most) and the offset it keeps to.
 var _bounds := Vector2.ZERO
 var _keep := 0.0
@@ -80,6 +82,7 @@ func way(here: Vector2) -> PackedVector2Array:
 		cuts.remove_at(0)
 	sealed = cuts[0] - from > PINCH
 	var chosen := _choose(open, cuts, start.y)
+	got = 0.0 if sealed else cuts[chosen.size()] - from
 	sealed = sealed or chosen.size() < open.size()
 	var out := PackedVector2Array()
 	for k in chosen.size():

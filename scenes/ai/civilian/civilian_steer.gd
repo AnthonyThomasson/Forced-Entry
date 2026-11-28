@@ -18,18 +18,19 @@ const TOUCH := 31.0
 const INTO := 0.5
 ## Another slower than this (px/s) stands.
 const STANDING := 5.0
-## Another walks the same way within 60 degrees of it.
-const SAME_WAY := 0.5
+## Frames it presses on for, minding no one, once told to (`press_on`).
+const PRESS := 240
 ## A bent step is taken only while its lane is free this far (px) along it.
 const PROBE := 8.0
 
 ## The side the step bends to: 1 its right, -1 its left, 0 none.
 var _push := 0.0
-## Whether it waits for the one ahead, and whether that one will move on by itself.
+## Whether it waits for the one ahead, and whether that one is pausing at a node.
 var _halt := false
 var _queued := false
-## Frames to the next look.
+## Frames to the next look, and still to press on for.
 var _look_in := 0
+var _pressing := 0
 ## The unit way to each it is up against.
 var _against := PackedVector2Array()
 
@@ -39,14 +40,23 @@ func stagger(walk_seed: int) -> void:
 	_look_in = posmod(walk_seed, LOOK_EVERY)
 
 
-## Whether it waits behind one that will move on: one walking its way, or pausing at a node.
+## Whether it waits behind one that is pausing at a node, and so will move on by itself.
 func queued() -> bool:
 	return _halt and _queued
+
+
+## Held too long: walk on for `PRESS` frames, whoever is in the way.
+func press_on() -> void:
+	_pressing = PRESS
+	_halt = false
 
 
 ## `want` (a unit step) bent round whoever is ahead of `character`, or ZERO to wait. `lane` is the
 ## lane it walks (`civilian_lane.gd`), null off the graph: nothing then limits the side.
 func round_others(character: Node2D, want: Vector2, lane: RefCounted) -> Vector2:
+	if _pressing > 0:
+		_pressing -= 1
+		return want
 	if _look_in <= 0:
 		_look_in = LOOK_EVERY
 		_look(character, want, lane)
@@ -102,14 +112,11 @@ func _look(character: Node2D, want: Vector2, lane: RefCounted) -> void:
 		_push = -side
 		return
 	_halt = here.distance_to(other.global_position) < CivilianTuning.notice
-	_queued = _moves_on(other, want)
+	_queued = _pauses(other)
 
 
-## Whether `other` is walking the way of `want`, or is a civilian pausing at a node.
-func _moves_on(other: Node2D, want: Vector2) -> bool:
-	var velocity: Vector2 = other.movement.velocity
-	if velocity.length() > STANDING:
-		return velocity.normalized().dot(want) > SAME_WAY
+## Whether `other` is a civilian pausing at a node.
+func _pauses(other: Node2D) -> bool:
 	return other.get_children().any(
 		func(child: Node) -> bool: return child.has_method("pausing") and child.pausing(),
 	)
