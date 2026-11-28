@@ -8,14 +8,14 @@
      `weapon.shoot(latch := true) -> bool` (LMB; true = a round fired; ignored while running, reloading or a long gun raised; a controller
      re-presses it every frame while `weapon.is_automatic()`; a pull while a ducked body rises is
      false; `latch`ed (player, scripted) it fires once risen unless the rise drops, the gun is put away,
-     or a reload or wall then stops it; the AI passes false (own beat)),
-     `weapon.ammo.reload()` (R: swap to the fullest magazine; refused while running or busy, cancelled by running, switching
+     or a reload, or a wall or object, stops it; the AI passes false (own beat)),
+     `weapon.ammo.reload()` (R: swap to fullest magazine; refused while running or busy, cancelled by running, switching
      items or dying), `inventory.select_slot(id)`, `use.try_interact()` (Space) / `use.interact_with(object, id)` / `use.end_interaction()`,
      `use.interact_target()` (what Space acts on; 8, 19, 24) and `use.doors` (24), `inventory.set_loadout(kit: CharacterKit)` (`items/character_kit.gd`: carry only
      `slots`, hold `hold_slot`, `spare_types` magazines, the gun loaded with `loaded_magazine`, `grenades` counts, every item in
      `weapon_style`; `MatchBuilder.arm`'s way, 23).
-   - **Reads:** `damage_taken()` (accumulated hit damage), `posture.stance()` / `pose()` (real height) / `firing_pose(direction, run, aim_height)`
-     (lowest pose a line needs, or `NONE`; fired from the higher of it, `pose()`; AI's gate);
+   - **Reads:** `damage_taken()` (total hit damage), `posture.stance()` / `pose()` (real height) / `firing_pose(direction, run, aim_height)`
+     (lowest pose a line needs, or `NONE`; fired from the higher of it & `pose()`; AI's gate);
      `movement.is_running()` / `stamina_fraction()` / `run_speed()` / `walk_speed()` (px/s, slower while stunned or by outfit weight);
      `weapon.ammo.rounds(slot := -1)` / `capacity(slot)` / `can_reload(slot)` / `spare_magazines()` / `is_reloading()` (slot -1 = held item;
      -1 rounds = no ammo); `inventory.item_name(slot := -1)` / `current_item()` / `current_slot()` / `item_reach()` / `has_item(id)` /

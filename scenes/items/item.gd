@@ -7,6 +7,7 @@ class_name Item extends RefCounted
 ## (facing, weapon.facing(), weapon.raise(), anatomy.hands.punch(), anatomy.hands.punch_amount(),
 ## weapon.kick(), anatomy.hands.hand_position(), anatomy.hands.world(), weapon.muzzle_origin(),
 ## world_root(), report_shot(), weapon.aim_target(), weapon.aim_sway(), weapon.one_handed(),
+## weapon.shot_direction(), weapon.muzzle_height(), weapon.aim_height(), weapon.aim_sway_lift(),
 ## current_item(), posture.pose(), and for its `ammo` part's reload weapon.ammo.best_magazine() /
 ## weapon.ammo.take_magazine() / weapon.ammo.stow_magazine()), so Items and the Character are
 ## otherwise independent.
