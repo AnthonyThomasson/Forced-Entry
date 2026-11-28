@@ -18,6 +18,9 @@
 # it, mostly tools/coverage/tests/test_runner_cli.py (each runs Godot) and test_audit_scan's two real-tree walks (48 s).
 # The tests run without git's GIT_* variables: git hands a hook GIT_INDEX_FILE (and in a worktree GIT_DIR), and every
 # git a test runs in a throwaway repo of its own would obey them and act on this repo instead.
+# unittest reports on stderr, so it is merged into stdout: a background run or `device run` that keeps stdout only gets the
+# results with the header. The tests get /dev/null as stdin: in a detached terminal an inherited one never ends, and a
+# child that reads it waits for good.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 source tools/setup/lib.sh
@@ -88,7 +91,8 @@ fi
 
 while IFS= read -r var; do unset "$var"; done < <(compgen -e | grep '^GIT_')
 if [[ ${#modules[@]} -gt 0 ]]; then
-  "$PYTHON" -m unittest "${modules[@]}"
+  run=("${modules[@]}")
 else
-  "$PYTHON" -m unittest discover -s tools -t .
+  run=(discover -s tools -t .)
 fi
+"$PYTHON" -m unittest "${run[@]}" 2>&1 </dev/null
