@@ -66,9 +66,8 @@ func debug_coverage() -> Dictionary:
 ## could be told a way round one: the NPC walks on, and shoulders past it.
 func _walk_bodies() -> Array:
 	var here: Vector2 = behavior._character.global_position
-	var hostility: RefCounted = behavior._perception.contacts.hostility
 	var bodies: Array = behavior.fight.known.filter(
-		func(c: Dictionary) -> bool: return not hostility.is_civilian(c.get("faction", &"")),
+		func(c: Dictionary) -> bool: return not c.get("civilian", false),
 	)
 	var spots: Array = []
 	for c in bodies:

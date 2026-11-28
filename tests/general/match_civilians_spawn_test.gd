@@ -1,11 +1,29 @@
 extends GameTest
-## #270: where a match's civilians start and what they are. A declared count of them (far more than
-## a match's 20, so that a rule not kept shows) stands on the district's sidewalks, off every
-## tower's body, out of the straight strip of the house's front door, and clear of every combatant
-## and of each other. Each is on no side: no squad has it; it carries nothing but its bare hands,
-## wears no armour, and is drawn in one of the crew looks with a seed of its own.
+## #270: where a match's civilians start and what they are. A declared count of them, ten times a
+## match's 20 so that the draws reach every place the rules shut (the front door's strip, the ground
+## under the towers, the lamps and clutter, each other), stands on the district's sidewalks, off
+## every tower's body, out of the straight strip of the house's front door, and clear of solid
+## furniture and of each other. Each is on no side: no squad has it; it carries nothing but its bare
+## hands, wears no armour, and is drawn in one of the crew looks with a seed of its own.
+##
+## Keeping clear of the human and of the combatants shows only where they stand in a civilian's way,
+## so two more matches of the seed are built: one with nobody else, then one with the human (an
+## invader) pinned on the first civilian's spot of that match and a defender on the second's.
+##
+## The front door's strip takes about one draw in a hundred of a district's sidewalks, too few to
+## show the rule there; the narrow ring round a lone house puts it in the way far more often, so
+## lone houses of several seeds, crowded with civilians, are checked for it too.
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
+const MainProbe := preload("res://tests/_main/main_probe.gd")
+const CHARACTER := preload("res://scenes/character/character_base.tscn")
+## The match spec's default `spawn_clearance` (px off solid furniture), less float rounding.
+const OFF_FURNITURE := 19.9
+## Civilians of the two pinned matches.
+const FEW := 20
+## The lone houses checked for the front door's strip, and the civilians each is asked for.
+const LONE_SEEDS := [7, 1, 2, 3]
+const CROWD := 40
 const SEED := 7
 const PLAN := "garage_home"
 const COUNT := 200
@@ -21,8 +39,8 @@ func describe() -> Dictionary:
 	return {
 		"name": "Civilians start on the sidewalks, clear of everyone, empty-handed",
 		"description": "A district match with a declared count of civilians: on sidewalk ground, "
-			+ "off the towers and the front-door strip, apart from combatants and each other; "
-			+ "unarmed, unarmoured, in crew looks of their own, on no side.",
+			+ "off the towers, the front-door strip and the furniture, apart from each other, the "
+			+ "human and the combatants; unarmed, unarmoured, in crew looks, on no side.",
 		"tags": ["setup", "match", "district", "civilian", "spawn"],
 		"timeout": 60.0,
 	}
@@ -31,11 +49,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(SEED, PLAN)
 	s.von_down()
-	s.declared_match({
-		"civilians": COUNT,
-		"defenders": { "count": 5 },
-		"invaders": { "count": 5 },
-	})
+	s.declared_match({ "civilians": COUNT })
 
 
 func run(t: TestContext) -> void:
@@ -44,7 +58,8 @@ func run(t: TestContext) -> void:
 	if not t.require(civilians.size() == COUNT, "%d civilians stand" % civilians.size()):
 		return
 	_check_ground(t, handle, civilians)
-	_check_apart(t, handle, civilians)
+	_check_furniture(t, civilians)
+	_check_apart(t, civilians, civilians)
 	var seeds := {}
 	for civilian: Node2D in civilians:
 		_check_kit(t, civilian)
@@ -54,6 +69,8 @@ func run(t: TestContext) -> void:
 	for squad: Node in (handle["squads"] as Dictionary).values():
 		for member: Node in squad.members():
 			t.check(not civilians.has(member), "%s is in no squad" % member.name)
+	await _check_pinned(t)
+	await _check_lone_strips(t)
 
 
 ## Every civilian on a sidewalk, off the towers and out of the front door's strip.
@@ -81,9 +98,39 @@ func _check_ground(t: TestContext, handle: Dictionary, civilians: Array) -> void
 	t.check(in_strip.is_empty(), "none in the front door's strip (%s)" % str(in_strip))
 
 
-## Every civilian clear of every combatant and every other civilian.
-func _check_apart(t: TestContext, handle: Dictionary, civilians: Array) -> void:
-	var others: Array = handle["combatants"] + civilians
+## Every civilian clear of every solid piece's footprint (lamps and sidewalk clutter among them).
+func _check_furniture(t: TestContext, civilians: Array) -> void:
+	var holes := NavBuilder.furniture_holes(t.world)
+	var walks := DistrictReads.get_district_street(t.world.match_handle["district"])
+	var on_walks := holes.filter(
+		func(hole: PackedVector2Array) -> bool: return District.covered(walks, hole[0], "sidewalk"),
+	)
+	if not t.require(on_walks.size() >= 20, "premise: pieces stand on the sidewalks"):
+		return
+	var crowded: Array = []
+	for civilian: Node2D in civilians:
+		var at := civilian.global_position
+		for hole: PackedVector2Array in holes:
+			if _distance_to(at, hole) < OFF_FURNITURE:
+				crowded.append("%s at %s" % [civilian.name, at.round()])
+				break
+	t.check(crowded.is_empty(), "all start clear of furniture (%s)" % str(crowded.slice(0, 5)))
+
+
+## How far (px) `p` is from the footprint `hole`: 0 inside it.
+func _distance_to(p: Vector2, hole: PackedVector2Array) -> float:
+	if Geometry2D.is_point_in_polygon(p, hole):
+		return 0.0
+	var nearest := INF
+	for i in hole.size():
+		var next := hole[(i + 1) % hole.size()]
+		var on_edge := Geometry2D.get_closest_point_to_segment(p, hole[i], next)
+		nearest = minf(nearest, on_edge.distance_to(p))
+	return nearest
+
+
+## Every one of `civilians` clear of every one of `others` but itself.
+func _check_apart(t: TestContext, civilians: Array, others: Array) -> void:
 	var crowded: Array = []
 	for civilian: Node2D in civilians:
 		for other: Node2D in others:
@@ -91,7 +138,87 @@ func _check_apart(t: TestContext, handle: Dictionary, civilians: Array) -> void:
 					other.global_position
 			) < APART:
 				crowded.append("%s by %s" % [civilian.name, other.name])
-	t.check(crowded.is_empty(), "all start clear of everyone (%s)" % str(crowded.slice(0, 5)))
+	t.check(crowded.is_empty(), "all start clear of %s" % str(crowded.slice(0, 5)))
+
+
+## The human and a defender pinned where civilians stand when nobody else does: none stands there.
+func _check_pinned(t: TestContext) -> void:
+	var nobody := { "count": 0 }
+	var empty := await _built(t, { "defenders": nobody, "invaders": nobody }, null)
+	var free: Array = empty.get("civilians", [])
+	if not t.require(free.size() == FEW, "premise: with nobody else, %d civilians" % FEW):
+		return
+	var first: Vector2 = (free[0] as Node2D).global_position
+	var second: Vector2 = (free[1] as Node2D).global_position
+	var human: Node2D = CHARACTER.instantiate()
+	human.name = "Human"
+	var pinned := await _built(
+		t,
+		{
+			"defenders": { "count": 1, "at": [second] },
+			"invaders": nobody,
+			"human": { "node": human, "side": &"invader", "at": first },
+		},
+		human,
+	)
+	var stood: Array = pinned.get("civilians", [])
+	var combatants: Array = pinned.get("combatants", [])
+	if not t.require(
+			stood.size() == FEW and combatants.size() == 2,
+			"premise: the same match with the human and a defender",
+	):
+		return
+	t.check(
+		(combatants[0] as Node2D).global_position.distance_to(second) < 1.0
+				and human.global_position.distance_to(first) < 1.0,
+		"premise: both stand where civilians did",
+	)
+	_check_apart(t, stood, combatants)
+
+
+## No civilian round a lone house stands in its front door's strip.
+func _check_lone_strips(t: TestContext) -> void:
+	for lone_seed: int in LONE_SEEDS:
+		var yard := MainProbe.viewport(t)
+		var house := WorldGen.generate(lone_seed, PLAN, Vector2(600, 800), yard)
+		var world := Node2D.new()
+		yard.add_child(world)
+		var handle := await MatchBuilder.build(
+			MatchBuilder.spec({ "seed": lone_seed, "house": house, "civilians": CROWD }),
+			world,
+		)
+		var civilians: Array = handle.get("civilians", [])
+		if not t.require(
+			civilians.size() >= CROWD * 0.5,
+			"premise: seed %d is crowded" % lone_seed,
+		):
+			return
+		var front: Dictionary = handle["openings"].filter(
+			func(o: Dictionary) -> bool: return o["front"],
+		)[0]
+		var along := (front["outward"][0] as Vector2).orthogonal()
+		var in_strip := civilians.filter(
+			func(c: Node2D) -> bool:
+				var off: float = (c.global_position - front["pos"]).dot(along)
+				return absf(off) <= float(front["width"]) / 2.0,
+		)
+		t.check(
+			in_strip.is_empty(),
+			"seed %d: %d civilians in the front door's strip" % [lone_seed, in_strip.size()],
+		)
+
+
+## The handle of the district match of the seed with `FEW` civilians and `overrides`, in a world of
+## its own, `human` (may be null) standing by it until the match takes it in.
+func _built(t: TestContext, overrides: Dictionary, human: Node2D) -> Dictionary:
+	var viewport := MainProbe.viewport(t)
+	if human != null:
+		viewport.add_child(human)
+	var world := Node2D.new()
+	viewport.add_child(world)
+	var asked := { "seed": SEED, "plan": PLAN, "civilians": FEW }
+	asked.merge(overrides)
+	return await MatchBuilder.build(MatchBuilder.spec(asked), world)
 
 
 ## `civilian` carries only its bare hands and wears no armour.

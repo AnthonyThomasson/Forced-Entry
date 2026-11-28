@@ -6,7 +6,7 @@
       lands), `house` (a house, layout or arena already built, staged instead of a generated one; null), `defenders` / `invaders` (`{ count,
       loadout, at }`: 1 each, the side's loadout, optional explicit start points, one NPC each; a side given keeps the defaults of what it
       does not name), `human` (`{ node, side, lead, at }`: the human's character, `&"defender"` / `&"invader"`, whether it leads its side's
-      squad, an optional start; `{}` none), `civilians` (`CIVILIANS_BY_WORLD`, -1: 20 in a district, else none), `wait_nav` (true), `spawn_clearance` (20), `invader_margin` (80), `front_step` (px out of the front door, along its way out, an invading human with no `at` starts; 0: where it stands; a human defender ignores it. Main: `run.entrance_distance`), `overlays` (`{ show_<x>:
+      squad, an optional start; `{}` none), `civilians` (`CIVILIANS_BY_WORLD`, -1: 20 in a district, else none; a count: that many), `wait_nav` (true), `spawn_clearance` (20), `invader_margin` (80), `front_step` (px out of the front door, along its way out, an invading human with no `at` starts; 0: where it stands; a human defender ignores it. Main: `run.entrance_distance`), `overlays` (`{ show_<x>:
       bool }` by `OverlayRegistry` flag; a flag not named starts off). Side loadouts: `INVADER_LOADOUT` (a stun, a frag, helmet, shirt, plate
       carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Factions: `DEFENDER_FACTION` (`household`), `INVADER_FACTION` (`invader`), `CIVILIAN_FACTION` (`civilian`: no side, never hostile).
     - **Building:** `build(match_spec, world: Node2D) -> Dictionary` is a coroutine: `stage`, then `populate`; `{}` when the match was torn
@@ -21,7 +21,7 @@
       - `populate(handle, match_spec) -> Dictionary` over a staged handle: defenders and the invader team placed through `match_spawner.gd`
         from one RNG seeded with `seed` (or at the sides' `at`), each NPC bound before it joins the tree (the spawner's `bind`:
         `bind_npc` with `entry_point_for` the NPC's faction); the human joined to its side (faction, start, reparented just above the
-        district, or the lone house); a district's civilians stood on its sidewalks; the combatants armed, styled and ranked (`arm`); `squads_over`; every overlay but the holes (the stage's) started through
+        district, or the lone house); the civilians stood on sidewalks outside; the combatants armed, styled and ranked (`arm`); `squads_over`; every overlay but the holes (the stage's) started through
         `set_overlay` by the spec's `overlays`. Adds to the handle `combatants` (spawn order, the human last), `squads` (faction ->
         `Squad`), `player_stack` (or null), `leader_overlay` and `view` (the human's `PlayerView`, built last by `PlayerView.watch`, 25: null
         with no human and while `VisionConfig.enabled` is off), and `civilians` (never in `combatants`, armed or squads).

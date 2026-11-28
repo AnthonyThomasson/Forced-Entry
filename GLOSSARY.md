@@ -27,7 +27,8 @@ side and the human's stack radio. Main wires its HUDs onto it; a test reads it.
 _Avoid_: match state, match object
 
 **Civilian**:
-A character in a district match on no side: unarmed, on the sidewalks, no part of the match's verdict. No NPC ever
+A character in a match on no side (a district's, or one whose match spec asks for some): unarmed, on the sidewalks,
+no part of the match's verdict. No NPC ever
 takes one as hostile, though a round hurts one like anyone.
 _Avoid_: pedestrian, NPC (a combat AI), neutral, bystander (any body in a line of fire)
 

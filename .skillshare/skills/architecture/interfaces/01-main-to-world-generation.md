@@ -15,7 +15,7 @@
    - District reads: `WorldGen.house_of(district) -> Node2D` (the house node, on which `get_rooms`, `get_openings`, `get_doors` and
 	 `get_lobbies` read as for a lone house; null for no district), `district_rooms(district) -> Array` (every tower's rooms in world
 	 space, the house's keys plain and a neighbour's `<block>:<key>`, block 0 to 8, so no two clash) and `district_bounds(district) ->
-	 Rect2` (the street pieces' rect out to where the shells begin: what the nav bake must cover). The test reads are `DistrictReads`
+	 Rect2` (the street pieces' rect out to where the shells begin: what the nav bake must cover). Other reads: `DistrictReads`
 	 (`get_towers(district)`: `{ block, plan, turn, node, rect, front, shadow, podium, awning, sign }` per tower, block 4 the house;
 	 `get_shells(district)`: `{ rect, node, holder }`; `get_district_street(district)`: `{ kind, role, rect, node, block }` per street
 	 floor) and `WorldGen.get_streetlights` / `get_clutter` on the district root (the lamps of every sidewalk, the sidewalk clutter).
@@ -37,8 +37,8 @@
 	 world rect, `node` the floor stencil laid in it, `text` what it says ("WIP ELEVATOR LOBBY"). A tower has exactly one, empty of pieces
 	 and clutter; a house plan has none.
    - `WorldGen.bounds(rooms) -> Rect2` — the bounding box of room dicts (zero `Rect2` for none).
-   - Run-down dressing, read from the `wear`, `clutter`, `street` and `streetlights` metadata (empty for a hand-laid layout; only tests
-	 call these four getters): `WorldGen.get_wear(house)` — `{ room, pos, layer }` per wear cluster (`layer` the CanvasItem drawing that
+   - Run-down dressing, read from the `wear`, `clutter`, `street` and `streetlights` metadata (empty for a hand-laid layout; of these four, the
+	 match calls `get_street`, for a lone house's civilians): `WorldGen.get_wear(house)` — `{ room, pos, layer }` per wear cluster (`layer` the CanvasItem drawing that
 	 room's wear, one per room); `WorldGen.get_clutter(house)` — `{ room, key, node }` per walk-over clutter piece (non-solid, never
 	 carved into the nav map); `WorldGen.get_street(house)` — `{ kind, rect, node }` per piece of the street ring (`kind` `street` /
 	 `sidewalk`; none registers a `SoundSurface`, interface 16, so footsteps out there stay `outdoor`); `WorldGen.get_streetlights(house)`

@@ -193,6 +193,7 @@ func _sighting_of(other: Node, rooms: Array, now: int) -> Dictionary:
 		"name": str(other.name),
 		"faction": f if f != null else &"",
 		"ally": perception.contacts.hostility.is_ally(f if f != null else &""),
+		"civilian": perception.contacts.hostility.is_civilian(f if f != null else &""),
 		"pos": pos,
 		"vel": _track(id, pos, now),
 		"facing": looking if looking is Vector2 else Vector2.ZERO,

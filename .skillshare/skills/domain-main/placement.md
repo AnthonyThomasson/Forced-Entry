@@ -25,15 +25,16 @@ one with no `bind`.
 
 ## Civilians (`spawn_civilians`, `MatchBuilder._place_civilians`)
 
-A district match's civilians (the spec's `civilians`; none in a lone house) are `ai/civilian/civilian.tscn`, recorded in the
-spawner's `civilians` and the handle's, never among `combatants`, so `arm`, `style`, the squads, HUD and verdict never see them.
+A match's civilians (the spec's `civilians`: by default 20 in a district, none in a lone house; a named count in either) are
+`ai/civilian/civilian.tscn`, recorded in the spawner's `civilians` and the handle's, never among `combatants`, so `arm`,
+`style`, the squads, HUD and verdict never see them.
 
-- **Where:** `_civilian_candidate` alone picks a point (a district sidewalk floor drawn by area, off every tower's body); a
+- **Where:** `_civilian_candidate` alone picks a point: a sidewalk floor drawn by area (`_civilian_ground`: the district's, or
+  the lone house's street ring; a hand-built house has neither, so none is placed), off every tower's or the house's body; a
   draw in the front door's straight strip, or not `is_clear` of furniture, combatants, the human and the civilians before it,
   is drawn again (`CIVILIAN_TRIES`, then no more are placed).
 - **Looks:** the styles of `styles_of(CIVILIAN_FACTION)` (borrowed from the crews: `CharacterStyleConfig.borrowed_looks`), a
   look seed each, the plain `default_outfit`; the controller empties their hands. Spots and looks draw from `seed` XOR
   `CIVILIAN_SEED_SALT`, so combatants are placed, armed and styled alike with or without them.
 
-Tests: `general/match_civilians_count`, `general/match_civilians_spawn`.
-
+Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`.

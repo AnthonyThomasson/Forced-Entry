@@ -31,7 +31,7 @@ const INVADER_FACTION := &"invader"
 ## counts them, and no NPC ever takes one as hostile (`AgentHostility`).
 const CIVILIAN_FACTION := &"civilian"
 ## The spec's `civilians` that stands for as many as the world has: `DISTRICT_CIVILIANS` in a
-## district, none in a lone house (any negative value).
+## district, none in a lone house (any negative value). A count the spec names is placed in either.
 const CIVILIANS_BY_WORLD := -1
 ## How many civilians a district match has when its spec names no count.
 const DISTRICT_CIVILIANS := 20
@@ -91,8 +91,8 @@ const CLAIM_TTL_OF_NPCS := -1.0
 ## place of placement; a side given in `overrides` keeps the defaults of what it does not name),
 ## `human` (`{ node, side, lead, at }`: the human's character, the side it joins, `&"defender"` or
 ## `&"invader"`, whether it leads that side's squad, and optionally where it starts in place of its
-## side's placement; `{}` = no human), `civilians` (how many civilians stand on the district's
-## sidewalks; `CIVILIANS_BY_WORLD`, the default: 20 in a district, none in a lone house),
+## side's placement; `{}` = no human), `civilians` (how many civilians stand on the sidewalks
+## outside; `CIVILIANS_BY_WORLD`, the default: 20 in a district, none in a lone house),
 ## `wait_nav` (`stage` waits for the navigation maps; on),
 ## `spawn_clearance` (px a character is dropped clear of furniture, twice that of another combatant;
 ## 20), `invader_margin` (px out of the house the invaders' group point is drawn; 80), `front_step`
@@ -201,7 +201,7 @@ static func build(match_spec: Dictionary, world: Node2D) -> Dictionary:
 ## the house before it joins the tree (`bind_npc`, an invader heading for the front entrance first);
 ## the human joined to its side (its faction, and its start: the spec's `human.at`, else for a
 ## defender a clear spot in a random room) under the world, just above the house; the civilians
-## stood on the district's sidewalks and dressed (`_place_civilians`); everyone armed,
+## stood on the sidewalks outside and dressed (`_place_civilians`); everyone armed,
 ## styled and ranked (`arm`); the squads over them (`squads_over`: the human's stack radio, one
 ## squad per side and the squad-leaders overlay, shown as the spec's `overlays` says); every other
 ## debug overlay but the navigation holes (the stage's) started as the spec's `overlays` says
@@ -235,21 +235,20 @@ static func populate(handle: Dictionary, match_spec: Dictionary) -> Dictionary:
 
 
 ## The civilians of `match_spec` over the staged match `handle`: its `civilians` count
-## (`CIVILIANS_BY_WORLD`: `DISTRICT_CIVILIANS`), stood on the district's sidewalks through
-## `spawner` (`spawn_civilians`: clear of the front entrance, the spec's `human` and every NPC) and
-## dressed (`_dress_civilians`), all drawn from the spec's `seed` XOR `CIVILIAN_SEED_SALT`. None in
-## a lone house, which has no district to stand them in.
+## (`CIVILIANS_BY_WORLD`: `DISTRICT_CIVILIANS` in a district, none in a lone house), stood outside
+## through `spawner` (`spawn_civilians`: on the district's sidewalks or the lone house's, clear of
+## the front entrance, the spec's `human` and every NPC) and dressed (`_dress_civilians`), all drawn
+## from the spec's `seed` XOR `CIVILIAN_SEED_SALT`.
 static func _place_civilians(
 	spawner: RefCounted,
 	handle: Dictionary,
 	match_spec: Dictionary,
 	human: Dictionary,
 ) -> Array:
-	var district: Node2D = handle.get("district")
 	var count := int(match_spec["civilians"])
 	if count < 0:
-		count = DISTRICT_CIVILIANS
-	if district == null or count == 0:
+		count = DISTRICT_CIVILIANS if handle.has("district") else 0
+	if count == 0:
 		return []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(match_spec["seed"]) ^ CIVILIAN_SEED_SALT
@@ -258,7 +257,7 @@ static func _place_civilians(
 		_front_opening(handle["openings"]),
 		handle["rooms"],
 	)
-	spawner.spawn_civilians(district, count, rng, door, taken)
+	spawner.spawn_civilians(handle.get("district", handle["house"]), count, rng, door, taken)
 	_dress_civilians(spawner.civilians, rng)
 	return spawner.civilians
 

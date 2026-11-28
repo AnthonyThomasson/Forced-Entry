@@ -429,7 +429,7 @@ func _gather_knowledge(engaged_id: int) -> Dictionary:
 	}
 	# Von is told nothing of civilians: they are no part of the fight.
 	knowledge["contacts"] = contacts.known(self_pos).filter(
-		func(c: Dictionary) -> bool: return not contacts.hostility.is_civilian(c["faction"]),
+		func(c: Dictionary) -> bool: return not c.get("civilian", false),
 	)
 	knowledge["callouts"] = hearing.callouts()
 	return knowledge
