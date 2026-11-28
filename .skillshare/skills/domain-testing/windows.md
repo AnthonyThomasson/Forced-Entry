@@ -47,7 +47,7 @@ herdr-tasks device run -- "tools/load_check.sh --import && tools/tool_tests.sh -
 
 ## Read the verdict
 
-A run may take up to 1.5 hours: run it in the background, its output (or `--json`) into a file. Read the totals line, each FAIL / TIMEOUT line with its `bundle:`, and from the pair each `Ran N tests`, `FAIL:` / `ERROR:` and lint `FAIL`, not the whole log (`godot-run`, log-heavy runs). A change that maps to no game test has no totals line: it ends `No changed file maps to any tests`, a pass. A fresh worktree's first import prints bash's `Segmentation fault`, then `NOTE: Godot crashed on its way out of the first import`: no failure. Pass `--keep` only when those lines can't diagnose it, and say where the kept worktree is.
+A run may take up to 1.5 hours: run it in the background, its output (or `--json`) into a file. Read the totals line, each FAIL / TIMEOUT line with its `bundle:`, and from the pair each `Ran N tests`, `FAIL:` / `ERROR:` and lint `FAIL`, not the whole log (`godot-run`, log-heavy runs). A change that maps to no game test has no totals line: it ends `No changed file maps to any tests`, a pass. A fresh worktree's first import may print bash's `Segmentation fault`, then `NOTE: Godot crashed on the first import ... importing once more`: no failure unless `FAIL: import failed` follows. Pass `--keep` only when those lines can't diagnose it, and say where the kept worktree is.
 
 The **Windows verdict** you report: the commit sha, the command, the exit code, the totals and the failures.
 

@@ -33,8 +33,8 @@ class DumpSoundsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "out"
             why = ensure_imported(ROOT, Path(tmp) / "import.log")
-            # Judged by the class cache, not by the import's exit status: Godot 4.4.1 on Windows can crash on its way out
-            # (0xC0000005) of a first import that is complete. tools/run_tests.sh ignores that status too.
+            # The premise is the class cache, which the dump's class names resolve through, not the import's exit status
+            # (tools/run_tests.sh ignores that too): what did not import shows in the dump itself.
             self.assertTrue(CLASS_CACHE.is_file(), f"premise: the project is imported. {why}")
             # A log of its own, so the run does not rotate the project's shared user://logs/godot.log.
             r = subprocess.run(

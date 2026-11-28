@@ -284,18 +284,22 @@ def ensure_imported(copy, log_path: Path) -> str:
     for workspace.create to carry over, and without the cache every script naming a global class fails to parse, so
     Main never loads. tools/run_tests.sh imports a fresh checkout the same way (the tests run goes through it).
     Returns "" when the copy is imported, else why not (a non-zero exit, or no end within IMPORT_TIMEOUT) with the last
-    IMPORT_LOG_TAIL lines of its log, which lives in the hit folder the run removes. An access violation after the
-    import wrote the class cache is an import: Godot 4.4.1 on Windows can crash so on its way out of a first one."""
+    IMPORT_LOG_TAIL lines of its log, which lives in the hit folder the run removes. Godot 4.4.1 on Windows can crash
+    with an access violation on a first import. The class cache is written long before the import ends, so after such a
+    crash with the cache written it imports once more, and that one's status is the answer."""
     cache = Path(copy) / ".godot" / "global_script_class_cache.cfg"
     if cache.is_file():
         return ""
     with open(log_path, "w") as out:
-        try:
-            done = subprocess.run([godot_binary(), "--headless", "--path", str(copy), "--import"], cwd=copy,
+        def import_once() -> int:
+            return subprocess.run([godot_binary(), "--headless", "--path", str(copy), "--import"], cwd=copy,
                                   env=game_env(copy), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
-                                  timeout=IMPORT_TIMEOUT, check=False)
-            crashed_at_exit = done.returncode in ACCESS_VIOLATION and cache.is_file()
-            why = "" if done.returncode == 0 or crashed_at_exit else f"exited with {done.returncode}"
+                                  timeout=IMPORT_TIMEOUT, check=False).returncode
+        try:
+            status = import_once()
+            if status in ACCESS_VIOLATION and cache.is_file():
+                status = import_once()
+            why = f"exited with {status}" if status != 0 else ""
         except subprocess.TimeoutExpired:
             why = f"did not finish within {IMPORT_TIMEOUT:g} s"
     if not why:
