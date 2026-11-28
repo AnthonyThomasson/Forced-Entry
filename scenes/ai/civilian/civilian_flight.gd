@@ -1,0 +1,256 @@
+extends RefCounted
+## AI domain: a civilian's flight from shooting (docs/civilians.md): what it heard, where it runs,
+## hiding there crouched, and the way back out once all is quiet. The controller feeds it the noises
+## (`hear`, `struck`) and asks `move` each physics frame while it is `active`.
+
+enum State {
+	CALM,
+	SEARCHING,
+	RUNNING,
+	STRAIGHT,
+	HIDING,
+	LEAVING,
+}
+
+const Search := preload("res://scenes/ai/civilian/civilian_hide_search.gd")
+const Spots := preload("res://scenes/ai/civilian/civilian_hide_spots.gd")
+const Dash := preload("res://scenes/ai/civilian/civilian_dash.gd")
+## Running straight away, it is held up when it covers under `CRAWL` px in `STALL` s, and looks
+## this far (px) ahead for the house and the edge of the ground.
+const STALL := 0.3
+const CRAWL := 12.0
+const AHEAD := 24.0
+## The turns (rad) off straight away tried in order when held up, none past a right angle, so it
+## never comes nearer the source.
+const BENDS: Array[float] = [0.0, 0.8, -0.8, 1.5, -1.5]
+
+## The physics frame a way out of a building was last routed: one a frame among all civilians,
+## whose quiet spells end together.
+static var _routed := -1
+
+## Where the flight stands.
+var state := State.CALM
+## Where the shooting it flees came from.
+var source := Vector2.INF
+## Noises not yet heeded: `[point, way]`, `way` the hit's direction, ZERO for a shot or burst.
+var _heard: Array = []
+## Seconds since anything was heard, and since this flight began.
+var _quiet := 0.0
+var _age := 0.0
+## The walking ground (`civilian_controller.gd` `walk_on`).
+var _ground := {}
+var _search: Search
+var _dash := Dash.new()
+## Running straight away: where it set off, where it last made headway, the seconds since, and
+## the turn of `BENDS` it is on.
+var _straight := [Vector2.ZERO, Vector2.ZERO, 0.0, 0]
+
+
+## Flee over `ground` (see `civilian_controller.gd` `walk_on`).
+func setup(ground: Dictionary) -> void:
+	_ground = ground
+
+
+## A shot or a burst at `point` was heard.
+func hear(point: Vector2) -> void:
+	_heard.append([point, Vector2.ZERO])
+
+
+## It was hit at `point` by something going `way`.
+func struck(point: Vector2, way: Vector2) -> void:
+	_heard.append([point, way.normalized()])
+
+
+## Whether it has anything but its calm walk to do.
+func active() -> bool:
+	return state != State.CALM or not _heard.is_empty()
+
+
+## One physics frame for `character`; false once it is calm again, to walk on from where it is.
+## `walk` is its calm walk (`civilian_walk.gd`), asked the way back out of a building.
+func move(character: Node2D, delta: float, walk: RefCounted) -> bool:
+	_quiet += delta
+	_age += delta
+	for noise: Array in _heard:
+		_heed(character, noise[0], noise[1])
+	_heard.clear()
+	character.movement.move_input = Vector2.ZERO
+	character.movement.run_input = state in [State.RUNNING, State.STRAIGHT]
+	if character.movement.run_input:
+		character.movement.set_posture(&"stand")
+	match state:
+		State.SEARCHING:
+			_await_search(character)
+		State.RUNNING:
+			_run(character, delta)
+		State.STRAIGHT:
+			_run_straight(character, delta)
+		State.HIDING:
+			_hide(character, walk)
+		State.LEAVING:
+			_leave(character, delta, walk)
+	return state != State.CALM
+
+
+## Let go of the spot and the search (it has died).
+func drop(character: Node) -> void:
+	state = State.CALM
+	Spots.release(_ground, character.get_instance_id())
+	if _search != null:
+		_search.cancel()
+		_search = null
+
+
+## Take in a noise at `point` (a hit's direction `way`): the quiet starts afresh. Calm or walking
+## out, it flees it. Hiding, it flees anew from a hit and from a place that can see it. Under way,
+## only from such a place well round to another side (`CivilianFlightTuning.new_side`).
+func _heed(character: Node2D, point: Vector2, way: Vector2) -> void:
+	_quiet = 0.0
+	var hit := way != Vector2.ZERO
+	var from := _back_along(character, way) if hit else point
+	match state:
+		State.CALM, State.LEAVING:
+			_flee(character, from)
+		State.HIDING:
+			if hit or _sees(character, from):
+				_flee(character, from)
+		_:
+			var here := character.global_position
+			var round_from := absf(here.direction_to(from).angle_to(here.direction_to(source)))
+			if (_age >= CivilianFlightTuning.settle_time
+					and round_from > CivilianFlightTuning.new_side
+					and (hit or _sees(character, from))):
+				_flee(character, from)
+
+
+## Where a hit going `way` is taken to have come from.
+func _back_along(character: Node2D, way: Vector2) -> Vector2:
+	var here := character.global_position
+	var far := here - way * CivilianFlightTuning.hit_back
+	var eye := BodyHeights.eye(BodyHeights.STAND)
+	var met := SightRay.hit(
+		TwinSpace.space_of(character), PlanSpace.lift(here, eye), PlanSpace.lift(far, eye),
+	)
+	return far if met.is_empty() else PlanSpace.plan_of(met["position"]) + way * 4.0
+
+
+## Whether a standing eye at `from` sees the body as it is.
+func _sees(character: Node2D, from: Vector2) -> bool:
+	return SightRay.sees(
+		TwinSpace.space_of(character),
+		PlanSpace.lift(from, BodyHeights.eye(BodyHeights.STAND)),
+		character.global_position,
+		BodyHeights.sight_points(character.movement.body_posture()),
+	)
+
+
+## Start a flight from `from`.
+func _flee(character: Node2D, from: Vector2) -> void:
+	drop(character)
+	source = from
+	_age = 0.0
+	state = State.SEARCHING
+	_search = Search.new(character, _ground, from)
+	Search.begin(_search)
+
+
+## Stand where it is until its search is done, then set off.
+func _await_search(character: Node2D) -> void:
+	character.movement.aim_point = source
+	Search.serve()
+	if not _search.done:
+		return
+	var found: Dictionary = _search.found
+	_search = null
+	if found.is_empty():
+		_go_straight(character)
+		return
+	Spots.take(_ground, character.get_instance_id(), found["spot"])
+	_dash.start(character, found["route"])
+	state = State.RUNNING
+
+
+## Set off straight away from the source.
+func _go_straight(character: Node2D) -> void:
+	var here := character.global_position
+	_straight = [here, here, 0.0, 0]
+	state = State.STRAIGHT
+
+
+## Run to the spot. One it cannot get to: it hides where it is if out of sight, else runs straight
+## away.
+func _run(character: Node2D, delta: float) -> void:
+	_dash.move(character, delta)
+	if _dash.done:
+		state = State.HIDING
+	elif _dash.failed:
+		if _sees(character, source):
+			Spots.release(_ground, character.get_instance_id())
+			_go_straight(character)
+		else:
+			state = State.HIDING
+
+
+## No spot to be had: away from the source, bending round what holds it up, until it has run far
+## enough or there is no way on.
+func _run_straight(character: Node2D, delta: float) -> void:
+	var here := character.global_position
+	_straight[2] += delta
+	if here.distance_to(_straight[1]) > CRAWL:
+		_straight[1] = here
+		_straight[2] = 0.0
+	elif _straight[2] >= STALL:
+		_straight[2] = 0.0
+		_straight[3] += 1
+	var away := source.direction_to(here)
+	if away == Vector2.ZERO:
+		away = -character.facing
+	while _straight[3] < BENDS.size() and _barred(here, away.rotated(BENDS[_straight[3]])):
+		_straight[3] += 1
+	if (_straight[3] >= BENDS.size()
+			or here.distance_to(_straight[0]) >= CivilianFlightTuning.straight_run):
+		state = State.HIDING
+		character.movement.run_input = false
+		return
+	var way := away.rotated(BENDS[_straight[3]])
+	character.movement.move_input = way
+	character.movement.aim_point = here + way * 100.0
+
+
+## Whether the step `way` from `here` goes into the house or off the district.
+func _barred(here: Vector2, way: Vector2) -> bool:
+	var ahead := here + way * AHEAD
+	var house: Rect2 = _ground.get("house", Rect2())
+	var bounds: Rect2 = _ground.get("bounds", Rect2())
+	return ((house.has_point(ahead) and not house.has_point(here))
+			or (bounds.has_area() and bounds.has_point(here) and not bounds.has_point(ahead)))
+
+
+## Crouched and still, watching where it came from, until the quiet spell is over.
+func _hide(character: Node2D, walk: RefCounted) -> void:
+	if _quiet < CivilianFlightTuning.quiet_time:
+		character.movement.set_posture(&"crouch")
+		character.movement.aim_point = source
+		return
+	var here := character.global_position
+	var indoors: bool = walk.is_indoors(here)
+	if (indoors and _routed == Engine.get_physics_frames()
+			or not character.movement.set_posture(&"stand")):
+		return
+	Spots.release(_ground, character.get_instance_id())
+	state = State.CALM
+	# Indoors it walks out by the doors; the calm walk takes it from the sidewalk.
+	var out: Vector2 = walk.way_back(here) if indoors else Vector2.INF
+	if out != Vector2.INF:
+		_routed = Engine.get_physics_frames()
+		_dash.start(character, NavBuilder.route(NavWorld.map_of(character), here, out))
+		state = State.LEAVING
+
+
+## Walk out of the building, at its own pace.
+func _leave(character: Node2D, delta: float, walk: RefCounted) -> void:
+	character.movement.set_posture(&"stand")
+	_dash.move(character, delta)
+	character.movement.move_input *= walk.pace()
+	if _dash.done or _dash.failed:
+		state = State.CALM

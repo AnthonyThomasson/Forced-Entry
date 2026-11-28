@@ -1,0 +1,51 @@
+extends GameTest
+## #270, docs/civilians.md CV11 and CV12: a shot from a place that cannot see a hidden civilian
+## does not move it, but starts its quiet spell afresh.
+
+const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
+const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
+const START := Vector2(-200, -800)
+const GUNMAN := Vector2(250, -800)
+const QUIET := 6.0
+## The second shot comes this long (s) after the first.
+const LATER := 4.0
+
+
+func describe() -> Dictionary:
+	return {
+		"name": "A shot that cannot see a hidden civilian keeps it down",
+		"description": "A second shot from the same unseeing place leaves a hidden civilian where "
+			+ "it is, and its quiet spell is counted from that shot.",
+		"tags": ["ai", "civilian", "district", "flight"],
+		"timeout": 60.0,
+	}
+
+
+func configure(s: TestSetup) -> void:
+	s.district(Walk.SEED, Walk.PLAN)
+	s.von_down()
+	s.set_static(CivilianFlightTuning, &"quiet_time", QUIET)
+	s.actor(&"civ", &"civilian", START)
+	s.actor(&"gunman", &"puppet", GUNMAN, { "start_slot": 3 })
+
+
+func run(t: TestContext) -> void:
+	var civ := t.actor(&"civ") as Node2D
+	await t.frames(5)
+	var first := t.time
+	var source: Vector2 = await Flight.shot(t, &"gunman", GUNMAN + Vector2(300, 0))
+	var seen: Dictionary = await Flight.until_hidden(t, civ, source, LATER - 0.5)
+	if not t.require(seen["hidden"], "premise: it hides in time"):
+		return
+	await t.seconds(first + LATER - t.time)
+	var at := civ.global_position
+	var again: Vector2 = await Flight.shot(t, &"gunman", GUNMAN + Vector2(300, 0))
+	var second := t.time
+	if not t.require(not Flight.seen_from(civ, again), "premise: the gunman cannot see it"):
+		return
+	await t.seconds(first + QUIET + 1.5 - t.time)
+	t.check(Flight.hidden(civ), "past the first shot's quiet spell it is still down")
+	t.check(civ.global_position.distance_to(at) < 6.0, "where it was")
+	var up := func() -> bool: return civ.movement.posture() == &"stand"
+	if t.check(await t.until(up, QUIET), "it stands up in the end"):
+		t.check(t.time - second >= QUIET - 0.1, "a spell after the second shot")

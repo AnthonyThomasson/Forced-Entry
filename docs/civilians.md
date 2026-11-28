@@ -1,10 +1,13 @@
 # Civilians
 
-The district's bystanders and how they walk. The tests named under each behaviour assert this document. The pieces:
-`scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walkway graph (`DistrictWalkways`, interface 1) and
-`MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning`.
+The district's bystanders: how they walk, and how they flee shooting. The tests named under each behaviour assert this
+document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walkway graph (`DistrictWalkways`,
+interface 1) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning` (the walk),
+`CivilianFlightTuning` (the flight).
 
 ## Calm walking
+
+CV1 to CV6 are a calm civilian's; one fleeing shooting is under "Flight".
 
 **CV1. Walking the walkways.** A civilian walks the district's walkway graph edge by edge: along the sidewalks, and over
 an inner road only inside a crossing's strip (round a seal that shuts it in, CV5, apart). At a node it takes another
@@ -66,11 +69,56 @@ Tests: `ai/civilian/civilian_rejoins_the_walkway`, `ai/civilian/civilian_picks_i
 `ai/civilian/civilian_match_start_seed_98`, `ai/civilian/civilian_match_start_seed_100`,
 `ai/civilian/civilian_match_start_seed_109`.
 
-**CV6. No walkways, no walk.** In a world that is no district (a lone house, a test layout) a civilian stands where it
-is.
+**CV6. No walkways, no walk.** In a world that is no district (a lone house, a test layout) a calm civilian stands
+where it is.
 
 Tests: `ai/civilian/civilian_stands_without_walkways`.
 
-**CV7. Not carved.** A civilian is no hole in the steering map, walking or standing.
+**CV7. Not carved.** A civilian is no hole in the steering map, walking, standing or fleeing.
 
 Tests: `navigation/civilian_not_carved`, `navigation/civilian_walking_not_carved`.
+
+## Flight
+
+**CV8. Hearing.** A civilian hears a shot (at the muzzle) and a burst (at its centre) within 900 px (`hearing_range`),
+walls or no walls, and a hit on itself (a blast's hit apart: it hears the burst). A hit is taken to have come from
+`hit_back` px back along its way, short of whatever stands between. Beyond range it does nothing. A civilian that hears
+any of these while calm flees from that place.
+
+Tests: `ai/civilian/civilian_flees_away_from_a_shot`, `ai/civilian/civilian_hit_starts_a_flight`,
+`ai/civilian/civilian_blast_starts_a_flight`, `ai/civilian/civilian_ignores_far_shooting`.
+
+**CV9. Where it runs.** It stands while it looks, then runs at run speed to a spot where the place it flees cannot see a
+body crouched: along a sidewalk (round a corner) or in a room of a tower other than the house, within `search_radius`.
+The house is never one, and no way goes into it. The way is a NavBuilder route (it may cross a road anywhere and go
+into towers), at most `route_cap` long and never nearer that place than where it set off. Of the spots that qualify it
+takes the one least seen on the way, the length counting for a little. All civilians share a budget of work a physics
+frame (`units_per_frame`), first begun first served, so with 20 fleeing at once one may stand about 2 s before it runs.
+With no spot it runs straight away, bending up to a right angle round what holds it up, never into the house or off the
+district, up to `straight_run` px, and crouches there, seen or not.
+
+Tests: `ai/civilian/civilian_flees_away_from_a_shot`, `ai/civilian/civilian_hides_in_a_tower`,
+`ai/civilian/civilian_hides_round_a_corner`, `ai/civilian/civilian_never_hides_in_the_house`,
+`ai/civilian/civilian_never_runs_past_the_shooter`, `ai/civilian/civilian_with_no_cover_runs_away`.
+
+**CV10. Doors and people on the way.** A shut or ajar door across its way is opened from beside its latch and gone
+through, and is left open. Running, it bends past whoever is just ahead rather than minding them (CV4). A door that
+will not open, or a way on which it keeps getting nowhere, is given up: it hides where it is if out of sight, else runs
+straight away.
+
+Tests: `ai/civilian/civilian_hides_in_a_tower`, `ai/civilian/civilian_walks_again_after_quiet`.
+
+**CV11. At the spot.** It crouches, watching where the shooting came from, and stays. A new shot or burst from a place
+that can see it (a standing eye), or a new hit, starts a flight from there; one from a place that cannot does not move
+it. While still looking or running, only such a place well round to another side (`new_side`, as the civilian sees it)
+turns it, and no sooner than `settle_time` after the flight began.
+
+Tests: `ai/civilian/civilian_hides_in_a_tower`, `ai/civilian/civilian_flees_again_when_seen`,
+`ai/civilian/civilian_unseen_shot_resets_the_quiet`, `ai/civilian/civilian_turns_from_a_shot_ahead`.
+
+**CV12. Quiet again.** Every noise it hears (CV8) starts the quiet spell afresh. After 30 s of quiet (`quiet_time`) a
+hidden one stands and walks calmly again: from inside a tower it first walks out by a NavBuilder route, opening doors,
+at its own pace; from there, or from where it hid outdoors, CV5 takes it back to the walkway (one left in a road walks
+off it to the nearest sidewalk). While walking out, anything heard starts a new flight.
+
+Tests: `ai/civilian/civilian_walks_again_after_quiet`, `ai/civilian/civilian_unseen_shot_resets_the_quiet`.

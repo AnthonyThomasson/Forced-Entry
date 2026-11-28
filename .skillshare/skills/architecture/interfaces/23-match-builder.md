@@ -14,9 +14,8 @@
       - `stage(match_spec, world) -> Dictionary` (coroutine) is the world stage: the spec's `house` moved under `world`, or a district
         generated from its `seed`, `plan` and `entrance` (1); `NavBuilder.build` over the district root with every tower's rooms and `WorldGen.district_bounds` (house:
         its own), the `nav_debug.gd` overlay, the `nav_updater.gd` re-baker (9; ticks after the wait);
-        it lights nothing (Main's 3D view lights the match, `WorldLighting3D`, 20); `world` is registered with `WorldRng` first (11). With `wait_nav`: two physics frames, then until `NavBuilder.ready` holds on the
-  planning map and its steering map (at most `NAV_SYNC_MS`, else `push_error`), so no NPC is placed before the
-        maps answer. Builds the twin space (29); returns `{ world, house, rooms, site_rooms, openings, nav_debug, twins }`: `house` the building the match is fought over and `rooms` / `openings` its own, `site_rooms` the site's every room, plus `district` (its root) when generated.
+        it lights nothing (20); `world` is registered with `WorldRng` first (11). With `wait_nav`: two physics frames, then until `NavBuilder.ready` holds on the
+  planning map and its steering map (at most `NAV_SYNC_MS`, else `push_error`). Builds the twin space (29); returns `{ world, house, rooms, site_rooms, openings, nav_debug, twins }`: `house` the building the match is fought over and `rooms` / `openings` its own, `site_rooms` the site's every room, plus `district` (its root) when generated.
       - `populate(handle, match_spec) -> Dictionary` over a staged handle: defenders and the invader team placed through `match_spawner.gd`
         from one RNG seeded with `seed` (or at the sides' `at`), each NPC bound before it joins the tree (the spawner's `bind`:
         `bind_npc` with `entry_point_for` the NPC's faction); the human joined to its side (faction, start, reparented just above the
@@ -26,9 +25,9 @@
         with no human and while `VisionConfig.enabled` is off), and `civilians` (never in `combatants`, armed or squads).
     - **The bind rule, once:** `bind_npc(npc, rooms, openings, entry_point := Vector2.ZERO)` hands the NPC's controller its `rooms`,
       `openings` and, when given, `entry_point`, **before the NPC joins the tree**; the controller is found by the group `npc_controllers`
-      (7: authored on the scene). `entry_point_for(faction, openings) -> Vector2` is the front entrance for an
+      (7). `entry_point_for(faction, openings) -> Vector2` is the front entrance for an
       invader (ZERO in a house with none), ZERO for a defender. `bind_civilians(civilians, district, walk_seed)` hands each civilian's
-      `walk_on(ground, seed)` the district's walkways (1; null: none), tower rects and street solids. `bind_squad(npc, squad, stack := null,
+      `walk_on(ground, seed)` the walkways (1; null: none), tower rects, street solids and, to flee by, other towers' rooms and the house and district rects. `bind_squad(npc, squad, stack := null,
       own_claims := false)` (21), `bind_player(player, rooms, openings) -> Node` (17) and `callout_ttl_of(members) -> float` (21) are
       the squad's and the human's.
     - **Arming and squads:**

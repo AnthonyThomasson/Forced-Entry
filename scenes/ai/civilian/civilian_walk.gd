@@ -64,6 +64,30 @@ func head_for(from: int, to: int) -> void:
 	_wait = 0.0
 
 
+## Take the walk up again from wherever it is now, after a first stand.
+func rejoin() -> void:
+	_leave_graph()
+	_wait = _rng.randf_range(FIRST_STAND_MIN, FIRST_STAND_MAX)
+
+
+## Its own share of walk speed.
+func pace() -> float:
+	return _pace
+
+
+## Whether `point` is in a building of its ground.
+func is_indoors(point: Vector2) -> bool:
+	return _inside(point)
+
+
+## The nearest point of a sidewalk edge to `here`, or INF with no sidewalk.
+func way_back(here: Vector2) -> Vector2:
+	if (_ground.get("nodes", PackedVector2Array()) as PackedVector2Array).is_empty():
+		return Vector2.INF
+	var edges := _sidewalk_edges(here)
+	return Vector2.INF if edges.is_empty() else edges[0]["on"]
+
+
 ## Whether it has stopped at a node for a while (it will walk on by itself).
 func pausing() -> bool:
 	return _wait > 0.0 and _to >= 0
@@ -314,7 +338,7 @@ func _edges_near(here: Vector2) -> Array:
 
 ## Whether `point` is in a building.
 func _inside(point: Vector2) -> bool:
-	var buildings: Array = _ground["buildings"]
+	var buildings: Array = _ground.get("buildings", [])
 	return buildings.any(func(rect: Rect2) -> bool: return rect.has_point(point))
 
 

@@ -2,7 +2,7 @@
 
 The district's bystanders: `civilian.tscn` (faction `civilian`, empty-handed, outside `npc_controllers`) with its own
 brainless controller, the second sanctioned AI controller beside the GoalController (interface 7). Spec:
-`docs/civilians.md` (the calm walk). Tests: `tests/ai/civilian/`.
+`docs/civilians.md` (CV1 to CV7 the calm walk, CV8 to CV12 the flight from shooting). Tests: `tests/ai/civilian/`.
 
 To an NPC they are never hostile, their steps are no lead, Von is not told of them, and no walk rounds one (none is carved
 out of the steering map: group `NavBuilder.UNCARVED`).
@@ -15,10 +15,18 @@ out of the steering map: group `NavBuilder.UNCARVED`).
 | `civilian_steer.gd` | Bending round the character just ahead, waiting, never walking into one it touches; `press_on` lifts that for a while. |
 | `civilian_headway.gd` | Stuck: no headway over the ground for its patience (waits behind one pausing not counted), so it turns back. Held about one spot for `hold_cap`, by anything: turns back and presses on. |
 | `civilian_tuning.gd` (`CivilianTuning`) | Pace, pause, stray, escape, way-apart, notice, stall and hold tunables. |
+| `civilian_flight.gd` | The flight's states (calm, searching, running, straight, hiding, leaving), what a noise does in each, the quiet clock. The controller feeds it `shot`, `explosion` and its own `hit` (10), pre-filtered by distance. |
+| `civilian_hide_search.gd` | One search as a job: the spots in reach tried nearest first against the rules of CV9; `serve()` shares `units_per_frame` among all of them, first in first out. |
+| `civilian_hide_spots.gd` | The spots of a ground (along sidewalks, in rooms), built once and kept in the ground dict, with the spots taken, so two keep apart. |
+| `civilian_dash.gd`, `civilian_doors.gd` | The way along a NavBuilder route: doors in it opened (24, duck-typed), open leaves gone round, people bent past, a fresh route when stuck. |
+| `civilian_flight_tuning.gd` (`CivilianFlightTuning`) | Hearing range, quiet spell, search, budget and re-flight tunables. |
 
-**No AI → World Generation edge:** `MatchBuilder.bind_civilians` (23) reads the walkway graph, the towers' rects and the
-streets' solid footprints (the towers' walls among them) and hands them over as plain data.
+**No AI → World Generation edge:** `MatchBuilder.bind_civilians` (23) reads the walkway graph, the towers' rects, the
+streets' solid footprints (the towers' walls among them) and, for a flight, the other towers' room rects, the house's rect
+and the district's, and hands them over as plain data.
 
 **Cost.** A leg's way is worked out once per edge from the solid rects, and with no way open again only every 2 s; a
 NavBuilder route is asked only to walk out of a building, at most one a physics frame among all civilians; the look for
-others is one frame in three.
+others is one frame in three. A flight's ray, snap and route work is capped per
+frame for all civilians together (`units_per_frame`), so 20 fleeing at once queue instead of spiking a frame; the spot
+list is built once per ground.

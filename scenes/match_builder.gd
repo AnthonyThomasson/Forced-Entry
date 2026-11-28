@@ -237,9 +237,11 @@ static func populate(handle: Dictionary, match_spec: Dictionary) -> Dictionary:
 
 ## The one rule civilians' controllers are handed their walk by: the walkway graph of `district`
 ## (`DistrictWalkways.of`; null, a world that is no district: none, and they stand), the rects of
-## its towers' rooms, which they never walk into, the footprints of what is solid on its streets
-## (read once: `NavBuilder.furniture_holes`, and the towers' walls) and a seed for each, drawn from
-## `walk_seed`, of its own pace and choices. Nothing for a character whose controller takes no walk.
+## its towers' rooms, which they never walk into calmly, the footprints of what is solid on its
+## streets (read once: `NavBuilder.furniture_holes`, and the towers' walls), for a flight the rooms
+## of every tower but the house, the house's rect and the district's, and a seed for each, drawn
+## from `walk_seed`, of its own pace and choices. Nothing for a character whose controller takes no
+## walk.
 static func bind_civilians(civilians: Array, district: Node2D, walk_seed: int) -> void:
 	_bind(civilians, _walking_ground(district), walk_seed)
 
@@ -256,7 +258,7 @@ static func _bind(civilians: Array, ground: Dictionary, walk_seed: int) -> void:
 
 
 ## What a civilian of `district` walks (`bind_civilians`): `{ nodes, neighbours, blocks, buildings,
-## solids }`, empty for null.
+## solids, rooms, house, bounds }`, empty for null.
 static func _walking_ground(district: Node2D) -> Dictionary:
 	var ground := DistrictWalkways.of(district)
 	var buildings := DistrictReads.get_towers(district).map(
@@ -276,6 +278,17 @@ static func _walking_ground(district: Node2D) -> Dictionary:
 		solids.append((tower["rect"] as Rect2).grow(past))
 	ground["buildings"] = buildings
 	ground["solids"] = solids
+	var house := WorldGen.house_of(district)
+	var rooms: Array = []
+	for tower: Dictionary in DistrictReads.get_towers(district):
+		if tower["node"] == house:
+			ground["house"] = tower["rect"]
+		else:
+			rooms.append_array(WorldGen.get_rooms(tower["node"]).map(
+				func(room: Dictionary) -> Rect2: return room["rect"],
+			))
+	ground["rooms"] = rooms
+	ground["bounds"] = WorldGen.district_bounds(district)
 	return ground
 
 
