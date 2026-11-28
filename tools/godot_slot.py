@@ -11,13 +11,12 @@
 The pool has max(1, cores / 2) slots, each a lock file `slot<i>.lock` in $GAME_TEST_SLOT_DIR (default
 $TMPDIR/forced-entry-godot-slots), taken with flock. `run` waits for a free one (saying so once, `waiting for a Godot
 slot (<n> of <n> taken)`, on fd N, stderr by default or when fd N is not open; polls every $GAME_TEST_SLOT_POLL seconds,
-0.5 by default), writes
-its pid into the file and execs COMMAND on the same pid with the lock's file descriptor inherited: the slot is held by
-the command itself, so it is freed when the command exits, however it ends. A process the command started that outlives
-it (a Von server) keeps the lock held, but the file names the command's pid, which is dead: a lock file whose pid is
-dead counts as free, and is replaced by a new file. Takers go one at a time (an flock on `slot-reclaim.lock` in the same
-directory), so two never reclaim the same orphan; `free`, `status` and the wait notice only look (a shared lock that is let
-go at once): they take no slot, write no pid and replace no file.
+0.5 by default), writes its pid into the file and execs COMMAND on the same pid with the lock's file descriptor
+inherited: the slot is held by the command itself, so it is freed when the command exits, however it ends. A process the
+command started that outlives it (a Von server) keeps the lock held, but the file names the command's pid, which is
+dead: a lock file whose pid is dead counts as free, and is replaced by a new file. Takers go one at a time (an flock on
+`slot-reclaim.lock` in the same directory), so two never reclaim the same orphan; `free`, `status` and the wait notice
+only look (a shared lock that is let go at once): they take no slot, write no pid and replace no file.
 `--mute` drops COMMAND's stdout and stderr and keeps the wait notice: a caller that wants a quiet command passes it and
 redirects nothing, since on Windows the notice comes on stderr (Git Bash's fd 3 does not reach a native program).
 
@@ -601,7 +600,7 @@ def run(argv: list) -> int:
         time.sleep(poll)
         fd = take_any()
     if WINDOWS:
-        return run_child(argv, mute)  # no exec: this process holds the lock while the command runs, and exits with its status
+        return run_child(argv, mute)  # no exec: this process holds the lock while the command runs
     os.set_inheritable(fd, True)
     if mute:
         devnull = os.open(os.devnull, os.O_WRONLY)
