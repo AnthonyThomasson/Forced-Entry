@@ -1,13 +1,16 @@
 """tools/dump_sounds.gd, the dev aid that renders the SoundBank's sounds to .wav files (domain-audio): a smoke test on
 the real engine. Run headless on this checkout with `--filter=tinnitus/whine`, a profile name no other profile
 contains, it exits 0, says it rendered one sound and writes that profile's one file, a WAV, and nothing else: the
-filter kept that profile alone. Skipped with no Godot to be had, as the other real-engine tool tests are.
+filter kept that profile alone. A checkout never imported (a fresh worktree, as `device run` makes) is imported first:
+the script's class names resolve only with the class cache. Skipped with no Godot to be had, as the other real-engine
+tool tests are.
 """
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
+from tools.coverage.runner import ensure_imported
 from tools.coverage.tests.support import env_with_godot, godot_binary, needs_godot
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,6 +30,7 @@ class DumpSoundsTests(unittest.TestCase):
             self.assertTrue(path.is_file(), f"premise: {path.relative_to(ROOT)} exists")
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "out"
+            self.assertEqual(ensure_imported(ROOT, Path(tmp) / "import.log"), "", "premise: the project is imported")
             # A log of its own, so the run does not rotate the project's shared user://logs/godot.log.
             r = subprocess.run(
                 [godot_binary(), "--headless", "--path", str(ROOT), "--log-file", str(Path(tmp) / "godot.log"),
