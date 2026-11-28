@@ -1,8 +1,8 @@
 extends GameTest
-## #270: where a match's civilians start and what they are. A declared count of them, ten times a
-## match's 20 so that the draws reach every place the rules shut (the front door's strip, the ground
-## under the towers, the lamps and clutter, each other), stands on the district's sidewalks, off
-## every tower's body, out of the straight strip of the house's front door, and clear of solid
+## #270: where a match's civilians start and what they are. A declared count of them, twice a
+## match's 100 so that the draws reach every place the rules shut (the front door's strip, the
+## ground under the towers, the lamps and clutter, each other), stands on the district's sidewalks,
+## off every tower's body, out of the straight strip of the house's front door, and clear of solid
 ## furniture and of each other. Each is on no side: no squad has it; it carries nothing but its bare
 ## hands, wears no armour, and is drawn in one of the crew looks with a seed of its own.
 ##

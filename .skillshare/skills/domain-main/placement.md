@@ -25,7 +25,7 @@ one with no `bind`.
 
 ## Civilians (`spawn_civilians`, `MatchBuilder._place_civilians`)
 
-A match's civilians (the spec's `civilians`: by default 20 in a district, none in a lone house; a named count in either) are
+A match's civilians (the spec's `civilians`: by default 100 in a district, none in a lone house; a named count in either) are
 `ai/civilian/civilian.tscn`, recorded in the spawner's `civilians` and the handle's, never among `combatants`, so `arm`,
 `style`, the squads, HUD and verdict never see them.
 

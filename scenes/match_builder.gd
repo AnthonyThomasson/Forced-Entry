@@ -35,7 +35,7 @@ const CIVILIAN_FACTION := &"civilian"
 ## district, none in a lone house (any negative value). A count the spec names is placed in either.
 const CIVILIANS_BY_WORLD := -1
 ## How many civilians a district match has when its spec names no count.
-const DISTRICT_CIVILIANS := 20
+const DISTRICT_CIVILIANS := 100
 ## Salt mixed into the house seed for the loadout draws, so picking guns never shifts the NPC
 ## placement that the house seed already pins ("LOAD").
 const LOADOUT_SEED_SALT := 0x4c4f4144
@@ -93,7 +93,7 @@ const CLAIM_TTL_OF_NPCS := -1.0
 ## `human` (`{ node, side, lead, at }`: the human's character, the side it joins, `&"defender"` or
 ## `&"invader"`, whether it leads that side's squad, and optionally where it starts in place of its
 ## side's placement; `{}` = no human), `civilians` (how many civilians stand on the sidewalks
-## outside; `CIVILIANS_BY_WORLD`, the default: 20 in a district, none in a lone house),
+## outside; `CIVILIANS_BY_WORLD`, the default: 100 in a district, none in a lone house),
 ## `wait_nav` (`stage` waits for the navigation maps; on),
 ## `spawn_clearance` (px a character is dropped clear of furniture, twice that of another combatant;
 ## 20), `invader_margin` (px out of the house the invaders' group point is drawn; 80), `front_step`

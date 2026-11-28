@@ -153,7 +153,7 @@ Tests: `ai/civilian/civilian_walks_again_after_quiet`, `ai/civilian/civilian_uns
 
 ## Who they are
 
-**CV13. Count and spawn.** A district match has 20 civilians, a lone house or a test world none, unless the match spec's
+**CV13. Count and spawn.** A district match has 100 civilians, a lone house or a test world none, unless the match spec's
 `civilians` names a count. Each starts on a sidewalk, out of the front door's strip and clear of every combatant, the
 human, solid furniture and each other, never where it would be shut in (CV5). They are no combatants: they are not
 armed, ranked or in a squad.

@@ -170,7 +170,7 @@ static var _bakes_mark: Array = []
 ## its centre house (the match is fought over that house, in nine towers and their streets),
 ## `per_side` defenders and as many invaders built as Main builds a match (`s.declared_match`),
 ## scripted Von (combat, engage) and the callouts, vision and pursuit on. `civilians` more stand on
-## the district's sidewalks (a test world has none unless asked; Main builds 20).
+## the district's sidewalks (a test world has none unless asked; Main builds 100).
 static func configure_match(s: TestSetup, per_side: int, civilians := 0) -> void:
 	s.district(MATCH_SEED, MATCH_PLAN)
 	# Doors off until #178 and #159 make this family door-aware.

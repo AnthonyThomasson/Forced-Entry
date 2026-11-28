@@ -1,21 +1,21 @@
 extends GameTest
 ## #270: how many civilians a match gets. The match spec names no count by default, as Main's does:
-## a district match then has 20, a match in a lone house none, and a test world's declared match
+## a district match then has 100, a match in a lone house none, and a test world's declared match
 ## none unless it names a count. Civilians are the handle's `civilians`, never its `combatants`,
 ## and no controller of theirs is a combat one (the group `npc_controllers`), so the match HUD, the
 ## verdict and the command server never count them.
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
-## The spec's numbers (the ticket's plan), not the code's.
-const IN_A_DISTRICT := 20
+## The spec's number (docs/civilians.md CV13), not the code's.
+const IN_A_DISTRICT := 100
 const SEED := 7
 const PLAN := "garage_home"
 
 
 func describe() -> Dictionary:
 	return {
-		"name": "A district match has 20 civilians, a lone house and a test world none",
-		"description": "Matches built from the default spec: 20 civilians in a district, none in "
+		"name": "A district match has 100 civilians, a lone house and a test world none",
+		"description": "Matches built from the default spec: 100 civilians in a district, none in "
 			+ "a lone house; a test world's declared district match has none unless it names a "
 			+ "count; civilians are no combatants.",
 		"tags": ["setup", "match", "district", "civilian", "spawn"],
@@ -38,7 +38,7 @@ func run(t: TestContext) -> void:
 	if not t.require(district.has("district"), "premise: the default spec builds a district"):
 		return
 	var civilians: Array = district["civilians"]
-	t.expect_eq(civilians.size(), IN_A_DISTRICT, "a district match from the default spec has 20")
+	t.expect_eq(civilians.size(), IN_A_DISTRICT, "a district match from the default spec has 100")
 	_check_apart(t, district, civilians)
 	var yard := MainProbe.viewport(t)
 	var house := WorldGen.generate(SEED, PLAN, Vector2(600, 800), yard)
