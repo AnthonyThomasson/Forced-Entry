@@ -19,6 +19,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SETUP = ROOT / "tools" / "setup"
@@ -38,9 +39,11 @@ def write_exe(path: Path, text: str = FAKE_ECHO) -> Path:
 
 
 def path_without(*names: str, front: tuple[Path, ...] = ()) -> str:
-    """The real PATH without the folders that hold any of `names`, `front` folders first."""
+    """The real PATH without the folders that hold any of `names`, `front` folders first. A folder holds a name when
+    which() finds it there, or a file of exactly that name is in it: Windows' which() answers only with an extension, and
+    Git Bash's `command -v` also finds a script with none (a `godot` shim)."""
     kept = [d for d in os.environ.get("PATH", "").split(os.pathsep)
-            if d and not any(shutil.which(n, path=d) for n in names)]
+            if d and not any(shutil.which(n, path=d) or os.path.isfile(os.path.join(d, n)) for n in names)]
     return os.pathsep.join([str(f) for f in front] + kept)
 
 
@@ -236,7 +239,7 @@ class GodotTests(Scratch):
             self.skipTest("this Mac's /Applications Godot answers first (as it should)")
         write_exe(self.bin / "uname", "#!/usr/bin/env bash\necho Darwin\n")
         mono = write_exe(self.tmp / "h" / "Applications" / "Godot_mono.app" / "Contents" / "MacOS" / "Godot")
-        env = self.godot_env(PATH=path_without("godot", "godot4", "uname", front=(self.bin,)) + os.pathsep + os.environ["PATH"])
+        env = self.godot_env()
         got = bash("fe_find_godot", env).stdout.strip()
         self.assertTrue(got.endswith("Godot_mono.app/Contents/MacOS/Godot"), got)
         self.assertTrue(same(native(got, env), str(mono)))
@@ -249,6 +252,21 @@ class GodotTests(Scratch):
         r = bash("fe_use_godot", self.godot_env())
         self.assertEqual(r.returncode, 2)
         self.assertIn("Godot binary not found", r.stderr)
+
+    def test_the_no_godot_path_hides_a_shim_that_windows_which_does_not_see(self):
+        # Windows' which() answers only for a name with an extension; Git Bash also runs a file with a shebang and none.
+        shim = write_exe(self.tmp / "shim" / "godot")
+        real_which = shutil.which
+
+        def windows_which(name, path=None):
+            found = real_which(name, path=path)
+            return found if found and Path(found).suffix else None
+
+        with mock.patch.dict(os.environ, PATH=f"{shim.parent}{os.pathsep}{os.environ['PATH']}"):
+            self.assertEqual(bash("command -v godot", child_env()).returncode, 0, "premise: bash sees the shim")
+            with mock.patch.object(shutil, "which", windows_which):
+                env = self.godot_env()
+        self.assertEqual(bash("command -v godot", env).stdout.strip(), "")
 
     def test_fe_use_godot_exports_the_binary(self):
         binary = write_exe(self.home / "godot" / self.version / "Godot_v4_win64_console.exe")
