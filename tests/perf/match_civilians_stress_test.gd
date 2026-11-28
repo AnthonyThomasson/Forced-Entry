@@ -7,7 +7,7 @@ extends GameTest
 ## out of its earshot, so every `SHOT_EVERY` frames of the window a `shot` event is posted beside a
 ## civilian still walking, which Audio, Lighting and the civilians take as a real round (no NPC
 ## listens to `shot`). Some civilians walking in every frame and some running in the window are
-## checked, and that the combatants are the ten the match was built with, no civilian among them.
+## checked. The fight fingerprint records the civilians after the combatants.
 ## Headless measures CPU only; rendering is not in these numbers.
 ## The window plays the same every run (walking 2 to 11, running up to 10 and in 278 of the frames,
 ## 3 shots posted). Five runs through the `--quiet` gate (#270, load 4.6 to 5.3 at the gate): avg
@@ -56,7 +56,7 @@ func run(t: TestContext) -> void:
 				% [combatants.size(), civilians.size()],
 	):
 		return
-	Perf.record_fight(t, self, combatants)
+	Perf.record_fight(t, self, combatants + civilians)
 	if not await Perf.warm_until_contact(t, "civilian match", combatants):
 		return
 	var walking: Array[int] = []
@@ -81,11 +81,6 @@ func run(t: TestContext) -> void:
 	t.check(
 		running.max() >= RUNNING_AT_ONCE,
 		"civilians flee in the window (%d running at once at the most)" % running.max(),
-	)
-	t.check(
-		(t.world.match_handle["combatants"] as Array).size() == PER_SIDE * 2
-				and not combatants.any(func(c: Node) -> bool: return civilians.has(c)),
-		"the combatants are the ten the match was built with, no civilian among them",
 	)
 	t.check(
 		not DecisionStub.requests.is_empty(),

@@ -1,8 +1,8 @@
 # Perf · The fight fingerprint (`tests/_perf/fight_fingerprint.gd`, #203)
 
 What a revision's match is made of, one line a physics frame, so two plays can be diffed and the first frame they differ on named
-(`perf-nondeterminism.md`). Each of the four match guards (`match_5v5_stress`, `grenade_match_stress`, `match_10v10_stress`,
-`match_npc_vision`) calls `Perf.record_fight(t, self, characters)` first thing in `run`; it covers the warm-up and the whole
+(`perf-nondeterminism.md`). Each of the five match guards (`match_5v5_stress`, `grenade_match_stress`, `match_10v10_stress`,
+`match_npc_vision`, `match_civilians_stress`, whose civilians follow its combatants as further NPCs) calls `Perf.record_fight(t, self, characters)` first thing in `run`; it covers the warm-up and the whole
 window, and does nothing, and costs nothing (no signal connected), unless the environment holds `GAME_TEST_FINGERPRINT_DIR`.
 
 - **Emit:** `GAME_TEST_FINGERPRINT_DIR=DIR tools/run_tests.sh --id=perf/match_5v5_stress`. `run_tests.sh` hands DIR to every engine

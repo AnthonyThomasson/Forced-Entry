@@ -1,7 +1,7 @@
 # Civilians
 
-The district's bystanders: how they walk, and how they flee shooting. The tests named under each behaviour assert this
-document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walkway graph (`DistrictWalkways`,
+The district's bystanders: who they are (CV13 to CV16), how they walk, and how they flee shooting. The tests named
+under each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walkway graph (`DistrictWalkways`,
 interface 1) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning` (the walk),
 `CivilianFlightTuning` (the flight).
 
@@ -54,7 +54,7 @@ Tests: `ai/civilian/civilian_steers_round_others`, `ai/civilian/civilian_passes_
 **CV5. Back to the walkway.** A civilian off the graph (where it was placed, or shoved or thrown well off its edge) gets
 back along the sidewalk. By a sidewalk edge (within `stray` + 24 px of it) it walks on along one, toward an end nothing
 seals it off from; from further off it first goes straight to the nearest point of a sidewalk edge, through no tower;
-from inside a tower, out by a NavBuilder route. It never gets back by a way over a road, nor sets out over one from a
+from inside a tower, out as in CV12 (waiting 2 s when there is no way). It never gets back by a way over a road, nor sets out over one from a
 sidewalk. So a civilian placed on a sidewalk stays on sidewalks and crossings from the start; on a block whose sides are
 all sealed it leaves by a crossing, and at a corner with none it walks what is open to it.
 
@@ -90,7 +90,7 @@ Tests: `ai/civilian/civilian_flees_away_from_a_shot`, `ai/civilian/civilian_hit_
 
 **CV9. Where it runs.** It stands while it looks, then runs at run speed to a spot where the place it flees cannot see a
 body crouched: along a sidewalk (round a corner) or in a room of a tower other than the house, within `search_radius`.
-The house is never one, and no way goes into it. The way is a NavBuilder route (it may cross a road anywhere and go
+The house (a lone house too) is never one, and no way goes into it. The way is a NavBuilder route (it may cross a road anywhere and go
 into towers), at most `route_cap` long and never nearer that place than where it set off. Of the spots that qualify it
 takes the one least seen on the way, the length counting for a little. All civilians share a budget of work a physics
 frame (`units_per_frame`), first begun first served, so with 20 fleeing at once one may stand about 1 s before it runs.
@@ -100,6 +100,7 @@ district, up to `straight_run` px, and crouches there, seen or not.
 
 Tests: `ai/civilian/civilian_flees_away_from_a_shot`, `ai/civilian/civilian_hides_in_a_tower`,
 `ai/civilian/civilian_hides_round_a_corner`, `ai/civilian/civilian_never_hides_in_the_house`,
+`ai/civilian/civilian_keeps_out_of_a_lone_house`, `ai/civilian/civilian_of_a_lone_house_match_keeps_out`,
 `ai/civilian/civilian_never_runs_past_the_shooter`, `ai/civilian/civilian_with_no_cover_runs_away`,
 `ai/civilian/civilian_takes_the_covered_way`, `ai/civilian/civilian_route_keeps_out_of_the_house`,
 `ai/civilian/civilian_straight_run_keeps_out_of_the_house`, `ai/civilian/civilians_share_the_search_budget`,
@@ -133,9 +134,43 @@ Tests: `ai/civilian/civilian_hides_in_a_tower`, `ai/civilian/civilian_flees_agai
 `ai/civilian/civilian_sets_off_between_two_close_gunmen`.
 
 **CV12. Quiet again.** Every noise it hears (CV8) starts the quiet spell afresh. After 30 s of quiet (`quiet_time`) a
-hidden one stands and walks calmly again: from inside a tower it first walks out by a NavBuilder route, opening doors,
-at its own pace; from there, or from where it hid outdoors, CV5 takes it back to the walkway (one left in a road walks
-off it to the nearest sidewalk). While walking out, anything heard starts a new flight.
+hidden one stands and walks calmly again: from inside a tower it first walks out, opening doors, at its own pace; from
+there, or from where it hid outdoors, CV5 takes it back to the walkway (one left in a road walks off it to the nearest
+sidewalk). While walking out, anything heard starts a new flight.
+
+The way out of a tower is a NavBuilder route that gets there. The map can seal a place it walked into (the open leaf of a
+door it came through is carved where it stands): then it goes back the way it came. With neither, or still inside at the
+end of the way, it waits 2 s and tries again, taking the other of the two first. A civilian with no way out takes none
+of the others' turns to ask for one (one route a physics frame among them all).
 
 Tests: `ai/civilian/civilian_walks_again_after_quiet`, `ai/civilian/civilian_unseen_shot_resets_the_quiet`,
-`ai/civilian/civilian_flees_a_shot_walking_out`.
+`ai/civilian/civilian_flees_a_shot_walking_out`, `ai/civilian/civilian_leaves_a_sealed_pocket`,
+`ai/civilian/civilian_with_no_way_out_leaves_routes_to_others`.
+
+## Who they are
+
+**CV13. Count and spawn.** A district match has 20 civilians, a lone house or a test world none, unless the match spec's
+`civilians` names a count. Each starts on a sidewalk, out of the front door's strip and clear of every combatant, the
+human, solid furniture and each other, never where it would be shut in (CV5). They are no combatants: they are not
+armed, ranked or in a squad.
+
+Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`.
+
+**CV14. Look.** Each wears the defenders' crew look (the `merc` / `borg` wardrobe styles, with a look seed of its own)
+in plain clothes with no armour, and holds nothing.
+
+Tests: `general/match_civilians_spawn`.
+
+**CV15. Never hostile.** Civilians have a faction of their own. No defender or invader takes one for a hostile, whether
+by sight, trespass or a stray hit; their steps are no lead and Von is not told of them. One standing in an NPC's line of
+fire holds its shot, as any body does, and one standing in an NPC's way does not hold it up.
+
+Tests: `ai/civilian/civilian_defender_never_hostile`, `ai/civilian/civilian_invader_never_targets`,
+`ai/civilian/civilian_footsteps_no_lead`, `ai/civilian/civilian_not_in_snapshot`,
+`ai/perception/fire_line_held_by_any_body`, `ai/civilian/civilian_walked_past`.
+
+**CV16. Hurt and killed.** A civilian is hurt and killed like anyone: by rounds (the human's among them), by a blast and
+by a vehicle. Its death is logged, and nothing else follows from it for the match.
+
+Tests: `ai/civilian/civilian_killed_by_round`, `ai/civilian/civilian_killed_by_the_players_round`,
+`ai/civilian/civilian_hurt_by_frag`, `ai/civilian/civilian_killed_by_a_car`.
