@@ -8,9 +8,9 @@ class_name Physics
 ## stays a leaf domain other systems depend on but it never depends back.
 
 
-## Impulse a hit imparts to the struck object, before the object's own mass divides it
-## (that happens in Knockback.apply_impulse). Follows the striker's travel direction,
-## scaled by its speed factor and by whether it penetrated (a pass-through dumps less
+## Impulse a hit imparts to the struck object, before the object's own mass divides it (the
+## engine does that on a 3D body, a character in its knockback). Follows the striker's travel
+## direction, scaled by its speed factor and by whether it penetrated (a pass-through dumps less
 ## momentum than a ricochet/embed). Tuned by PhysicsImpactConfig.
 static func impact_impulse(hit: HitInfo) -> Vector2:
 	var force_scale := (PhysicsImpactConfig.penetration_scale

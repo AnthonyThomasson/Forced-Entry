@@ -60,7 +60,7 @@ func run(t: TestContext) -> void:
 	var post: Node2D = t.object(&"post")
 	# The premise: the post is anchored (a shove through the pushable contract leaves it where it
 	# stands).
-	post.apply_impulse(SHOVE)
+	Knockback.push(post, SHOVE)
 	await t.frames(10)
 	var drift := post.global_position.distance_to(POST_AT)
 	if not t.require(

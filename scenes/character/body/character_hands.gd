@@ -216,8 +216,8 @@ func _set_punch(value: float, hand: int) -> void:
 ## Detection is a shape query at the fist's RAW (unclamped) punch position, which extends into
 ## whatever is being hit — the drawn hand still rests on the surface via _resolve_hand. The
 ## shove and damage scale with the swing's range of motion (how fast the fist is moving). A
-## punch pushes (via the pushable contract) but never deforms; walls have no `apply_impulse`,
-## so they take damage without moving.
+## punch pushes (via the pushable contract) but never deforms; a wall takes nothing from it (it
+## has no `apply_impulse` and no `take_damage`), the blow is only reported.
 func _report_hits() -> void:
 	var end := Vector2.ZERO
 	var item: Item = _character.inventory.current_item()

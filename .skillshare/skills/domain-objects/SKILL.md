@@ -33,10 +33,10 @@ the 3D meshes (`art/`, `meshes.md`) read them through the carrier. A wall's outl
 - **Hittable (3):** every piece and wall implements it. The striker decides the ballistic outcome and hands over a `HitInfo`; the
   object decides what the hit *does to it* (shove, deform, debris). A melee punch or kick shoves through the pushable contract and does
   **not** deform.
-- **Pushable (5):** furniture is a plan handle: its `apply_impulse(v, at)` and `get_mass()` serve the contract (through the free 3D body that leads it; a pusher calls `Knockback.push`). A
+- **Pushable (5):** furniture is a plan handle with `apply_impulse(v, at)` (a no-op) and `get_mass()`; a pusher calls `Knockback.push`, which shoves the free 3D body that leads it. A
   character's shoves pass the contact offset as `at`, so a piece pushed near one end turns about the far end (the body's own
   torque, `PhysicsImpactConfig.body_angular_damp`). An **anchored** piece (`anchored: true`, the streetlight's post) has a static twin:
-  every shove is ignored and its `take_hit` skips `Knockback`, but it is still found by queries, struck, dented, throws
+  every shove is ignored and its `take_hit` skips `Knockback.push`, but it is still found by queries, struck, dented, throws
   debris and is carved into the nav map (`tests/objects/anchored_piece_test.gd`, `tests/navigation/anchored_hole_test.gd`).
 - **Door (24):** a `Door` is hittable (a full-height wall in the twin space, its material's `penetration`) and pushable (a shut one never moves; an ajar one turns about its hinge): `doors.md`. A door's `transparent` is fixed at spawn: Vision caches it for the door's life (interface 3).
 - **Interactable (8):** `get_interactions()` returns the `interactions` field of the definition; interaction is catalogue data.
@@ -44,7 +44,7 @@ the 3D meshes (`art/`, `meshes.md`) read them through the carrier. A wall's outl
 ## Physics parts
 
 `object_physics.gd` (`compose()`, `add_smear()`, `soak()`, `release()`) adds the Physics components as child nodes and holds them
-(`physics.knockback`, `physics.deformable`) and the silhouette its dents leave. A piece has no collider: its body is its twin, and non-solid decor (a rug) has none. A non-solid piece of cloth (`material`
+(`physics.deformable`) and the silhouette its dents leave. A piece has no collider: its body is its twin, and non-solid decor (a rug) has none. A non-solid piece of cloth (`material`
 `fabric`: rug, mat, cardboard) registers a porous `BloodSurface` rect; other walk-over decor registers none. `BloodSmear` goes on
 solid pieces only, re-fed the footprint polygon when the silhouette is rebuilt.
 

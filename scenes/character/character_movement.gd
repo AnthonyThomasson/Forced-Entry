@@ -311,9 +311,6 @@ func _apply_pushes(lead: CharacterBody3D) -> float:
 		var dir: Vector2 = -contact["normal"]
 		var impulse := (CharacterPushConfig.impulse * input_strength
 				* character.get_physics_process_delta_time())
-		if not collider.has_method("get_mass"):
-			collider.apply_impulse(dir * impulse)
-			continue
 		# At the point of contact, so a piece pushed off-centre turns; carried, never driven faster
 		# than we walk.
 		CharacterPush.shove(

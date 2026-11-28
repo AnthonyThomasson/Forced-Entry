@@ -364,7 +364,7 @@ func damage_taken() -> float:
 	return anatomy.deformable.damage_total if anatomy.deformable else 0.0
 
 
-# --- Pushable contract (interface 5: Knockback transfers, blasts, a walking character, punch, kick)
+# --- Pushable contract (interface 5: a sliding piece, a vehicle, a blast, a walk, punch, kick) ---
 
 
 ## Take a shove; divided by mass and folded into locomotion. `_at` (the contact offset from the
@@ -389,7 +389,7 @@ func blast_push(from: Vector2, impulse: float) -> void:
 
 ## The character's mass, used by pushers to scale their shove.
 func get_mass() -> float:
-	return maxf(CharacterPushConfig.player_mass, 0.5)
+	return Knockback.mass_of(CharacterPushConfig.player_mass)
 
 
 ## First child that can drive this character (has a `control` method).
