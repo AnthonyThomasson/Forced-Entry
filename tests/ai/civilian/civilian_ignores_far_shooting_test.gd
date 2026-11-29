@@ -30,7 +30,7 @@ func run(t: TestContext) -> void:
 	var far: Vector2 = await Flight.shot(t, &"far", FAR + Vector2(300, 0))
 	t.require(far.distance_to(START) > 900.0, "premise: a shot past 900 px")
 	await t.seconds(3.0)
-	t.check(civ.movement.posture() == &"stand", "still standing")
+	t.check(civ.posture.stance() == &"stand", "still standing")
 	t.check(civ.global_position.distance_to(START) < 2.0, "where it was")
 	var near: Vector2 = await Flight.shot(t, &"near", NEAR + Vector2(300, 0))
 	t.require(near.distance_to(START) < 900.0, "premise: a shot within 900 px")

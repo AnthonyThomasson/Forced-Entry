@@ -42,7 +42,7 @@ func run(t: TestContext) -> void:
 	t.require(tower.has_point(civ.global_position), "premise: in the tower")
 	var spot := civ.global_position
 	var walking := func() -> bool:
-		return (civ.movement.posture() == &"stand"
+		return (civ.posture.stance() == &"stand"
 				and civ.global_position.distance_to(spot) > 10.0)
 	if not t.require(await t.until(walking, QUIET + 6.0), "premise: it sets out"):
 		return

@@ -26,7 +26,7 @@ static func shot(t: TestContext, id: StringName, toward: Vector2) -> Vector2:
 
 ## Whether `civ` has stopped, crouched.
 static func hidden(civ: Node2D) -> bool:
-	return civ.movement.posture() == &"crouch" and civ.movement.velocity.length() < STILL
+	return civ.posture.stance() == &"crouch" and civ.movement.velocity.length() < STILL
 
 
 ## Whether a standing eye at `source` sees `civ` as it is now.
@@ -35,7 +35,7 @@ static func seen_from(civ: Node2D, source: Vector2) -> bool:
 		TwinSpace.space_of(civ),
 		PlanSpace.lift(source, BodyHeights.eye(BodyHeights.STAND)),
 		civ.global_position,
-		BodyHeights.sight_points(civ.movement.body_posture()),
+		BodyHeights.sight_points(civ.posture.pose()),
 	)
 
 

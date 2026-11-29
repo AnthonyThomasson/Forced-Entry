@@ -31,10 +31,10 @@ func run(t: TestContext) -> void:
 	if not t.require(await t.until(crouched, 3.0), "premise: it hides"):
 		return
 	var at := civ.global_position
-	var stands := func() -> bool: return civ.movement.posture() == &"stand"
+	var stands := func() -> bool: return civ.posture.stance() == &"stand"
 	if not t.require(await t.until(stands, Indoors.QUIET + 3.0), "premise: it sets off out"):
 		return
-	var down := func() -> bool: return civ.movement.posture() == &"crouch"
+	var down := func() -> bool: return civ.posture.stance() == &"crouch"
 	if not t.require(await Indoors.pin(t, civ, at, down, 15.0), "it crouches again"):
 		return
 	var brain: Object = TestContext.controller_of(civ, &"walk_on")

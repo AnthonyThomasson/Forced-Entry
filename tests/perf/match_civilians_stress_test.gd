@@ -94,7 +94,7 @@ func run(t: TestContext) -> void:
 static func _walks(civ: Node2D) -> bool:
 	return (not civ.is_dead
 			and not civ.movement.is_running()
-			and civ.movement.posture() == &"stand"
+			and civ.posture.stance() == &"stand"
 			and civ.movement.velocity.length() > WALKING)
 
 

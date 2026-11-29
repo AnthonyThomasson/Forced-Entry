@@ -95,7 +95,7 @@ func move(character: Node2D, delta: float, walk: RefCounted) -> bool:
 	character.movement.move_input = Vector2.ZERO
 	character.movement.run_input = state in [State.RUNNING, State.STRAIGHT]
 	if character.movement.run_input:
-		character.movement.set_posture(&"stand")
+		character.posture.set_stance(&"stand")
 	match state:
 		State.SEARCHING:
 			_await_search(character)
@@ -212,7 +212,7 @@ func _sees(character: Node2D, from: Vector2, posture := &"") -> bool:
 		PlanSpace.lift(from, BodyHeights.eye(BodyHeights.STAND)),
 		character.global_position,
 		BodyHeights.sight_points(
-			character.movement.body_posture() if posture == &"" else posture),
+			character.posture.pose() if posture == &"" else posture),
 	)
 
 
@@ -314,7 +314,7 @@ func _hide(character: Node2D, delta: float, walk: RefCounted) -> void:
 	var quiet := _quiet >= CivilianFlightTuning.quiet_time
 	if quiet and _set_off(character, delta, walk):
 		return
-	character.movement.set_posture(&"crouch")
+	character.posture.set_stance(&"crouch")
 	if not quiet:
 		character.movement.aim_point = source
 
@@ -332,7 +332,7 @@ func _set_off(character: Node2D, delta: float, walk: RefCounted) -> bool:
 		out = walk.way_out(character)
 		if out.is_empty():
 			return false
-	if not character.movement.set_posture(&"stand"):
+	if not character.posture.set_stance(&"stand"):
 		return false
 	Spots.release(_ground, character.get_instance_id())
 	if not indoors:
@@ -353,7 +353,7 @@ func _set_off(character: Node2D, delta: float, walk: RefCounted) -> bool:
 ## Walk out of the building, at its own pace. One that is not out at the end of it, or gets no
 ## further, hides where it is, takes that spot and tries again in a while.
 func _leave(character: Node2D, delta: float, walk: RefCounted) -> void:
-	character.movement.set_posture(&"stand")
+	character.posture.set_stance(&"stand")
 	_dash.move(character, delta)
 	character.movement.move_input *= walk.pace()
 	if not (_dash.done or _dash.failed):

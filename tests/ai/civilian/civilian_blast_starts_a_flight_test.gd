@@ -24,7 +24,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var civ := t.actor(&"civ") as Node2D
 	await t.frames(10)
-	t.require(civ.movement.posture() == &"stand", "premise: it stands")
+	t.require(civ.posture.stance() == &"stand", "premise: it stands")
 	Explosion.stun(BURST, t.world, null, {})
 	var seen: Dictionary = await Flight.until_hidden(t, civ, BURST, 15.0)
 	t.check(seen["ran"], "it runs")

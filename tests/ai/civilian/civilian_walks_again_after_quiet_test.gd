@@ -42,7 +42,7 @@ func run(t: TestContext) -> void:
 		return
 	var tower := Flight.tower(t, BLOCK)
 	t.require(tower.has_point(civ.global_position), "premise: in the tower")
-	var up := func() -> bool: return civ.movement.posture() == &"stand"
+	var up := func() -> bool: return civ.posture.stance() == &"stand"
 	if not t.require(await t.until(up, QUIET + 3.0), "it stands up again"):
 		return
 	t.check(t.time - heard >= QUIET - 0.1, "not before the spell is over")

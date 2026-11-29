@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 	var stood := [false]
 	await t.until(
 		func() -> bool:
-			stood[0] = stood[0] or civ.movement.posture() != &"crouch"
+			stood[0] = stood[0] or civ.posture.stance() != &"crouch"
 			return false,
 		Indoors.QUIET + 6.0,
 	)

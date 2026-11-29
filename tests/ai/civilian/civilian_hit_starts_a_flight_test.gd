@@ -28,7 +28,7 @@ func run(t: TestContext) -> void:
 	var brute := t.puppet(&"brute")
 	brute.aim_at(civ)
 	await t.seconds(0.3)
-	t.require(civ.movement.posture() == &"stand", "premise: it stands")
+	t.require(civ.posture.stance() == &"stand", "premise: it stands")
 	brute.punch()
 	var hit := func(d: Dictionary) -> bool: return d.get("victim") == civ
 	if not t.require(

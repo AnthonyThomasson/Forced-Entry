@@ -46,6 +46,6 @@ func run(t: TestContext) -> void:
 	await t.seconds(first + QUIET + 1.5 - t.time)
 	t.check(Flight.hidden(civ), "past the first shot's quiet spell it is still down")
 	t.check(civ.global_position.distance_to(at) < 6.0, "where it was")
-	var up := func() -> bool: return civ.movement.posture() == &"stand"
+	var up := func() -> bool: return civ.posture.stance() == &"stand"
 	if t.check(await t.until(up, QUIET), "it stands up in the end"):
 		t.check(t.time - second >= QUIET - 0.1, "a spell after the second shot")
