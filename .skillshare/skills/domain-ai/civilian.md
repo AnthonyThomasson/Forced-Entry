@@ -4,8 +4,10 @@ The district's bystanders: `civilian.tscn` (faction `civilian`, empty-handed, ou
 brainless controller, the second sanctioned AI controller beside the GoalController (interface 7). Spec:
 `docs/civilians.md` (CV1 to CV7 the calm walk, CV8 to CV12 the flight from shooting, CV13 to CV16 who they are). Tests: `tests/ai/civilian/`.
 
-To an NPC they are never hostile, their steps are no lead, Von is not told of them, and no walk rounds one (none is carved
-out of the steering map: group `NavBuilder.UNCARVED`).
+To an NPC they are never hostile, their steps are no lead, and no walk rounds one (none is carved out of the steering
+map: group `NavBuilder.UNCARVED`). Von hears of one only as what blocks a line of fire (the line stays blocked, the
+shot held): "a bystander", never its name (`AgentTactics.object_label`). The faction tag is declared once,
+`AgentHostility.CIVILIAN_FACTION`; `MatchBuilder.CIVILIAN_FACTION` is it.
 
 | File | Role |
 |---|---|

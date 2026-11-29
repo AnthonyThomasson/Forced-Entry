@@ -9,7 +9,8 @@ extends RefCounted
 ## The perception sets the four rules from the NPC's tuning (`tuning.hostility`: `on_sight`,
 ## `on_trespass`, `on_attack`, `ttl`).
 
-## The civilians' faction (their scene's tag, `MatchBuilder.CIVILIAN_FACTION`).
+## The civilians' faction, the one declaration of it (their scene's tag; Main reads it as
+## `MatchBuilder.CIVILIAN_FACTION`).
 const CIVILIAN_FACTION := &"civilian"
 
 ## Every non-allied character seen is hostile.

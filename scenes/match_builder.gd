@@ -24,13 +24,14 @@ const MATCH_SPAWNER := preload("res://scenes/match_spawner.gd")
 ## interface 21).
 const SQUAD := preload("res://scenes/ai/team/squad.gd")
 const CIVILIAN_CONTROLLER := preload("res://scenes/ai/civilian/civilian_controller.gd")
+const AGENT_HOSTILITY := preload("res://scenes/ai/perception/agent_hostility.gd")
 ## Faction tags the two NPC scenes carry (authored on the scenes); a human joining a side takes its
 ## tag so that side's NPCs treat them as an ally.
 const DEFENDER_FACTION := &"household"
 const INVADER_FACTION := &"invader"
 ## The civilians' faction, authored on their scene: on no side, so no squad, arming or verdict
 ## counts them, and no NPC ever takes one as hostile (`AgentHostility`).
-const CIVILIAN_FACTION := &"civilian"
+const CIVILIAN_FACTION := AGENT_HOSTILITY.CIVILIAN_FACTION
 ## The spec's `civilians` that stands for as many as the world has: `DISTRICT_CIVILIANS` in a
 ## district, none in a lone house (any negative value). A count the spec names is placed in either.
 const CIVILIANS_BY_WORLD := -1

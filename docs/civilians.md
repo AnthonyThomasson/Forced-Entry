@@ -168,9 +168,10 @@ wall, its knees go into it). Its walk, and what hits it, run every frame.
 Tests: `general/match_civilians_spawn`, `character/coarse_body_cadence`.
 
 **CV15. Never hostile, never watched.** Civilians have a faction of their own. No defender or invader takes note of one
-by sight: it is never a contact, so Von is not told of it. None takes one for a hostile, whether by trespass or a stray
-hit, and their steps are no lead. One standing in an NPC's line of fire still holds its shot, as any body does (the line
-is a ray against bodies), and one standing in an NPC's way does not hold it up.
+by sight: it is never a contact. None takes one for a hostile, whether by trespass or a stray hit, and their steps are
+no lead. One standing in an NPC's line of fire still holds its shot, as any body does (the line is a ray against
+bodies). That is all Von hears of one: the line is blocked by "a bystander" (in a throw's words, "behind the
+bystander"), never by name. One standing in an NPC's way does not hold it up.
 
 Tests: `ai/civilian/civilian_defender_never_hostile`, `ai/civilian/civilian_invader_never_targets`,
 `ai/civilian/civilian_footsteps_no_lead`, `ai/civilian/civilian_not_in_snapshot`,
