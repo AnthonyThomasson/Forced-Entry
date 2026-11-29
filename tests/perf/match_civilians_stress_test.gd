@@ -13,9 +13,9 @@ extends GameTest
 ## frames, 3 shots posted).
 ## Each civilian is a whole character, about 0.19 ms a frame headless: with 100 the window was red
 ## (avg about 26, p95 about 30 ms) until their bodies were made cheaper (NPC sight skips them, they
-## pose every second frame and sweep no hand or leg: `character/body.md`). Three quiet runs since
-## (load 3.4 to 4.9): avg 15.0 to 15.4, p95 19.0 to 19.7, max 25.0 to 26.8 ms against 16.7, 20 and
-## 33.4: p95 has under 1 ms to spare. The budget is not loosened.
+## pose every second frame and sweep no hand or leg: `character/body.md`). Six quiet runs since
+## (load 2.6 to 5.2): avg 14.3 to 15.4, p95 18.0 to 19.7, max 23.3 to 26.8 ms against 16.7, 20 and
+## 33.4: p95 is the closest, with 0.3 to 2 ms to spare. The budget is not loosened.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const PER_SIDE := 5
