@@ -49,7 +49,7 @@ func initial(debug: bool) -> void:
 ## A match is built (`handle`), in `spectator` mode or not: take the mode's saved scope (the default
 ## `all` for a played match, `selected` for a watched one, when none is saved or the saved one is
 ## not offered there) and, for a played match, show the overlays on it.
-func begin(spectator: bool, handle: Dictionary) -> void:
+func begin(spectator: bool, handle: MatchHandle) -> void:
 	mode = OVERLAY_REGISTRY.MODE_WATCH if spectator else OVERLAY_REGISTRY.MODE_PLAY
 	scope = OVERLAY_REGISTRY.default_scope(mode)
 	var saved: String = Settings.overlay_scopes.get(mode, scope)
@@ -61,7 +61,7 @@ func begin(spectator: bool, handle: Dictionary) -> void:
 
 ## The scope `chosen` on the bar: keep it for the mode, save it and apply it live (a played match
 ## by the match builder's one rule; a watched one is the inspector's).
-func change_scope(chosen: String, handle: Dictionary) -> void:
+func change_scope(chosen: String, handle: MatchHandle) -> void:
 	scope = chosen
 	Settings.set_overlay_scope(mode, chosen)
 	if inspector != null and is_instance_valid(inspector):
@@ -101,7 +101,7 @@ func build(debug: bool) -> void:
 ## the match `handle` by the one rule (`MatchBuilder.set_overlay`): the navigation holes and the
 ## squad leaders to the match's single overlays, and in player mode an NPC's own overlay to every
 ## NPC.
-func route(flag: String, on: bool, handle: Dictionary) -> void:
+func route(flag: String, on: bool, handle: MatchHandle) -> void:
 	if flag == OVERLAY_REGISTRY.PERF:
 		if is_instance_valid(perf):
 			perf.set_shown(on)
@@ -109,4 +109,4 @@ func route(flag: String, on: bool, handle: Dictionary) -> void:
 			and not OVERLAY_REGISTRY.is_global(flag)):
 		inspector.set_flag(flag, on)
 	else:
-		MatchBuilder.set_overlay(handle, flag, on)
+		MatchBuilder.set_overlay(handle, flag, on, scope)

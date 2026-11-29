@@ -42,12 +42,8 @@ var _anchor: Vector2 = Vector2.ZERO
 ## Everything one match builds (house, nav map, NPCs, inspector, and the blood / debris they leave)
 ## lives under this node, so an endless run clears a match by freeing it.
 var _world: Node2D = null
-## This match's human (the spec's `human` node), null in a spectator match.
-var _human: Node2D = null
-## This match's handle (`MatchBuilder.build`'s): its world, house, rooms, doorways, combatants,
-## squads (by faction), the human's stack radio and the navigation-holes and squad-leaders
-## overlays; {} between matches.
-var _match: Dictionary = {}
+## This match's handle (`MatchBuilder.build`'s), its human among it; null between matches.
+var _match: MatchHandle = null
 ## The 3D view of the match that plays (built before it, freed with it), null between matches.
 var _view3d: CanvasLayer = null
 ## The settings page while it is open over the setup window, else null.
@@ -305,14 +301,14 @@ func return_to_setup() -> void:
 ## its overlays Main's own flags in place of the spec's. Then the UI over the handle: for the spec's
 ## human the stack markers, the stun screen and, when it leads, the command menu and order markers;
 ## the match HUD, for a match with no human the spectator inspector, and the overlay bar. The
-## scene's own `Player` goes when the human is another character. Returns the match handle, or {}
+## scene's own `Player` goes when the human is another character. Returns the match handle, or null
 ## when the match was torn down while it was built. It first waits, a frame at a time, for the
 ## sound pre-warm (a worker's, started at launch) to finish: a match fought before it does would
 ## synthesize each sound it needs on the main thread, 9 to 35 ms apiece (`Sound.warming`).
-func start_match(spec: Dictionary) -> Dictionary:
+func start_match(spec: Dictionary) -> MatchHandle:
 	await _await_sound_warm()
 	if not is_inside_tree():
-		return {}
+		return null
 	spec = MatchBuilder.spec(spec)
 	spec["overlays"] = _overlays.flags.duplicate()
 	var world := Node2D.new()
@@ -321,29 +317,27 @@ func start_match(spec: Dictionary) -> Dictionary:
 	_begin_view3d(world)
 	add_child(world)
 	_world = world
-	var built: Dictionary = await MatchBuilder.build(spec, world)
-	if _world != world or not is_inside_tree() or built.is_empty():
+	var built: MatchHandle = await MatchBuilder.build(spec, world)
+	if _world != world or not is_inside_tree() or built == null:
 		if _world == world:
 			_end_view3d()  # no view of an empty world
-		return {}  # torn down (a new match, or the scene left) while the maps synchronized
+		return null  # torn down (a new match, or the scene left) while the maps synchronized
 	_match = built
 	_view3d.mirror_world(world)
-	_view3d.light_world(world, int(spec["seed"]), built.get("site_rooms", []))
-	var human: Variant = (spec["human"] as Dictionary).get("node")
-	_human = human if is_instance_valid(human) else null
-	var combatants: Array = built["combatants"]
-	if _human != null:
+	_view3d.light_world(world, int(spec["seed"]), built.site_rooms)
+	var human := built.human
+	if human != null:
 		_build_markers()
 		_build_stun_screen()
-		if _human != _player and is_instance_valid(_player):
+		if human.node != _player and is_instance_valid(_player):
 			_player.queue_free()
 	_watch_side_stacks()
-	if _human != null and bool(spec["human"].get("lead", false)):
-		_build_command_menu(built["rooms"])
-	_begin_match_hud(combatants)
-	_overlays.begin(_human == null, built)
-	if _human == null:
-		_setup_spectator(combatants)
+	if human != null and human.lead:
+		_build_command_menu()
+	_begin_match_hud(built.combatants)
+	_overlays.begin(human == null, built)
+	if human == null:
+		_setup_spectator(built.combatants)
 	_overlays.build(run.debug_overlays)
 	return built
 
@@ -388,20 +382,28 @@ func _base_spec() -> Dictionary:
 ## forms shows its rings (LD18).
 func _watch_side_stacks() -> void:
 	var markers := _world.get_node_or_null("StackMarkers")
-	var squad: Node = _squads().get(_human.get("faction")) if _human != null else null
+	var squad := _human_squad()
 	if markers != null and squad != null:
 		markers.watch_squad(squad.view)
 
 
+## The squad of the human's side (`ai/team/squad.gd`), or null with no human or no squad.
+func _human_squad() -> Node:
+	if _match.human == null:
+		return null
+	return _match.squad_of(_match.human.node.get("faction"))
+
+
 ## When the human leads its squad (interface 21, `docs/leadership.md` LD11, LD12): the command menu,
-## set up with the house's `rooms`, the human's teammates, the squad's `view()` and `resolve()` and,
+## set up with the house's rooms, the human's teammates, the squad's `view()` and `resolve()` and,
 ## with Debug on, the overlay bar's column to keep clear of (`right_clear`, as the inspector's), its
 ## `order_requested` handed to the squad's `issue`; and the order markers under `World`, watching
 ## the same view and showing the menu's selection. Nothing is built, and nothing reads the COMMAND
 ## key, otherwise.
-func _build_command_menu(rooms: Array) -> void:
-	var squad: Node = _squads().get(_human.get("faction"))
-	if squad == null or squad.leader() != _human:
+func _build_command_menu() -> void:
+	var squad := _human_squad()
+	var human := _match.human.node
+	if squad == null or squad.leader() != human:
 		return
 	var markers: Node2D = ORDER_MARKERS.new()
 	markers.name = "OrderMarkers"
@@ -411,20 +413,15 @@ func _build_command_menu(rooms: Array) -> void:
 	menu.name = "CommandMenu"
 	_world.add_child(menu)
 	menu.setup({
-		"rooms": rooms,
-		"teammates": squad.members().filter(func(m): return m != _human),
+		"rooms": _match.rooms,
+		"teammates": squad.members().filter(func(m): return m != human),
 		"view": squad.view,
 		"resolve": squad.resolve,
-		"leader": _human,
+		"leader": human,
 		"right_clear": OVERLAY_TOGGLES.RESERVED_WIDTH if run.debug_overlays else 0.0,
 	})
 	menu.order_requested.connect(squad.issue)
 	menu.selection_changed.connect(markers.set_selection)
-
-
-## This match's squads (`ai/team/squad.gd`), by faction; {} between matches.
-func _squads() -> Dictionary:
-	return _match.get("squads", {})
 
 
 ## Free the match built by `start_match`: the whole `World` node (house, nav map, NPCs, inspector,
@@ -438,8 +435,7 @@ func _teardown_world() -> void:
 		_world.queue_free()
 	_world = null
 	Sound.focus = null  # nobody's ears until the next match names the human
-	_match = {}
-	_human = null
+	_match = null
 	_overlays.inspector = null
 
 
@@ -506,17 +502,17 @@ func _build_markers() -> void:
 	var markers: Node2D = STACK_MARKERS.new()
 	markers.name = "StackMarkers"
 	_world.add_child(markers)
-	markers.watch(_match["player_stack"])
+	markers.watch(_match.player_stack)
 
 
 ## The human's stun: the white-out of a flash (a `CanvasLayer` under `World`, watching the human)
 ## and, through `Sound.focus`, the muffle and tinnitus of a bang. Both read the human's
 ## `stun.view()`; neither knows of the other.
 func _build_stun_screen() -> void:
-	Sound.focus = _human
+	Sound.focus = _match.human.node
 	var screen: CanvasLayer = STUN_SCREEN.new()
 	_world.add_child(screen)
-	screen.watch(_human)
+	screen.watch(_match.human.node)
 
 
 ## The match HUD decided the match. In an endless run, start the countdown to the next one.

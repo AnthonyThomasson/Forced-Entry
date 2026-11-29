@@ -185,10 +185,8 @@ func _show_picture() -> void:
 	_view.begin(camera)
 	_view.mirror_world(world)
 	# every room the world's lights cover: a district's towers' too
-	var site_rooms: Array = (
-		WorldGen.district_rooms(world.district) if world.district != null else world.rooms
-	)
-	_view.light_world(world, int(setup.resolved_world().get("seed", 0)), site_rooms)
+	var seed_value := int(setup.resolved_world().get("seed", 0))
+	_view.light_world(world, seed_value, world.match_handle.site_rooms)
 	world.child_entered_tree.connect(_on_world_child)
 
 
@@ -311,9 +309,7 @@ func result(snapshot := {}) -> Dictionary:
 ## room) grown by `OFF_STAGE` each way; empty with none, so the framing keeps to no ground. An actor
 ## parked beyond it (a test puts one far off to take it out of the fight) is not framed.
 func camera_ground() -> Rect2:
-	var rooms: Array = (
-		WorldGen.district_rooms(world.district) if world.district != null else world.rooms
-	)
+	var rooms: Array = world.match_handle.site_rooms
 	var ground := Rect2()
 	for i in rooms.size():
 		var rect: Rect2 = rooms[i]["rect"]

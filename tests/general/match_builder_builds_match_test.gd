@@ -42,32 +42,32 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var handle: Dictionary = t.world.match_handle
-	if not t.require(not handle.is_empty(), "t.world.match_handle returns the match's handle"):
+	var handle: MatchHandle = t.world.match_handle
+	if not t.require(handle != null, "t.world.match_handle returns the match's handle"):
 		return
 	var brains := {}
-	for c in handle.get("combatants", []):
+	for c in handle.combatants:
 		brains[c] = TestContext.controller_of(c)
 	var openings: Array = t.world.get("openings")
 	if not t.require(
-			handle.get("world") == t.world and handle.get("house") == t.world.get("house"),
+			handle.world == t.world and handle.house == t.world.get("house"),
 			"premise: the handle names the test world and its house",
 	):
 		return
-	t.check(handle.get("rooms") == t.rooms, "the handle's rooms are the house's")
-	t.check(handle.get("openings") == openings, "the handle's openings are the house's")
+	t.check(handle.rooms == t.rooms, "the handle's rooms are the house's")
+	t.check(handle.openings == openings, "the handle's openings are the house's")
 	var front := _front(openings)
 	if not t.require(front != Vector2.ZERO, "premise: the house has a front entrance"):
 		return
 
-	var combatants: Array = handle.get("combatants", [])
+	var combatants: Array = handle.combatants
 	var defenders := _side(combatants, MatchBuilder.DEFENDER_FACTION)
 	var invaders := _side(combatants, MatchBuilder.INVADER_FACTION)
 	t.expect_eq(defenders.size(), DEFENDERS, "the defenders number their count")
 	t.expect_eq(invaders.size(), INVADERS, "the invaders number their count")
 	t.expect_eq(combatants.size(), DEFENDERS + INVADERS, "nobody else is in the match")
 	_check_kit(t, defenders, invaders)
-	_check_squads(t, handle.get("squads", {}), defenders, invaders)
+	_check_squads(t, handle.squads, defenders, invaders)
 	_check_bound(t, handle, brains, front)
 
 
@@ -148,10 +148,10 @@ func _check_squads(t: TestContext, squads: Dictionary, defenders: Array, invader
 ## Every combatant of `handle`'s controller (in `brains`, read before their first tick) has the
 ## house's rooms and openings and its side's squad, an invader the `front` entrance as its
 ## `entry_point`.
-func _check_bound(t: TestContext, handle: Dictionary, brains: Dictionary, front: Vector2) -> void:
-	var combatants: Array = handle.get("combatants", [])
+func _check_bound(t: TestContext, handle: MatchHandle, brains: Dictionary, front: Vector2) -> void:
+	var combatants: Array = handle.combatants
 	var openings: Array = t.world.get("openings")
-	var squads: Dictionary = handle.get("squads", {})
+	var squads: Dictionary = handle.squads
 	for c in combatants:
 		var brain: Node = brains[c]
 		if not t.check(brain != null, "%s has a controller" % c.name):

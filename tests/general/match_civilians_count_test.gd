@@ -30,27 +30,27 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var declared: Dictionary = t.world.match_handle
+	var declared: MatchHandle = t.world.match_handle
 	t.expect_eq(
-		(declared["civilians"] as Array).size(), 0, "a test world that names no count has none"
+		declared.civilians.size(), 0, "a test world that names no count has none"
 	)
 	var district := await _built(t, { "seed": SEED, "plan": PLAN })
-	if not t.require(district.has("district"), "premise: the default spec builds a district"):
+	if not t.require(district.district != null, "premise: the default spec builds a district"):
 		return
-	var civilians: Array = district["civilians"]
+	var civilians: Array = district.civilians
 	t.expect_eq(civilians.size(), IN_A_DISTRICT, "a district match from the default spec has 100")
 	_check_apart(t, district, civilians)
 	var yard := MainProbe.viewport(t)
 	var house := WorldGen.generate(SEED, PLAN, Vector2(600, 800), yard)
 	var lone := await _built(t, { "seed": SEED, "house": house })
-	if not t.require(not lone.is_empty() and not lone.has("district"), "premise: a lone house"):
+	if not t.require(lone != null and lone.district == null, "premise: a lone house"):
 		return
-	t.expect_eq((lone["civilians"] as Array).size(), 0, "a lone house has none")
+	t.expect_eq(lone.civilians.size(), 0, "a lone house has none")
 
 
 ## The handle of a match built from `overrides` over the default spec, as Main builds one, in a
 ## world of its own.
-func _built(t: TestContext, overrides: Dictionary) -> Dictionary:
+func _built(t: TestContext, overrides: Dictionary) -> MatchHandle:
 	var house: Node2D = overrides.get("house")
 	var parent: Node = house.get_parent() if house != null else MainProbe.viewport(t)
 	var world := Node2D.new()
@@ -59,8 +59,8 @@ func _built(t: TestContext, overrides: Dictionary) -> Dictionary:
 
 
 ## No civilian is a combatant, and none carries a combat controller.
-func _check_apart(t: TestContext, handle: Dictionary, civilians: Array) -> void:
-	var combatants: Array = handle["combatants"]
+func _check_apart(t: TestContext, handle: MatchHandle, civilians: Array) -> void:
+	var combatants: Array = handle.combatants
 	t.expect_eq(combatants.size(), 2, "the combatants are the two NPCs of the sides")
 	for civilian: Node in civilians:
 		t.check(not combatants.has(civilian), "%s is no combatant" % civilian.name)

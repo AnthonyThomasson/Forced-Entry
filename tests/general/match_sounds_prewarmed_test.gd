@@ -69,8 +69,8 @@ func run(t: TestContext) -> void:
 	while not box.has("built") and Time.get_ticks_msec() < give_up:
 		OS.delay_msec(5)
 		await t.frames(1)
-	var built: Dictionary = box.get("built", {})
-	if t.require(not built.is_empty(), "premise: the match is built once the pre-warm is done"):
+	var built: MatchHandle = box.get("built")
+	if t.require(built != null, "premise: the match is built once the pre-warm is done"):
 		t.check(
 			not Sound.warming() and SoundBank.cached_count() == library.size(),
 			"the whole library is cached by the time the match is built (%d of %d)"

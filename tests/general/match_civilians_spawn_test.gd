@@ -53,8 +53,8 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var handle: Dictionary = t.world.match_handle
-	var civilians: Array = handle["civilians"]
+	var handle: MatchHandle = t.world.match_handle
+	var civilians: Array = handle.civilians
 	if not t.require(civilians.size() == COUNT, "%d civilians stand" % civilians.size()):
 		return
 	_check_ground(t, handle, civilians)
@@ -66,7 +66,7 @@ func run(t: TestContext) -> void:
 		seeds[civilian.wardrobe.look_seed] = true
 		t.check(LOOKS.has(civilian.wardrobe.style), "%s is drawn in a crew look" % civilian.name)
 	t.expect_eq(seeds.size(), COUNT, "each has a look seed of its own")
-	for squad: Node in (handle["squads"] as Dictionary).values():
+	for squad: Node in handle.squads.values():
 		for member: Node in squad.members():
 			t.check(not civilians.has(member), "%s is in no squad" % member.name)
 	await _check_pinned(t)
@@ -74,11 +74,11 @@ func run(t: TestContext) -> void:
 
 
 ## Every civilian on a sidewalk, off the towers and out of the front door's strip.
-func _check_ground(t: TestContext, handle: Dictionary, civilians: Array) -> void:
-	var district: Node2D = handle["district"]
+func _check_ground(t: TestContext, handle: MatchHandle, civilians: Array) -> void:
+	var district: Node2D = handle.district
 	var streets := DistrictReads.get_district_street(district)
 	var towers := DistrictReads.get_towers(district)
-	var fronts: Array = handle["openings"].filter(func(o: Dictionary) -> bool: return o["front"])
+	var fronts: Array = handle.openings.filter(func(o: Dictionary) -> bool: return o["front"])
 	var front: Dictionary = fronts[0]
 	var along := (front["outward"][0] as Vector2).orthogonal()
 	var off_walk: Array = []
@@ -101,7 +101,7 @@ func _check_ground(t: TestContext, handle: Dictionary, civilians: Array) -> void
 ## Every civilian clear of every solid piece's footprint (lamps and sidewalk clutter among them).
 func _check_furniture(t: TestContext, civilians: Array) -> void:
 	var holes := NavBuilder.furniture_holes(t.world)
-	var walks := DistrictReads.get_district_street(t.world.match_handle["district"])
+	var walks := DistrictReads.get_district_street(t.world.match_handle.district)
 	var on_walks := holes.filter(
 		func(hole: PackedVector2Array) -> bool: return District.covered(walks, hole[0], "sidewalk"),
 	)
@@ -145,7 +145,7 @@ func _check_apart(t: TestContext, civilians: Array, others: Array) -> void:
 func _check_pinned(t: TestContext) -> void:
 	var nobody := { "count": 0 }
 	var empty := await _built(t, { "defenders": nobody, "invaders": nobody }, null)
-	var free: Array = empty.get("civilians", [])
+	var free: Array = empty.civilians
 	if not t.require(free.size() == FEW, "premise: with nobody else, %d civilians" % FEW):
 		return
 	var first: Vector2 = (free[0] as Node2D).global_position
@@ -161,8 +161,8 @@ func _check_pinned(t: TestContext) -> void:
 		},
 		human,
 	)
-	var stood: Array = pinned.get("civilians", [])
-	var combatants: Array = pinned.get("combatants", [])
+	var stood: Array = pinned.civilians
+	var combatants: Array = pinned.combatants
 	if not t.require(
 			stood.size() == FEW and combatants.size() == 2,
 			"premise: the same match with the human and a defender",
@@ -187,13 +187,13 @@ func _check_lone_strips(t: TestContext) -> void:
 			MatchBuilder.spec({ "seed": lone_seed, "house": house, "civilians": CROWD }),
 			world,
 		)
-		var civilians: Array = handle.get("civilians", [])
+		var civilians: Array = handle.civilians
 		if not t.require(
 			civilians.size() >= CROWD * 0.5,
 			"premise: seed %d is crowded" % lone_seed,
 		):
 			return
-		var front: Dictionary = handle["openings"].filter(
+		var front: Dictionary = handle.openings.filter(
 			func(o: Dictionary) -> bool: return o["front"],
 		)[0]
 		var along := (front["outward"][0] as Vector2).orthogonal()
@@ -210,7 +210,7 @@ func _check_lone_strips(t: TestContext) -> void:
 
 ## The handle of the district match of the seed with `FEW` civilians and `overrides`, in a world of
 ## its own, `human` (may be null) standing by it until the match takes it in.
-func _built(t: TestContext, overrides: Dictionary, human: Node2D) -> Dictionary:
+func _built(t: TestContext, overrides: Dictionary, human: Node2D) -> MatchHandle:
 	var viewport := MainProbe.viewport(t)
 	if human != null:
 		viewport.add_child(human)

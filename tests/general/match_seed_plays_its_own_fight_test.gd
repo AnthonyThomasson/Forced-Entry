@@ -85,23 +85,23 @@ func _play(t: TestContext, world_seed: int) -> Variant:
 		"defenders": { "count": 3 },
 		"invaders": { "count": 3 },
 	})
-	var handle: Dictionary = await MatchBuilder.build(spec, world)
-	if handle.is_empty():
+	var handle: MatchHandle = await MatchBuilder.build(spec, world)
+	if handle == null:
 		return null
 	WorldRng.register(world, world_seed)
 	var rng := WorldRng.of(world)
 	var draws := [rng.randi(), rng.randi(), rng.randi()]
 	var rolls: Array = []
-	for c: Node2D in handle["combatants"]:
+	for c: Node2D in handle.combatants:
 		var reflexes := NpcReflexes.new(null)
 		reflexes.bind(c)
 		rolls.append(reflexes._rng.seed)
 	# The same flash for every NPC in each world: its sway is drawn from the world's stream.
-	for c: Node2D in handle["combatants"]:
+	for c: Node2D in handle.combatants:
 		c.stun.take(FLASH, 0.0)
 	await t.frames(FRAMES)
 	var fight: Array = []
-	for c: Node2D in handle["combatants"]:
+	for c: Node2D in handle.combatants:
 		if is_instance_valid(c):
 			fight.append([
 				c.global_position.round(),

@@ -29,9 +29,9 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.frames(3)
 	var twins := Probe.twins(t)
-	var handle: Dictionary = t.world.match_handle
+	var handle: MatchHandle = t.world.match_handle
 	t.require(
-		twins != null and handle.get("twins") == twins,
+		twins != null and handle.twins == twins,
 		"the match handle names the twin space",
 	)
 	var bodies := _bodies(t)
@@ -47,7 +47,7 @@ func run(t: TestContext) -> void:
 			missing += 1
 	t.expect_eq(missing, 0, "every body has a twin that names it")
 	t.expect_eq(twins.count, bodies.size(), "and nothing else has one")
-	var combatant: Node2D = handle["combatants"][0]
+	var combatant: Node2D = handle.combatants[0]
 	var hit := Probe.down(t, combatant.global_position, PhysicsLayers.TWIN_CHARACTER)
 	t.check(hit.get("owner") == combatant, "a ray over a combatant lands on its capsule")
 

@@ -568,17 +568,17 @@ func _check_main(t: TestContext) -> void:
 	var camera := Camera2D.new()
 	camera.name = "MainCamera"
 	main.add_child(camera)
-	var built: Dictionary = await main.start_match(MATCH.duplicate(true))
-	if t.require(not built.is_empty(), "a 3D match started"):
+	var built: MatchHandle = await main.start_match(MATCH.duplicate(true))
+	if t.require(built != null, "a 3D match started"):
 		await t.frames(4)
 		var view: Node = main.get_node("View3D")
 		var rect := Rect2(-300, -300, 80, 40)
-		var stencil := DecalFactory.stencil(rect, { "text": "X" }, "Main Stencil", built["world"])
+		var stencil := DecalFactory.stencil(rect, { "text": "X" }, "Main Stencil", built.world)
 		await t.frames(3)
 		var shown: Node3D = view.follower.mesh_of(stencil)
 		t.check(shown != null, "Main's view shows a floor stencil by a decal")
 		t.check(view.carrier.proxies_of(stencil).is_empty(), "and the mirror shows it no more")
-		t.check(view.follower.mesh_of(built["world"]) == null, "a node that is no stencil has none")
+		t.check(view.follower.mesh_of(built.world) == null, "a node that is no stencil has none")
 	await MainProbe.close(t, window)
 
 

@@ -54,7 +54,10 @@ static func squad(t: TestContext, faction: StringName, members: Array, leader: N
 	spec.members = members
 	spec.openings = t.world.get("openings") if t.world.get("openings") != null else []
 	spec.rooms = t.rooms
-	spec.human = { "node": leader, "lead": true } if leader != null else {}
+	if leader != null:
+		spec.human = MatchHuman.new()
+		spec.human.node = leader
+		spec.human.lead = true
 	var built := MatchBuilder.build_squads(t.world, spec)
 	return built.get(faction)
 

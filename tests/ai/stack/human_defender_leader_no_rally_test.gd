@@ -59,12 +59,12 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var viewport := MainProbe.viewport(t)
 	var me := t.actor(&"me")
-	var built: Dictionary = await _start(viewport, me)
+	var built: MatchHandle = await _start(viewport, me)
 	var mate := _mate(t, built, me)
 	if mate == null:
 		await MainProbe.close(t, viewport)
 		return
-	var squad: Node = (built.get("squads", {}) as Dictionary).get(me.get("faction"))
+	var squad: Node = built.squads.get(me.get("faction"))
 	var w := FollowWatch.new_watch()
 	if not await _step_up(t, w, [me, mate], squad):
 		await MainProbe.close(t, viewport)
@@ -74,7 +74,7 @@ func run(t: TestContext) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 
 
-func _start(viewport: SubViewport, me: Node) -> Dictionary:
+func _start(viewport: SubViewport, me: Node) -> MatchHandle:
 	var main = MainProbe.open(viewport)
 	var layout := TestSetup.new()
 	Maps.house(layout, false)
@@ -91,9 +91,9 @@ func _start(viewport: SubViewport, me: Node) -> Dictionary:
 	return await main.start_match(spec)
 
 
-func _mate(t: TestContext, built: Dictionary, me: Node) -> Node:
-	var squad: Node = (built.get("squads", {}) as Dictionary).get(me.get("faction"))
-	var mates: Array = (built.get("combatants", []) as Array).filter(func(c): return c != me)
+func _mate(t: TestContext, built: MatchHandle, me: Node) -> Node:
+	var squad: Node = built.squads.get(me.get("faction"))
+	var mates: Array = built.combatants.filter(func(c): return c != me)
 	if not t.require(
 			squad != null and mates.size() == 1 and squad.leader() == me
 				and squad.follows(mates[0]),
@@ -101,7 +101,7 @@ func _mate(t: TestContext, built: Dictionary, me: Node) -> Node:
 	):
 		return null
 	var mate: Node = mates[0]
-	var stack: Node = built["player_stack"]
+	var stack: Node = built.player_stack
 	if not t.require(
 			stack != null and stack.get_parent() == me and stack.get("squad") == squad,
 			"premise: the human has its stack radio (bind_player), handed its squad (bind_squad)",

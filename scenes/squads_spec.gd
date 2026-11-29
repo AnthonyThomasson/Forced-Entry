@@ -10,9 +10,8 @@ var members: Array = []
 var openings: Array = []
 ## The house's rooms (`WorldGen.get_rooms`).
 var rooms: Array = []
-## The human, as the match spec names it (`{ node, side, lead }`; `{}` none): its side is led by it
-## when `lead` says so.
-var human: Dictionary = {}
+## The human (null: none): its side is led by it when its `lead` says so.
+var human: MatchHuman = null
 ## How long each squad keeps its members' entry claims, s; at `MatchBuilder.CLAIM_TTL_OF_NPCS` (any
 ## negative value), as long as the side's NPCs keep a callout (`MatchBuilder.callout_ttl_of`).
 var claim_ttl: float = MatchBuilder.CLAIM_TTL_OF_NPCS

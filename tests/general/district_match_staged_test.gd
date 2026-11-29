@@ -43,19 +43,19 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var handle: Dictionary = t.world.match_handle
-	if not t.require(not handle.is_empty(), "the world holds the match's handle"):
+	var handle: MatchHandle = t.world.match_handle
+	if not t.require(handle != null, "the world holds the match's handle"):
 		return
-	var district := handle.get("district") as Node2D
+	var district := handle.district as Node2D
 	if not t.require(district != null, "the handle carries the district"):
 		return
 	t.expect_eq(DistrictReads.get_towers(district).size(), TOWERS, "nine towers stand")
 	var house := WorldGen.house_of(district)
-	t.check(handle.get("house") == house, "the handle's house is the district's centre tower")
+	t.check(handle.house == house, "the handle's house is the district's centre tower")
 	var rooms := WorldGen.get_rooms(house)
 	var openings := WorldGen.get_openings(house)
-	t.check(handle.get("rooms") == rooms, "the handle's rooms are the house's")
-	t.check(handle.get("openings") == openings, "the handle's openings are the house's")
+	t.check(handle.rooms == rooms, "the handle's rooms are the house's")
+	t.check(handle.openings == openings, "the handle's openings are the house's")
 	var all_rooms := WorldGen.district_rooms(district)
 	if not t.require(rooms.size() < all_rooms.size(), "premise: the towers have more rooms"):
 		return
@@ -65,13 +65,13 @@ func run(t: TestContext) -> void:
 
 
 ## Every defender stands in a room of the house: in no room of a neighbour tower.
-func _check_defenders(t: TestContext, handle: Dictionary, rooms: Array, all_rooms: Array) -> void:
+func _check_defenders(t: TestContext, handle: MatchHandle, rooms: Array, all_rooms: Array) -> void:
 	var neighbours := all_rooms.filter(
 		func(r: Dictionary) -> bool: return not rooms.any(
 			func(h: Dictionary) -> bool: return h["rect"] == r["rect"],
 		),
 	)
-	var defenders: Array = handle["combatants"].filter(
+	var defenders: Array = handle.combatants.filter(
 		func(c: Node) -> bool: return c.get("faction") == MatchBuilder.DEFENDER_FACTION,
 	)
 	t.expect_eq(defenders.size(), DEFENDERS, "every defender is placed")
@@ -90,9 +90,9 @@ func _check_defenders(t: TestContext, handle: Dictionary, rooms: Array, all_room
 
 
 ## Every NPC's controller holds the house's rooms and openings, not the district's.
-func _check_bound(t: TestContext, handle: Dictionary, rooms: Array, openings: Array) -> void:
+func _check_bound(t: TestContext, handle: MatchHandle, rooms: Array, openings: Array) -> void:
 	var count := 0
-	for c: Node in handle["combatants"]:
+	for c: Node in handle.combatants:
 		var brain := TestContext.controller_of(c)
 		if brain == null:
 			continue

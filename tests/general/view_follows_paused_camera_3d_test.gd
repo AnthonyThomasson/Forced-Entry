@@ -47,10 +47,10 @@ func run(t: TestContext) -> void:
 	var viewport := MainProbe.viewport(t)
 	var main := MainProbe.open(viewport)
 	var built := await _play(main)
-	if not t.require(not built.is_empty(), "premise: a played match started in 3D"):
+	if not t.require(built != null, "premise: a played match started in 3D"):
 		await MainProbe.close(t, viewport)
 		return
-	var view: PlayerView = built["world"].find_child("PlayerView", true, false)
+	var view: PlayerView = built.world.find_child("PlayerView", true, false)
 	var camera: Camera2D = main.get_node("MainCamera")
 	await t.frames(10)
 	var ground: Ground = view.ground
@@ -75,7 +75,7 @@ func run(t: TestContext) -> void:
 
 
 ## Main with a camera, and a played match in 3D started in it.
-func _play(main: Node) -> Dictionary:
+func _play(main: Node) -> MatchHandle:
 	var camera := Camera2D.new()
 	camera.name = "MainCamera"
 	camera.position = Vector2(300.0, 200.0)

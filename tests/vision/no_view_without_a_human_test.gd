@@ -30,8 +30,8 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.frames(3)
-	var handle: Dictionary = t.world.match_handle
-	if not t.require((handle.get("combatants", []) as Array).size() == 2, "premise: two NPCs"):
+	var handle: MatchHandle = t.world.match_handle
+	if not t.require(handle.combatants.size() == 2, "premise: two NPCs"):
 		return
 	t.check(Probe.views(t).is_empty(), "no view in the match (%d found)" % Probe.views(t).size())
-	t.check(handle.get("view") == null, "the match handle names no view")
+	t.check(handle.view == null, "the match handle names no view")

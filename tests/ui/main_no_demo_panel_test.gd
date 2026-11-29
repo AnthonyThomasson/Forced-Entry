@@ -58,14 +58,14 @@ func _check_scene(t: TestContext) -> void:
 func _check_live_match(t: TestContext) -> void:
 	var viewport := MainProbe.viewport(t)
 	var main = MainProbe.open(viewport)
-	var built: Dictionary = await main.start_match(MatchBuilder.spec({
+	var built: MatchHandle = await main.start_match(MatchBuilder.spec({
 		"seed": MATCH_SEED,
 		"defenders": { "count": 1 },
 		"invaders": { "count": 1 },
 		"human": { "node": main.get_node("Player"), "side": &"invader" },
 	}))
 	if not t.require(
-			not built.is_empty() and built["combatants"].size() >= 3,
+			built != null and built.combatants.size() >= 3,
 			"premise: Main's played match is built, the human among its combatants",
 	):
 		await MainProbe.close(t, viewport)

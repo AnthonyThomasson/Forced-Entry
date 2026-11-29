@@ -53,13 +53,13 @@ func run(t: TestContext) -> void:
 		"defenders": { "count": 1 },
 		"invaders": { "count": 1 },
 	})
-	var handle: Dictionary = await MatchBuilder.build(spec, world)
+	var handle: MatchHandle = await MatchBuilder.build(spec, world)
 	if not t.require(
-			(handle.get("combatants", []) as Array).size() == 2,
+			handle.combatants.size() == 2,
 			"a defender and an invader placed",
 	):
 		return
-	var rooms: Array = handle["rooms"]
+	var rooms: Array = handle.rooms
 	var map: RID = NavWorld.map_of(world)
 	if not t.require(
 			not NavBuilder.ready(map),
@@ -70,7 +70,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(2.0)
 	var misplaced: Array = []
 	var seen := 0
-	for npc in handle["combatants"]:
+	for npc in handle.combatants:
 		seen += _room_zones(npc, rooms, misplaced)
 	t.require(seen > 0, "the NPCs weighed room points")
 	t.check(misplaced.is_empty(), "every room point lies in its room: %s" % [misplaced])

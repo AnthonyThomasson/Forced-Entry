@@ -79,8 +79,8 @@ func run(t: TestContext) -> void:
 				"defenders": { "count": DEFENDERS },
 				"invaders": { "count": INVADERS },
 			})
-			var handle: Dictionary = await MatchBuilder.build(spec, world)
-			if not t.require(not handle.is_empty(), "the %s match is built" % label):
+			var handle: MatchHandle = await MatchBuilder.build(spec, world)
+			if not t.require(handle != null, "the %s match is built" % label):
 				return
 			await t.frames(1)
 			matches += 1
@@ -99,11 +99,11 @@ func run(t: TestContext) -> void:
 ## The invader team of match `handle` beside its front door, and no defender knowing a hostile.
 ## Returns the side of the door (1 / -1 along the wall) the members stand on (their mean), 0 when
 ## the premise fails.
-func _check(t: TestContext, label: String, handle: Dictionary) -> int:
+func _check(t: TestContext, label: String, handle: MatchHandle) -> int:
 	var front := _front_frame(handle)
 	var invaders: Array = []
 	var defenders: Array = []
-	for c: Node2D in handle["combatants"]:
+	for c: Node2D in handle.combatants:
 		(invaders if c.get("faction") == &"invader" else defenders).append(c)
 	if not t.require(
 			not front.is_empty()
@@ -120,11 +120,11 @@ func _check(t: TestContext, label: String, handle: Dictionary) -> int:
 
 
 ## The front door of match `handle` framed from its first room (`Slots.frame`), {} with none.
-func _front_frame(handle: Dictionary) -> Dictionary:
+func _front_frame(handle: MatchHandle) -> Dictionary:
 	var front := {}
-	for o: Dictionary in handle["openings"]:
+	for o: Dictionary in handle.openings:
 		if o.get("front", false):
-			front = Slots.frame(o, String(o["rooms"][0]), handle["rooms"])
+			front = Slots.frame(o, String(o["rooms"][0]), handle.rooms)
 	return front
 
 
@@ -141,10 +141,10 @@ func _side_of(invaders: Array, front: Dictionary) -> int:
 
 ## Each invader of match `handle` stands on `side` of its front door: out of the door's straight
 ## strip, packed round the group point, outside the rooms and near the door.
-func _check_members(t: TestContext, label: String, handle: Dictionary, side: int) -> void:
+func _check_members(t: TestContext, label: String, handle: MatchHandle, side: int) -> void:
 	var front := _front_frame(handle)
-	var rooms: Array = handle["rooms"]
-	var invaders: Array = (handle["combatants"] as Array).filter(
+	var rooms: Array = handle.rooms
+	var invaders: Array = handle.combatants.filter(
 		func(c): return c.get("faction") == &"invader",
 	)
 	var door: Vector2 = front["pos"]
