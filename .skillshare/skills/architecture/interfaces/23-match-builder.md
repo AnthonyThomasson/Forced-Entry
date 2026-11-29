@@ -30,12 +30,12 @@
         its side (faction, start, reparented just above the district or lone house); civilians on sidewalks outside, none where the
         controller's `shut_in` says; the combatants armed, styled and ranked (`arm`); `squads_over`; every overlay but the holes (the
         stage's) started through `set_overlay` by the spec's `overlays`; the human watched (`PlayerView.watch`, 25).
-    - **Entering, once:** `enter(handle, character, at)` places `character` at world point `at`, binds it (`bind_npc`, `entry_point_for`
-      its faction), then adds it under `handle.world`, in that order. The spawner and the Testing world's actor spawn both use it.
+    - **Entering, once:** `enter(handle, character, at)` places `character` at world point `at`, binds it (`bind_npc`), then adds it
+      under `handle.world`, in that order. Its `entry_point` is the front entrance for an invader (ZERO in a house with none), ZERO
+      for a defender. The spawner and the Testing world's actor spawn both use it.
     - **The bind rule:** `bind_npc(npc, rooms, openings, entry_point := Vector2.ZERO)` hands the NPC's controller (group
       `npc_controllers`, 7) its `rooms`, `openings` and, when given, `entry_point`, **before the NPC joins the tree**.
-      `entry_point_for(faction, openings) -> Vector2` is the front entrance for an invader (ZERO in a house with none), ZERO for a
-      defender. `bind_civilians(civilians, site, walk_seed)` (`site`: district root or lone house) hands each civilian's
+      `bind_civilians(civilians, site, walk_seed)` (`site`: district root or lone house) hands each civilian's
       `walk_on(ground, seed)` its walking ground (`domain-ai` (`civilian.md`)).
       `bind_squad(npc, squad, stack := null, own_claims := false)` (21), `bind_player(player, rooms, openings) -> Node` (17)
       and `callout_ttl_of(members) -> float` (21) are the squad's and the human's.
@@ -47,9 +47,9 @@
       - `build_squads(world, squads_spec: SquadsSpec, stack := null) -> Dictionary`. `SquadsSpec` (`scenes/squads_spec.gd`): `members` (the
         combatants), `openings`, `rooms`, `human` (a `MatchHuman`; null: none), `claim_ttl` := `CLAIM_TTL_OF_NPCS` (any negative value =
         `callout_ttl_of` the side). One `Squad` per faction (21); the roster's `ambush_attacks` is set for the defenders' side only (LD29).
-        `build_leader_overlay(world, squads) -> Node2D`.
       - `squads_over(handle, squads_spec, leaders := false)`: the human gets its stack radio (`bind_player`), then `build_squads` and
-        `build_leader_overlay` (shown when `leaders`); fills `handle.squads`, `player_stack`, `leader_overlay`; returns nothing.
+        the squad-leaders overlay (shown when `leaders`), both under `handle.world`; fills `handle.squads`, `player_stack`,
+        `leader_overlay`; returns nothing.
     - **Overlay routing, once:** `set_overlay(handle, flag, on, scope, extra := [])`: `NAV_HOLES` to `nav_debug.show_holes`, `LEADERS`
       to `leader_overlay.show_leaders`, any other non-global flag to the handle's `combatants` plus the caller's `extra` NPCs. `PERF`
       is the caller's own (22). `set_overlay_scope(handle, flags, scope, extra := [])` applies `flags` at once to the same NPCs. Both go

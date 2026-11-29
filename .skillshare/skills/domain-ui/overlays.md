@@ -44,7 +44,7 @@ beneath it. `PROCESS_MODE_ALWAYS`; hidden, it stops processing.
 
 ## `leader_overlay.gd` — `LeaderOverlay` (Node2D, an overlay: `ViewLayers.overlay`, flat on the ground over the 3D view, `PROCESS_MODE_ALWAYS`; `docs/leadership.md` LD12, LD28)
 
-- Built hidden by `MatchBuilder.build_leader_overlay` with the squads (under `World` in every match, and in a test world that declares squads or a match); it is the match handle's
+- Built hidden by `MatchBuilder.squads_over` with the squads (under `World` in every match, and in a test world that declares squads or a match); it is the match handle's
   `leader_overlay`. A test world without squads has none, so the bar's row does nothing there.
 - `watch(views)` takes every squad's `view()` callable. While `show_leaders` is on it draws a crown over each squad's living leader (the next in line when one falls), the
   leash ring (the view's `leash`), each follower's follow spot with a line to it (a member row's `follow_spot`, `Vector2.INF` for none) and the leader's trail (the view's
