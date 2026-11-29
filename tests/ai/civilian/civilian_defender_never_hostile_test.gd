@@ -45,13 +45,11 @@ func run(t: TestContext) -> void:
 	):
 		return
 	await t.seconds(2.0)
-	t.check(not _hostile(brain), "hit by it, the defender still holds it as no hostile")
+	# Sight never lists a civilian, so only the verdict itself says what the hit made of it.
+	var verdicts: Dictionary = brain.debug_memory()["verdicts"]
+	t.check(
+		not verdicts.has(t.actor(&"civ").get_instance_id()),
+		"hit by it, the defender holds no hostile verdict on it (%s)" % [verdicts],
+	)
 	var fired := func(d: Dictionary) -> bool: return d.get("attacker") == t.actor(&"defender")
 	t.check(t.events_of(&"shot", fired).is_empty(), "and never fires back")
-
-
-## Whether any contact of `brain`'s is hostile.
-func _hostile(brain: Node) -> bool:
-	return brain.known_contacts_for_display().any(
-		func(c: Dictionary) -> bool: return c["hostile"],
-	)

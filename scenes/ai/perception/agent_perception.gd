@@ -258,8 +258,9 @@ func memory_size() -> int:
 ## heard (`pos`, `age`), footsteps heard (`footsteps`: `pos`, `age`), where shots at it came from
 ## (`shot_from`: `pos` the end of the line back, `at` where the shot landed, `age`), the live
 ## under-fire event (`from` direction, `hit`, seconds `left`), ally callouts heard (`pos`, `point`,
-## `label`, `name`, `age`), checked leads, the hostiles it has lost track of, and the
-## hearing/awareness radii. A pure read of memory; never writes it.
+## `label`, `name`, `age`), checked leads, the hostiles it has lost track of, its hostility verdicts
+## (`verdicts`: character id to reason) and the hearing/awareness radii. A pure read of memory;
+## never writes it.
 func debug_memory() -> Dictionary:
 	var gunfire := hearing.heard_points(&"heard_gunfire")
 	var footsteps := hearing.heard_points(&"heard_footsteps")
@@ -293,6 +294,7 @@ func debug_memory() -> Dictionary:
 		"callouts": callouts,
 		"checked_leads": fresh["checked_leads"],
 		"lost": lost,
+		"verdicts": contacts.hostility.reasons(_memory),
 		"hearing_radius": tuning.senses.hearing_radius,
 		"hit_awareness_radius": tuning.combat.hit_awareness_radius,
 		"callout_range": tuning.radio.callout_range,

@@ -9,6 +9,8 @@ const COARSE := &"coarse_body"
 const FRAMES := 40
 ## Every second one of them.
 const HALF := 20
+## The bodies whose cadence is watched.
+const WATCHED: Array[StringName] = [&"civ_a", &"civ_b", &"plain"]
 
 
 func describe() -> Dictionary:
@@ -43,13 +45,13 @@ func run(t: TestContext) -> void:
 
 ## Over `FRAMES`, who swept and who posed on which frames.
 func _check_cadence(t: TestContext) -> void:
-	var ids: Array[StringName] = [&"civ_a", &"civ_b", &"plain"]
 	var queries := {}
 	var clock := {}
 	var began := {}
 	var swept := {}
 	var posed := {}
-	for id in ids:
+	var casts: int = t.actor(&"civ_a").anatomy.sweep.casts
+	for id in WATCHED:
 		queries[id] = t.actor(id).anatomy.sweep.near_queries
 		clock[id] = t.actor(id).anatomy.pose.gait.time
 		began[id] = clock[id]
@@ -57,7 +59,7 @@ func _check_cadence(t: TestContext) -> void:
 		posed[id] = []
 	for frame in FRAMES:
 		await t.frames(1)
-		for id in ids:
+		for id in WATCHED:
 			var now: int = t.actor(id).anatomy.sweep.near_queries
 			swept[id] += now - queries[id]
 			queries[id] = now
@@ -68,6 +70,7 @@ func _check_cadence(t: TestContext) -> void:
 	t.expect_eq(swept[&"plain"], FRAMES, "a plain body's sweeping frames")
 	t.expect_eq(posed[&"plain"].size(), FRAMES, "a plain body's posing frames")
 	t.expect_eq(swept[&"civ_a"], 0, "a coarse body's sweeping frames")
+	t.expect_eq(t.actor(&"civ_a").anatomy.sweep.casts - casts, 0, "a coarse body's hand casts")
 	t.expect_eq(posed[&"civ_a"].size(), HALF, "a coarse body's posing frames")
 	t.check(
 		not posed[&"civ_a"].any(func(f: int) -> bool: return posed[&"civ_b"].has(f)),

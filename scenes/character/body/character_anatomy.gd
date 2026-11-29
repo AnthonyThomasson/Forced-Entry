@@ -139,9 +139,9 @@ func step(delta: float) -> void:
 	if cadence.posed:
 		var moving := TwinSpace.real_velocity_of(character)
 		pose.update(cadence.pose_delta, _pose_drive(moving, character.stun.level()))
-	if cadence.swept:
+	if cadence.sweeps:
 		_refresh_sweep()
-		legs.update(character, cadence.sweep_delta)
+		legs.update(character, delta)
 	if cadence.posed:
 		footsteps.update(character)
 

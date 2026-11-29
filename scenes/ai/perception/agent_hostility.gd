@@ -27,10 +27,11 @@ var bulk_reads := 0
 
 
 ## Classify one sighting (`{ id, faction, inside, … }` from the perception) and remember a hostility
-## verdict when a rule applies and the character is not already known to be hostile.
+## verdict when a rule applies and the character is not already known to be hostile. No civilian is
+## ever sighted (`PerceptionSight`), so none comes here; `on_attacked` is where one is exempted.
 func classify(sighting: Dictionary, memory: RefCounted) -> void:
 	var f: StringName = sighting.get("faction", &"")
-	if is_ally(f) or is_civilian(f) or is_hostile(sighting.get("id", 0), memory):
+	if is_ally(f) or is_hostile(sighting.get("id", 0), memory):
 		return
 	if on_sight:
 		_mark(sighting["id"], "seen", memory)

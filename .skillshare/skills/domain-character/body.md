@@ -23,10 +23,10 @@ Animate: `character_pose.gd` (+ parts `pose_springs`, `pose_arms`, `pose_gait`, 
 
 A character in the group `coarse_body` (a civilian; interface 7) poses every `pose_every` (2) physics frames, counted from its
 spawn order so such bodies take turns (a skipped step's time is carried into the next), and its hands are not worked out on
-an unposed frame (a punch runs every frame). It sweeps no hand or leg (`sweep_every` 0): a crouch facing a wall leaves its
-knees in it. `sweep_every` N sweeps every Nth frame instead; between sweeps a hand stays held back by what the last one held
-it and a leg keeps its rest (dearer: with 100 civilians about 3 ms a frame at N = 4). Every other character poses and sweeps
-every frame (`docs/hearing.md` H1). Tests: `character/coarse_body_cadence`, `character/coarse_body_sweeps_every_nth`.
+an unposed frame (a punch runs every frame). It sweeps no hand or leg (a punch's fist apart): a crouch facing a wall leaves
+its knees in it. Sweeping every Nth frame instead was tried and dropped: at N = 4 it cost about 3 ms a frame with 100
+civilians. Every other character poses and sweeps every frame (`docs/hearing.md` H1). Test:
+`character/coarse_body_cadence`.
 
 ## Gotchas
 

@@ -9,13 +9,14 @@ extends GameTest
 ## listens to `shot`). Some civilians walking in every frame and some running in the window are
 ## checked. The fight fingerprint records the civilians after the combatants.
 ## Headless measures CPU only; rendering is not in these numbers.
-## The window plays the same every run (walking 8 to 39, running up to 26 and in all 300 of the
+## The window plays the same every run (walking 7 to 41, running up to 31 and in all 300 of the
 ## frames, 3 shots posted).
 ## Each civilian is a whole character, about 0.19 ms a frame headless: with 100 the window was red
 ## (avg about 26, p95 about 30 ms) until their bodies were made cheaper (NPC sight skips them, they
-## pose every second frame and sweep no hand or leg: `character/body.md`). Six quiet runs since
-## (load 2.6 to 5.2): avg 14.3 to 15.4, p95 18.0 to 19.7, max 23.3 to 26.8 ms against 16.7, 20 and
-## 33.4: p95 is the closest, with 0.3 to 2 ms to spare. The budget is not loosened.
+## pose every second frame and sweep no hand or leg: `character/body.md`). Six quiet runs since,
+## with the search budget at 240 units (load 1.7 to 2.3): avg 14.3 to 14.6, p95 18.1 to 18.9, max
+## 24.0 to 26.3 ms against 16.7, 20 and 33.4: p95 is the closest, with 1 to 2 ms to spare. The
+## budget is not loosened.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const PER_SIDE := 5

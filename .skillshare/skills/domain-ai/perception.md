@@ -24,7 +24,7 @@ The controller calls `setup()` once, then `apply_config(tuning)`, then `bind(cha
 
 ## Hostility
 
-Allies are never hostile. `on_sight`, `trespass` (seen inside the house) and `retaliate` (attacked it) come from `tuning.hostility`; a verdict is a `&"hostile"` memory event with ttl `tuning.hostility.ttl` (≤ 0: permanent).
+Allies and civilians are never hostile. `on_sight`, `trespass` (seen inside the house) and `retaliate` (attacked it) come from `tuning.hostility`; a verdict is a `&"hostile"` memory event with ttl `tuning.hostility.ttl` (≤ 0: permanent).
 
 ## Memory (`agent_memory.gd`)
 

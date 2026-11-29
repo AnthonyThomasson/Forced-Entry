@@ -34,6 +34,6 @@ static var exposure_step: float = 40.0
 static var enough: int = 6
 ## The work a physics frame's searches share among all civilians (units: a ray is 1, a navmesh
 ## snap 3, a route 12).
-static var units_per_frame: int = 120
+static var units_per_frame: int = 240
 ## With no spot to be had it runs straight away this far (px).
 static var straight_run: float = 500.0

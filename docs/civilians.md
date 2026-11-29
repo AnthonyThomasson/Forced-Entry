@@ -12,9 +12,9 @@ CV1 to CV6 are a calm civilian's; one fleeing shooting is under "Flight".
 **CV1. Walking the walkways.** A civilian walks the district's walkway graph edge by edge: along the sidewalks, and over
 an inner road only inside a crossing's strip (round a seal that shuts it in, CV5, apart). At a node it takes another
 edge at random, never the one it came by while another is open. Walking, its centre stays on a sidewalk or a crossing
-(others' shoves can carry it a few px past for a moment), and it enters no tower, the house included. Each way along an
-edge keeps to the walker's own right (`apart` between the two ways): of the line along a sidewalk, of the strip's middle
-over a road.
+(others' shoves, or its way back after bending round one, can carry it up to 8 px past for a moment), and it enters no
+tower, the house included. Each way along an edge keeps to the walker's own right (`apart` between the two ways): of the
+line along a sidewalk, of the strip's middle over a road.
 
 Tests: `ai/civilian/civilian_keeps_to_walkways`, `ai/civilian/civilian_crosses_by_a_crossing`,
 `ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_keeps_to_its_right`.
@@ -93,7 +93,7 @@ body crouched: along a sidewalk (round a corner) or in a room of a tower other t
 The house (a lone house too) is never one, and no way goes into it. The way is a NavBuilder route (it may cross a road
 anywhere and go into towers), at most `route_cap` long and never nearer that place than where it set off. Of the spots
 that qualify it takes the one least seen on the way, the length counting for a little. All civilians share a budget of
-work a physics frame (`units_per_frame`), first begun first served, so with 50 fleeing at once one may stand about 3 s
+work a physics frame (`units_per_frame`), first begun first served, so with 50 fleeing at once one may stand about 1.5 s
 before it runs. It takes no spot another has taken: a spot is taken the moment it is chosen. With no spot it runs
 straight away, bending up to a right angle round what holds it up, never into the house or off the district, up to
 `straight_run` px, and crouches there, seen or not.
