@@ -48,13 +48,17 @@ func run(t: TestContext) -> void:
 	var brains := {}
 	for c in handle.combatants:
 		brains[c] = TestContext.controller_of(c)
-	var openings: Array = t.world.get("openings")
+	var house := handle.house
 	if not t.require(
-			handle.world == t.world and handle.house == t.world.get("house"),
-			"premise: the handle names the test world and its house",
+			handle.world == t.world and house != null and house.get_parent() == t.world,
+			"premise: the handle names the test world and a house standing in it",
 	):
 		return
-	t.check(handle.rooms == t.rooms, "the handle's rooms are the house's")
+	var rooms := WorldGen.get_rooms(house)
+	var openings := WorldGen.get_openings(house)
+	if not t.require(not rooms.is_empty(), "premise: the house has rooms"):
+		return
+	t.check(handle.rooms == rooms, "the handle's rooms are the house's")
 	t.check(handle.openings == openings, "the handle's openings are the house's")
 	var front := _front(openings)
 	if not t.require(front != Vector2.ZERO, "premise: the house has a front entrance"):

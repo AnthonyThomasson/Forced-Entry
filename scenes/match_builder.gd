@@ -556,8 +556,8 @@ static func styles_of(faction: StringName) -> Array[StringName]:
 ## One squad per side over `squads_spec`'s `members` (in spawn order), the house's `openings` and
 ## `rooms`, under `world`, each member handed its own (`bind_squad`; `docs/leadership.md` LD3): the
 ## leader by the squad's rule (rank, then spawn order), so after `arm` has ranked the unit; the
-## human's side is led by the human when its `human` (the spec's `{ node, side, lead }`) says it
-## leads. The human is handed its squad through `stack`, its stack radio, with `own_claims` on the
+## human's side is led by the human when `squads_spec.human` (a `MatchHuman`; null: none) says
+## `lead`. The human is handed its squad through `stack`, its stack radio, with `own_claims` on the
 ## invaders' side only (D29), and the defenders' squad runs the ambush rule (`ambush_attacks`,
 ## `squad_ambush.gd`). Each squad keeps its members' claims `claim_ttl` s, or, at
 ## `CLAIM_TTL_OF_NPCS`, as long as the side's NPCs keep a callout (`callout_ttl_of`). Returns the
