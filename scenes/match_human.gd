@@ -10,5 +10,6 @@ var node: Node2D = null
 var side: StringName = &"defender"
 ## Whether it leads its side's squad.
 var lead: bool = false
-## Where it starts in place of its side's placement; INF when it names no start.
+## Where it starts in place of its side's placement; INF when it has none. `populate` also sets
+## it for an invader stepping out the front door (`front_step`).
 var at: Vector2 = Vector2.INF

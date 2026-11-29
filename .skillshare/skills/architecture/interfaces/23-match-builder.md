@@ -55,7 +55,7 @@
       is the caller's own (22). `set_overlay_scope(handle, flags, scope, extra := [])` applies `flags` at once to the same NPCs. Both go
       through the one gate, `apply_overlays(npcs: Array, flags, scope)` (Testing also calls it per spawned actor): `OverlayRegistry.apply`
       as given for an NPC `OverlayRegistry.in_scope` of `scope` (`all`, `defenders` or `invaders`), all-off for the rest, nothing for a
-      character with no AI controller (the human). The caller keeps the scope.
+      character with no AI controller (the human). The caller keeps the scope. Both accept a null handle: only `extra`.
     - **Setup specs** (Main's): `spec_from_setup(config, base := {}) -> Dictionary` reads the setup window's config (22) into a spec
       over `base` (its `seed`, each side's `count` and loadout keys, the human on its `side` with `lead` in a played match, none in Watch or
       Endless); `random_spec(rng, base, most) -> Dictionary` draws an endless run's next one (seed 0, each count in 1..its most, a random

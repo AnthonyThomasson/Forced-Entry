@@ -24,7 +24,7 @@ const SETTINGS_SCRATCH := "user://test_scratch/settings_%d.json"
 ## `TestSetup.declared_match` populates it, `TestSetup.squads` fills its squads; null until the
 ## world is staged. The getters below read it.
 var match_handle: MatchHandle = null
-## The house or arena root and its rooms; in a district world, the centre tower's.
+## The house or arena root; in a district world, the centre tower's.
 var house: Node2D:
 	get:
 		return match_handle.house if match_handle != null else null
@@ -191,6 +191,8 @@ func _build_squads(setup: TestSetup) -> void:
 		else:
 			human = MatchHuman.new()
 			human.node = node
+			var defending: bool = node.get("faction") == MatchBuilder.DEFENDER_FACTION
+			human.side = &"defender" if defending else &"invader"
 			human.lead = true
 	var spec := SquadsSpec.new()
 	spec.members = members

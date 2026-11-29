@@ -65,7 +65,7 @@ and awaits `MatchBuilder.build`. A match torn down during the build returns null
   OverlayToggles.RESERVED_WIDTH)`, then `set_scope(_overlays.scope)`), and the player is freed. A played match has no per-character readout.
 - `_overlays.build`: the performance overlay and toggle bar when Debug is on (built once, kept across an endless run).
 
-`_teardown_world` frees `World` and everything the match left, and clears `Sound.focus`, `_match`, `_human`, `_overlays.inspector`.
+`_teardown_world` frees `World` and everything the match left, and clears `Sound.focus`, `_match`, `_overlays.inspector`.
 
 ## The 3D render
 

@@ -2,7 +2,7 @@
     `scenes/testing/` builds a test's world and drives it through the other interfaces only. Nothing depends on Testing.
     - **World:** WorldGen (1), or an arena / hand-laid layout from the three factories (2, with `WallFactory.openings_for`), staged by the
       match builder (23): `MatchBuilder.stage` runs the bake (9) and the
-      wait until both nav maps are `ready` before any actor enters, each through `MatchBuilder.enter` (bound before the tree).
+      wait until both nav maps are `ready` before any actor enters. Each enters by `MatchBuilder.enter` (bound before the tree).
       `t.world.match_handle` is the staged `MatchHandle` (23) in every world, and the world's `house`, `district`, `rooms`,
       `openings`, `squads` and `player_stack` are read-only getters over it. `TestSetup.declared_match` runs `MatchBuilder.populate`
       over it; `TestSetup.squads` runs `MatchBuilder.squads_over` (read `t.world.squad(faction)`, `t.world.player_stack`).
