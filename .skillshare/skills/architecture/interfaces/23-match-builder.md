@@ -24,12 +24,12 @@
         `WorldGen.district_bounds` (house: its own), the `nav_debug.gd` overlay, the `nav_updater.gd` re-baker (9; ticks after the wait);
         it lights nothing (20); `world` is registered with `WorldRng` first (11). With `wait_nav`: two physics frames, then until
         `NavBuilder.ready` holds on the planning map and its steering map (at most `NAV_SYNC_MS`, else `push_error`). Builds the twin
-        space (29); makes the handle, its world fields (`world` to `twins` above) set.
+        space (29); makes the handle, its world fields (`world` to `twins` above) set; null if `world` is freed in the wait.
       - `populate(handle, match_spec) -> MatchHandle` fills and returns the staged handle (null for a match torn down): defenders and
         the invader team placed through `match_spawner.gd` from one RNG seeded with `seed` (or at the sides' `at`); the human joined to
         its side (faction, start, reparented just above the district or lone house); civilians on sidewalks outside, none where the
         controller's `shut_in` says; the combatants armed, styled and ranked (`arm`); `squads_over`; every overlay but the holes (the
-        stage's) started through `set_overlay` by the spec's `overlays`; the human watched (`PlayerView.watch`, 25).
+        stage's) started through `set_overlay` (scope `all`) by the spec's `overlays`; the human watched (`PlayerView.watch`, 25).
     - **Entering, once:** `enter(handle, character, at)` places `character` at world point `at`, binds it (`bind_npc`), then adds it
       under `handle.world`, in that order. Its `entry_point` is the front entrance for an invader (ZERO in a house with none), ZERO
       for a defender. The spawner and the Testing world's actor spawn both use it.
