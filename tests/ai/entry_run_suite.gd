@@ -49,7 +49,9 @@ func _writer(behavior: FakeBehavior) -> Callable:
 	return func(leaf: Dictionary) -> void:
 		behavior.task.primitive = leaf["primitive"]
 		behavior.task.params = leaf["params"]
+		behavior.task.path = leaf.get("path", [])
 		behavior.task.labels = leaf.get("labels", [])
+		behavior.task.leaf_ms = leaf.get("leaf_ms", 0)
 
 
 ## The doorways `behavior`'s guard is leaving alone.
@@ -197,18 +199,84 @@ func test_a_walk_the_guard_covers_replaces_the_order_behind_a_detour() -> void:
 	var behavior: FakeBehavior = made[1]
 	_walking(behavior)
 	run.detour(GATE)
-	var leaf := { "primitive": &"engage", "params": { "target_id": 7 }, "labels": ["COMBAT"] }
+	var leaf := {
+		"primitive": &"engage", "params": { "target_id": 7 }, "path": ["combat", "t_7"],
+		"labels": ["COMBAT"], "leaf_ms": 5678,
+	}
 	assert_bool(run.carries(leaf)).is_true()
 	run.adopt(leaf, _writer(behavior))
 	assert_str(behavior.task.primitive).is_equal("entry")
 	assert_str(behavior.task.params["opening"]).is_equal("door_3")
+	# The detour now reads as the new order, since when it took it.
+	assert_array(behavior.task.path).is_equal(["combat", "t_7"])
 	assert_array(behavior.task.labels).is_equal(["COMBAT"])
+	assert_int(behavior.task.leaf_ms).is_equal(5678)
 	assert_dict(run.order()).is_equal(
 		{ "primitive": &"engage", "params": { "target_id": 7 }, "paused": true }
 	)
 	run.cancel_detour()
 	assert_str(behavior.task.primitive).is_equal("engage")
 	assert_array(behavior.task.labels).is_equal(["COMBAT"])
+
+
+func test_an_order_being_written_behind_a_detour_never_reads_as_the_one_it_replaces() -> void:
+	var made := _run()
+	var run: EntryRun = made[0]
+	var behavior: FakeBehavior = made[1]
+	_walking(behavior)
+	run.detour(GATE)
+	var write := _writer(behavior)
+	var read: Array = []
+	run.adopt({ "primitive": &"interact", "params": { "id": "sit" } }, func(leaf: Dictionary):
+		write.call(leaf)
+		read.append(run.order())
+	)
+	assert_array(read).is_equal(
+		[{ "primitive": &"interact", "params": { "id": "sit" }, "paused": false }]
+	)
+	assert_bool(run.order()["paused"]).is_true()
+
+
+func test_a_resolve_raised_while_a_carried_order_is_written_stays_on_the_running_leaf() -> void:
+	var made := _run()
+	var run: EntryRun = made[0]
+	var behavior: FakeBehavior = made[1]
+	_walking(behavior)
+	run.detour(GATE)
+	var write := _writer(behavior)
+	# A fight whose target was lost while it was decided: held, and due a new decision.
+	run.adopt({ "primitive": &"engage", "params": {} }, func(leaf: Dictionary):
+		write.call(leaf)
+		behavior.task.primitive = &"hold"
+		behavior.task.resolved = true
+	)
+	assert_str(behavior.task.primitive).is_equal("entry")
+	assert_bool(behavior.task.resolved).is_true()
+
+
+func test_an_enter_carried_behind_a_committed_detour_is_pending_again_after_it() -> void:
+	var entry := FakeEntry.new()
+	var made := _run(entry)
+	var run: EntryRun = made[0]
+	var behavior: FakeBehavior = made[1]
+	_walking(behavior)
+	run.detour(GATE)
+	run.tick(0.1, false, false)
+	behavior.committed_now = true
+	var enter := { "primitive": &"entry", "params": ENTER_PARAMS }
+	assert_bool(run.carries(enter)).is_true()
+	run.adopt(enter, _writer(behavior))
+	assert_str(behavior.task.params["opening"]).is_equal("door_3")
+	run.tick(0.1, false, false)
+	assert_int(entry.begun.size()).is_equal(1)  # The detour's entry runs on, not begun again.
+	entry.over = true
+	run.tick(0.1, false, false)
+	entry.over = false
+	assert_dict(behavior.task.params).is_equal(ENTER_PARAMS)
+	assert_bool(run.running()).is_true()
+	assert_bool(run.order()["paused"]).is_false()
+	run.tick(0.1, false, false)
+	assert_array(entry.begun.slice(-1)).is_equal([ENTER_PARAMS])
 
 
 func test_a_detour_carries_only_what_the_guard_covers_unless_it_is_committed() -> void:

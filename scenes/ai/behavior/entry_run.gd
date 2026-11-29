@@ -76,9 +76,12 @@ func adopt(leaf: Dictionary, take: Callable) -> void:
 	var task: RunningLeaf = behavior.task
 	var detour_params: Dictionary = task.params
 	var detour_pending := pending
+	var carrying := paused != null
+	# The order it replaces is gone: while the new one is written, `order()` reads that one.
+	paused = null
 	join_done = false
 	take.call(leaf)
-	if paused == null:
+	if not carrying:
 		pending = task.primitive == &"entry"
 		return
 	_pause(detour_params)
