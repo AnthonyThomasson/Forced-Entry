@@ -207,7 +207,7 @@ to keeps its own (D10).
   the stack is in.
 - **The way there is guarded (D4).** Before its claim goes out the ordered entry works out its slot, its side and its approach and holds
   the claim back (`Entry.state.held_back`), and the whole walk to the slot, leg by leg as the approach walks it (out of the room being entered and
-  its doorway's view, E18), is read (`Behavior.entries._detour_first`; at most `ROUTE_WAIT`, 2 s, waiting for the map round the views): a threshold
+  its doorway's view, E18), is read (`Behavior.entries.detour_first`; at most `ROUTE_WAIT`, 2 s, waiting for the map round the views): a threshold
   into a room that is not cleared, other than the room being entered, is entered first, as a detour (E9), and with no other recipient of
   the order coming, a doorway view the walk would cross is secured first (E15; not one of the room being entered, nor one a stack already
   claims). The entry is dropped unheard, so no claim was made, and starts afresh after the detour, reading the way again. The ordered
@@ -989,7 +989,7 @@ The cases the behaviours above cite as D1 to D38.
 | A rear guard is kept back from | 3 recipients | `squad_ambush.gd` `_recipients` |
 | A frag entry waits for its frag to go off at most (from the call) | 7 s | `EntryGrenade.FRAG_BURST_CAP` |
 | A frag entry keeps every slot out of the frag's danger zone | 370 px (250 + 120) | `throw_stats().danger_radius` + `tuning.grenades.evade_margin` |
-| An ordered member waits for the map round the views before reading its way at most | 2 s | `ROUTE_WAIT` (`behavior_entries.gd`) |
+| An ordered member waits for the map round the views before reading its way at most | 2 s | `ROUTE_WAIT` (`entry_run.gd`) |
 | A stack's approach is given up after its own walk at walking pace plus | 20 s | `tuning.entry.approach_time` (`Entry.approach.cap`) |
 | A member stands in its slot within, and steps back in when further off than | 6 px | `StackClaim.SLOT_REACH` |
 | A member in its slot looks for a lower slot to move up into every | 0.25 s | `EntryClaim.MOVE_UP_EVERY` |
