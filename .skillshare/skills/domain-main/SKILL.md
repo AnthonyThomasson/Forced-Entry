@@ -5,8 +5,9 @@ description: Use when editing scenes/main.gd, match_builder.gd or match_spawner.
 
 # Main: the composition root
 
-Files (all in `scenes/`): `main.gd` + `main.tscn` (UI flow), `match_builder.gd` (`MatchBuilder`, interface 23: spec in, handle out; its `stage` builds the world's `TwinSpace`, 29, registering each domain's twin hook;
-its API is in `architecture`), `match_spawner.gd` (NPC placement, used only by `MatchBuilder`), `squads_spec.gd` (`SquadsSpec`),
+Files (all in `scenes/`): `main.gd` + `main.tscn` (UI flow), `match_builder.gd` (`MatchBuilder`, interface 23: spec in, `MatchHandle` out; its `stage` builds the world's `TwinSpace`, 29, registering each domain's twin hook;
+its API is in `architecture`), `match_handle.gd`, `match_human.gd` (`MatchHuman`), `match_spawner.gd` (NPC placement, used only
+by `MatchBuilder`), `squads_spec.gd` (`SquadsSpec`),
 `main_run.gd` (`MainRun`), `main_endless.gd` (`_endless`), `main_overlays.gd` (`_overlays`). Main and the Testing runner
 (interface 13) are the only code that knows every domain; nothing depends on Main. Main builds no match itself: the Testing
 domain's worlds build through `MatchBuilder` too, so a test measures the match Main plays.
@@ -49,8 +50,8 @@ sound pre-warm's worker, ~9 s from launch; headless never warms): a match fought
 thread (`tests/general/match_sounds_prewarmed_test.gd`); a Start clicked meanwhile keeps the setup window up with a status line, and a
 windowed start that skips setup (the `restart` verb) waits too. It lays `spec` over `MatchBuilder.spec`, replaces the spec's
 `overlays` with Main's own flags, adds a fresh `World` node (group `match_world`: how the dev command server finds the match)
-and awaits `MatchBuilder.build`. A match torn down during the build returns `{}` and wires nothing. Then the UI over the handle
-(`_match`):
+and awaits `MatchBuilder.build`. A match torn down during the build returns null and wires nothing. Then the UI over the handle
+(`_match`; the human is `handle.human`, never parsed off the spec):
 
 - **Human present**: `_build_markers` (`StackMarkers` watching `player_stack`, `docs/tactical-entry.md` E16) and
   `_build_stun_screen` (`Sound.focus` = the human, interface 18, so a bang's muffle and tinnitus are the human's alone;
@@ -81,16 +82,15 @@ The API is interface 23; these are the reasons behind it.
 
 - **Wait for the nav maps.** `stage` (a generated district: the nav bake covers its streets, the lights its towers) steps two physics frames (the walls' twins go live on a step), then waits until
   `NavBuilder.ready` holds on the planning map and the steering map (at most `NAV_SYNC_MS`, then `push_error`), so no NPC is
-  placed while a map still shows another navmesh. A world freed during the wait returns `{}`. Main's match and every test world
+  placed while a map still shows another navmesh. A world freed during the wait returns null. Main's match and every test world
   keep `wait_nav` on.
 - **One house in a district.** A match generates a district (interface 1) unless the spec names a `house`: the NPCs get only the centre
   tower's `rooms` / `openings` (the handle's), so a neighbour tower counts as outside; only the nav bake and the lighting take every tower.
 - **Lights are the 3D view's.** `MatchBuilder.stage` builds no lights; Main's 3D view builds `WorldLighting3D` (interface 20,
   `docs/lighting.md`) after the carrier, from the world's `get_lights()` and rooms.
-- **Bind before the tree.** `bind_npc` hands the controller `rooms`, `openings` and its `entry_point` before the NPC joins the
-  tree, so its first tick knows them; `npc.tscn` authors the controller in group `npc_controllers` (interface 7) so that holds.
-  An invader's entry point is the front entrance, a defender's none. `match_spawner.gd` never calls `MatchBuilder`: `populate`
-  hands it `bind` as a `Callable`, so the dependency runs one way.
+- **Bind before the tree.** `MatchBuilder.enter` places, binds and adds each NPC (the spawner calls it): the controller has
+  `rooms`, `openings` and its `entry_point` before the first tick; `npc.tscn` authors it in group `npc_controllers`
+  (interface 7) so that holds. An invader's entry point is the front entrance, a defender's none.
 - **Placement RNG.** One RNG seeded with `seed` places defenders, then the invader team. Guns draw from `seed ^ LOADOUT_SEED_SALT`
   and styles from `seed ^ STYLE_SEED_SALT`, so a pinned seed pins loadouts and styles without shifting placement or each other.
 - **The human's start**: the spec's `human.at`; else a defender gets a clear spot in a random room, an invader starts where it
@@ -117,7 +117,7 @@ The API is interface 23; these are the reasons behind it.
 
 ## NPC placement
 
-`placement.md`: `match_spawner.gd`'s clear spots, the invader team beside the front door, and `add_npc` binding before it adds.
+`placement.md`: `match_spawner.gd`'s clear spots, the invader team beside the front door, and `add_npc`.
 
 ## Tests
 

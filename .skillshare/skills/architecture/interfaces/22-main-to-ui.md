@@ -36,5 +36,5 @@
       `MODE_PLAY` and `MODE_WATCH`, `DEFAULT_SCOPES`, `default_scope(mode)`, `scopes_of(mode) -> Array` (`selected` in `watch` only), `side_of(faction) -> String` (`defender` / `invader`) and `in_scope(npc, scope) -> bool` (`all`, or the
       NPC's `faction` is the side's: `defenders` `household`, `invaders` `invader`; `selected` none, the inspector adds its selection).
     - **Testing uses the same bar** (13): its runner builds an `OverlayToggles` and its own `PerformanceOverlay` (`PERF`); its world seeds
-      its flags from `defaults()`, hands them to each actor at its spawn through `MatchBuilder.set_overlay_scope` (so the scope's gate applies) and routes a toggle through
+      its flags from `defaults()`, hands them to each actor at its spawn through `MatchBuilder.apply_overlays` (23, the scope's gate) and routes a toggle through
       `MatchBuilder.set_overlay` and a scope through `MatchBuilder.set_overlay_scope`, as Main's match does (so `LEADERS` shows the crowns of its declared squads).
