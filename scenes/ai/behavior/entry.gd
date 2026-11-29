@@ -41,8 +41,9 @@ extends RefCounted
 ## crosses the moment it goes off. Any entry into a room the NPC suspects a hostile in, with a stun
 ## in the stack, is a bang one, whatever order brought it to the doorway; a quiet entry turns into a
 ## bang one when a reason to suspect the room comes up before anyone crosses (E17,
-## `listen.maybe_upgrade`). Owns that state and nothing else: `Behavior` calls `begin()` on adopting
-## an ENTER leaf and `step()` every tick until it reports done; however it ends, `end()` ends it.
+## `listen.maybe_upgrade`). Owns that state and nothing else: `EntryRun` (`entry_run.gd`) calls
+## `begin()` on an adopted ENTER leaf's first tick and `step()` every tick until it reports done;
+## however it ends, `end()` ends it.
 
 ## The entry claim's wire format, step lists and slot distances (perception's stack module).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")

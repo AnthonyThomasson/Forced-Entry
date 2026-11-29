@@ -77,27 +77,27 @@ func test_an_entry_approach_wakes_it_within_two_hundred_px_of_its_doorway() -> v
 func test_a_guards_detour_wakes_an_entry_approach_wherever_it_is() -> void:
 	assert_bool(_wakes(func(b):
 		b.task.primitive = &"entry"
-		b.entries.resume = { "kind": "detour" }
+		b.entry_run.detouring = true
 	)).is_true()
 
 
 func test_an_entry_with_no_doorway_read_yet_wakes_it() -> void:
 	assert_bool(_wakes(func(b):
 		b.task.primitive = &"entry"
-		b._entry.state.geo = {}
+		b.entry_run.entry.state.geo = {}
 	)).is_true()
 
 
 func test_an_entry_past_its_approach_wakes_it_wherever_it_is() -> void:
 	assert_bool(_wakes(func(b):
 		b.task.primitive = &"entry"
-		b._entry.state.phase = "stack"
+		b.entry_run.entry.state.phase = "stack"
 	)).is_true()
 
 
 ## One stand-in part, with every flag and answer the gait reads of any of its parts (a part reads
 ## only its own: the door leaves `door` and `detour`, the grenades `evade`, the orders `prime`, the
-## stun `blind`, the entries `resume`).
+## stun `blind`).
 class Part:
 	extends RefCounted
 	var door := false
@@ -105,7 +105,6 @@ class Part:
 	var evade := false
 	var prime := false
 	var blind := false
-	var resume := {}
 	var leaves: Part
 
 
@@ -127,6 +126,21 @@ class Part:
 
 	func is_blind() -> bool:
 		return blind
+
+
+## The entry run the gait reads: what its entry is doing, and whether it detours.
+class FakeEntryRun:
+	extends RefCounted
+	var entry := FakeEntry.new()
+	var detouring := false
+
+
+	func doing() -> EntryState.Doing:
+		return entry.state.doing()
+
+
+	func order() -> Dictionary:
+		return { "paused": detouring }
 
 
 ## The entry the gait reads: the real entry state, on its approach to `DOORWAY`.
@@ -152,9 +166,8 @@ class FakeBehavior:
 	extends Node
 	var task := RunningLeaf.new()
 	var _character := FakeCharacter.new()
-	var _entry: FakeEntry
+	var entry_run := FakeEntryRun.new()
 	var _loco := Part.new()
-	var entries := Part.new()
 	var grenades := Part.new()
 	var orders := Part.new()
 	var committed_now := false
@@ -162,7 +175,6 @@ class FakeBehavior:
 
 	func _init() -> void:
 		_loco.leaves = Part.new()
-		_entry = FakeEntry.new()
 
 
 	func committed() -> bool:

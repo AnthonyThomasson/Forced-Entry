@@ -57,7 +57,7 @@ func _wanted_posture() -> StringName:
 		return &"crouch" if behavior.grenades.evade_crouches() else &"stand"
 	if not behavior.tuning.pace.posture_enabled or behavior._character.movement.run_input:
 		return &"stand"
-	if task.primitive == &"entry" and behavior._entry.holds_crouched():
+	if task.primitive == &"entry" and behavior.entry_run.entry.holds_crouched():
 		return &"crouch"  # Its slot held for the frag the stack threw into the room (LD14).
 	if task.primitive == &"ambush" and task.arrived:
 		return &"crouch"  # Waiting at its post, low (LD15).
@@ -166,9 +166,9 @@ func needs_every_frame() -> bool:
 func _entry_close() -> bool:
 	if behavior.task.primitive != &"entry":
 		return false
-	var state: RefCounted = behavior._entry.state
-	if (state.doing() != EntryState.Doing.APPROACHING
-			or not behavior.entries.resume.is_empty()
+	var state: RefCounted = behavior.entry_run.entry.state
+	if (behavior.entry_run.doing() != EntryState.Doing.APPROACHING
+			or behavior.entry_run.order()["paused"]
 			or state.geo.is_empty()):
 		return true
 	var here: Vector2 = behavior._character.global_position

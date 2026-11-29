@@ -47,7 +47,7 @@ func run(t: TestContext) -> void:
 	for id in ids():
 		var brain: Node = Entry.brain(t, id)
 		if brain != null:
-			entries.append(brain.get("_behavior").get("_entry"))
+			entries.append(brain.get("_behavior").get("entry_run").entry)
 	if not t.require(entries.size() == ids().size(), "every NPC has an entry part"):
 		return
 	var bad: Array[String] = []

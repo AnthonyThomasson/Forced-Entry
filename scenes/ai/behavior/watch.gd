@@ -114,7 +114,7 @@ func fight_threat(behavior: Node) -> bool:
 	gaze = "threat"
 	_character.movement.aim_point = t["pos"]
 	behavior._combat.fire_at_will(t)
-	if not behavior._entry.committed():
+	if not behavior.entry_run.entry.committed():
 		behavior._combat.reload_if_dry()
 	return true
 
@@ -188,7 +188,7 @@ func _own_gaze(behavior: Node) -> bool:
 			return behavior._combat.throw.stage not in ["walk", "away"]
 		&"entry":
 			# Turned away from the door for the stun.
-			return behavior._entry.state.doing() == EntryState.Doing.BANGING
+			return behavior.entry_run.doing() == EntryState.Doing.BANGING
 	return false
 
 

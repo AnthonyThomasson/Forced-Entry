@@ -22,8 +22,6 @@ var coverage: RefCounted
 var target_obj: Node
 ## The interaction id to run on `target_obj`.
 var interact_id := ""
-## Delays an interaction one frame so facing settles first.
-var act_armed := false
 ## Committed to an active object interaction.
 var in_interaction := false
 ## Seconds left before ending the current interaction.
@@ -58,7 +56,7 @@ func debug_coverage() -> Dictionary:
 	out["active"] = (
 		(task.primitive == &"move" and task.look_around and task.arrived and not task.resolved)
 		or (task.primitive == &"entry"
-				and behavior._entry.state.doing() == EntryState.Doing.CLEARING)
+				and behavior.entry_run.doing() == EntryState.Doing.CLEARING)
 	)
 	return out
 
@@ -126,7 +124,7 @@ func set_up_walk(delta: float) -> void:
 		String(behavior._perception.orders.current().get("opening", "")) if held_room != "" else "",
 		held_room,
 	)
-	var entry_state: RefCounted = behavior._entry.state
+	var entry_state: RefCounted = behavior.entry_run.entry.state
 	loco.doors.avoid_entering = ("%s>%s" % [entry_state.opening, entry_state.into]
 			if task.primitive == &"entry" and entry_state.opening != ""
 			else "")
@@ -178,9 +176,9 @@ func apply_move(delta: float) -> void:
 func _note_move_arrival() -> void:
 	var task: RunningLeaf = behavior.task
 	var loco: Node = behavior._loco
-	if task.arrive_room != "" and not task.look_around:
+	if task.arrive_room() != "" and not task.look_around:
 		var here: Vector2 = behavior._character.global_position
-		task.arrived = behavior._perception.confinement.room_at(here) == task.arrive_room
+		task.arrived = behavior._perception.confinement.room_at(here) == task.arrive_room()
 	if not task.arrived:
 		task.arrived = loco.reached(task.point)
 	if task.arrived:
@@ -236,8 +234,8 @@ func apply_interact() -> void:
 	character.movement.move_input = Vector2.ZERO
 	# face the object to perform the interaction
 	character.movement.aim_point = target_obj.global_position
-	if not act_armed:
-		act_armed = true  # Let facing settle before acting.
+	if not task.act_armed:
+		task.act_armed = true  # Let facing settle before acting.
 		return
 	if character.use.interact_with(target_obj, interact_id):
 		in_interaction = true
