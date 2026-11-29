@@ -33,18 +33,17 @@ func shared_on(map: RID) -> Dictionary:
 	return per_map(_shared, map)
 
 
-## What `store` (map RID -> dictionary: a static its keeper holds, the shared geometry or the
-## ambush posts, `EntryPosts`) keeps for `map`, made the first time it is asked for and dropped when
-## the map's planning region leaves the tree; a map with no planning region keeps nothing (an empty
+## What `store` (map RID -> dictionary: a static its keeper holds, the shared geometry, the ambush
+## posts, `EntryPosts`, or the carved sets of bodies, `EntryBodyMaps`) keeps for `map`, made the
+## first time it is asked for and dropped when the map's world goes (`NavBuilder.on_map_gone`,
+## hooked once, as the entry is made); a map with no planning region keeps nothing (an empty
 ## dictionary each time).
 static func per_map(store: Dictionary, map: RID) -> Dictionary:
 	if store.has(map):
 		return store[map]
-	var region := NavBuilder.planning_region(map)
-	if region == null:
+	if not NavBuilder.on_map_gone(map, func() -> void: store.erase(map)):
 		return {}
 	store[map] = {}
-	region.tree_exited.connect(func() -> void: store.erase(map), CONNECT_ONE_SHOT)
 	return store[map]
 
 

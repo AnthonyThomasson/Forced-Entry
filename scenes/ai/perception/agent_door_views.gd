@@ -7,9 +7,9 @@ extends RefCounted
 ## / E15).
 ##
 ## Pure geometry over the house's openings (Main's `WorldGen.get_openings`, injected), its rooms,
-## the nav map (the avoid maps are `NavBuilder.avoid_map`) and wall rays (via the vision sense). The
-## walls never move, so a doorway's view is laid out once, the first time it is asked for on a baked
-## map, and kept. The one thing it holds between calls is a snapshot build's walked-route memo
+## the nav map (the ways round are `NavBuilder.avoid_route`'s) and wall rays (via the vision sense).
+## The walls never move, so a doorway's view is laid out once, the first time it is asked for on a
+## baked map, and kept. The one thing it holds between calls is a snapshot build's walked-route memo
 ## (`begin_decision`), closed when the build ends. No policy: it never decides which way to walk.
 ## The entry geometry (`agent_entry.gd`) reads a doorway's view for a split stack (`cuts_view`);
 ## this module never reads it.
@@ -414,16 +414,13 @@ func _round(
 	views_set: Dictionary,
 	cap: float,
 ) -> Dictionary:
-	var avoid := NavBuilder.avoid_map(
-		NavBuilder.planning_region(map),
-		views_set["key"],
-		views_set["holes"],
-	)
-	if not avoid.is_valid() or not NavBuilder.ready(avoid):
+	var way := NavBuilder.avoid_route(map, views_set, from, to)
+	# With no planning region there is no map to bake, which reads as pending too.
+	if way.is_empty() or way.has("pending"):
 		return { "pending": true }
-	var path := NavBuilder.route(avoid, from, to)
-	if path.is_empty() or path[path.size() - 1].distance_to(NavBuilder.snap(map, to)) > AVOID_REACH:
+	if way["end_gap"] > AVOID_REACH:
 		return {}
+	var path: PackedVector2Array = way["path"]
 	# The walk's length: the route, and the steps onto it and on from its end to `to` (a goal by a
 	# view's edge lies off the avoid map, and the walk's last stretch is on the plain map,
 	# `Locomotion._last_stretch`), so it is not read as shorter than the plain way it goes round.
@@ -431,7 +428,7 @@ func _round(
 			+ path[path.size() - 1].distance_to(to))
 	if length > cap:
 		return {}
-	return { "map": avoid, "path": path, "len": length, "doors": true }
+	return { "map": way["map"], "path": path, "len": length, "doors": true }
 
 
 ## `views_set` (`avoided`) with room `key`'s floor carved out as well (its rect), for an approach
@@ -485,10 +482,10 @@ func warm(from: Vector2, map: RID, space: PhysicsDirectSpaceState3D) -> bool:
 	if not avoid_views or not NavBuilder.ready(map):
 		return true
 	var avoid_set := avoided(HouseRooms.key_at(from, _rooms), map, space)
-	var region := NavBuilder.planning_region(map)
-	if avoid_set["views"].is_empty() or region == null:
+	if avoid_set["views"].is_empty():
 		return true
-	return NavBuilder.ready(NavBuilder.avoid_map(region, avoid_set["key"], avoid_set["holes"]))
+	# Only whether the map answers is read, so the way asked is the shortest there is.
+	return not NavBuilder.avoid_route(map, avoid_set, from, from).has("pending")
 
 
 ## The views a walk from point `from` keeps out of, each `{ id, into, poly }` (see `avoided`).
@@ -498,11 +495,11 @@ func views_from(from: Vector2, map: RID, space: PhysicsDirectSpaceState3D) -> Ar
 
 ## The doorway views a walk from room `here_key` ("" = outside) keeps out of: the view out of every
 ## doorway into a room that is not clear for passing (`pass_clear`), other than the room the NPC
-## stands in. `{ key, holes, views }`: `key` names the set (for `NavBuilder.avoid_map`), `holes` the
-## polygons, `views` each `{ id, into, poly, joins }` (`joins`: the keys of the rooms the doorway
-## joins). Empty until the map is baked. With `entering` (`"<opening id>><room key>"`, the entry a
-## walk is the approach of), that doorway's view into the room counts even from inside the room, and
-## clear or not: the stack never walks its own doorway's view.
+## stands in. `{ key, holes, views }`: `key` names the set (for `NavBuilder.avoid_route`), `holes`
+## the polygons, `views` each `{ id, into, poly, joins }` (`joins`: the keys of the rooms the
+## doorway joins). Empty until the map is baked. With `entering` (`"<opening id>><room key>"`, the
+## entry a walk is the approach of), that doorway's view into the room counts even from inside the
+## room, and clear or not: the stack never walks its own doorway's view.
 func avoided(
 	here_key: String,
 	map: RID,
