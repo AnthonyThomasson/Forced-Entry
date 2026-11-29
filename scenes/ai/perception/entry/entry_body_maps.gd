@@ -25,7 +25,7 @@ static var _kept := {}
 static var _made := 0
 
 
-## The way `from` → `to` on `map` with a body carved at each of `bodies`, `radius` px round: what
+## The way `from` → `to` on `map` with a body carved at each of `asked`, `radius` px round: what
 ## `NavBuilder.avoid_route` answers, on a kept set's avoid map for the same bodies, else a new one.
 static func way_round(
 	map: RID,

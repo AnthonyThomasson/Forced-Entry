@@ -156,7 +156,8 @@ func watch_doors(room_key: String, exclude_id: String, is_cleared: Callable) -> 
 ## `BODY_CORRIDOR` of the plain route are carved first; a way round that leaves that corridor and
 ## passes a body not carved (within its margin and the agent's radius of the route) has it carved
 ## too and is asked again, once. What an entry asks before it reads a hold as sealing its slot for
-## good (E2). 1 when there is no planning region to carve.
+## good (E2). 1 when a body would have to be carved and there is no planning region to carve it
+## from; otherwise the plain way is judged.
 func slot_reach(from: Vector2, to: Vector2, map: RID, bodies: Array) -> int:
 	if not NavBuilder.ready(map):
 		return 1
