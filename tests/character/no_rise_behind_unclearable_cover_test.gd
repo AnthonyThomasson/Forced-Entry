@@ -77,7 +77,7 @@ func run(t: TestContext) -> void:
 	)
 	for lane: StringName in LANES:
 		t.require(
-			t.actor(StringName("shooter_%s" % lane)).movement.set_posture(&"crouch"),
+			t.actor(StringName("shooter_%s" % lane)).posture.set_stance(&"crouch"),
 			"premise: the %s shooter ducks" % lane,
 		)
 		t.puppet(StringName("shooter_%s" % lane)).aim_at(t.actor(StringName("target_%s" % lane)))
@@ -111,7 +111,7 @@ func run(t: TestContext) -> void:
 func _check_outcomes(t: TestContext) -> void:
 	for lane: StringName in [&"wardrobe", &"open", &"far_wardrobe"]:
 		t.expect_eq(
-			t.actor(StringName("shooter_%s" % lane)).movement.body_posture(),
+			t.actor(StringName("shooter_%s" % lane)).posture.pose(),
 			BodyHeights.DUCK,
 			"the %s shooter never rises" % lane,
 		)
@@ -121,7 +121,7 @@ func _check_outcomes(t: TestContext) -> void:
 	t.check(_hits(t, t.object(&"far_wardrobe")) > 0, "the far wardrobe takes its lane's rounds")
 	t.expect_eq(_hits(t, t.actor(&"target_far_wardrobe")), 0, "and the body behind it none")
 	t.expect_eq(
-		t.actor(&"shooter_far").movement.body_posture(),
+		t.actor(&"shooter_far").posture.pose(),
 		BodyHeights.STAND,
 		"the far lane's shooter rose over the cabinet 100 px down its line (no reach limit)",
 	)

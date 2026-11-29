@@ -34,12 +34,12 @@ func _init(npc_behavior: Node) -> void:
 ## peek-and-duck does not flicker. A change the character refuses (its own pacing, an interaction)
 ## is simply asked again next tick.
 func apply_posture(delta: float) -> void:
-	var movement: CharacterMovement = behavior._character.movement
+	var body: CharacterPosture = behavior._character.posture
 	_posture_hold = maxf(_posture_hold - delta, 0.0)
 	var want := _wanted_posture()
-	if want == movement.posture() or (want != &"stand" and _posture_hold > 0.0):
+	if want == body.stance() or (want != &"stand" and _posture_hold > 0.0):
 		return
-	if movement.set_posture(want):
+	if body.set_stance(want):
 		_posture_hold = behavior.tuning.pace.posture_dwell
 
 

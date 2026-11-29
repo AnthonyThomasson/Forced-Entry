@@ -47,10 +47,10 @@ static func duck_after_seen(t: TestContext, hostile: Variant, watcher: Variant) 
 	)
 	if t.require(found, "set-up: %s see the hostile %s before it ducks" % [who, ids]):
 		for id: StringName in ids:
-			var movement = t.actor(id).movement
+			var posture: CharacterPosture = t.actor(id).posture
 			await t.until(
 				func() -> bool:
-					return movement.set_posture(&"crouch") or movement.posture() == &"crouch",
+					return posture.set_stance(&"crouch") or posture.stance() == &"crouch",
 				3.0,
 			)
 		var hidden := func() -> bool:

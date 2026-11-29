@@ -64,9 +64,9 @@ func _premises(t: TestContext) -> bool:
 	var car := t.vehicle(&"car") as Node2D
 	if not Probe.has_reads(
 		t,
-		t.actor(&"me").movement,
-		[&"posture_folded"],
-		"character me's movement",
+		t.actor(&"me").posture,
+		[&"drawn_fold"],
+		"character me's posture",
 	):
 		return false
 	if not t.require(
@@ -105,7 +105,7 @@ func _sample_boarding(t: TestContext, car: Node2D, me: Node2D) -> Samples:
 		await t.frames(1)
 		got.pos.append(me.global_position)
 		got.face.append(me.facing)
-		got.fold.append(float(me.movement.posture_folded()))
+		got.fold.append(float(me.posture.drawn_fold()))
 		got.door.append(Probe.open_of(car, &"front_left"))
 		if got.seated_at < 0 and me.use.is_in_vehicle():
 			got.seated_at = got.pos.size() - 1

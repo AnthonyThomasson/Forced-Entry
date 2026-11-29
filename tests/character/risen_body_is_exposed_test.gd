@@ -47,7 +47,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var hider := t.actor(&"hider")
-	t.require(hider.movement.set_posture(&"crouch"), "premise: the hider ducks")
+	t.require(hider.posture.set_stance(&"crouch"), "premise: the hider ducks")
 	t.puppet(&"hider").aim_at(t.actor(&"sniper"))
 	t.puppet(&"sniper").aim_at(hider)
 	await t.seconds(0.6)
@@ -61,7 +61,7 @@ func run(t: TestContext) -> void:
 	# It fires back: risen, its head and shoulders are over the sofa.
 	t.puppet(&"hider").hold_fire(true)
 	await t.seconds(RISE_TIME + 0.2)
-	t.expect_eq(hider.movement.body_posture(), BodyHeights.FIRE_OVER, "premise: it has risen")
+	t.expect_eq(hider.posture.pose(), BodyHeights.FIRE_OVER, "premise: it has risen")
 	# Aimed at the head that shows over the sofa (a torso shot at 33 px still meets the back).
 	t.puppet(&"sniper").aim_at(hider, HEAD_AIM)
 	t.check(_twin_hit(t, HEAD_RAY), "risen: a level ray at 45 px strikes its twin")
@@ -75,7 +75,7 @@ func run(t: TestContext) -> void:
 	t.puppet(&"hider").hold_fire(false)
 	t.puppet(&"sniper").hold_fire(false)
 	await t.seconds(DWELL + 0.3)
-	t.expect_eq(hider.movement.body_posture(), BodyHeights.DUCK, "it drops back to the duck")
+	t.expect_eq(hider.posture.pose(), BodyHeights.DUCK, "it drops back to the duck")
 	t.check(not _twin_hit(t, HEAD_RAY), "and its twin is under the ray again")
 
 

@@ -1,6 +1,6 @@
 extends GameTest
 ## G3: a grenade leaves the hand at the height of the pose its thrower is in
-## (`CharacterMovement.body_posture()`, `BodyHeights.release`): about 72 px standing, 55 px ducked,
+## (`CharacterPosture.pose()`, `BodyHeights.release`): about 72 px standing, 55 px ducked,
 ## so the first sight of a stun thrown ducked is lower than of one thrown standing, by what the
 ## two release heights differ.
 
@@ -36,8 +36,8 @@ func run(t: TestContext) -> void:
 	var ducker := t.actor(&"ducker")
 	Probe.arm(stander, 1, 0)
 	Probe.arm(ducker, 1, 0)
-	t.require(ducker.movement.set_posture(&"crouch"), "premise: the thrower ducks")
-	t.expect_eq(ducker.movement.body_posture(), BodyHeights.DUCK, "premise: its pose is the duck")
+	t.require(ducker.posture.set_stance(&"crouch"), "premise: the thrower ducks")
+	t.expect_eq(ducker.posture.pose(), BodyHeights.DUCK, "premise: its pose is the duck")
 	var stood := await _first_altitude(t, &"stander", STAND_AT)
 	await t.seconds(2.5)
 	var ducked := await _first_altitude(t, &"ducker", DUCK_AT)

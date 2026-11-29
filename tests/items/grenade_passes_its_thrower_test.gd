@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 	var path := (AIM - RELEASE).normalized()
 	var closest: Vector2 = Geometry2D.get_closest_point_to_segment(AT, RELEASE, AIM)
 	if not t.require(
-			thrower.movement.posture() == &"stand"
+			thrower.posture.stance() == &"stand"
 				and RELEASE.distance_to(AT) > reach
 				and closest.distance_to(AT) < reach - 2.0,
 			("set-up: a standing thrower, the release just outside its body (%.1f px, body + "

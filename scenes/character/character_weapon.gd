@@ -1,26 +1,30 @@
 class_name CharacterWeapon extends RefCounted
 ## Using the held item (`character.gd`'s `weapon`): firing and melee, a long gun raised against a
 ## wall, the recoil a fired gun throws the hands with, the muzzle and the aim an item reads, and how
-## each hand is held (`stances`). The character judges the raise each physics frame
-## (`update_raise`, after the facing is set) and hands the pose its stances.
+## each hand is held (`stances`). Its `ammo` is the magazines carried and the reload
+## (`character_ammo.gd`). Each physics frame the character fires a round latched during a rise
+## (`tick`, after its controller), judges the raise (`update_raise`, after the facing is set) and
+## hands the pose its stances.
 
 ## The character holding the item.
 var character: Node2D
-## A ducked body's rise over its cover to fire (`character_rise.gd`): the weapon asks it before a
-## gun leaves the barrel, `movement.body_posture()` reads the pose it holds.
-var rise: CharacterRise
+## The magazines carried and the reload (`character_ammo.gd`).
+var ammo: CharacterAmmo
 ## The held weapon's barrel is against a wall or object (only a weapon that `raises_at_contact`): it
 ## is held pointing up and cannot shoot. Set at once; `_raise` eases toward it (0 = held to the aim
 ## .. 1 = fully up).
 var _blocked := false
 ## How far the held weapon is raised off the aim, 0..1, easing toward `_blocked`.
 var _raise := 0.0
+## The gun whose trigger was pulled while the body rose over its cover: it fires once the body has
+## risen (`tick`); null with nothing latched.
+var _latched: Item
 
 
 ## The weapon use of `host`.
 func _init(host: Node2D) -> void:
 	character = host
-	rise = CharacterRise.new(host)
+	ammo = CharacterAmmo.new(host)
 
 
 ## Melee with the held item (F): runs its primary action. Ignored while locked in an interaction.
@@ -34,13 +38,16 @@ func melee() -> void:
 ## Shoot the held item (left-click): runs its secondary action; true when a round left the barrel.
 ## Ignored while locked in an interaction, running (the arms are down at the sides), reloading, or
 ## with the weapon's barrel against a wall or object (`blocked()`). A gun also holds back between
-## rounds, per its fire rate.
-func shoot() -> bool:
+## rounds, per its fire rate. A ducked body behind cover rises first: a pull made while it rises is
+## kept and fired once it has (`tick`), so no click-driven controller (the player's, a scripted one)
+## holds the click itself. A controller that pulls on its own beat and counts each round it fires
+## (the AI's) passes `latch` false and is not kept.
+func shoot(latch := true) -> bool:
 	var item: Item = character.inventory.current_item()
 	if (character.use.is_busy()
 			or item == null
 			or character.movement.is_running()
-			or character.ammo.is_reloading()):
+			or ammo.is_reloading()):
 		return false
 	# Judge the barrel now rather than trusting the last frame's verdict: a controller acts before
 	# this frame's check runs, and on a character's very first frame none has run at all, so a long
@@ -50,12 +57,34 @@ func shoot() -> bool:
 		return false
 	# A ducked gun behind cover rises over it first (it holds its fire while it does), but only a
 	# gun that could fire now: an empty or cooling one neither rises nor renews the rise.
-	if (character.movement.posture() == &"crouch"
+	if (character.posture.stance() == &"crouch"
 			and item.gun_id() != &""
 			and item.can_fire()
-			and not rise.rise_to(rise.pose_needed(item.weapon_hand()), item.fire_interval())):
+			and not _rise_for(item)):
+		if latch:
+			_latched = item
 		return false
-	return item.secondary(character)
+	var fired: bool = item.secondary(character)
+	if fired:
+		_latched = null
+	return fired
+
+
+## Pull the trigger kept from a rise (`shoot`), once the body has risen: one try, whatever comes of
+## it (a higher cover keeps it again). A rise dropped first (stood up, changed stance) or the gun
+## put away voids it. The character ticks this after its controller, so a controller that pulls
+## again on the same frame spends it itself.
+func tick() -> void:
+	if _latched == null:
+		return
+	var posture: CharacterPosture = character.posture
+	if (character.inventory.current_item() != _latched
+			or posture.stance() != &"crouch"
+			or posture.pose() == BodyHeights.DUCK):
+		_latched = null
+	elif not posture.is_rising():
+		_latched = null
+		shoot()
 
 
 ## True while the held item keeps firing as long as the trigger is held (an automatic gun): a
@@ -102,10 +131,10 @@ func muzzle_origin(hand: int) -> Vector2:
 	return character.anatomy.hands.world(hand) + character.facing * _muzzle_ahead(item)
 
 
-## How high (px above the floor) a round leaves the muzzle: the bore line of the posture the body is
-## in (`movement.body_posture()`): standing, ducked, or risen over its cover to fire (`rise_to`).
+## How high (px above the floor) a round leaves the muzzle: the bore line of the pose the body is
+## in (`posture.pose()`): standing, ducked, or risen over its cover to fire.
 func muzzle_height() -> float:
-	return BodyHeights.muzzle(character.movement.body_posture())
+	return BodyHeights.muzzle(character.posture.pose())
 
 
 ## How high (px above the floor) the shot is aimed at `movement.aim_point`: the height the
@@ -190,7 +219,7 @@ func update_raise(delta: float) -> void:
 			item.hand_stance(hand),
 			CharacterStanceConfig.stances[&"relaxed"],
 		)
-		var reach: float = (float(stance["forward"]) + character.movement.posture_hand_ahead()
+		var reach: float = (float(stance["forward"]) + character.posture.hand_ahead()
 				+ _muzzle_ahead(item))
 		var lateral: float = float(stance["lateral"]) * (-1.0 if hand == 0 else 1.0)
 		var aim: Vector2 = character.facing
@@ -244,9 +273,19 @@ func _covers_eyes(item: Item) -> bool:
 			or character.movement.is_running()
 			or character.is_dead):
 		return false
-	if character.ammo.is_reloading() or character.anatomy.hands.is_attacking():
+	if ammo.is_reloading() or character.anatomy.hands.is_attacking():
 		return false
 	return item == null or item.hand_stance(item.weapon_hand()) != &"throw"
+
+
+## Ready `character.posture` for a round of the gun `item` along its zeroed shot direction, toward
+## the aim point at the height aimed at: true when the body may fire it now.
+func _rise_for(item: Item) -> bool:
+	var hand := item.weapon_hand()
+	var run := maxf(muzzle_origin(hand).distance_to(aim_target()), 1.0)
+	return character.posture.rise_for_shot(
+		shot_direction(hand), run, aim_height_from(-1.0), item.fire_interval()
+	)
 
 
 ## How far past the weapon hand `item`'s muzzle is: its own `muzzle_ahead()`, or

@@ -10,7 +10,7 @@ extends Node
 ## duck) or `ambush` (hold the covered spot, fire the moment a line opens). melee    — close on
 ## `target_id` and punch. interact — walk to `object`, run its interaction `id`, hold it for
 ## `tuning.decision.interaction_dwell`. reload — stand and swap in a fresh magazine
-## (`Character.ammo.reload()`),
+## (`Character.weapon.ammo.reload()`),
 ## then re-decide. entry    — go through doorway `opening` into room `into` as a team member or
 ## alone: stack, slice the pie, cross without stopping, take a corner, clear the room (`entry.gd`).
 ## throw    — walk to the throw spot `from` when it has one (`walk`), take a grenade in hand, aim at
@@ -539,8 +539,8 @@ func apply(delta: float) -> void:
 	_combat.apply_back_off(delta)
 	gait.apply_posture(delta)
 	gait.running = _character.movement.is_running()
-	gait.posture = _character.movement.posture()
-	fight.reloading = _character.ammo.is_reloading()
+	gait.posture = _character.posture.stance()
+	fight.reloading = _character.weapon.ammo.is_reloading()
 
 
 ## Whether the running primitive is on a walk an order replaces (LD6): a move that is not chosen

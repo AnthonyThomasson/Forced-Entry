@@ -1,6 +1,6 @@
 # Character weapon use: firing, ammo, raise, grenades, stun
 
-Components: `weapon` (`character_weapon.gd`), `ammo` (`character_ammo.gd`), `inventory` (`character_inventory.gd`), `stun` (`character_stun.gd`). The items themselves are `domain-items`. Tests: `tests/character/long_gun_*`, `reload_blocked_test.gd`, `stunned_*`, `tests/items/`.
+Components: `weapon` (`character_weapon.gd`) and its `weapon.ammo` (`character_ammo.gd`), `inventory` (`character_inventory.gd`), `stun` (`character_stun.gd`). The items themselves are `domain-items`. Tests: `tests/character/long_gun_*`, `reload_blocked_test.gd`, `rise_*`, `stunned_*`, `tests/items/`.
 
 ## Firing
 
@@ -19,15 +19,15 @@ An item whose `raises_at_contact()` is true (SMG, rifle) is judged every frame b
 
 ## Ammo and reloading
 
-`ammo` carries the spare magazines (`Magazine` items) beside the inventory: never in `_items`, so no key or interaction selects them. They come from `ammo.spare_magazine_types` (default: two standard magazines per gun, via `ammo.restock` in `_ready`) and the loaded gun from `inventory.start_rounds` (negative = full); tests and sandboxes set both through `actor(..., props)` (`"ammo:spare_magazine_types"`, `"inventory:start_rounds"`).
+`weapon.ammo` carries the spare magazines (`Magazine` items) beside the inventory: never in `_items`, so no key or interaction selects them. They come from `weapon.ammo.spare_magazine_types` (default: two standard magazines per gun, via `weapon.ammo.restock` in `_ready`) and the loaded gun from `inventory.start_rounds` (negative = full); tests and sandboxes set both through `actor(..., props)` (`"weapon:ammo:spare_magazine_types"`, `"inventory:start_rounds"`).
 
-`ammo.reload()` (R, or the AI's reload primitive) starts a timer of the held item's `item.ammo.reload_time()` if `item.ammo.can_reload(character)` says a carried magazine would add rounds, and sets the item's `ammo.reloading` flag (a gun's support hand eases to the `reload` stance). `ammo.update(delta)` runs right after the ride's `use.control`: it cancels when the character is busy, running or no longer holds that item, else counts down and calls `item.ammo.finish_reload(character)`. Switching slot, a ride's first pose and dying cancel it (`ammo.cancel()`); magazines are lost with the body. `weapon.shoot()` is ignored mid-reload. Test: `tests/character/reload_blocked_test.gd`.
+`weapon.ammo.reload()` (R, or the AI's reload primitive) starts a timer of the held item's `item.ammo.reload_time()` if `item.ammo.can_reload(character)` says a carried magazine would add rounds, and sets the item's `item.ammo.reloading` flag (a gun's support hand eases to the `reload` stance). `weapon.ammo.update(delta)` runs right after the ride's `use.control`: it cancels when the character is busy, running or no longer holds that item, else counts down and calls `item.ammo.finish_reload(character)`. Switching slot, a ride's first pose and dying cancel it (`weapon.ammo.cancel()`); magazines are lost with the body. `weapon.shoot()` is ignored mid-reload. Test: `tests/character/reload_blocked_test.gd`.
 
 `inventory.gun_slot()` is the gun it fights with (the held item if it takes ammo, else the lowest slot that does, else −1): how the AI finds its weapon without knowing which.
 
 ## Loadout
 
-`inventory.set_loadout(kit: CharacterKit)` (Items' vocabulary, `items/character_kit.gd`) rebuilds the inventory from `ItemRegistry.inventory_for(...)`, the carried magazines (`kit.spare_types` → `ammo.restock`) and the held slot, dropping any reload and re-judging the raise. `MatchBuilder.arm` calls it through `LoadoutConfig.apply` (`domain-items`). A test that does not call it keeps `default_inventory()` (`inventory.stock()` at `_ready`, holding the root's `start_slot`).
+`inventory.set_loadout(kit: CharacterKit)` (Items' vocabulary, `items/character_kit.gd`) rebuilds the inventory from `ItemRegistry.inventory_for(...)`, the carried magazines (`kit.spare_types` → `weapon.ammo.restock`) and the held slot, dropping any reload and re-judging the raise. `MatchBuilder.arm` calls it through `LoadoutConfig.apply` (`domain-items`). A test that does not call it keeps `default_inventory()` (`inventory.stock()` at `_ready`, holding the root's `start_slot`).
 
 ## Grenades and the stun (spec `docs/grenades.md` G1, G13)
 
@@ -44,4 +44,6 @@ An item whose `raises_at_contact()` is true (SMG, rifle) is judged every frame b
 
 ## Rise to fire, muzzle and aim
 
-`weapon.shoot()` of a gun by a crouched body first asks `weapon.rise` (`character_rise.gd`, `movement.md`) for the pose its muzzle must be in, if `item.can_fire()` (an empty, reloading or cooling gun does not rise), and returns false while the body takes its `rise_time`. `weapon.muzzle_height()` is `BodyHeights.muzzle(movement.body_posture())` (the duck's in the open); `weapon.aim_height_from(level)` is `aim_height()` for another muzzle's level (the rise casts the duck's line with it); `weapon.shot_direction(hand)` is the zeroed, swayed plan direction a round leaves in before its spread (`Gun.secondary` and the rise share it).
+`weapon.shoot()` of a gun by a crouched body first asks `posture.rise_for_shot` (`movement.md`) along the round's zeroed shot direction, if `item.can_fire()` (an empty, reloading or cooling gun does not rise), and returns false while the body takes its `rise_time`. `weapon.muzzle_height()` is `BodyHeights.muzzle(posture.pose())` (the duck's in the open); `weapon.aim_height_from(level)` is `aim_height()` for another muzzle's level (the rise casts the duck's line with it); `weapon.shot_direction(hand)` is the zeroed, swayed plan direction a round leaves in before its spread (`Gun.secondary` and the rise share it).
+
+**A pull during the rise is latched** by the weapon (the gun it was made with) for the click-driven controllers: the player's click and a puppet's `shoot()` act alike and neither holds rise state. An AI controller opts out (`shoot(false)`): it fires on its own beat and counts each round it fires. `weapon.tick`, run by the character right after its controller, tries it once as the body has risen: one round however many pulls came meanwhile (a controller pulling on that same frame spends it itself), and a cover that asks a higher pose keeps it again. It is void if the rise drops first (stood up, changed stance, dwell over) or the item is no longer held, or if a reload is running or the barrel is blocked as the rise completes. The caller is not told when it fires. Test: `tests/character/rise_click_waits_test.gd`.

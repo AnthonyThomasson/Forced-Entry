@@ -2,9 +2,9 @@ extends Node
 ## Testing domain: a puppet controller — a character's `control(character, delta)` child (interface
 ## 7) driven by a test instead of a human or an AI. Commands are queued here and carried out on the
 ## character's own frame, through only the published controller API (`movement.move_input`,
-## `movement.aim_point`, `movement.aim_height`, `movement.run_input`, `movement.set_posture`,
-## `weapon.melee`, `anatomy.leg_kick`, `weapon.shoot`, `ammo.reload`, `inventory.select_slot`,
-## `use.interact_with`, `use.end_interaction`, `use.try_interact`).
+## `movement.aim_point`, `movement.aim_height`, `movement.run_input`, `posture.set_stance`,
+## `weapon.melee`, `anatomy.leg_kick`, `weapon.shoot`, `weapon.ammo.reload`,
+## `inventory.select_slot`, `use.interact_with`, `use.end_interaction`, `use.try_interact`).
 ##
 ## Commands return at once; wait on their effect through the TestContext, e.g.
 ## `p.walk_to(spot)` then `await t.until(p.has_arrived, 3.0, "never arrived")`.
@@ -53,7 +53,7 @@ func control(character: Node2D, _delta: float) -> void:
 		character.movement.move_input = _move_dir
 	character.movement.run_input = _run
 	if _posture != &"":
-		character.movement.set_posture(_posture)
+		character.posture.set_stance(_posture)
 	if _firing and character.weapon.is_automatic():
 		character.weapon.shoot()
 	var actions := _pending.duplicate()
@@ -130,7 +130,7 @@ func hold_fire(on: bool) -> void:
 
 ## Reload the held item (R): swap in the fullest carried magazine.
 func reload() -> void:
-	_pending.append(func(c): c.ammo.reload())
+	_pending.append(func(c): c.weapon.ammo.reload())
 
 
 ## Start interaction `id` on `object`; a refusal is recorded in `failed_interactions`.

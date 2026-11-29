@@ -128,7 +128,7 @@ static func shielded(
 	var space := TwinSpace.space_of(c)
 	var from := PlanSpace.lift(burst, height)
 	var where: Vector2 = as_if.get("at", c.global_position)
-	var held: StringName = as_if.get("posture", StringName(c.movement.body_posture()))
+	var held: StringName = as_if.get("posture", StringName(c.posture.pose()))
 	for point in BodyHeights.sight_points(held):
 		var query := PhysicsRayQueryParameters3D.create(
 			from,

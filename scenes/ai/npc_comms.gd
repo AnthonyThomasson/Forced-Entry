@@ -243,6 +243,6 @@ func _status(reloading: bool) -> Array:
 		status.append("badly wounded")
 	elif dmg >= controller.tuning.context.hurt_threshold:
 		status.append("hurt")
-	if reloading or controller._character.ammo.is_reloading():
+	if reloading or controller._character.weapon.ammo.is_reloading():
 		status.append("reloading")
 	return status

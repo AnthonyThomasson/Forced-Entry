@@ -5,7 +5,7 @@ extends RefCounted
 ## and driving in `vehicle_ride_probe.gd` (`const VehicleRide`).
 ##
 ## Everything is read through the drivable contract: the character's `use.try_interact()`,
-## `use.vehicle()`, `use.is_in_vehicle()` (true only while seated) and `movement.posture_folded()`
+## `use.vehicle()`, `use.is_in_vehicle()` (true only while seated) and `posture.drawn_fold()`
 ## (the ride fold while in a vehicle); the vehicle's `doors()` (`{ id, kind, seat, handle, open,
 ## hinge, angle, offset }` per door, world space), `seats()` (`{ id, occupant }`), `driver()`,
 ## `speed()` (unsigned px/s), `engine_state()` (`{ running, rpm, load }`), `slip()` (the slide

@@ -63,7 +63,7 @@ func run(t: TestContext) -> void:
 			"premise: its top is cleared by the fire-over muzzle",
 		)
 		var shooter := t.actor(StringName("shooter_%s" % lane))
-		t.require(shooter.movement.set_posture(&"crouch"), "premise: %s shooter ducks" % lane)
+		t.require(shooter.posture.set_stance(&"crouch"), "premise: %s shooter ducks" % lane)
 		t.puppet(StringName("shooter_%s" % lane)).aim_at(
 			t.actor(StringName("target_%s" % lane)), CharacterMovement.AIM_LEVEL
 		)
@@ -74,7 +74,7 @@ func run(t: TestContext) -> void:
 	for lane: StringName in LANES:
 		var shooter := t.actor(StringName("shooter_%s" % lane))
 		t.expect_eq(
-			shooter.movement.body_posture(),
+			shooter.posture.pose(),
 			BodyHeights.FIRE_OVER,
 			"the %s shooter rises only to fire over" % lane,
 		)

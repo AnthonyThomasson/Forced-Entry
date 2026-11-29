@@ -170,7 +170,7 @@ func _check_lift(t: TestContext, foot: String, up: float, lift: float) -> void:
 ## The stride's length (x) and the foot's lift (y) of `body` now, in body radii.
 func _stride_lengths(body: Node2D) -> Vector2:
 	var gait: PoseGait = body.anatomy.pose.gait
-	var folded: float = body.movement.posture_folded()
+	var folded: float = body.posture.drawn_fold()
 	var amount := gait.run_amount()
 	var stride := lerpf(
 		CharacterStrideConfig.body_stride, CharacterStrideConfig.body_run_stride, amount
@@ -186,7 +186,7 @@ func _stride_lengths(body: Node2D) -> Vector2:
 ## ahead of the pelvis and staggered, the weapon hand's side back.
 func _foot_ahead(body: Node2D, i: int) -> float:
 	var r: float = body.radius
-	var folded: float = body.movement.posture_folded()
+	var folded: float = body.posture.drawn_fold()
 	var spine := (CharacterBodyConfig.shoulder_height - CharacterBodyConfig.hip_height) * r
 	var pitch: float = (deg_to_rad(CharacterPostureConfig.body_crouch_pitch) * folded
 			+ body.anatomy.pose.gait.hunch())

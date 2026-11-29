@@ -162,21 +162,20 @@ func is_riding() -> bool:
 
 
 ## The Vehicles domain poses the riding character for this frame: at `at` (world), facing `toward`
-## (unit), folded `fold` (0 standing .. 1 seated: the crouch fold, so `movement.posture_folded()`
+## (unit), folded `fold` (0 standing .. 1 seated: the crouch fold, so `posture.drawn_fold()`
 ## reads it), its legs stepping with `step` (px/s, its motion through the vehicle). The first pose
 ## of a ride puts the held item away and takes the body off the physics layers (the vehicle carries
 ## it).
 func set_ride_pose(at: Vector2, toward: Vector2, fold: float, step := Vector2.ZERO) -> void:
 	if not _riding:
 		_riding = true
-		character.ammo.cancel()
+		character.weapon.ammo.cancel()
 	character.global_position = at
 	character.facing = toward.normalized()
 	character.movement.aim_point = at + character.facing * 64.0
-	character.movement.stand_up()
-	character.movement.fold(fold)
 	_ride_step = step
-	character.anatomy.invalidate_rig()
+	character.posture.stand_up()
+	character.posture.fold(fold)  # Drops the cached rig: the pose of the ride is all set.
 
 
 ## The ride is over (out of the vehicle, or never posed): the character stands on its own feet where
@@ -258,7 +257,7 @@ func restore_cleared() -> void:
 ## controller's choice).
 func _stand_if_busy() -> void:
 	if is_busy():
-		character.movement.stand_up()
+		character.posture.stand_up()
 
 
 ## Whether the body (its circle plus `CLEAR_MARGIN`, as tall as it stands) overlaps `body`'s 3D body
@@ -269,7 +268,7 @@ func _overlaps(body: Node) -> bool:
 		return false
 	var cylinder := CylinderShape3D.new()
 	cylinder.radius = (character.radius + CLEAR_MARGIN) * RenderConfig.unit
-	cylinder.height = BodyHeights.head_top(character.movement.body_posture()) - CLEAR_FROM
+	cylinder.height = BodyHeights.head_top(character.posture.pose()) - CLEAR_FROM
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = cylinder
 	params.collision_mask = PhysicsLayers.TWIN_WORLD | PhysicsLayers.TWIN_VEHICLE

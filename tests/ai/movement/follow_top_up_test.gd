@@ -47,12 +47,7 @@ func run(t: TestContext) -> void:
 	var m := t.actor(&"m")
 	if not t.require(squad.follows(m), "premise: the NPC follows the human (Squad.follows)"):
 		return
-	if not t.require(
-			m.ammo.rounds() > 0 and m.ammo.rounds() < m.ammo.capacity(3)
-				and m.ammo.spare_magazines() > 0,
-			"premise: a part-spent pistol with spares (%d of %d, %d spares)"
-				% [m.ammo.rounds(), m.ammo.capacity(3), m.ammo.spare_magazines()],
-	):
+	if not _has_a_part_spent_pistol(t, m.weapon.ammo):
 		return
 	var trail: Array = []  # [time, position] of the follower, for its rest before the reload
 	var reloaded := func() -> bool:
@@ -90,6 +85,15 @@ func run(t: TestContext) -> void:
 	)
 	var acts := FollowWatch.acts_of(w, m)
 	t.expect_eq(FollowWatch.asked(w, m), 0, "it asked Von nothing (acts %s)" % acts)
+
+
+## Premise: the follower's pistol is part-spent and it carries spares (false: ends the test).
+func _has_a_part_spent_pistol(t: TestContext, ammo: CharacterAmmo) -> bool:
+	return t.require(
+		ammo.rounds() > 0 and ammo.rounds() < ammo.capacity(3) and ammo.spare_magazines() > 0,
+		"premise: a part-spent pistol with spares (%d of %d, %d spares)"
+			% [ammo.rounds(), ammo.capacity(3), ammo.spare_magazines()],
+	)
 
 
 ## The raw `reload` start events (`{ topic, data, time }`) of character `c`.

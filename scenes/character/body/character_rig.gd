@@ -424,8 +424,8 @@ class Fold:
 	## body stays centred over its feet), the hips and feet come together, and the feet stand ahead
 	## of the pelvis so the knees lead over the toes.
 	func _heights(character: Node2D, pose: Pose, r: float) -> void:
-		height = character.movement.posture_height()
-		folded = character.movement.posture_folded()
+		height = character.posture.drawn_height()
+		folded = character.posture.drawn_fold()
 		# A stun hunches it on.
 		pitch = deg_to_rad(CharacterPostureConfig.body_crouch_pitch) * folded + pose.gait.hunch()
 		spine = (CharacterBodyConfig.shoulder_height - CharacterBodyConfig.hip_height) * r

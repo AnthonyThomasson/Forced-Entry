@@ -55,7 +55,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	for i in LANES.size():
 		if LANES[i][4]:
-			t.require(t.actor(StringName("threat_%d" % i)).movement.set_posture(&"crouch"), "ducks")
+			t.require(t.actor(StringName("threat_%d" % i)).posture.set_stance(&"crouch"), "ducks")
 	await t.frames(3)
 	var tactics := AgentTactics.new()
 	tactics.vision = AgentVision.new()

@@ -4,7 +4,8 @@ extends GameTest
 ## beyond it (the back is 38 px, its eye 32); once it rises to fire over the sofa its eye (46 px)
 ## is over the back and the same body is seen (`SightRay`, D9). The other way too: the standing body
 ## sees none of the ducked viewer behind the sofa, sees it while it is risen over the sofa, and none
-## of it again once it has dropped back; its eye follows the rise (`body_posture`), not the stance.
+## of it again once it has dropped back; its eye follows the rise (`posture.pose()`), not the
+## stance.
 
 const SOFA_AT := Vector2(400, 250)
 const VIEWER_AT := Vector2(350, 250)
@@ -40,7 +41,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var viewer := t.actor(&"viewer")
-	t.require(viewer.movement.set_posture(&"crouch"), "premise: the viewer ducks")
+	t.require(viewer.posture.set_stance(&"crouch"), "premise: the viewer ducks")
 	t.puppet(&"viewer").aim_at(t.actor(&"target"))
 	await t.seconds(0.6)
 	t.expect_near(
@@ -49,7 +50,7 @@ func run(t: TestContext) -> void:
 	t.check(not _sees(t), "ducked, it sees no point of the body beyond the sofa")
 	t.puppet(&"viewer").hold_fire(true)
 	await t.seconds(0.5)
-	t.expect_eq(viewer.movement.body_posture(), BodyHeights.FIRE_OVER, "premise: it has risen")
+	t.expect_eq(viewer.posture.pose(), BodyHeights.FIRE_OVER, "premise: it has risen")
 	t.expect_near(
 		SightRay.eye_point(viewer).y, BodyHeights.eye(BodyHeights.FIRE_OVER), 0.01, "risen eye"
 	)
@@ -57,7 +58,7 @@ func run(t: TestContext) -> void:
 	t.check(_sees_viewer(t), "and the standing body sees the risen one over the sofa")
 	t.puppet(&"viewer").hold_fire(false)
 	await t.seconds(CharacterRiseConfig.dwell + CharacterRiseConfig.rise_time + 0.6)
-	t.expect_eq(viewer.movement.body_posture(), BodyHeights.DUCK, "premise: it has dropped back")
+	t.expect_eq(viewer.posture.pose(), BodyHeights.DUCK, "premise: it has dropped back")
 	t.check(not _sees(t), "dropped, it sees no point of the body beyond the sofa again")
 	t.check(not _sees_viewer(t), "and the standing body sees none of it behind the sofa")
 

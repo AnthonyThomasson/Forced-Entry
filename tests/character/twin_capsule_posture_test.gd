@@ -38,7 +38,7 @@ func run(t: TestContext) -> void:
 	t.check(hit.get("owner") == body, "a ray dropped on the puppet finds it")
 	t.expect_near(Probe.top_at(t, AT, CHARACTERS), STAND, 0.5, "standing it is 74 px tall")
 	t.check(not Probe.level(t, FROM, TO, 50.0, CHARACTERS).is_empty(), "a ray at 50 px strikes it")
-	t.require(body.movement.set_posture(&"crouch"), "premise: it can crouch")
+	t.require(body.posture.set_stance(&"crouch"), "premise: it can crouch")
 	await t.frames(3)
 	t.expect_near(Probe.top_at(t, AT, CHARACTERS), DUCK, 0.5, "crouched it is 36 px tall")
 	t.check(Probe.level(t, FROM, TO, 50.0, CHARACTERS).is_empty(), "a ray at 50 px passes over it")

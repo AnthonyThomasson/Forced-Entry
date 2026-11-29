@@ -46,7 +46,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	t.check(t.actor(&"body_crouch").movement.set_posture(&"crouch"), "the second body ducks")
+	t.check(t.actor(&"body_crouch").posture.set_stance(&"crouch"), "the second body ducks")
 	await t.frames(3)
 	t.expect_near(
 		BodyHeights.head_top(BodyHeights.DUCK), 36.0, 0.5, "premise: the duck's head top is 36",

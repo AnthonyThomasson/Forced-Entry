@@ -56,14 +56,14 @@ func run(t: TestContext) -> void:
 		return
 	t.check(Probe.reached_by(ENEMY_AT), "premise: the cone reaches the enemy behind the sofa")
 	t.check(enemy.visible, "a standing enemy behind the sofa is drawn")
-	t.require(t.actor(&"enemy").movement.set_posture(&"crouch"), "premise: it can duck")
-	t.require(t.actor(&"open").movement.set_posture(&"crouch"), "premise: the other can duck")
+	t.require(t.actor(&"enemy").posture.set_stance(&"crouch"), "premise: it can duck")
+	t.require(t.actor(&"open").posture.set_stance(&"crouch"), "premise: the other can duck")
 	await t.frames(6)
 	t.check(Probe.reached_by(ENEMY_AT), "the cone still reaches the ducked enemy")
 	t.check(not enemy.visible, "a ducked enemy behind the sofa is not drawn")
 	t.check(open.visible, "a ducked enemy in the open is drawn")
 	t.require(
-		await t.until(func(): return t.actor(&"enemy").movement.set_posture(&"stand"), 3.0),
+		await t.until(func(): return t.actor(&"enemy").posture.set_stance(&"stand"), 3.0),
 		"premise: the enemy stands up",
 	)
 	await t.frames(6)

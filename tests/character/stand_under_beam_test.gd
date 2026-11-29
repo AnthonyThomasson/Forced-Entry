@@ -33,16 +33,16 @@ func run(t: TestContext) -> void:
 	beam.add_child(TwinShapes.box(BEAM, Transform2D.IDENTITY, 40.0, 60.0))
 	t.world.twin_space().add_child(beam)
 	await t.frames(2)
-	t.require(body.movement.set_posture(&"crouch"), "premise: it crouches")
+	t.require(body.posture.set_stance(&"crouch"), "premise: it crouches")
 	await t.frames(2)
-	t.check(not body.movement.set_posture(&"stand"), "standing under the beam is refused")
-	t.check(body.movement.posture() == &"crouch", "it stays crouched")
+	t.check(not body.posture.set_stance(&"stand"), "standing under the beam is refused")
+	t.check(body.posture.stance() == &"crouch", "it stays crouched")
 	t.check(
-		not body.movement.has_room_for(BodyHeights.FIRE_OVER),
+		not body.posture.has_room_for(BodyHeights.FIRE_OVER),
 		"a rise to the fire-over pose has no room there either",
 	)
-	t.check(body.movement.has_room_for(BodyHeights.DUCK), "the duck fits")
+	t.check(body.posture.has_room_for(BodyHeights.DUCK), "the duck fits")
 	body.global_position = Vector2(350, 150)
 	await t.frames(3)
-	t.check(body.movement.set_posture(&"stand"), "clear of the beam it stands")
-	t.check(body.movement.has_room_for(BodyHeights.STAND), "and has the room")
+	t.check(body.posture.set_stance(&"stand"), "clear of the beam it stands")
+	t.check(body.posture.has_room_for(BodyHeights.STAND), "and has the room")

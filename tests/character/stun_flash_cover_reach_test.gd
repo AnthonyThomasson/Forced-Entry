@@ -53,10 +53,10 @@ func run(t: TestContext) -> void:
 	var against := t.actor(&"against")
 	var behind := t.actor(&"behind")
 	t.check(
-		against.movement.posture() == &"crouch" and behind.movement.posture() == &"crouch",
+		against.posture.stance() == &"crouch" and behind.posture.stance() == &"crouch",
 		"both victims were crouched (%s, %s)" % [
-			against.movement.posture(),
-			behind.movement.posture(),
+			against.posture.stance(),
+			behind.posture.stance(),
 		],
 	)
 	t.check(

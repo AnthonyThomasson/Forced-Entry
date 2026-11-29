@@ -6,16 +6,18 @@ helpers `character_visuals.gd` (1503 lines, 39 vars), `character_pose.gd` (28 va
 were over too.
 
 The body is split into typed components, one topic each, held as public properties of the body and built once:
-`movement` (intent, posture, running, stamina, knockback), `inventory` (the carried items and held slot), `ammo`
-(magazines and reloading), `weapon` (firing, melee, the raise, recoil, muzzle and aim), `stun` (a flash and bang),
-`use` (an object interaction, a vehicle ride, the collision exceptions they leave), `anatomy` (the pose, rig, hands,
-legs, kick, footsteps, dent, wound, occluder and ragdoll as the body steps them) and `wardrobe` (style, look seed, rank,
-the outfit). Each is a `class_name` `RefCounted` but `wardrobe`, a Node child so a scene can author its style. Callers
-name the component (`character.movement.posture()`); there are no forwarders. The body keeps what scenes author
+`movement` (intent, running, stamina, knockback), `posture` (stance, the rise to fire, the headroom check, the drawn
+ease and fold), `inventory` (the carried items and held slot), `weapon` (firing, melee, the raise, recoil, muzzle and
+aim) and its `weapon.ammo` (magazines and reloading), `stun` (a flash and bang), `use` (an object interaction, a vehicle
+ride, the collision exceptions they leave), `anatomy` (the pose, rig, hands, legs, kick, footsteps, dent, wound,
+occluder and ragdoll as the body steps them) and `wardrobe` (style, look seed, rank, the outfit). `posture` came later
+(#273), out of `movement` and the weapon's rise, and `ammo` moved under `weapon` then, which keeps the body under the
+15-var cap. Each is a `class_name` `RefCounted` but `wardrobe`, a Node child so a scene can author its style. Callers
+name the component (`character.posture.stance()`); there are no forwarders. The body keeps what scenes author
 (`radius`, `faction`, `max_health`, `start_slot`), what every domain reads as plain state (`health`, `is_dead`, `facing`),
 its signals, and the contracts that name the body: hittable, pushable, `take_stun`, `blast_push`, `blood_origin`,
 `world_root`, `report_shot`, `damage_taken`. A member keeps its name, except that a prefix the component already says is
-dropped (`weapon_blocked()` → `weapon.blocked()`, `stun_view()` → `stun.view()`, `ammo()` → `ammo.rounds()`), and a
+dropped (`weapon_blocked()` → `weapon.blocked()`, `stun_view()` → `stun.view()`, `ammo()` → `weapon.ammo.rounds()`), and a
 forward the body made to a part it held is called on the part (`hand_world(hand)` → `anatomy.hands.world(hand)`,
 `foot_clamp(i)` → `anatomy.legs.ankle(i)`, `set_outfit(ids)` → `wardrobe.outfit.set_ids(ids)`). The body helpers split
 the same way: the pose into springs, arms and gait; the rig's measures into measures and a fold; the visuals into
@@ -34,7 +36,7 @@ component holds.
 
 ## Considered options
 
-- **Forwarders on the body** (`character.posture()` calling `movement.posture()`): rejected. The body keeps its 87
+- **Forwarders on the body** (`character.stance()` calling `posture.stance()`): rejected. The body keeps its 87
   public methods, so the rule still fails, and there are two names for everything.
 - **Untyped helpers** (Dictionaries or a bag of vars per topic): rejected for the reason ADR 0003 gives. Types are
   lost, and a misspelt name reads null.

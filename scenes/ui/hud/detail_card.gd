@@ -214,12 +214,12 @@ func _health_text() -> String:
 func _item_text() -> String:
 	if _npc.inventory.current_item() == null:
 		return "—"
-	var rounds: int = _npc.ammo.rounds()
+	var rounds: int = _npc.weapon.ammo.rounds()
 	var ammo := "—"
 	if rounds >= 0:
 		ammo = ("%d/%d  (+%d mags)"
-				% [rounds, _npc.ammo.capacity(), _npc.ammo.spare_magazines()])
-		if _npc.ammo.is_reloading():
+				% [rounds, _npc.weapon.ammo.capacity(), _npc.weapon.ammo.spare_magazines()])
+		if _npc.weapon.ammo.is_reloading():
 			ammo += "  reloading…"
 	return "%s · %s" % [_npc.inventory.item_name(), ammo]
 

@@ -6,7 +6,7 @@ does with its posture. The tests named under each behaviour assert this document
 Height is **real**: a body, a piece of furniture and a bullet are 3D, in px above the floor on one scale (1 px a 3D unit, a
 1.75 m person 74 px: `BodyHeights`, `PieceHeights`; the sources are `docs/research/3d-cover-heights.md`). A bullet is a 3D ray in
 the twin space (`TwinSpace`) and meets what its line crosses. The pieces: `projectile.gd` (the bullet), `gun.gd` and
-`character_weapon.gd` (where it leaves and where it is aimed), `character.gd`, `character_posture_config.gd` and `character_rise.gd` (the postures and the rise to fire),
+`character_weapon.gd` (where it leaves and where it is aimed), `character.gd`, `character_posture_config.gd` and `character_posture.gd` (the postures and the rise to fire),
 `agent_tactics.gd` / `behavior_gait.gd` (how an NPC uses them). See the `domain-projectile`, `domain-character` skill and
 `domain-ai` (`behavior.md`). Tests: `cover_shared_bullet_height`, `level_shot_over_table`, `rise_over_sofa`.
 
@@ -41,7 +41,7 @@ high (16 with a small bag on top), under a ducked head, so a ducked fighter at a
 bag (`docs/stacked-items.md` SI15; the two small top bags are 16 high and cut a nav hole).
 Tests: `cover_shared_bullet_height`, `sofa_cover_standing_vs_ducked`.
 
-**P1. Postures: crouch is the duck.** A character is standing or crouching (`movement.set_posture`, the player's C toggle). Each is a row of
+**P1. Postures: crouch is the duck.** A character is standing or crouching (`posture.set_stance`, the player's C toggle). Each is a row of
 `CharacterPostureConfig.postures` (speed, turn) and a real body height (`BodyHeights`). A crouch **is** the duck (D7): a body folded low behind
 cover, its head top 36 px (0.85 m), so a piece at least that tall hides all of it. Tests: `posture_speed`, `posture_hit_chance`, `crouch_draws_the_duck`.
 
@@ -51,11 +51,11 @@ cover, its head top 36 px (0.85 m), so a piece at least that tall hides all of i
 | crouch (the duck) | 36 px (0.85 m) | 30 px | ×0.6 | cannot run |
 | crouch, risen to fire over cover (P6) | 52 px (1.22 m), or 74 | 43 px, or 65 | ×0.6 | head and shoulders show |
 
-A body's twin (`CharacterTwin`), its hit zones (`BodyHeights.zone_at`), its eye and its muzzle are those of `movement.body_posture()`: the
+A body's twin (`CharacterTwin`), its hit zones (`BodyHeights.zone_at`), its eye and its muzzle are those of `posture.pose()`: the
 standing, the duck, or the pose a ducked body has risen to. So a crouch is struck by fewer lines in the open (the ones under 36 px, against a standing
 body's under 74) and hides behind pieces at least 36 px tall. A crouched shooter with nothing in its way fires from the duck's muzzle without rising. Shooting and reloading work in every posture;
 running is refused (and costs no stamina) unless standing.
-The body's twin is a real 3D body (`CharacterTwin`, D13), so a body does not grow into what is over it: standing up from a crouch, and rising over cover to a taller pose, are refused where the taller cylinder would overlap a solid of the world or a vehicle (a lintel, a shelf, a piece lying across the body; `movement.has_room_for`). A refused rise leaves the body ducked, its round meeting the cover. Tests: `stand_under_beam`, `twin_capsule_rise`.
+The body's twin is a real 3D body (`CharacterTwin`, D13), so a body does not grow into what is over it: standing up from a crouch, and rising over cover to a taller pose, are refused where the taller cylinder would overlap a solid of the world or a vehicle (a lintel, a shelf, a piece lying across the body; `posture.has_room_for`). A refused rise leaves the body ducked, its round meeting the cover. Tests: `stand_under_beam`, `twin_capsule_rise`.
 Tests: `posture_speed`, `posture_player_input`, `posture_hit_chance`, `muzzle_height_by_posture`.
 
 **P2. Changing posture.** C toggles stand and crouch. A change waits out `CharacterPostureConfig.change_time` after the last one.
@@ -101,15 +101,15 @@ not stay under it: when its **duck muzzle's line** toward the aim is blocked by 
 over it needs a standing pose, while a prop standing on a counter (the shop counter's till, the noodle bar's bowl) is no part of the piece (the twin has no box for it), so those counters ask only the fire-over; the line is cast again from each higher pose along the whole run, so a taller part behind
 the first counts. A line that already climbs over the cover (aimed up at a torso) needs no rise. If no pose clears every piece on the line (a wardrobe, a
 fridge, a wall) the body stays ducked: an NPC's gate refuses the shot (`fire_line_clear` is false), while a body that is fired anyway (the player's click, a puppet) fires from where it ducks and its round meets the cover. In the open there is nothing to rise for.
-The body is exposed the moment it rises (its twin, zones, eye and muzzle are the risen pose's, `body_posture()`) but holds its fire for
+The body is exposed the moment it rises (its twin, zones, eye and muzzle are the risen pose's, `posture.pose()`) but holds its fire for
 `CharacterRiseConfig.rise_time` (0.2 s): the rise before the first shot. It drops back to the duck `CharacterRiseConfig.dwell` (0.6 s, and at least the gun's time between rounds plus `dwell_margin`, so a slow gun stays risen between rounds) after the last
 round it could fire (every shot, and a held trigger, renews it: no flicker); a gun that cannot fire (empty, reloading, cooling) neither rises nor renews the rise; it never lowers a pose it is risen to mid-burst. A shot refused for the rise is no shot: a
-controller's trigger is retried each frame (an NPC's fire timer is untouched), and the player's click is held for the rise. An NPC crouched behind low cover counts a
-clear line from the pose the rise would take (the same rule, `CharacterRise.pose_along`, then a clear 3D line from that muzzle to the part of its target it aims at) as a line to fire along, so it pulls the trigger and rises
-(`Combat.has_line_of_fire_to`, `AgentVision.fire_line_clear`); the options Von is shown, the firing spots and the flank sides read the same 3D line from a standing muzzle (a body able to rise to fire could do it there); the planned line and the trigger's agree, so a clear shot the AI plans is one it can take (D7b). Only a gun rises (a thrown grenade
+controller's trigger may be retried each frame (an NPC's fire timer is untouched). The weapon keeps a click made during the rise (`weapon.shoot`), the player's and a puppet's alike, and fires it once, when the body has risen; it is void if the rise drops first (stood up, changed stance) or the gun is put away, or if a reload is running or the barrel is blocked as the rise completes. An NPC's pull is not kept: it fires on its own beat. An NPC crouched behind low cover counts a
+clear line from the pose it would fire from (the same rule: `posture.firing_pose` is the lowest pose the line needs, headroom included, and the body fires from the higher of it and `pose()`; then a clear 3D line from that muzzle to the part of its target it aims at) as a line to fire along, so it pulls the trigger and rises
+(`Combat.has_line_of_fire_to`, `AgentVision.fire_line_clear`); the options Von is shown, the firing spots and the flank sides read the same 3D line from a standing muzzle (a body able to rise to fire could do it there); the planned line and the trigger's agree, so a clear shot the AI plans is one it can take (D7b), with one exception: under a beam, a spot with no shooter (`fire_stop_from`) does not look for headroom while the trigger's gate (`fire_line_clear`) does, so a spot's planned line can be one the shot is held at. Only a gun rises (a thrown grenade
 does not); the rise is a manner of firing, so it works with Von down.
 Tests: `rise_over_sofa`, `rise_to_stand_over_tall_cover`, `no_rise_behind_unclearable_cover`, `risen_body_is_exposed`, `risen_body_sees_over_cover` (also the other way: the standing body sees the risen one over the sofa, and none of it once it has dropped),
-`rise_fire_over_prop_counters`, `muzzle_height_by_posture`.
+`rise_fire_over_prop_counters`, `muzzle_height_by_posture`, `rise_click_waits`, `ai/perception/fire_line_under_beam`.
 
 **A1. Fighting low.** An NPC fighting in place (an engaged NPC in position, or one holding or reloading
 with a hostile known or shots landing) crouches (behind cover, in the open or pinned alike): it ducks, and fires by rising over what hides it (P6). It is a manner of carrying

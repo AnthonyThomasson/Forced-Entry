@@ -222,15 +222,15 @@ func apply_reload() -> void:
 	var task: RunningLeaf = behavior.task
 	var character: Node = behavior._character
 	character.movement.move_input = Vector2.ZERO
-	if character.ammo.is_reloading():
+	if character.weapon.ammo.is_reloading():
 		reload_started = true
 		return
 	if not reload_started:
 		var gun: int = character.inventory.gun_slot()
 		if gun >= 0:
 			character.inventory.select_slot(gun)
-		character.ammo.reload()
-		if character.ammo.is_reloading():
+		character.weapon.ammo.reload()
+		if character.weapon.ammo.is_reloading():
 			reload_started = true
 			return
 		if character.movement.is_running():

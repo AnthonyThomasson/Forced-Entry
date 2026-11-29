@@ -91,9 +91,9 @@ func _check_card(t: TestContext, card: Control, npc: Node) -> void:
 	t.check(shown.contains(str(npc.name)), "the card names the NPC:\n%s" % shown)
 	t.check(shown.contains("defender"), "and its side")
 	t.check(shown.contains(npc.inventory.item_name()), "and the held item")
-	var rounds: int = npc.ammo.rounds()
+	var rounds: int = npc.weapon.ammo.rounds()
 	t.check(rounds >= 0, "premise: the held item has ammo")
-	t.check(shown.contains("%d/%d" % [rounds, npc.ammo.capacity()]), "and its ammo")
+	t.check(shown.contains("%d/%d" % [rounds, npc.weapon.ammo.capacity()]), "and its ammo")
 	var names: Array[String] = []
 	var view := OutfitProbe.view(npc)
 	for slot: String in ["head", "body", "vest", "pants", "feet"]:

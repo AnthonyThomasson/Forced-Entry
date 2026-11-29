@@ -86,7 +86,7 @@ func _check_seated_clicks(t: TestContext, car: Node2D) -> void:
 	var mark := t.events.size()
 	var ammo := {}
 	for id in RIDERS:
-		ammo[id] = t.actor(id).ammo.rounds(SLOT)
+		ammo[id] = t.actor(id).weapon.ammo.rounds(SLOT)
 		t.puppet(id).aim_at(car.global_position
 				+ VehicleFrame.right(car) * (-400.0 if id == &"d" else 400.0))
 	for i in 10:
@@ -104,8 +104,8 @@ func _check_seated_clicks(t: TestContext, car: Node2D) -> void:
 				% [id, _since(t, mark, &"shot", id).size()],
 		)
 		t.check(
-			who.ammo.rounds(SLOT) == ammo[id],
-			"%s spends no ammo (%d rounds, had %d)" % [id, who.ammo.rounds(SLOT), ammo[id]],
+			who.weapon.ammo.rounds(SLOT) == ammo[id],
+			"%s spends no ammo (%d rounds, had %d)" % [id, who.weapon.ammo.rounds(SLOT), ammo[id]],
 		)
 	var hits := t.events.slice(mark).filter(func(e): return e["topic"] == &"hit")
 	t.check(hits.is_empty(), "nothing is hit (%d hit events)" % hits.size())

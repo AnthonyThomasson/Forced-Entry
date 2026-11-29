@@ -1,9 +1,9 @@
 class_name CharacterMovement extends RefCounted
 ## How a character moves (`character.gd`'s `movement`): the intent its controller writes each frame
-## (`move_input`, `aim_point`, `run_input`), its posture (stand or crouch) and the drawn body easing
-## into it, running and stamina, the knockback it takes from shoves and the slow of the furniture it
-## walks into. Each physics frame the character ticks it (`tick`), pulls the controller's intent
-## (`pull`) and then walks it (`walk`), or holds it still in an interaction or a ride (`hold`).
+## (`move_input`, `aim_point`, `run_input`), running and stamina, the knockback it takes from shoves
+## and the slow of the furniture it walks into. Each physics frame the character pulls the
+## controller's intent (`pull`) and then walks it (`walk`), or holds it still in an interaction or a
+## ride (`hold`). The body's stance and height are `character.posture`'s (`character_posture.gd`).
 
 ## The one shove a walking body gives a pushable piece it slid into.
 const CharacterPush = preload("res://scenes/character/character_push.gd")
@@ -42,15 +42,6 @@ var velocity := Vector2.ZERO
 ## `PACE_RUNNING` this frame; `PACE_EXHAUSTED` ran dry and walks until stamina refills to
 ## `CharacterPaceConfig.run_resume_fraction`.
 var _pace := PACE_WALKING
-## The body's height: a `CharacterPostureConfig.postures` key (`stand` or `crouch`). A crouch is a
-## smaller target and slower; only a standing character can run. Set through `set_posture()`.
-var _posture: StringName = &"stand"
-## Seconds until the posture may change again (`CharacterPostureConfig.change_time` after each
-## change).
-var _posture_cooldown := 0.0
-## What the body is drawn at, easing toward the posture: its height as a share of a standing one (1
-## = standing, down to the crouch row's).
-var _posture_height := 1.0
 ## Knockback velocity from objects shoved into the character; decays each frame. Added on
 ## top of controller-driven movement.
 var _knockback := Vector2.ZERO
@@ -69,21 +60,12 @@ func pull(delta: float) -> void:
 		controller.control(character, delta)
 
 
-## Count the posture's cooldown and the rise's timers down and ease the drawn body toward the
-## posture (in a vehicle the ride poses the fold instead).
-func tick(delta: float) -> void:
-	_posture_cooldown = maxf(_posture_cooldown - delta, 0.0)
-	character.weapon.rise.tick(delta)
-	if not character.use.is_riding():
-		_ease_posture(delta)
-
-
 ## One frame on foot: settle the running and the stamina, move and slide at the walk (or run)
 ## speed plus any knockback and a stun's drift, let the knockback wear off and shove what the body
 ## slid into (which slows it).
 func walk(delta: float) -> void:
 	var stun: CharacterStun = character.stun
-	_update_stamina(run_input and _posture == &"stand" and stun.level() <= 0.0
+	_update_stamina(run_input and character.posture.stance() == &"stand" and stun.level() <= 0.0
 			and move_input.length() > CharacterPaceConfig.run_min_input, delta)
 	velocity = move_input * _move_speed() * _push_slow + _knockback + stun.drift()
 	var lead := TwinSpace.walker_of(character)
@@ -119,99 +101,6 @@ func momentum() -> Vector2:
 	return move_input * _move_speed() * _push_slow + _knockback
 
 
-## Stand, whatever the posture was (no cooldown, it is not a controller's choice): an interaction,
-## a ride and death stand the body.
-func stand_up() -> void:
-	_posture = &"stand"
-	character.weapon.rise.drop()
-
-
-## Draw the body folded `fold` (0 standing .. 1 seated: the crouch fold, so `posture_folded()`
-## reads it), at once: a ride's pose, and a dying body (0) falling from the standing skeleton.
-func fold(amount: float) -> void:
-	_posture_height = lerpf(
-		1.0,
-		BodyHeights.height_share(BodyHeights.DUCK),
-		clampf(amount, 0.0, 1.0),
-	)
-
-
-## Take a posture: `stand` or `crouch` (`CharacterPostureConfig.postures`). True when the character
-## is in it afterwards, so asking for the posture it already holds is a harmless `true`: a
-## controller can write its wanted posture every frame. Refused (false) while dead, locked in an
-## interaction, or within `CharacterPostureConfig.change_time` of the last change. A crouch is
-## slower, a smaller target and cannot run.
-func set_posture(wanted: StringName) -> bool:
-	if wanted == _posture:
-		return true
-	if (character.is_dead
-			or character.use.is_busy()
-			or _posture_cooldown > 0.0
-			or not CharacterPostureConfig.postures.has(wanted)):
-		return false
-	if wanted == &"stand" and not has_room_for(BodyHeights.STAND):
-		return false  # a taller body would grow into what is over it
-	_posture = wanted
-	character.weapon.rise.drop()
-	_posture_cooldown = CharacterPostureConfig.change_time
-	character.anatomy.invalidate_rig()
-	return true
-
-
-## Whether the body, at `pose` (a `BodyHeights` pose), would stand clear of the solids over it: a
-## taller cylinder in the twin space is not grown into a shelf, a lintel or a piece lying across it
-## (a stand-up or a rise there is refused). True with no twin (nothing to grow into).
-func has_room_for(pose: StringName) -> bool:
-	var lead := TwinSpace.walker_of(character) as CharacterTwin
-	return lead == null or lead.fits(pose)
-
-
-## C: crouch, or stand back up from a crouch.
-func toggle_crouch() -> void:
-	set_posture(&"stand" if _posture == &"crouch" else &"crouch")
-
-
-## The current posture: `stand` or `crouch`.
-func posture() -> StringName:
-	return _posture
-
-
-## The posture the body's real height is (`BodyHeights`): a standing body its stature, a crouch the
-## duck, a crouch risen over its cover to fire (`character.rise`) the pose it rose to. What its
-## twin, a bullet's zone, its eye and its muzzle and a piece of cover's shelter are judged against.
-func body_posture() -> StringName:
-	if _posture != &"crouch":
-		return BodyHeights.STAND
-	var risen: StringName = character.weapon.rise.pose()
-	return BodyHeights.DUCK if risen == BodyHeights.NONE else risen
-
-
-## What the body is drawn at right now, easing toward the posture: a standing body's height as a
-## share (1 = standing .. the crouch row's). For the rig.
-func posture_height() -> float:
-	return _posture_height
-
-
-## How folded the drawn body is, 0 (standing) .. 1 (crouched): the share the rig pitches the spine
-## by.
-func posture_folded() -> float:
-	return clampf(
-		(1.0 - _posture_height) / maxf(1.0 - BodyHeights.height_share(BodyHeights.DUCK), 0.01),
-		0.0,
-		1.0,
-	)
-
-
-## How far further ahead (px) the hands are held at this posture: a crouch holds them out past its
-## forward-leaning chest, and so does a stunned hunch (the chest's shift as the spine pitches
-## forward by the pose's `hunch()`).
-func posture_hand_ahead() -> float:
-	var spine: float = ((CharacterBodyConfig.shoulder_height - CharacterBodyConfig.hip_height)
-			* character.radius)
-	return (CharacterPostureConfig.body_crouch_hand_ahead * posture_folded()
-			+ spine * sin(character.anatomy.pose.gait.hunch()) * 0.5)
-
-
 ## True while moving at run speed (asked to run, moving, and not out of stamina).
 func is_running() -> bool:
 	return _pace == PACE_RUNNING
@@ -237,7 +126,7 @@ func walk_speed() -> float:
 ## Walking speed (slower in a lower posture, slowed to `CharacterStunConfig.speed` while stunned
 ## and by the outfit's weight), or run speed while running (only possible standing and not stunned).
 func _move_speed() -> float:
-	return _speed_in(_posture, _pace == PACE_RUNNING)
+	return _speed_in(character.posture.stance(), _pace == PACE_RUNNING)
 
 
 ## The speed (px/s) the body covers ground at in posture `which`, running or walking, as it is now
@@ -260,23 +149,6 @@ func _weight_speed() -> float:
 		1.0 - _extra_weight() * CharacterPaceConfig.outfit_speed_per_kg,
 		CharacterPaceConfig.outfit_speed_min,
 	)
-
-
-## Ease the drawn body toward the posture (it snaps the last hair, so a settled body stops
-## changing).
-func _ease_posture(delta: float) -> void:
-	var k := 1.0 - exp(-CharacterPostureConfig.posture_ease * delta)
-	_posture_height = _eased_to(
-		_posture_height,
-		BodyHeights.height_share(body_posture()),
-		k,
-	)
-
-
-## `now` moved a fraction `k` of the way to `target`, snapped onto it once within a hair of it.
-static func _eased_to(now: float, target: float, k: float) -> float:
-	var next := lerpf(now, target, k)
-	return target if absf(next - target) < 0.002 else next
 
 
 ## Settle this frame's running and spend or regain stamina (a heavier outfit spends it faster).
@@ -320,7 +192,7 @@ func _apply_pushes(lead: CharacterBody3D) -> float:
 			Vector3(
 				contact["at"].x,
 				contact["at"].y,
-				BodyHeights.contact(&"hip", body_posture()),
+				BodyHeights.contact(&"hip", character.posture.pose()),
 			),
 			move_input.dot(dir) * _move_speed() * _push_slow,
 		)

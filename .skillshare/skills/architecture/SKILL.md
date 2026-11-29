@@ -83,7 +83,7 @@ worldgen ──▶ objects (the six factories, RoomWalls, WearPlan, `SharedTextu
 objects ──▶ physics, art, audio (SoundSurface.register), vehicle (VehicleMeshConfig)   (a door posts `&"door"`: 10; a nav bake carves a leaf at its open stop, duck-typed: 9, 24; a door's swing nudges a character clear, duck-typed: 7, 24; a bed's mesh reads `use.active_interaction()`, duck-typed: 8)
 character ──▶ items, interaction, vehicle (CharacterVehicleUse), physics, art   (and a house door, duck-typed: interface 24, and `DoorConfig.step_degrees`)
 items ──▶ projectile, art    projectile ──▶ physics, art    vehicle ──▶ physics, art    physics ──▶ art (12)
-ai ──▶ navigation, items (slot ids, GrenadeConfig, GrenadeArc), projectile (CoverRule, Explosion), character (CharacterMovement)   (a house door, duck-typed: 24)
+ai ──▶ navigation, items (slot ids, GrenadeConfig, GrenadeArc), projectile (CoverRule, Explosion), character (its typed components)   (a house door, duck-typed: 24)
 ui ──▶ items   (plain dicts in, signals out; never calls Main)
 art ──▶ general (RenderConfig, CameraRig, TwinSpace, PlanSpace, ViewLayers, FadedTwins, SeenArea)   lighting ──▶ art (ToonLight, MeshNodes: 20)   vision ──▶ art (ToonMask: 25)
 every domain ──▶ general

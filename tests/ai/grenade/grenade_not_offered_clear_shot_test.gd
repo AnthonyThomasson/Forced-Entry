@@ -88,7 +88,7 @@ func run(t: TestContext) -> void:
 func _check_pulled_back(t: TestContext, hide_brain: Node) -> void:
 	# It stands up, walks 340 px back with its desk, is seen there and ducks behind it again.
 	var hostile := t.actor(&"hide_h")
-	hostile.movement.set_posture(&"stand")
+	hostile.posture.set_stance(&"stand")
 	hostile.global_position = HIDE_FAR
 	var desk := t.object(&"desk")
 	desk.global_position = HIDE_FAR - Vector2(170, 0)

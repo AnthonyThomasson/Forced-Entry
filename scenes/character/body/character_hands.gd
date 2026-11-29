@@ -64,7 +64,7 @@ func _ready() -> void:
 	# Seed the resolved-hand cache so the first drawn frame isn't at the body center.
 	for hand in [0, 1]:
 		_hand_pos[hand] = _raw_hand_position(
-			hand, _character.inventory.current_item(), _character.movement.posture_hand_ahead(),
+			hand, _character.inventory.current_item(), _character.posture.hand_ahead(),
 		)
 
 
@@ -79,13 +79,13 @@ func _physics_process(delta: float) -> void:
 
 	# Estimate each hand's extension speed (units/s) for the range-of-motion punch factor,
 	# then resolve each hand against walls/objects so it rests on the surface, not clipping.
-	var ahead: float = _character.movement.posture_hand_ahead()
+	var ahead: float = _character.posture.hand_ahead()
 	var clear := sweep.is_clear()
 	var origin := Vector2.ZERO
 	var fist := 0.0
 	if not clear:
 		origin = _character.global_position
-		fist = BodyHeights.contact(&"fist", _character.movement.body_posture())
+		fist = BodyHeights.contact(&"fist", _character.posture.pose())
 	for hand in 2:
 		_punch_speed[hand] = (_punch[hand] - _prev_punch[hand]) / delta if delta > 0.0 else 0.0
 		_prev_punch[hand] = _punch[hand]
@@ -108,7 +108,7 @@ func punch_amounts() -> Array:
 ## touches something.
 func solid_distance(from: Vector2, dir: Vector2, max_len: float) -> float:
 	return sweep.solid_distance(
-		from, dir, max_len, BodyHeights.muzzle(_character.movement.body_posture())
+		from, dir, max_len, BodyHeights.muzzle(_character.posture.pose())
 	)
 
 
@@ -228,7 +228,7 @@ func _report_hits() -> void:
 			end = Vector2.ZERO
 	var fist: Vector2 = (
 		_character.global_position
-		+ _raw_hand_position(_active_hand, item, _character.movement.posture_hand_ahead())
+		+ _raw_hand_position(_active_hand, item, _character.posture.hand_ahead())
 		+ end
 	)
 
@@ -240,7 +240,7 @@ func _report_hits() -> void:
 			facing * CharacterMeleeConfig.punch_impulse * motion,
 			CharacterMeleeConfig.punch_damage * motion, "Punch (hand %d)" % hand)
 	blow.note = ", %.0f%% swing" % (motion * 100.0)
-	var posture: StringName = _character.movement.body_posture()
+	var posture: StringName = _character.posture.pose()
 	blow.height = BodyHeights.contact(&"fist", posture)
 	blow.base = BodyHeights.contact(&"ankle", posture)
 	Strike.strike(_character, blow, _hit_bodies, false,

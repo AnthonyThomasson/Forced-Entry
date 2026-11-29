@@ -49,12 +49,12 @@
    **The character API an item may call:** `facing`, `is_dead`, `inventory.current_item()` (a grenade drops its windup on death or a switch), `anatomy.hands.punch(hand)` / `punch_amount(hand)` (0..1; a long gun swings round by it) / `hand_position(hand)`
    (local) / `world(hand)`, `weapon.muzzle_origin(hand)`, `world_root()` (the AI too: the group `characters` is under it), `report_shot(body, dmg)`, `weapon.kick(hand, strength := 1.0)`, `weapon.facing()` (the drawn
    direction, trailing the aim), `weapon.aim_target()` (a grenade's aim), `weapon.shot_direction(hand)` (a round's zeroed, swayed plan direction), `weapon.aim_sway()`
-   (rad, the stun's wander), `weapon.one_handed()` (blind: a gun's round adds its row's `one_hand_spread_deg`),
-   `weapon.raise()` (0..1, a long gun raised off a wall).
+   (rad, stun), `weapon.one_handed()` (blind: a gun's round adds its row's `one_hand_spread_deg`),
+   `weapon.raise()` (0..1, raised off a wall), `posture.pose()`.
 
    **Guns.** Every firearm is a `GunItem` (`items/gun.gd`) built by gun id and tuned by its `GunConfig` row; `PistolItem` / `SmgItem` /
    `RifleItem` only name their row (`super(GUN)`). A `Magazine` (an `Item`, types in `MagazineConfig`, each tied to one `gun`) is carried,
-   never held or selectable; a gun loads one and each shot spends a round. A reload goes through the character's `ammo.best_magazine(gun)`
+   never held or selectable; a gun loads one and each shot spends a round. A reload goes through the character's `weapon.ammo.best_magazine(gun)`
    / `take_magazine(gun)` / `stow_magazine(m)`. Items reach the Projectile System in two places: a gun fires
    `ProjectileSpawner.spawn(position, direction, parent, shot: Shot = null) -> Node` (`Shot`, `projectile/shot.gd`: `shooter`,
    `item_damage`, `damage` (-1 = base + `item_damage`), `muzzle_speed`, `penetration`, `max_range`, `strikes_shooter`; null = defaults;

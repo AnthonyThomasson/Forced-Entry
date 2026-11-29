@@ -3,7 +3,7 @@ class_name CharacterInventory extends RefCounted
 ## `Item`, filled when the character is ready (`stock`: every item, holding the character's
 ## `start_slot`) or by a loadout (`set_loadout`). Each physics frame the character ticks the items
 ## (`tick`, before its controller runs) and on death lets go of the held one (`drop_held`). The
-## spare magazines are not slots: they are `ammo`'s.
+## spare magazines are not slots: they are `weapon.ammo`'s.
 
 ## The character carrying the items.
 var character: Node2D
@@ -44,7 +44,7 @@ func select_slot(slot: int) -> void:
 	if character.use.is_busy():
 		return
 	if slot in _items and slot != _current_slot:
-		character.ammo.cancel()
+		character.weapon.ammo.cancel()
 		_current_slot = slot
 		character.anatomy.invalidate_rig()  # The weapon hand may change: the rig is solved afresh.
 		# Judged for the new item now, so a shot in this same frame can't slip past a wall.
@@ -126,15 +126,16 @@ func gun_slot() -> int:
 ## grenade slot among `slots` holds `grenades[slot]` of them (else `start_rounds`, or one). Every
 ## item carries the kit's `weapon_style` (`ItemArt.style`: how it is drawn, never what it does).
 func set_loadout(kit: CharacterKit) -> void:
-	character.ammo.cancel()
+	character.weapon.ammo.cancel()
 	_items = ItemRegistry.inventory_for(
 		kit.slots, start_rounds, kit.loaded_magazine, kit.grenades, kit.weapon_style,
 	)
-	character.ammo.restock(kit.spare_types)
+	character.weapon.ammo.restock(kit.spare_types)
 	var hold_slot := kit.hold_slot
 	_current_slot = (hold_slot
 			if hold_slot in _items
 			else (_items.keys()[0] if not _items.is_empty() else hold_slot))
+	character.anatomy.invalidate_rig()  # The weapon hand may change: the rig is solved afresh.
 	character.weapon.reset_raise()
 
 

@@ -69,7 +69,7 @@ func update(character: Node2D, delta: float) -> void:
 	else:
 		_rig.solve_legs(character)
 	_origin = character.global_position
-	var posture: StringName = character.movement.body_posture()
+	var posture: StringName = character.posture.pose()
 	_ankle_height = BodyHeights.contact(&"ankle", posture)
 	_knee_height = BodyHeights.contact(&"knee", posture)
 	for i in 2:

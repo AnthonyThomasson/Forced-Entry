@@ -41,7 +41,7 @@ func run(t: TestContext) -> void:
 	t.puppet(&"shooter").aim_at(t.actor(&"target"))
 	await t.seconds(0.5)
 	t.expect_near(_drawn(shooter), BodyHeights.head_top(BodyHeights.STAND), 0.5, "standing")
-	t.require(shooter.movement.set_posture(&"crouch"), "premise: it ducks")
+	t.require(shooter.posture.set_stance(&"crouch"), "premise: it ducks")
 	await t.seconds(1.0)
 	t.expect_near(_drawn(shooter), BodyHeights.head_top(BodyHeights.DUCK), 0.5, "crouched")
 	t.puppet(&"shooter").hold_fire(true)
@@ -56,4 +56,4 @@ func run(t: TestContext) -> void:
 
 ## The drawn body's head top (px): a standing one's times how far it is folded.
 func _drawn(shooter: Node) -> float:
-	return shooter.movement.posture_height() * BodyHeights.head_top(BodyHeights.STAND)
+	return shooter.posture.drawn_height() * BodyHeights.head_top(BodyHeights.STAND)

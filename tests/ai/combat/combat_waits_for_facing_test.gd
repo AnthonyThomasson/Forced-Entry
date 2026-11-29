@@ -4,7 +4,8 @@ extends GameTest
 ## world): a peek with the body turned away holds its fire and stays in the peek phase; facing the
 ## contact it fires and ducks to cover; a shot the gun refuses (a reload under way) keeps it
 ## peeking; the click of an empty gun ducks (the cover phase reloads); an ambush waits for the
-## facing as well.
+## facing as well. Both of its pulls, a single shot's and a burst's, pass the gun `latch` false
+## (interface 07: the AI fires on its own beat and counts its rounds).
 
 const Combat := preload("res://scenes/ai/behavior/combat.gd")
 const CONTACT := Vector2(400, 0)
@@ -66,8 +67,22 @@ func run(t: TestContext) -> void:
 	me.facing = Vector2.RIGHT
 	combat.ambush(null, CONTACT)
 	t.expect_eq(me.shots, 1, "ambush: facing the contact, it fires")
+	_check_latch(t)
 	for n in _nodes:
 		n.free()
+
+
+## Neither pull asks the gun to keep it through a rise: it fires on the AI's own beat.
+func _check_latch(t: TestContext) -> void:
+	var rig := _rig()
+	var combat: RefCounted = rig[0]
+	var me: FakeCharacter = rig[1]
+	me.automatic = true
+	combat.ambush(null, CONTACT)
+	t.expect_eq(me.latches, [false], "latch: a single pull is not kept")
+	me.latches.clear()
+	combat.continue_burst()
+	t.expect_eq(me.latches, [false], "latch: a burst's pull is not kept")
 
 
 ## A fresh `Combat` wired to the stand-ins and the default tuning, with a stand-in character at the
@@ -92,19 +107,25 @@ class FakeCharacter extends Node:
 	var rounds := 12
 	var reloading := false
 	var shots := 0
+	var automatic := false
+	## The `latch` each trigger pull passed.
+	var latches: Array[bool] = []
 	var inventory := FakeParts.new(self)
-	var ammo: FakeParts = inventory
 	var weapon: FakeParts = inventory
 	var movement: FakeParts = inventory
 
 
 ## The stand-in character's components, one object in every role `Combat` reads: its inventory (a
 ## gun in slot 3, always held), its magazines (the character's `rounds` loaded, its `reloading`
-## flag), its gun (never blocked, semi-automatic, firing while loaded and not reloading, each
-## round counted in the character's `shots`) and its movement (the intent `Combat` writes, never
-## running).
+## flag), its gun (never blocked, automatic when the character says so, firing while loaded and not
+## reloading, each round counted in the character's `shots`, each pull's `latch` in `latches`) and
+## its movement (the intent `Combat` writes, never running).
 class FakeParts extends RefCounted:
 	var move_input := Vector2.ZERO
+	## The weapon's magazines: this same object.
+	var ammo: FakeParts:
+		get:
+			return self
 	var _me: FakeCharacter
 
 	func _init(me: FakeCharacter) -> void:
@@ -126,9 +147,10 @@ class FakeParts extends RefCounted:
 		return false
 
 	func is_automatic() -> bool:
-		return false
+		return _me.automatic
 
-	func shoot() -> bool:
+	func shoot(latch := true) -> bool:
+		_me.latches.append(latch)
 		if _me.reloading or _me.rounds == 0:
 			return false
 		_me.rounds -= 1

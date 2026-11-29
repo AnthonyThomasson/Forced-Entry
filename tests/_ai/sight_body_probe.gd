@@ -12,9 +12,10 @@ var is_dead := false
 var faction: StringName = &"household"
 ## What sight reads off it.
 var stun := Stun.new()
-var ammo := Ammo.new()
+var weapon := Weapon.new()
 var inventory := Inventory.new()
-var movement := Movement.new()
+var movement := RefCounted.new()  # What marks it as a character.
+var posture := Posture.new()
 
 
 ## The world this body's sight list is scoped to.
@@ -35,6 +36,13 @@ class Stun:
 		return false
 
 
+## Its magazines.
+class Weapon:
+	extends RefCounted
+
+	var ammo := Ammo.new()
+
+
 ## Never reloading.
 class Ammo:
 	extends RefCounted
@@ -52,8 +60,8 @@ class Inventory:
 
 
 ## Always standing.
-class Movement:
+class Posture:
 	extends RefCounted
 
-	func posture() -> StringName:
+	func stance() -> StringName:
 		return &"stand"

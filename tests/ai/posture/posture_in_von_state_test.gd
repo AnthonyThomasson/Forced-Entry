@@ -46,7 +46,7 @@ func run(t: TestContext) -> void:
 	var first: String = String(DecisionStub.requests[0]["state"])
 	t.check(first.contains("holding a"), "the state has the usual situation line")
 	t.check(not first.contains("crouch"), "a standing defender's state has no posture words")
-	t.expect_eq(defender.movement.posture(), &"stand", "the defender stayed standing")
+	t.expect_eq(defender.posture.stance(), &"stand", "the defender stayed standing")
 
 	# The hostile crouches; later asks mention it, and still none speaks of the defender's own.
 	var asked := DecisionStub.requests.size()
@@ -70,10 +70,10 @@ func run(t: TestContext) -> void:
 	var brain := t.controller(&"defender", &"debug_state")
 	var perception: Node = brain.get("_perception")
 	var goal: String = brain.get("goal")
-	defender.movement.set_posture(&"crouch")
-	t.expect_eq(defender.movement.posture(), &"crouch", "set-up: the defender is crouching")
+	defender.posture.set_stance(&"crouch")
+	t.expect_eq(defender.posture.stance(), &"crouch", "set-up: the defender is crouching")
 	var low: String = perception.sense(goal, "", 0)["sections"]["situation"]
 	t.check(low.contains("You are crouching."), "a crouching defender's situation says so: " + low)
-	defender.movement.set_posture(&"stand")
+	defender.posture.set_stance(&"stand")
 	var high: String = perception.sense(goal, "", 0)["sections"]["situation"]
 	t.check(not high.contains("crouch"), "and standing again it does not: " + high)

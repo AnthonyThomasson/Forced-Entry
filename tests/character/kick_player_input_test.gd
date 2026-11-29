@@ -32,7 +32,7 @@ func run(t: TestContext) -> void:
 	)
 	t.check(not you.anatomy.is_kicking(), "the kick ends")
 
-	t.check(you.movement.set_posture(&"crouch"), "crouches")
+	t.check(you.posture.set_stance(&"crouch"), "crouches")
 	await t.seconds(CharacterPostureConfig.change_time + 0.1)
 	await _tap(t)
 	t.check(not you.anatomy.is_kicking(), "a crouched character cannot kick")
