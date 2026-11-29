@@ -42,7 +42,7 @@
 
    **What the AI may read of another character:** `facing`, `damage_taken()`, `weapon.ammo.is_reloading()`, `posture.stance()` / `posture.pose()`,
    `inventory.current_item()` and `faction` only while it SEES that character (aim, wounds, a reload and posture are perceived). Three
-   reads of an unseen character's `faction` are knowing who is on its own team: a footstep's `character` (the `footfall` event,
+   reads of an unseen character's `faction` stand for knowing who is on its own team: a footstep's `character` (the `footfall` event,
    10, `docs/hearing.md` H1), a hit's `attacker` and an explosion's `attacker` (`docs/grenades.md`). A member knows its squad
    unseen (21, `docs/leadership.md`): who is in it and leads it, and an order names its recipients and `faction`, so an NPC takes
    only its side's orders; its squad reads the leader's `global_position` / `facing`, members' `global_position` unseen (LD19
