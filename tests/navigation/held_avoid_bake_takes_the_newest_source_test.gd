@@ -38,7 +38,7 @@ func run(t: TestContext) -> void:
 	var held := NavBuilder.avoid_map(region, "held", [])
 	t.object(&"chair").global_position = NOW
 	await t.frames(TwinSpace.PARK_SPREAD + 2)
-	NavBuilder.rebake(region, t.world.house, t.rooms)
+	NavRebake.rebake(region, t.world.house, t.rooms)
 	if not t.require(
 			await t.until(func(): return NavBuilder.ready(held), 3.0),
 			"the held map lands",

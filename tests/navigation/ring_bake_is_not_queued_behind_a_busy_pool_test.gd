@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 	var sleepers: Array[int] = []
 	for _i in SLEEPERS:
 		sleepers.append(WorkerThreadPool.add_task(func() -> void: OS.delay_msec(SLEEP_MS)))
-	var bakes := NavBuilder.rebake_async(region, district, rooms, NavBuilder.AGENT_RADIUS)
+	var bakes := NavRebake.rebake_async(region, district, rooms, NavBuilder.AGENT_RADIUS)
 	if not t.require(
 		bakes.size() == 2,
 		"the district re-bakes with its ring (%d bakes)" % bakes.size(),

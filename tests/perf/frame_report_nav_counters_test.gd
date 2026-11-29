@@ -60,7 +60,7 @@ func _steering_tiles(t: TestContext) -> void:
 	var front := streets.position + Vector2(CORNER_IN, CORNER_IN)
 	var puppet: Node2D = t.actor(&"p")
 	puppet.global_position = front
-	NavBuilder.rebake_steering(_region, _district, _rooms)  # takes the character in
+	NavRebake.rebake_steering(_region, _district, _rooms)  # takes the character in
 	await t.frames(2)
 	var stats := await Perf.frame_stats(
 		t, 8, func(i: int) -> void:
@@ -90,7 +90,7 @@ func _planning_and_avoid(t: TestContext) -> void:
 				NavBuilder.avoid_map(_region, "counted", [PackedVector2Array(HOLE)])
 			if i == ACT_AT + 2:
 				# The planning bake's source is kept as it starts, so the map made above is older.
-				NavBuilder.rebake_async(
+				NavRebake.rebake_async(
 					_region, _district, _rooms, NavBuilder.AGENT_RADIUS, func() -> void: pass,
 				)
 			if i == again:
@@ -131,7 +131,7 @@ func _rebake_steering_counting() -> int:
 	var before: Array = _tiles.map(
 		func(tile: NavigationRegion3D) -> NavigationPolygon: return NavPlan.polygon_of(tile),
 	)
-	NavBuilder.rebake_steering(_region, _district, _rooms)
+	NavRebake.rebake_steering(_region, _district, _rooms)
 	var changed := 0
 	for i in _tiles.size():
 		if NavPlan.polygon_of((_tiles[i] as NavigationRegion3D)) != before[i]:

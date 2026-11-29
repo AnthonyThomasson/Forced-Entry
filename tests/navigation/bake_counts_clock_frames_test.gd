@@ -106,7 +106,7 @@ class _Run extends RefCounted:
 	func begin(t: TestContext, region: NavigationRegion3D) -> void:
 		started = [Engine.get_physics_frames(), GameClock.frame()]
 		var here := self
-		NavBuilder.rebake_async(
+		NavRebake.rebake_async(
 			region, t.world.house, t.rooms, NavBuilder.AGENT_RADIUS,
 			func() -> void:
 				here.landed = [Engine.get_physics_frames(), GameClock.frame()],

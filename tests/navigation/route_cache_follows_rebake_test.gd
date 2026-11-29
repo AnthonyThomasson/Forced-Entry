@@ -55,7 +55,7 @@ func _plain_map(t: TestContext, routes: GDScript) -> void:
 	(fixture["obstacle"] as Node2D).position = Vector2(400, 100)
 	await t.frames(2)  # its twin follows
 	var held := _iterations(map)
-	NavBuilder.rebake(region, house, fixture["rooms"])
+	NavRebake.rebake(region, house, fixture["rooms"])
 	if not await _moved_on(t, map, held, [0], "the plain re-bake"):
 		return
 	var moved := _plain_route(map, from, to)
@@ -92,7 +92,7 @@ func _ring_fallback(t: TestContext, routes: GDScript) -> void:
 	(fixture["obstacle"] as Node2D).position = Vector2(400, 550)
 	await t.frames(2)
 	var held := _iterations(map)
-	NavBuilder.rebake(region, fixture["house"], fixture["rooms"])
+	NavRebake.rebake(region, fixture["house"], fixture["rooms"])
 	if not await _moved_on(t, map, held, [0, 1], "the fallback's re-bake"):
 		return
 	var moved := _plain_route(map, from, to)

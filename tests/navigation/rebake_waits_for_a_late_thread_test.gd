@@ -34,7 +34,7 @@ func run(t: TestContext) -> void:
 	var before := NavPlan.polygon_of(region)
 	var started := Engine.get_physics_frames()
 	var landed_at := [-1]  # a lambda captures an int by value
-	var bakes := NavBuilder.rebake_async(
+	var bakes := NavRebake.rebake_async(
 		region, district, rooms, NavBuilder.AGENT_RADIUS,
 		func() -> void: landed_at[0] = Engine.get_physics_frames(),
 	)

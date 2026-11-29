@@ -64,12 +64,12 @@ func run(t: TestContext) -> void:
 	)[0]
 	var rebake_ms := Perf.time_ms(func():
 		for i in REBAKES:
-			NavBuilder.rebake(region, district, rooms))
+			NavRebake.rebake(region, district, rooms))
 	Perf.within(t, "nav rebake ms each", rebake_ms / REBAKES, REBAKE_BUDGET_MS)
 	await t.frames(2)  # let the last bake apply
 	var async_ms := Perf.time_ms(func():
 		for i in REBAKES:
-			NavBuilder.rebake_async(region, district, rooms))
+			NavRebake.rebake_async(region, district, rooms))
 	Perf.within(t, "nav async rebake main-thread ms each", async_ms / REBAKES, ASYNC_BUDGET_MS)
 	await t.seconds(1.0)  # let the bakes on the worker thread land
 	await _steering(t, region, district, rooms)
@@ -90,7 +90,7 @@ func _steering(
 	for i in REBAKES:
 		puppet.global_position = streets.position + Vector2(200 + 150 * i, 200 + 90 * (i % 3))
 		await t.frames(2)
-		total_ms += Perf.time_ms(func(): NavBuilder.rebake_steering(region, district, rooms))
+		total_ms += Perf.time_ms(func(): NavRebake.rebake_steering(region, district, rooms))
 	Perf.within(t, "nav steering rebake ms each", total_ms / REBAKES, STEERING_BUDGET_MS)
 
 

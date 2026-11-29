@@ -80,7 +80,7 @@ func _stage(t: TestContext) -> bool:
 	t.actor(&"w").global_position = _district.to_global(
 		(below.get_meta(NavTiles.RECT_META) as Rect2).get_center())
 	await t.frames(3)
-	NavBuilder.rebake_steering(_region, _district, WorldGen.district_rooms(_district))
+	NavRebake.rebake_steering(_region, _district, WorldGen.district_rooms(_district))
 	for puppet in stopped:
 		puppet.global_position += Vector2(MOVE, 0)
 	await t.frames(3)

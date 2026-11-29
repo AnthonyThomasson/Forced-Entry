@@ -1,6 +1,6 @@
 extends GameTest
 ## A re-bake still in flight when its region is freed (a world torn down mid-bake: a test ending, a
-## match restarting) lands quietly: `NavBuilder.rebake_async` leaves the freed region alone and
+## match restarting) lands quietly: `NavRebake.rebake_async` leaves the freed region alone and
 ## still calls `done`, with no engine error (a callback that held the freed region logged one into
 ## whatever ran next).
 
@@ -25,7 +25,7 @@ func run(t: TestContext) -> void:
 	# A region of its own, never put on a map: freeing it leaves the world's navigation alone.
 	var region := NavigationRegion3D.new()
 	var landed := [false]  # a lambda captures a bool by value
-	NavBuilder.rebake_async(region, t.world.house, t.rooms, 14.0, func() -> void: landed[0] = true)
+	NavRebake.rebake_async(region, t.world.house, t.rooms, 14.0, func() -> void: landed[0] = true)
 	t.check(not landed[0], "the bake is still in flight when it returns")
 	region.free()
 	t.check(

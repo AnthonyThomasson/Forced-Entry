@@ -1,5 +1,5 @@
 extends GameTest
-## A re-bake of the nav map runs on the NavigationServer's worker thread: `NavBuilder.rebake_async`
+## A re-bake of the nav map runs on the NavigationServer's worker thread: `NavRebake.rebake_async`
 ## returns before the region's polygon changes, the new polygon is in place by the time its `done`
 ## callback runs, and the re-baker (`nav_updater.gd`) still re-carves a shoved piece's hole at its
 ## new spot, so a path that had to bend around it straightens once the bake lands.
@@ -32,7 +32,7 @@ func run(t: TestContext) -> void:
 	)[0]
 	var before: NavigationPolygon = NavPlan.polygon_of(region)
 	var landed := [false]  # a lambda captures a bool by value
-	NavBuilder.rebake_async(region, t.world.house, t.rooms, 14.0, func() -> void: landed[0] = true)
+	NavRebake.rebake_async(region, t.world.house, t.rooms, 14.0, func() -> void: landed[0] = true)
 	t.check(
 		NavPlan.polygon_of(region) == before,
 		"rebake_async returns before the region's polygon changes",

@@ -40,7 +40,7 @@ func run(t: TestContext) -> void:
 	_region = t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
 	_rooms = WorldGen.district_rooms(_district)
 	_site = NavBuilder.site_of(_region, _district, _rooms)
-	NavBuilder.rebake_steering(_region, _district, _rooms)
+	NavRebake.rebake_steering(_region, _district, _rooms)
 	var furniture := NavBuilder.furniture_holes(_district)
 	var characters := NavBuilder.character_holes(_district.get_parent())
 	if not t.require(furniture.size() > 10, "premise: the district has furniture holes"):

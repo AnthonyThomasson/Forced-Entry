@@ -49,7 +49,7 @@ func run(t: TestContext) -> void:
 		])
 		NavBuilder.avoid_map(region, "key%d" % i, [hole])
 		regions.append(region.get_child(region.get_child_count() - 1) as NavigationRegion3D)
-	NavBuilder.rebake_async(
+	NavRebake.rebake_async(
 		region, t.world.house, t.rooms, NavBuilder.AGENT_RADIUS,
 		func() -> void: landed[ASKED] = GameClock.frame(),
 	)

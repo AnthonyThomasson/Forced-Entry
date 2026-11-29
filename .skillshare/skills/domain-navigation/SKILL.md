@@ -10,7 +10,7 @@ A leaf: it builds the maps; all else pathfinds. Takes a plain `rooms` array and 
 
 | File | Role |
 |---|---|
-| `nav_builder.gd` (`NavBuilder`) | All static: bake, re-bake, the holes, the steering and avoid maps, `ready` / `snap` / `route` / `path_length` / `iterations`. NavBuilder is at 20 public methods, the `max-public-methods` cap: the next one needs a split. |
+| `nav_builder.gd` (`NavBuilder`) | All static: bake, holes, steering and avoid maps, `avoid_route`, map queries. NavBuilder is at 20 public methods, the `max-public-methods` cap: the next one needs a split. |
 | `nav_site.gd` (`NavSite`) | The source geometry's inputs: the house, its rooms, the agent radius and a district's explicit `bounds`. |
 | `nav_leaves.gd` (`NavLeaves`) | All static: the house doors (`doors_of`, by the group) and the hole an open leaf leaves (`hole`). |
 | `nav_updater.gd`, `nav_tick.gd`, `nav_due.gd` | Re-bakes on an interval (a script-only Node); a district's tick in steps: `tick.md`. |
@@ -18,7 +18,7 @@ A leaf: it builds the maps; all else pathfinds. Takes a plain `rooms` array and 
 | `nav_holes.gd` (`NavHoles`), `nav_pieces.gd` (`NavPieces`) | `NavHoles`: a body's footprint (`cut`, `hull_of`: the hull of its twin's footprints, grown), the furniture's (`furniture`) and the reference that cuts every piece afresh (`plain`). `NavPieces`: one tracker per house, the pieces and the hull each was last cut to. |
 | `nav_gather.gd` (`NavGather`), `nav_fuse.gd` | A district's planning re-bake gathered a step a physics frame, swapped in whole (`NavRebake.swap`); `NavFuse`: its fusing on a worker, inline if none began. |
 | `nav_source.gd` (`NavSource`), `nav_border.gd` (`NavBorder`) | `NavSource`, all static: what a bake is gathered from (the walls from the twins, the `job` of polygon and source: 2D plan outlines, projected into the 3D baker's at the bake) and running it (`bake_polygon`, `CELL_SIZE` 4 px). `NavBorder`: the raster of a steering tile's border cells (`runs`). |
-| `nav_rebake.gd` (`NavRebake`) | All static: the updater's re-bakes, the planning one (its `swap` onto a worker thread) and the steering one. |
+| `nav_rebake.gd` (`NavRebake`) | All static: the updater's re-bakes, the planning one (its `swap` onto a worker thread) and the steering one, and the test seams `rebake*`. |
 | `nav_bake.gd` (`NavBake`), `nav_turns.gd`, `nav_bake_config.gd` | `NavBake`: one planning bake's thread and landing on a fixed `GameClock` frame (not `Engine.get_physics_frames()`: it runs through a pause). `NavTurns`: 3 bake at once, the rest wait. `NavBakeConfig`: the frames per kind of bake. |
 | `nav_tiles.gd` (`NavTiles`), `nav_tile_bake.gd`, `nav_tile_burst.gd`, `nav_seams.gd`, `nav_settle.gd` | A district's steering tiles (each baked on a worker thread), the wall cache. `NavTileBake`: a bake in flight. `NavTileBurst`: a tick's tiles started a frame each, landed together. `NavSeams`: border welds. `NavSettle`: settling under 0.1 px is no change. |
 | `nav_ring.gd` (`NavRing`) | A district's planning ring: a small map of the match building. |
@@ -72,11 +72,11 @@ The map carves every body at rest; which a walk accounts for is the walker's bus
 
 ## A district's tiles, planning ring and the avoid maps
 
-`district-tiles-and-avoid.md`: with a `bounds` rect `build` bakes the planning region over the whole district and the steering map as 512 px tiles, each re-baked only when its walls, furniture or characters changed; `plan_ring` adds the **planning ring**, a small map of the match building that `snap`, `snap_within` and `route` answer from when every point lies in it; `avoid_map` carves floor out of a walk's map.
+`district-tiles-and-avoid.md`: with a `bounds` rect `build` bakes the planning region over the whole district and the steering map as 512 px tiles, each re-baked only when its walls, furniture or characters changed; `plan_ring` adds the **planning ring**, a small map of the match building that `snap`, `snap_within` and `route` answer from when every point lies in it; `avoid_route` carves floor out of a walk's map.
 
 ## Keeping the holes current (`nav_updater.gd`)
 
-A bake is a snapshot and furniture is shoved in play: `nav_updater.gd` re-bakes the planning and steering regions on an interval, only when something moved past `move_threshold`. The tick, the test seams `rebake` / `rebake_async` / `rebake_steering`, bulldozing between re-bakes: `rebake.md` (what `furniture_holes` keeps: `twins.md`).
+A bake is a snapshot and furniture is shoved in play: `nav_updater.gd` re-bakes the planning and steering regions on an interval, only when something moved past `move_threshold`. The tick, the test seams `NavRebake.rebake` / `rebake_async` / `rebake_steering`, bulldozing between re-bakes: `rebake.md` (what `furniture_holes` keeps: `twins.md`).
 
 ## Map queries (`ready` / `snap` / `route` / `path_length`)
 
@@ -98,7 +98,7 @@ toward the room's centre, then `from`, every `SNAP_WITHIN_STEP` (8 px) until its
 remembers the exact `(map, from, to)` answer, including the final answer after any ring-to-district fallback, only while both
 planning maps' iteration IDs stand; a repeat returns a copy, either map's re-bake starts its answers afresh, and freeing a map
 drops its entries. The per-map and whole-cache bounds start full caches afresh (`navigation/route_cache_follows_rebake`);
-`path_length(path)` sums a path. `iterations(map)` is `[district, ring]` (-1 without a ring), what an answer is valid for: equal to an earlier read while neither took a re-bake in (the lead-walk memo keys on it). The AI calls these, with no guard of its own.
+`path_length(path)` sums a path. `iterations(map)` is `[district, ring]` (-1 without a ring), what an answer is valid for: equal to an earlier read while neither took a re-bake in (the lead-walk memo keys on it). Each query guards the unbaked map itself; `avoid_route` also owns the wait for its bake.
 
 ## Debug overlay (`nav_debug.gd`)
 
