@@ -84,16 +84,16 @@ func run(t: TestContext) -> void:
 	camera.set_script(CameraScript)
 	main.add_child(camera)
 	camera.make_current()
-	var built: Dictionary = await main.start_match(SPEC.duplicate(true))
-	if not t.require(not built.is_empty(), "a Watch match started in 3D"):
+	var built: MatchHandle = await main.start_match(SPEC.duplicate(true))
+	if not t.require(built != null, "a Watch match started in 3D"):
 		return
-	var character := _first_character(built["world"])
+	var character := _first_character(built.world)
 	if not t.require(character != null, "the match has a living character"):
 		return
 	camera.set_process(false)
 	camera.set_physics_process(false)
 	await t.frames(30)
-	_send_others_away(built["world"], character)  # nothing else moves, fires or bleeds in a shot
+	_send_others_away(built.world, character)  # nothing else moves, fires or bleeds in a shot
 	var view: Node = main.get_node("View3D")
 	_window = window
 	_camera = camera

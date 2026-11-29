@@ -72,8 +72,8 @@ func run(t: TestContext) -> void:
 	camera.make_current()
 	var spec := SPEC.duplicate(true)
 	spec["human"] = { "node": main.get_node("Player"), "side": &"invader", "lead": false }
-	var built: Dictionary = await main.start_match(spec)
-	if not t.require(not built.is_empty(), "a played match started in 3D"):
+	var built: MatchHandle = await main.start_match(spec)
+	if not t.require(built != null, "a played match started in 3D"):
 		return
 	for flag: String in _flags():
 		main.set_overlay(flag, true)

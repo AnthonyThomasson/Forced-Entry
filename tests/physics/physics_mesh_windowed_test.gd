@@ -67,10 +67,10 @@ func run(t: TestContext) -> void:
 	_camera.set_script(CameraScript)
 	main.add_child(_camera)
 	_camera.make_current()
-	var built: Dictionary = await main.start_match(SPEC.duplicate(true))
-	if not t.require(not built.is_empty(), "a Watch match started in 3D"):
+	var built: MatchHandle = await main.start_match(SPEC.duplicate(true))
+	if not t.require(built != null, "a Watch match started in 3D"):
 		return
-	var victim := _first_character(built["world"])
+	var victim := _first_character(built.world)
 	if not t.require(victim != null, "the match has a living character"):
 		return
 	_camera.set_process(false)
@@ -78,11 +78,11 @@ func run(t: TestContext) -> void:
 	await t.frames(30)
 	var view: Node = main.get_node("View3D")
 	var mirror: MeshCarrier = view.carrier
-	_hide_walls(built["world"], mirror)
+	_hide_walls(built.world, mirror)
 	victim.movement.controller = null
 	victim.movement.move_input = Vector2.ZERO
 	_layer = view.viewport.get_node("FxLayer")
-	_world = built["world"]
+	_world = built.world
 	var focus := victim.global_position
 	await _firefight(t, focus)
 	await _road_firefight(t)

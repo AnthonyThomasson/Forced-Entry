@@ -124,7 +124,7 @@ func run(t: TestContext) -> void:
 		t.skip("windowed only: headless draws nothing (tools/run_tests.sh --windowed)")
 		return
 	var built := await _start(t)
-	if not t.require(not built.is_empty(), "a match started in 3D"):
+	if not t.require(built != null, "a match started in 3D"):
 		return
 	var spot := _widest_floor()
 	_camera.zoom = Vector2(ZOOM, ZOOM)
@@ -156,8 +156,8 @@ func run(t: TestContext) -> void:
 
 
 ## Main whole in the window with a played 3D match started and the camera on it: the match built
-## (`{}` when it did not start).
-func _start(t: TestContext) -> Dictionary:
+## (null when it did not start).
+func _start(t: TestContext) -> MatchHandle:
 	_window = SubViewport.new()
 	_window.size = SIZE
 	_window.world_2d = World2D.new()
@@ -170,14 +170,14 @@ func _start(t: TestContext) -> Dictionary:
 	_camera.set_script(CameraScript)
 	main.add_child(_camera)
 	_camera.make_current()
-	var built: Dictionary = await main.start_match(SPEC.duplicate(true))
-	if built.is_empty():
+	var built: MatchHandle = await main.start_match(SPEC.duplicate(true))
+	if built == null:
 		return built
 	_camera.set_process(false)
 	_camera.set_physics_process(false)
 	await t.frames(30)
 	_mirror = main.get_node("View3D").carrier
-	_world = built["world"]
+	_world = built.world
 	for body: Node in PlanProbe.bodies_under(_world):
 		if MeshKinds.kind_of(body) == MeshKinds.WALL:
 			for proxy in _mirror.proxies_of(body):

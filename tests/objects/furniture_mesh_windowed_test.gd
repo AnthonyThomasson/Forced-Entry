@@ -107,16 +107,16 @@ func _photograph(t: TestContext, home: Dictionary) -> void:
 	_camera.make_current()
 	var spec := SPEC.duplicate(true)
 	spec["plan"] = home["plan"]
-	var built: Dictionary = await main.start_match(spec)
-	if not t.require(not built.is_empty(), "a Watch match started in 3D (%s)" % home["plan"]):
+	var built: MatchHandle = await main.start_match(spec)
+	if not t.require(built != null, "a Watch match started in 3D (%s)" % home["plan"]):
 		return
 	_camera.set_process(false)
 	_camera.set_physics_process(false)
 	await t.frames(30)
 	_mirror = main.get_node("View3D").carrier
-	_hide_walls(built["world"])  # full-height walls would stand between the camera and it
-	_world = built["world"]
-	await _rooms(t, built["rooms"], home["rooms"])
+	_hide_walls(built.world)  # full-height walls would stand between the camera and it
+	_world = built.world
+	await _rooms(t, built.rooms, home["rooms"])
 	await _close_ups(t, home["kinds"])
 	var alive := ToonMaterial.textured_count()
 	print("FURNITURE %s: %d textured materials alive" % [home["plan"], alive])

@@ -42,7 +42,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var civilians: Array = t.world.match_handle["civilians"]
+	var civilians: Array = t.world.match_handle.civilians
 	if not t.require(civilians.size() == COUNT, "%d civilians stand" % civilians.size()):
 		return
 	var seen := {}

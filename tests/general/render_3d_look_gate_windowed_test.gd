@@ -168,14 +168,14 @@ func _start(t: TestContext) -> bool:
 		plan = "starter_home"
 	if plan != "":
 		spec["plan"] = plan
-	var built: Dictionary = await _main.start_match(spec)
-	if not t.require(not built.is_empty(), "a match started"):
+	var built: MatchHandle = await _main.start_match(spec)
+	if not t.require(built != null, "a match started"):
 		return false
 	_camera.set_process(false)
 	_camera.set_physics_process(false)
-	_world = built["world"]
-	_house_node = built["house"]
-	_district = built["district"]
+	_world = built.world
+	_house_node = built.house
+	_district = built.district
 	var view := _main.get_node_or_null("View3D")
 	if not t.require(view != null, "Main built the 3D view"):
 		return false

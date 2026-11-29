@@ -105,20 +105,20 @@ func run(t: TestContext) -> void:
 	_camera.set_script(CameraScript)
 	main.add_child(_camera)
 	_camera.make_current()
-	var built: Dictionary = await main.start_match(SPEC.duplicate(true))
-	if not t.require(not built.is_empty(), "a Watch match started in 3D"):
+	var built: MatchHandle = await main.start_match(SPEC.duplicate(true))
+	if not t.require(built != null, "a Watch match started in 3D"):
 		return
 	_camera.set_process(false)
 	_camera.set_physics_process(false)
 	await t.frames(30)
 	_mirror = main.get_node("View3D").carrier
 	_follower = main.get_node("View3D").follower
-	_world = built["world"]
+	_world = built.world
 	_hide_walls(_world)  # full-height walls would stand between the camera and the pieces
 	await _scenes(t)
 	await _stencils(t)
 	await _awning_fade(t, main.get_node("View3D").fade)
-	await _gallery_close_ups(t, built["district"])
+	await _gallery_close_ups(t, built.district)
 	await MainProbe.close(t, _window)
 
 

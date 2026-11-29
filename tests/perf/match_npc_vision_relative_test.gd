@@ -165,7 +165,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	Perf.warm_sounds()
 	var viewed: Node2D = t.actor(&"viewed")
-	var characters: Array = t.world.match_handle.get("combatants", []).duplicate()
+	var characters: Array = t.world.match_handle.combatants.duplicate()
 	var views := Probe.views(t)
 	if not t.require(
 			characters.size() == PER_SIDE * 2 and views.size() == 1,

@@ -41,7 +41,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var civilians: Array = t.world.match_handle["civilians"]
+	var civilians: Array = t.world.match_handle.civilians
 	if not t.require(civilians.size() == CIVILIANS, "premise: %d civilians" % civilians.size()):
 		return
 	var streets := DistrictReads.get_district_street(t.world.district)

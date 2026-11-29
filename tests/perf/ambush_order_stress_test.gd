@@ -54,7 +54,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var crew: Array = t.world.match_handle.get("combatants", [])
+	var crew: Array = t.world.match_handle.combatants
 	var squad: Node = t.world.squad(MatchBuilder.DEFENDER_FACTION)
 	if not t.require(
 			crew.size() == CREW and squad != null and squad.leader() != null,
@@ -62,9 +62,9 @@ func run(t: TestContext) -> void:
 	):
 		return
 	await t.seconds(WARMUP_S)
-	var rooms: Array = t.world.match_handle["rooms"]
+	var rooms: Array = t.world.match_handle.rooms
 	var room := HouseRooms.key_at(squad.leader().global_position, rooms)
-	var opening := _interior_doorway(t.world.match_handle["openings"], room)
+	var opening := _interior_doorway(t.world.match_handle.openings, room)
 	if not t.require(
 			opening != "",
 			"premise: the leader stands in a room (%s) with a doorway into another" % room,

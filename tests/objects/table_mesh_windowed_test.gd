@@ -57,10 +57,10 @@ func run(t: TestContext) -> void:
 	camera.set_script(CameraScript)
 	main.add_child(camera)
 	camera.make_current()
-	var built: Dictionary = await main.start_match(SPEC.duplicate(true))
-	if not t.require(not built.is_empty(), "a Watch match started in 3D"):
+	var built: MatchHandle = await main.start_match(SPEC.duplicate(true))
+	if not t.require(built != null, "a Watch match started in 3D"):
 		return
-	var table := _first_table(built["world"])
+	var table := _first_table(built.world)
 	if not t.require(table != null, "the match has a table"):
 		return
 	camera.set_process(false)
@@ -70,7 +70,7 @@ func run(t: TestContext) -> void:
 	await t.frames(40)
 	var view: Node = main.get_node("View3D")
 	var mirror: MeshCarrier = view.carrier
-	_hide_walls(built["world"], mirror)  # full-height walls would stand between the camera and it
+	_hide_walls(built.world, mirror)  # full-height walls would stand between the camera and it
 	var shown := mirror.proxies_of(table)
 	var kit_mesh: bool = shown.size() == 1 and shown[0] is FurnitureRig
 	if kit_mesh:

@@ -65,7 +65,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	Perf.warm_sounds()
-	var characters: Array = t.world.match_handle.get("combatants", [])
+	var characters: Array = t.world.match_handle.combatants
 	if not t.require(
 			characters.size() == PER_SIDE * 2,
 			"twenty combatants spawned (%d)" % characters.size(),
@@ -105,7 +105,7 @@ func run(t: TestContext) -> void:
 ## equals), and every member but the leader following it (`Squad.follows`). False (the test ended)
 ## when one does not hold.
 func _check_squads(t: TestContext, characters: Array) -> bool:
-	var squads: Dictionary = t.world.match_handle.get("squads", {})
+	var squads: Dictionary = t.world.match_handle.squads
 	if not t.require(
 		squads.size() == 2,
 		"premise: one squad per side is built (%d)" % squads.size(),

@@ -178,15 +178,15 @@ func _start(t: TestContext) -> bool:
 		"invaders": { "count": 1 },
 		"human": { "node": _human, "side": &"invader", "lead": false },
 	}
-	var built: Dictionary = await _main.start_match(spec)
-	if not t.require(not built.is_empty(), "a played match started in 3D"):
+	var built: MatchHandle = await _main.start_match(spec)
+	if not t.require(built != null, "a played match started in 3D"):
 		return false
-	_world = built["world"]
+	_world = built.world
 	_rig = _main.get_node("View3D").rig
 	for body: Node in preload("res://tests/_general/plan_probe.gd").characters_under(_world):
 		if body != _human:
 			(body as Node2D).global_position = Vector2(-6000.0, -6000.0)
-	var room := _largest_room(built["house"])
+	var room := _largest_room(built.house)
 	t.check(room.size.x >= SPREAD * 2.0 + 60.0, "premise: a room wide enough (%s)" % room)
 	_room = room
 	_centre = room.get_center()
