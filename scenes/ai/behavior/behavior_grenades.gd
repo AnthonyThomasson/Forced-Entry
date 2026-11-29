@@ -222,7 +222,7 @@ func set_evade(plan: Dictionary) -> void:
 	if evade.is_empty():
 		behavior.entries.drop_detour()
 		behavior.entries.pending = false
-		behavior._entry.abandon()
+		behavior._entry.end(&"abort")
 		_evade_arrived = false
 		task.primitive = &"hold"
 		task.params = {}

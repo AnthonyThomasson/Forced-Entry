@@ -6,6 +6,8 @@ extends RefCounted
 ## `Behavior`, it holds it (a node, so no reference cycle) for the running leaf, the body, the
 ## perception, the locomotion and `Entry`.
 
+## The entry's state (what it is doing, `EntryState.Doing`).
+const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 ## The orders part (whether an entry leaf is an ordered stack's, `Orders.ordered_entry`).
@@ -152,7 +154,7 @@ func keeps_out_of_views() -> bool:
 			or perception.under_fire()):
 		return false
 	if task.primitive == &"entry":
-		return behavior._entry.state.phase == "approach"
+		return behavior._entry.state.doing() == EntryState.Doing.APPROACHING
 	if task.primitive == &"throw":
 		return behavior._combat.throw.stage == "walk"
 	return (task.primitive in [&"move", &"engage", &"interact", &"defend", &"ambush"]
@@ -164,8 +166,8 @@ func keeps_out_of_views() -> bool:
 ## re-decide.
 func apply(delta: float) -> void:
 	var task: RunningLeaf = behavior.task
-	behavior._entry.state.gaze_held = not behavior._watch.threat.is_empty()
-	behavior._entry.state.hostile_in_view = _hostile_in_view()
+	var gaze_held: bool = not behavior._watch.threat.is_empty()
+	var hostile_in_view := _hostile_in_view()
 	if pending and _begin_pending(delta):
 		return
 	if behavior._entry.state.held_back:
@@ -177,7 +179,7 @@ func apply(delta: float) -> void:
 		if not behavior._entry.begin(task.params):
 			finish()
 			return
-	if behavior._entry.step(delta):
+	if behavior._entry.step(delta, gaze_held, hostile_in_view):
 		finish()
 		return
 	if behavior.orders.join_over():
@@ -216,15 +218,15 @@ func _begin_pending(delta: float) -> bool:
 			behavior._perception.orders.end(task.params.get("order_id"), "refused")
 		finish()
 		return true
-	behavior._entry.state.held_back = (resume.is_empty()
+	behavior._entry.hold_claim_back(resume.is_empty()
 			and Orders.ordered_entry(task.params)
-			and behavior._entry.state.phase == "approach")
+			and behavior._entry.state.doing() == EntryState.Doing.APPROACHING)
 	return false
 
 
 ## An ordered stack's way to its doorway (D4, LD9), read before the member's claim goes out: its
 ## entry has begun (its slot, its side and the approach's waypoints are worked out) and holds its
-## claim back (`Entry.state.held_back`) while the whole walk to the slot, leg by leg as the approach
+## claim back (`Entry.hold_claim_back`) while the whole walk to the slot, leg by leg as the approach
 ## walks it (`AgentPerception.views.walk_route`: out of the room being entered and its doorway's
 ## view), is read for a threshold into a room not cleared (`views.threshold_ahead`; the room being
 ## entered and the doorway it stacks at left out), and, with no other recipient coming to the
@@ -401,7 +403,9 @@ func _guard_running() -> void:
 		# Shot at before it crossed: no time to stack. (Once crossing it finishes the crossing; into
 		# the shots it stacks.)
 		_cancel_detour()
-	elif resume.is_empty() and not pending and behavior._entry.state.phase == "approach":
+	elif (resume.is_empty()
+			and not pending
+			and behavior._entry.state.doing() == EntryState.Doing.APPROACHING):
 		_guard_approach()
 
 
@@ -463,7 +467,7 @@ func _guard_approach() -> void:
 		gate = passing
 	if gate.is_empty():
 		return
-	behavior._entry.abandon()
+	behavior._entry.end(&"abort")
 	_begin_detour(gate)
 
 
@@ -510,7 +514,7 @@ func _cancel_detour() -> void:
 	var opening := str(behavior.task.params.get("opening", behavior._entry.state.opening))
 	_guard_off[opening] = guard_clock + behavior.tuning.entry_guard.rearm
 	pending = false
-	behavior._entry.abandon()
+	behavior._entry.end(&"abort")
 	_resume_order()
 
 

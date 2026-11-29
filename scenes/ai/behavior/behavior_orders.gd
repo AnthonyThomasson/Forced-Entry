@@ -7,6 +7,8 @@ extends RefCounted
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+## The entry's state (what it is doing, `EntryState.Doing`).
+const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The entry claim's wire format (whether an entry leaf is a join).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 ## How close (px) a defender walks into its defend spot.
@@ -80,7 +82,7 @@ func same(leaf: Dictionary) -> bool:
 		return false
 	return (not behavior.entries.resume.is_empty()
 			or behavior.entries.pending
-			or not behavior._entry.state.phase in ["", "done"])
+			or behavior._entry.state.running())
 
 
 ## Whether the NPC is on an ordered stack's way to its door (`docs/leadership.md` LD9): running the
@@ -102,7 +104,8 @@ func join_over() -> bool:
 	return (StackClaim.is_join(behavior.task.params)
 			and not behavior.entries.join_done
 			and not _live()
-			and behavior._entry.state.phase in ["approach", "stack"])
+			and behavior._entry.state.doing()
+					in [EntryState.Doing.APPROACHING, EntryState.Doing.STACKED])
 
 
 ## Whether an entry leaf's `params` are an ordered stack's, which goes in the order's way (LD9): an

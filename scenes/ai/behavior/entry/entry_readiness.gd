@@ -256,11 +256,9 @@ func _tick_security(entry: Entry, team: Array, delta: float) -> void:
 	if _security_held_at >= 0.0:
 		if (entry.hold.team_moved(team)
 				or _security_clock - _security_held_at >= world.tuning.entry.rear_security_time):
-			entry.radio.say(entry, "done")
-			state.phase = "done"
+			entry.end(&"done")
 	elif _security_clock >= SECURITY_CAP:
-		entry.radio.say(entry, "abort")
-		state.phase = "done"
+		entry.end(&"abort")
 
 
 ## The members of the stack still ahead of this one in the crossing order (`members_before`), the

@@ -6,6 +6,7 @@ extends UnitSuite
 
 const Gait := preload("res://scenes/ai/behavior/behavior_gait.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const DOORWAY := Vector2(500, 300)
 
 
@@ -96,7 +97,7 @@ func test_an_entry_past_its_approach_wakes_it_wherever_it_is() -> void:
 
 ## One stand-in part, with every flag and answer the gait reads of any of its parts (a part reads
 ## only its own: the door leaves `door` and `detour`, the grenades `evade`, the orders `prime`, the
-## stun `blind`, the entry's state `phase` and `geo`, the entries `resume`).
+## stun `blind`, the entries `resume`).
 class Part:
 	extends RefCounted
 	var door := false
@@ -104,11 +105,8 @@ class Part:
 	var evade := false
 	var prime := false
 	var blind := false
-	var phase := "approach"
-	var geo := { "pos": DOORWAY }
 	var resume := {}
 	var leaves: Part
-	var state: Part
 
 
 	func working() -> bool:
@@ -131,6 +129,17 @@ class Part:
 		return blind
 
 
+## The entry the gait reads: the real entry state, on its approach to `DOORWAY`.
+class FakeEntry:
+	extends RefCounted
+	var state := EntryState.new()
+
+
+	func _init() -> void:
+		state.phase = "approach"
+		state.geo = { "pos": DOORWAY }
+
+
 ## The character the gait reads: where it stands and its stun.
 class FakeCharacter:
 	extends Node2D
@@ -143,7 +152,7 @@ class FakeBehavior:
 	extends Node
 	var task := RunningLeaf.new()
 	var _character := FakeCharacter.new()
-	var _entry := Part.new()
+	var _entry: FakeEntry
 	var _loco := Part.new()
 	var entries := Part.new()
 	var grenades := Part.new()
@@ -152,8 +161,8 @@ class FakeBehavior:
 
 
 	func _init() -> void:
-		_entry.state = Part.new()
 		_loco.leaves = Part.new()
+		_entry = FakeEntry.new()
 
 
 	func committed() -> bool:

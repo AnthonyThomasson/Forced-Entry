@@ -8,6 +8,8 @@ extends RefCounted
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+## The entry's state (what it is doing, `EntryState.Doing`).
+const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## How near (px) a contact out of sight must have been last seen for a walk to check that it is
 ## still there (`_walk_bodies`).
 const WALK_BODY_RANGE := 450.0
@@ -55,7 +57,8 @@ func debug_coverage() -> Dictionary:
 	var out: Dictionary = coverage.debug()
 	out["active"] = (
 		(task.primitive == &"move" and task.look_around and task.arrived and not task.resolved)
-		or (task.primitive == &"entry" and behavior._entry.state.phase == "clear")
+		or (task.primitive == &"entry"
+				and behavior._entry.state.doing() == EntryState.Doing.CLEARING)
 	)
 	return out
 

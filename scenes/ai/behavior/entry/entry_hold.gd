@@ -187,6 +187,5 @@ func team_moved(team: Array) -> bool:
 ## The watch is over: radio `done` (a teammate still holding the room takes it as the team moving
 ## on) and finish.
 func end_hold(entry: Entry) -> void:
-	if state.phase in ["cover", "rear"] and not entry.readiness.through.is_empty():
-		entry.radio.say(entry, "done")
-	state.phase = "done"
+	var says := state.phase in ["cover", "rear"] and not entry.readiness.through.is_empty()
+	entry.end(&"done" if says else &"")

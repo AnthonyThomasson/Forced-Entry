@@ -42,7 +42,7 @@ extends RefCounted
 ## in the stack, is a bang one, whatever order brought it to the doorway; a quiet entry turns into a
 ## bang one when a reason to suspect the room comes up before anyone crosses (E17,
 ## `listen.maybe_upgrade`). Owns that state and nothing else: `Behavior` calls `begin()` on adopting
-## an ENTER leaf and `step()` every tick until it reports done.
+## an ENTER leaf and `step()` every tick until it reports done; however it ends, `end()` ends it.
 
 ## The entry claim's wire format, step lists and slot distances (perception's stack module).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
@@ -133,7 +133,7 @@ func begin(params: Dictionary) -> bool:
 	state.secure = bool(params.get("secure", false))
 	state.geo = world.perception.entry.geometry(state.opening, state.into)
 	if state.geo.is_empty():
-		state.phase = "done"
+		end()
 		return false
 	claim.read_stack()
 	var team: Array = claim.stack.team
@@ -151,7 +151,7 @@ func begin(params: Dictionary) -> bool:
 	if not at["held"]:
 		# A dead end already holding all it can (E20, rule 6): no slot, no claim (an ordered
 		# member's next decision refuses).
-		state.phase = "done"
+		end()
 		return false
 	claim.leader_id = orders.leader_id()
 	state.solo = orders.alone(team)
@@ -190,17 +190,27 @@ func reset() -> void:
 	radio.reset()
 
 
-## Give the entry up (the NPC chose something else, e.g. a fight): radio `abort` so the stack stops
-## counting on it. An entry none of whose steps has gone out yet (its claim held back) gives nothing
-## up: its steps are dropped.
-func abandon() -> void:
-	if state.phase in ["", "done"]:
-		return
-	if radio.on_air:
-		radio.say(self, "abort")
-	else:
-		radio.calls = []
+## The entry is over: the only way its phase becomes `done`. `told` is the step the stack hears,
+## `abort` (given up: the NPC chose something else, or the entry cannot go on), `done` (the NPC's
+## part is finished) or none (nothing is said, and what is queued stays). Only an entry on the air
+## says it: one none of whose steps has gone out (its claim held back, or still queued) has nothing
+## to withdraw, so its queued steps are dropped. A step ends only an entry under way; with none, one
+## that could not begin is closed too.
+func end(told := &"") -> void:
+	if told != &"":
+		if not state.running():
+			return
+		if radio.on_air:
+			radio.say(self, String(told))
+		else:
+			radio.calls = []
 	state.phase = "done"
+
+
+## Hold the claim back (`held`) while the way to the doorway is read before it goes out (D4):
+## `take_calls` gives nothing until the entry begins again.
+func hold_claim_back(held: bool) -> void:
+	state.held_back = held
 
 
 ## Whether the entry `params` names can begin on its doorway's slots: they are laid (`wall_n` and
@@ -309,7 +319,7 @@ func debug() -> Dictionary:
 ## this NPC's role, slot, approach and gaze, the ready-barrier timers, the team off the radio, and
 ## once the room is clear the doorways on it covers. {} when no entry is running.
 func debug_view() -> Dictionary:
-	if state.phase in ["", "done"] or state.geo.is_empty():
+	if not state.running() or state.geo.is_empty():
 		return {}
 	var team: Array = claim.stack.team
 	var corners := _view_corners()
@@ -409,10 +419,14 @@ func _view_follow_left() -> float:
 	return -1.0
 
 
-## One tick of the entry. True once it is over (the room is clear and any rear watch is done, or it
-## was given up), when the NPC should re-decide.
-func step(delta: float) -> bool:
-	if state.phase in ["", "done"]:
+## One tick of the entry, with what the NPC sees this tick: whether a threat holds its eyes
+## (`gaze_held`) and whether a hostile stands in view (`hostile_in_view`, E14). True once it is
+## over (the room is clear and any rear watch is done, or it was given up), when the NPC should
+## re-decide.
+func step(delta: float, gaze_held: bool, hostile_in_view: bool) -> bool:
+	state.gaze_held = gaze_held
+	state.hostile_in_view = hostile_in_view
+	if not state.running():
 		return true
 	state.time += delta
 	state.clock += delta
@@ -495,8 +509,7 @@ func way_blocked() -> bool:
 				return false
 			var off: Vector2 = world.character.global_position - (state.geo["pos"] as Vector2)
 			if off.dot(state.geo["out"]) >= -StackClaim.THROUGH_DEPTH:
-				radio.say(self, "abort")
-				state.phase = "done"
+				end(&"abort")
 				return true
 			sweep.corner = world.character.global_position
 		"corner":

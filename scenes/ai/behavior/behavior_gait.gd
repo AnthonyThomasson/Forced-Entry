@@ -7,6 +7,8 @@ extends RefCounted
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+## The entry's state (what it is doing, `EntryState.Doing`).
+const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## Distance (px) from its doorway under which an entry approach runs every frame.
 const ENTRY_FAR := 200.0
 
@@ -165,7 +167,9 @@ func _entry_close() -> bool:
 	if behavior.task.primitive != &"entry":
 		return false
 	var state: RefCounted = behavior._entry.state
-	if state.phase != "approach" or not behavior.entries.resume.is_empty() or state.geo.is_empty():
+	if (state.doing() != EntryState.Doing.APPROACHING
+			or not behavior.entries.resume.is_empty()
+			or state.geo.is_empty()):
 		return true
 	var here: Vector2 = behavior._character.global_position
 	return here.distance_to(state.geo["pos"]) < ENTRY_FAR

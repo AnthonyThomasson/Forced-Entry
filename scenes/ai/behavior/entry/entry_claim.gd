@@ -202,9 +202,8 @@ func read_stack() -> void:
 ## it stops where it is; an ordered member's next decision holds it there, its order refused (the
 ## snapshot's ORDER option).
 func _refuse(entry: Entry) -> void:
-	entry.radio.say(entry, "abort")
 	world.character.movement.move_input = Vector2.ZERO
-	state.phase = "done"
+	entry.end(&"abort")
 
 
 ## Whether this NPC's slot is against the doorway's wall (or among the fewest-seen spots beside it),

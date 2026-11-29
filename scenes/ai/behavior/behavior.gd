@@ -41,6 +41,7 @@ const Locomotion := preload("res://scenes/ai/behavior/locomotion.gd")
 const Combat := preload("res://scenes/ai/behavior/combat.gd")
 const SearchCoverage := preload("res://scenes/ai/behavior/search_coverage.gd")
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
+const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 const Watch := preload("res://scenes/ai/behavior/watch.gd")
 ## The parts (`fight`, `errand`, `gait`, `grenades`, `orders`, `entries`).
@@ -50,12 +51,6 @@ const Gait := preload("res://scenes/ai/behavior/behavior_gait.gd")
 const Grenades := preload("res://scenes/ai/behavior/behavior_grenades.gd")
 const Orders := preload("res://scenes/ai/behavior/behavior_orders.gd")
 const Entries := preload("res://scenes/ai/behavior/behavior_entries.gd")
-## How each phase of a tactical entry reads in the status line.
-const ENTRY_PROGRESS := {
-	"approach": "heading for the door", "stack": "stacked at the door", "pie": "slicing the pie",
-	"bang": "throwing a stun in", "cross": "going in", "corner": "taking a corner",
-	"clear": "clearing the room", "cover": "covering the doors on", "rear": "holding the door",
-}
 
 ## The NPC's tunables (its topic nodes, `NpcTuning`), handed in by `setup`: the behaviour and its
 ## modules read them live (`tuning.decision.max_commit_time`, `tuning.pace.run_enabled`, ...).
@@ -189,7 +184,7 @@ func ongoing() -> bool:
 		&"reload":
 			return fight.reloading
 		&"entry":
-			return entries.pending or _entry.state.phase not in ["", "done"]
+			return entries.pending or _entry.state.running()
 	return false
 
 
@@ -241,7 +236,7 @@ func _progress() -> String:
 		&"engage":
 			return fight.engage_progress()
 		&"entry":
-			return ENTRY_PROGRESS.get(_entry.state.phase, "heading for the door")
+			return _entry.state.progress()
 		&"throw":
 			return grenades.throw_progress()
 		&"defend", &"ambush", &"follow":
@@ -350,7 +345,7 @@ func set_leaf(leaf: Dictionary) -> void:
 	else:
 		entries.drop_detour()
 		entries.pending = false
-		_entry.abandon()  # A new choice ends any entry in progress (the stack is told).
+		_entry.end(&"abort")  # A new choice ends any entry in progress (the stack is told).
 	_adopt(leaf)
 	if not carry.is_empty():
 		entries.stash_order()
@@ -416,7 +411,8 @@ func _adopt(leaf: Dictionary) -> void:
 func fallback() -> void:
 	orders.awaiting = false
 	entries.drop_detour()
-	_entry.abandon()  # No decision to be had: an entry in progress is given up (the stack is told).
+	# No decision to be had: an entry in progress is given up (the stack is told).
+	_entry.end(&"abort")
 	task.primitive = &"hold"
 	task.params = {}
 	task.path = []
@@ -555,7 +551,7 @@ func _walking() -> bool:
 		&"move":
 			return not in_combat()
 		&"entry":
-			return _entry.state.phase == "approach"
+			return _entry.state.doing() == EntryState.Doing.APPROACHING
 		&"defend", &"ambush", &"follow":
 			return not task.arrived
 		&"throw":
