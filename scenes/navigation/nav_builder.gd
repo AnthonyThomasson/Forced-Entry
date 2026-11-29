@@ -340,8 +340,9 @@ static func character_holes(root: Node) -> Array:
 ## holes, the same key); anything else in it is ignored. {} when `map` has no planning region, so
 ## there is nothing to carve from. `{ pending: true }` while the avoid map has no bake to start from
 ## or does not answer yet. Else `{ map, path, end_gap }`: the avoid map, the route on it, and how
-## far (px) the route's end stops from `to` as snapped onto the plain `map` (INF with no path); the
-## caller judges how near is near enough.
+## far (px) the route's end stops from `to` as snapped onto the plain `map`; the caller judges how
+## near is near enough. With no path from the server the route is the straight [from, to] (`route`),
+## so `end_gap` is then `to`'s own distance from its snap.
 static func avoid_route(
 	map: RID,
 	carve: Dictionary,
@@ -356,8 +357,7 @@ static func avoid_route(
 	if not avoid.is_valid() or not ready(avoid):
 		return { "pending": true }
 	var path := route(avoid, from, to)
-	var end_gap := INF if path.is_empty() else path[-1].distance_to(snap(map, to))
-	return { "map": avoid, "path": path, "end_gap": end_gap }
+	return { "map": avoid, "path": path, "end_gap": path[-1].distance_to(snap(map, to)) }
 
 
 ## The ring a body at `pos` is carved out of an avoid map as, a closed world-space polygon (a hole

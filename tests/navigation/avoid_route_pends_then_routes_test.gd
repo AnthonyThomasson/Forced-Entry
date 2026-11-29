@@ -87,7 +87,18 @@ func _landed(
 			"%s: it answers a map, a path and an end gap (%s)" % [carve["key"], str(way.keys())],
 	):
 		return {}
+	_check_gap_is_the_ends(t, map, way, to)
 	return way
+
+
+## `end_gap` is the distance from the path's last point to the plain map's snap of `to`.
+func _check_gap_is_the_ends(t: TestContext, map: RID, way: Dictionary, to: Vector2) -> void:
+	var path: PackedVector2Array = way["path"]
+	t.expect_eq(
+		way["end_gap"],
+		path[-1].distance_to(NavBuilder.snap(map, to)),
+		"the end gap is from the path's end to the snap of %s" % str(to),
+	)
 
 
 func _check_round_the_wall(t: TestContext, way: Dictionary) -> void:
@@ -122,6 +133,7 @@ func _check_measured_from_the_snap(t: TestContext, map: RID, wall: Dictionary) -
 	if not t.require(under > 15.0, "premise: the goal is off the floor (%.1f px)" % under):
 		return
 	var way := NavBuilder.avoid_route(map, wall, FROM, CHAIR)
+	_check_gap_is_the_ends(t, map, way, CHAIR)
 	t.check(
 		way["end_gap"] < 4.0,
 		"the gap is from the floor the goal snaps to (%.1f px, goal %.1f off it)"

@@ -35,8 +35,8 @@
 	 holes: Array }`, closed world-space polygons and the set's name, the same holes the same key; other entries are ignored): `{}` when
 	 `map` has no planning region; `{ pending: true }` while the avoid map for `key` does not answer (asking starts its bake;
 	 `repeats`: asked every beat while wanted, so a waiting bake no longer asked for is dropped); else `{ map, path, end_gap }`: the
-	 avoid map, the route on it and how far (px) its end stops from `to` snapped onto the plain `map` (INF with no path). The caller
-	 judges the gap. `Locomotion` walks that map and `AgentDoorViews.walk_route` measures on it.
+	 avoid map, the route on it and how far (px) its end stops from `to` snapped onto the plain `map`. With no
+	 server path the route is the straight `[from, to]`, so `end_gap` is `to`'s own distance from its snap. The caller judges the gap. `Locomotion` walks that map and `AgentDoorViews.walk_route` measures on it.
 	 `NavBuilder.body_hole(pos, radius) -> PackedVector2Array`: the hole a body is carved as, a closed ring of
 	 `NavHoles.CIRCLE_SEGMENTS` corners `radius` px (margin included) round `pos`.
    - **A map's end:** `NavBuilder.on_map_gone(map, callable) -> bool` calls `callable` once when `map`'s planning region leaves the
