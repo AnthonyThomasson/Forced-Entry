@@ -6,8 +6,9 @@ brainless controller, the second sanctioned AI controller beside the GoalControl
 
 To an NPC they are never hostile, their steps are no lead, and no walk rounds one (none is carved out of the steering
 map: group `NavBuilder.UNCARVED`). Von hears of one only as what blocks a line of fire (the line stays blocked, the
-shot held): "a bystander", never its name (`AgentTactics.object_label`). The faction tag is declared once,
-`AgentHostility.CIVILIAN_FACTION`; `MatchBuilder.CIVILIAN_FACTION` is it.
+shot held): "a bystander", never its name (`AgentTactics.object_label`). Civilians alone on a line do not make its
+target hidden (`line.hidden`), and no grenade is offered whose zone holds one (G17, `perception-grenades.md`). The
+faction tag is declared once, `AgentHostility.CIVILIAN_FACTION`; `MatchBuilder.CIVILIAN_FACTION` is it.
 
 | File | Role |
 |---|---|

@@ -64,6 +64,11 @@ func is_civilian(f: StringName) -> bool:
 	return f == CIVILIAN_FACTION
 
 
+## Whether character `body` is a civilian, by its faction.
+static func is_civilian_body(body: Object) -> bool:
+	return body != null and body.get("faction") == CIVILIAN_FACTION
+
+
 ## Whether character `id` is currently remembered as hostile.
 func is_hostile(id: int, memory: RefCounted) -> bool:
 	return not reason(id, memory).is_empty()

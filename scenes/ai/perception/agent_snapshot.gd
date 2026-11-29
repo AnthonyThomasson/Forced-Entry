@@ -22,6 +22,7 @@ extends RefCounted
 
 const AgentTactics := preload("res://scenes/ai/perception/agent_tactics.gd")
 const AgentCover := preload("res://scenes/ai/perception/agent_cover.gd")
+const AgentHostility := preload("res://scenes/ai/perception/agent_hostility.gd")
 const SnapshotBuild = preload("res://scenes/ai/perception/snapshot/snapshot_build.gd")
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
@@ -637,8 +638,9 @@ func _retreat(ctx: Dictionary, parts: Dictionary, known_rooms: Array) -> Diction
 ## The line of fire to hostile `t`, also computed for hostiles outside the full-analysis cap:
 ## `clear` (a round reaches where the NPC aims at it, the real 3D line: over a low piece, stopped by
 ## a tall one), `in_range`, `cover` (the cover-grade piece the NPC stands behind, as it faces the
-## hostile), `blocker` (what stops the round, "" when none) and `over` (the piece the line of a
-## clear shot passes over, "" when none).
+## hostile), `blocker` (what stops the round, "" when none), `hidden` (not clear, and by more than
+## civilians: what a grenade is thrown at, G17) and `over` (the piece the line of a clear shot
+## passes over, "" when none).
 func _line(ctx: Dictionary, t: Dictionary) -> Dictionary:
 	var self_pos: Vector2 = ctx["self_pos"]
 	var ex: Array = ctx["exclude"] + AgentCover.rids_of(t)
@@ -654,11 +656,14 @@ func _line(ctx: Dictionary, t: Dictionary) -> Dictionary:
 		if shot.is_empty()
 		else null
 	)
+	var hidden := not shot.is_empty()
 	if body != null:
+		hidden = not _civilians_only(ctx, target, t["pos"], body)
 		shot = { "body": body }
 		stop = body
 	return {
 		"clear": shot.is_empty(),
+		"hidden": hidden,
 		"in_range": self_pos.distance_to(t["pos"]) <= vocab.tuning.combat.shoot_range,
 		"cover": _tactics.object_label(
 			_tactics.vision.hiding_piece(
@@ -672,6 +677,22 @@ func _line(ctx: Dictionary, t: Dictionary) -> Dictionary:
 			else ""
 		),
 	}
+
+
+## Whether civilians alone hold the shot at `target` standing at `at`, `first` the body met first:
+## it is one, and with every civilian let by no other body holds the shot.
+func _civilians_only(ctx: Dictionary, target: Node2D, at: Vector2, first: Node2D) -> bool:
+	if not AgentHostility.is_civilian_body(first):
+		return false
+	var welcome := _welcome(ctx)
+	var behind: Node2D = _tactics.vision.body_in_fire_line(
+		_character,
+		target,
+		at,
+		func(body: Node) -> bool:
+			return welcome.call(body) or AgentHostility.is_civilian_body(body),
+	)
+	return behind == null or AgentHostility.is_civilian_body(behind)
 
 
 ## The bodies a round may hit without holding the shot: the hostiles this snapshot knows.

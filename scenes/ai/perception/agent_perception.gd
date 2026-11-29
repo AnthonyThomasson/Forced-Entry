@@ -419,9 +419,11 @@ func _gather_knowledge(engaged_id: int) -> Dictionary:
 		"entry_point": house.entry_point,
 		"entry_enabled": tuning.entry.enabled,
 		"lost": contacts.lost_hostiles(),
-		# The kinds of grenade it holds, and the bodies a throw's line goes through.
+		# The kinds of grenade it holds, the bodies a throw's line goes through and where the
+		# civilians a throw is kept off stand.
 		"carried_grenades": carried,
 		"character_rids": grenades.character_rids() if not carried.is_empty() else [],
+		"civilians": grenades.civilian_positions() if not carried.is_empty() else [],
 		"order": orders.current(),
 		# The room its held stack is to enter (its confinement's, `orders.held_room()`).
 		"keep_out": confinement.keep_out,

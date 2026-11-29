@@ -170,12 +170,17 @@ Tests: `general/match_civilians_spawn`, `character/coarse_body_cadence`.
 **CV15. Never hostile, never watched.** Civilians have a faction of their own. No defender or invader takes note of one
 by sight: it is never a contact. None takes one for a hostile, whether by trespass or a stray hit, and their steps are
 no lead. One standing in an NPC's line of fire still holds its shot, as any body does (the line is a ray against
-bodies). That is all Von hears of one: the line is blocked by "a bystander" (in a throw's words, "behind the
-bystander"), never by name. One standing in an NPC's way does not hold it up.
+bodies). That is all Von hears of one: the line is blocked by "a bystander", never by name. One standing in an NPC's way
+does not hold it up.
+
+**Grenades** (`docs/grenades.md` G17). A target with only civilians in the line of fire is not hidden, so it draws no
+grenade for that. No GRENADE throw, frag or stun, is offered whose danger zone holds a living civilian, whether or not
+the NPC has seen it.
 
 Tests: `ai/civilian/civilian_defender_never_hostile`, `ai/civilian/civilian_invader_never_targets`,
 `ai/civilian/civilian_footsteps_no_lead`, `ai/civilian/civilian_not_in_snapshot`,
-`ai/perception/fire_line_held_by_any_body`, `ai/civilian/civilian_walked_past`.
+`ai/perception/fire_line_held_by_any_body`, `ai/civilian/civilian_walked_past`,
+`ai/civilian/civilian_on_line_no_grenade`, `ai/civilian/civilian_in_blast_no_grenade`.
 
 **CV16. Hurt and killed.** A civilian is hurt and killed like anyone: by rounds (the human's among them), by a blast and
 by a vehicle. Its death is logged, and nothing else follows from it for the match.

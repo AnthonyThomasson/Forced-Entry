@@ -8,7 +8,7 @@
       does not name), `human` (`{ node, side, lead, at }`: the human's character, `&"defender"` / `&"invader"`, whether it leads its side's
       squad, an optional start; `{}` none), `civilians` (`CIVILIANS_BY_WORLD`, -1: 100 in a district, else none; a count: that many), `wait_nav` (true), `spawn_clearance` (20), `invader_margin` (80), `front_step` (px out of the front door, along its way out, an invading human with no `at` starts; 0: where it stands; a human defender ignores it. Main: `run.entrance_distance`), `overlays` (`{ show_<x>:
       bool }` by `OverlayRegistry` flag; a flag not named starts off). Side loadouts: `INVADER_LOADOUT` (a stun, a frag, helmet, shirt, plate
-      carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Factions: `DEFENDER_FACTION` (`household`), `INVADER_FACTION` (`invader`), `CIVILIAN_FACTION` (`civilian`: no side, never hostile).
+      carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Factions: `DEFENDER_FACTION` (`household`), `INVADER_FACTION` (`invader`), `CIVILIAN_FACTION` (AI's `AgentHostility.CIVILIAN_FACTION`: no side, never hostile).
     - **Building:** `build(match_spec, world: Node2D) -> Dictionary` is a coroutine: `stage`, then `populate`; `{}` when the match was torn
       down during the wait.
       - `stage(match_spec, world) -> Dictionary` (coroutine) is the world stage: the spec's `house` moved under `world`, or a district
@@ -48,12 +48,12 @@
       flag to each combatant by one shared gate: through `OverlayRegistry.apply` as given for an NPC `OverlayRegistry.in_scope` of the handle's `overlay_scope` (`all` with none), all-off for the rest, nothing for a
       character with no AI controller. `PERF` is the caller's own (22). `set_overlay_scope(handle, flags, scope)` records `scope` (`all`, `defenders` or `invaders`) on the handle as `overlay_scope` and applies `flags` at once
       by that gate (the human has no controller, so no overlays); Testing applies it per spawned actor.
-    - **The setup's specs** (Main's): `spec_from_setup(config, base := {}) -> Dictionary` reads the setup window's config (22) into a spec
+    - **Setup specs** (Main's): `spec_from_setup(config, base := {}) -> Dictionary` reads the setup window's config (22) into a spec
       over `base` (its `seed`, each side's `count` and loadout keys, the human on its `side` with `lead` in a played match, none in Watch or
       Endless); `random_spec(rng, base, most) -> Dictionary` draws an endless run's next one (seed 0, each count in 1..its most, a random
       gun and outfit per side keeping the grenade counts).
     - **Main's one way in:** `Main.start_match(spec) -> Dictionary` builds `spec` under a fresh `World` node (`MatchBuilder.build`, the
-      spec's `overlays` replaced by Main's flags) and wires the HUDs on the handle (17, 18, 21, 22); `{}` when the match was torn down.
+      spec's `overlays` replaced by Main's flags) and wires the HUDs on the handle (17, 18, 21, 22); `{}` as `build`.
     - **Testing (13):** `TestWorld` stages through `stage` (`wait_nav` on), binds each NPC actor through `bind_npc` with `entry_point_for`,
       civilians through `bind_civilians`, populates a declared match through `populate` (`TestSetup.declared_match`, `civilians` 0 unless named; `t.world.match_handle`), builds declared squads
       through `squads_over` (`TestSetup.squads`) and routes overlay toggles through `set_overlay`.

@@ -47,16 +47,13 @@ func setup(vocab: SnapshotVocab, sources: SnapshotSources) -> void:
 
 ## Throwing a grenade at hostile `t`, one option per kind carried (a frag first), offered against a
 ## hostile that is hidden from the NPC's line of fire (a bullet would be stopped: low furniture, a
-## corner), or whose last-known spot is in a room the NPC is outside of (a defender barricaded in a
-## room: even with a line of fire it is grenaded, not only shot at, docs/grenades.md G17), at a spot
-## within throw range with a clear lob over what lies between: from where the NPC stands, else from
-## a throw spot a short walk away (`_throw_option`). Each option carries the tags the tactic's
-## `drop_tags` drop it by: `ally_in_blast` (a known ally, seen or on the radio, would be inside the
-## grenade's danger zone at that spot) and `no_safe_spot` (the NPC itself would be, from where it
-## throws, and has no way to get safe before the fuse is out: nowhere to crouch behind cover that
-## shields it, no spot out of the burst's line within reach in time). Empty with no grenade, a clear
-## shot at a hostile in the NPC's own room (or outside with it), no lob from anywhere near or no
-## known spot.
+## corner; civilians alone in the way hide no one), or whose last-known spot is in a room the NPC is
+## outside of (a defender barricaded in a room: even with a line of fire it is grenaded, not only
+## shot at, docs/grenades.md G17), at a spot within throw range with a clear lob over what lies
+## between: from where the NPC stands, else from a throw spot a short walk away (`_throw_option`).
+## Each option carries the tags the tactic's `drop_tags` drop it by (`_throw_tags`). Empty with no
+## grenade, a hostile not hidden in the NPC's own room (or outside with it), no lob from anywhere
+## near or no known spot.
 func grenade_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
 	return begin_grenade_group(ctx, t, a).run()
 
@@ -66,7 +63,7 @@ func grenade_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
 func begin_grenade_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> RefCounted:
 	var kinds: Array = know.get("carried_grenades", [])
 	var held := _held_room(ctx, t["pos"])
-	var hidden: bool = not a["line"]["clear"]
+	var hidden: bool = a["line"]["hidden"]
 	if kinds.is_empty() or (not hidden and held.is_empty()):
 		return GroupBuild.new().already({ "summary": "", "options": [] })
 	var options: Array = []
@@ -157,7 +154,7 @@ func _target_throw(
 	ctx: Dictionary, t: Dictionary, a: Dictionary, kind: StringName, options: Array
 ) -> void:
 	var held := _held_room(ctx, t["pos"])
-	var hidden: bool = not a["line"]["clear"]
+	var hidden: bool = a["line"]["hidden"]
 	var what := "frag" if kind == &"frag" else "stun"
 	var option := _throw_option(
 		ctx, kind, t["pos"], Rect2() if held.is_empty() else held["rect"], true
@@ -373,19 +370,32 @@ func _throw_option(
 			return {}
 		from = way["point"]
 		route = way["route_len"]
-	var radius := _throw.radius_of(kind)
-	var ally := _ally_in_blast(ctx, kind, radius, spot)
-	var cornered := _cornered(ctx, kind, radius, spot, from)
 	var params := {
 		"point": spot,
 		"kind": kind,
-		"radius": radius,
+		"radius": _throw.radius_of(kind),
 		"slot": AgentThrow.SLOTS[kind],
 		"from": from,
 		"walk": from != self_pos,
 	}
-	return { "params": params, "route_len": route,
-		"tags": { "inside": _v.is_inside(spot), "ally_in_blast": ally, "no_safe_spot": cornered } }
+	var tags := _throw_tags(ctx, kind, spot, from)
+	return { "params": params, "route_len": route, "tags": tags }
+
+
+## The tags of a throw of `kind` onto `spot` from `from`: `inside` (the spot is in the house) and
+## those the tactic's `drop_tags` drop it by: `ally_in_blast` (a known ally, seen or on the radio,
+## would be inside the grenade's danger zone at that spot), `civilian_in_blast` (a civilian would
+## be, seen or not) and `no_safe_spot` (the NPC itself would be, from where it throws, and has no
+## way to get safe before the fuse is out: nowhere to crouch behind cover that shields it, no spot
+## out of the burst's line within reach in time).
+func _throw_tags(ctx: Dictionary, kind: StringName, spot: Vector2, from: Vector2) -> Dictionary:
+	var radius := _throw.radius_of(kind)
+	return {
+		"inside": _v.is_inside(spot),
+		"ally_in_blast": _ally_in_blast(ctx, kind, radius, spot),
+		"civilian_in_blast": _in_blast(ctx, kind, radius, spot, know.get("civilians", [])),
+		"no_safe_spot": _cornered(ctx, kind, radius, spot, from),
+	}
 
 
 ## The throw spot to throw a grenade of `kind` onto `spot` from, never inside `keep_out`
@@ -494,12 +504,12 @@ func _shots_queries(ctx: Dictionary, hostiles: Array) -> Array:
 
 
 ## The throws asked at hostile `t` (`grenade_group`): one per kind carried, from a throw spot when
-## not from where the NPC stands, none against a clear shot in the NPC's own room.
+## not from where the NPC stands, none against a hostile not hidden in the NPC's own room.
 func _target_queries(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Array:
 	var kinds: Array = know.get("carried_grenades", [])
 	var spot: Vector2 = t["pos"]
 	var held := _held_room(ctx, spot)
-	if kinds.is_empty() or (a["line"]["clear"] and held.is_empty()):
+	if kinds.is_empty() or (not a["line"]["hidden"] and held.is_empty()):
 		return []
 	var keep_out := Rect2() if held.is_empty() else held["rect"] as Rect2
 	return kinds.map(func(kind: StringName) -> Dictionary:
@@ -658,11 +668,19 @@ func _ally_in_blast(ctx: Dictionary, kind: StringName, radius: float, spot: Vect
 	for c in ctx["callouts"]:
 		if not found.has(c["id"]):
 			found[c["id"]] = c.get("position", Vector2.INF)
+	return _in_blast(ctx, kind, radius, spot, found.values())
+
+
+## Whether any of `positions` is inside the danger zone of a grenade of `kind` and `radius` that
+## would burst at `spot`.
+func _in_blast(
+	ctx: Dictionary, kind: StringName, radius: float, spot: Vector2, positions: Array
+) -> bool:
 	var threat := GrenadeThreat.new()
 	threat.kind = kind
 	threat.radius = radius
 	threat.burst = spot
-	for pos: Vector2 in found.values():
-		if _throw.in_zone(ctx["space"], threat, pos, BodyHeights.STAND):
-			return true
-	return false
+	return positions.any(
+		func(pos: Vector2) -> bool:
+			return _throw.in_zone(ctx["space"], threat, pos, BodyHeights.STAND)
+	)
