@@ -293,7 +293,8 @@ clears everything between: no wall, no lintel or tall piece the highest arc does
 - the spot is **hidden from its line of fire**: the NPC knows the hostile is there (seen, heard or told of, and last known at the spot) but has no
   line to it (the real 3D line of `docs/gaze-and-fire.md` W2, from a standing muzzle to the aimed part: stopped by a corner, a wall, a piece tall
   enough for a ducked body to hide behind, glass), so a hostile standing behind a table or a counter is seen over and shot, and one crouched
-  behind a sofa that the NPC saw duck is not: "frag {target} behind their cover", or
+  behind a sofa that the NPC saw duck is not: "frag {target} behind their cover". Civilians in the line hide no one: with only civilians between,
+  the shot is held (`docs/civilians.md` CV15) and no grenade is offered for it; anyone else in the way there does hide the hostile; or
 - the spot is **in a room the NPC is outside of** (outdoors, or in another room), even with a line of fire: a defender barricaded in a room, holding
   its doorway or crouched behind cover inside, is grenaded, not only shot at (R7): "frag {target} in the kitchen". The state's exposure line says it
   ("h holds the kitchen, a room you are outside of. You can throw a frag grenade onto their spot.") and the tactic's desc reads "h holds a room you are
@@ -344,6 +345,8 @@ captured out-of-range levels GRENADE ranks first in 18 ("within throwing range f
 0.29), the rest going to ADVANCE, FLANK or ENGAGE as in the original levels. It is never offered
 - when a **known ally** would be inside that grenade's danger zone (G16) at the landing spot (the option's tag `ally_in_blast`, in the tactic's
   `drop_tags`);
+- when a **civilian** would be inside that zone at the landing spot, a frag's or a stun's (tag `civilian_in_blast`, in `drop_tags` too): every
+  living civilian counts, seen or not. Tests: `ai/civilian/civilian_on_line_no_grenade` (one in the line of fire), `ai/civilian/civilian_in_blast_no_grenade` (one in the zone);
 - when the **NPC itself** would be inside the zone **and has no way to get safe before the fuse runs out** (tag `no_safe_spot`): it is safe if it
   can get behind cover that shields it from the landing spot (G7: the real 3D line, ducked or standing), or reach a spot out of the blast's line of sight in time. With a way to get
   safe, being inside the zone does not drop the option. (Cover that hides a ducked hostile from a bullet shadows the thrower from a burst there, so a hidden hostile's own cover is almost always a

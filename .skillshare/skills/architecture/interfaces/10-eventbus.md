@@ -1,4 +1,4 @@
-10. **Any domain ↔ General (EventBus)** — a generic decoupled notification bus (General autoload). Emitters and listeners never reference each
+10. **Any domain ↔ General (EventBus)** — a notification bus (General autoload). Emitters and listeners never reference each
     other.
     - `EventBus.post(topic: StringName, data: Dictionary)` broadcasts; `signal posted(topic, data)` is what listeners connect to,
       filtering by `topic`.
@@ -7,8 +7,8 @@
     - `&"hit"`: the Projectile System posts one per damaging hit, the Character one per landed punch: `{ position, victim, direction,
       damage, attacker (the striking character or null), outcome, material }`, bullets also `speed_factor`, `power` and `height` (px up the round met
       the body at: its zone's; -1 for a blast). `outcome`: `&"blocked"` / `&"penetrate"` / `&"ricochet"` (bullets), `&"punch"` (fist or kick), `&"blast"` (a frag's blast,
-      posted by `Explosion` with the thrower as `attacker`, `speed_factor` 0; Audio does not voice it as an impact: the burst has its own
-      sound). `material`: the struck surface's (`""` for a wall; for a round armour stopped, the armour's `metal` / `ceramic` /
+      posted by `Explosion` with the thrower as `attacker`, `speed_factor` 0; Audio voices no impact for it).
+      `material`: the struck surface's (`""` for a wall; for a round armour stopped, the armour's `metal` / `ceramic` /
       `composite` / `fabric`; for one through it, the flesh). `damage` is the striker's, before the zone, blunt and reduction scaling
       (`docs/outfits.md`). The AI consumes it (combat awareness, hostility, gunfire heard far off). A shot over cover posts nothing.
     - Grenades (`docs/grenades.md`): `&"throw"` (Items, `GrenadeItem` as it leaves the hand: `{ position, kind, attacker }`, tests),
@@ -20,7 +20,8 @@
       distance, kind); the AI hears where a grenade comes down from `bounce` / `rest`; the UI's `StunScreen` freezes the flash frame
       on the human's own `stun`.
     - `&"shot"`: a gun (Items) posts one per round leaving the barrel: `{ position (muzzle), gun, attacker (tests), power }`. Audio voices
-      it; Lighting lights a muzzle flash (as it lights a burst on `&"explosion"`).
+      it; Lighting lights a muzzle flash (as it lights a burst on `&"explosion"`); civilians flee it, an
+      `explosion` and a `hit` on themselves.
     - `&"footfall"`: `CharacterFootsteps` posts one per landed foot: `{ position, foot (0 left / 1 right), speed, running, character,
       crouched }`. Audio voices it; the AI hears it (`docs/hearing.md` H1: a stranger's steps through walls, range set by
       `running` / `crouched`).
@@ -46,8 +47,8 @@
       for none; allies' perception ignores it, the squad's ambush rule reads it, `docs/leadership.md` LD29). Allied AI controllers
       within `tuning.radio.callout_range` consume it (flanks held, who fights whom, support, stack slots, which room is clear, which
       doorway is covered, when the team moves on, which grenade to get clear of).
-      - *Entry steps* add the claim fields of `StackClaim.DEFAULTS` (`ai/perception/stack/stack_claim.gd`, each field commented
-        there; `docs/tactical-entry.md`, `docs/leadership.md` LD9 to LD25). Encoded and decoded only by `StackClaim.encode` /
+      - *Entry steps* add the claim fields of `StackClaim.DEFAULTS` (`ai/perception/stack/stack_claim.gd`;
+        `docs/tactical-entry.md`, `docs/leadership.md` LD9 to LD25). Encoded and decoded only by `StackClaim.encode` /
         `StackClaim.decode`: the NPC radio (`npc_comms.gd` `post_entry_call`), `PlayerStack` and every reader of a stack go through them,
         and no reader takes a claim key off a raw callout. `entry_step`: claim / ready / bang / going_in / in / clear / cover / rear /
         done / abort.

@@ -22,3 +22,22 @@ one with no `bind`.
   beside the front door, outside the doorway's straight strip (`_in_strip`); none logs and falls back to the point.
 - **`add_npc` binds, then adds.** A body added at the world origin and moved afterwards overlaps whatever stands there for a
   frame, and physics launches that piece across the map (`match_spawn_origin_test`).
+
+## Civilians (`spawn_civilians`, `MatchBuilder._place_civilians`)
+
+A match's civilians (the spec's `civilians`: by default 100 in a district, none in a lone house; a named count in either) are
+`ai/civilian/civilian.tscn`, recorded in the spawner's `civilians` and the handle's, never among `combatants`, so `arm`,
+`style`, the squads, HUD and verdict never see them.
+
+- **Where:** `_civilian_candidate` alone picks a point: a sidewalk floor drawn by area (`_civilian_ground`: the district's, or
+  the lone house's street ring; a hand-built house has neither, so none is placed), off every tower's or the house's body; a
+  draw in the front door's straight strip, or not `is_clear` of furniture, combatants, the human and the civilians before it,
+  is drawn again (`CIVILIAN_TRIES`, then no more are placed).
+- **Looks:** the styles of `styles_of(CIVILIAN_FACTION)` (borrowed from the crews: `CharacterStyleConfig.borrowed_looks`), a
+  look seed each, the plain `default_outfit`; the controller empties their hands. Spots and looks draw from `seed` XOR
+  `CIVILIAN_SEED_SALT`, so combatants are placed, armed and styled alike with or without them.
+
+- **Walk:** `bind_civilians` hands each the walking ground of the district or lone house (the walkways and street solids,
+  the house's rect), and a seed (`docs/civilians.md`).
+
+Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`.

@@ -83,9 +83,11 @@ var reads := GroupReads.new()
 
 
 ## The kinds (`frag` / `stun`) of the throws in grenade group `throw_group` the GRENADE tactic would
-## offer: those not tagged `ally_in_blast` or `no_safe_spot`.
+## offer: those not tagged `ally_in_blast`, `civilian_in_blast` or `no_safe_spot`.
 static func usable(throw_group: Dictionary) -> Array:
-	var offered := func(o): return not o["tags"]["ally_in_blast"] and not o["tags"]["no_safe_spot"]
+	var offered := func(o: Dictionary) -> bool:
+		var tags: Dictionary = o["tags"]
+		return not (tags["ally_in_blast"] or tags["civilian_in_blast"] or tags["no_safe_spot"])
 	return throw_group["options"].filter(offered).map(func(o): return o["id"])
 
 

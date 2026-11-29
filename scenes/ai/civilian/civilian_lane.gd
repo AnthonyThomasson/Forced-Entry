@@ -1,0 +1,212 @@
+extends RefCounted
+## AI domain: where a civilian walks along one edge of its walkway (docs/civilians.md): the way
+## nearest the offset it keeps to that never brings its body against anything solid and never takes
+## its centre past the bounds either side of the edge's line. The edge is cut across where each
+## solid begins and ends, so every stretch between two cuts has open intervals that are the same
+## all along it: a way that steps from interval to overlapping interval is clear all the way.
+
+## What the body's centre keeps off a solid's footprint past the footprint's own margin (px,
+## `NavBuilder.OBSTACLE_MARGIN`): with it, a body's radius and a px of air. A body touching a
+## solid it walks beside is slowed to a crawl by it.
+const CLEAR := 9.0
+## It takes this far (px) along the edge to move across to its offset and back.
+const LEAD := 40.0
+## A way keeps this far (px) inside an open interval.
+const SLIP := 0.25
+## One standing this far (px) short of where a way opens is only in the margin round something, not
+## shut off by it.
+const PINCH := 12.0
+## What a px of the way spent off the kept offset costs, against a px moved across.
+const OFF_COST := 0.02
+
+## Whether the last `way` met something with no way past it.
+var sealed := false
+## How far (px) on from where it stands the last `way` gets before what seals it.
+var got := 0.0
+## How far across the line it may go (x the least, y the most) and the offset it keeps to.
+var _bounds := Vector2.ZERO
+var _keep := 0.0
+## The edge's start, its way, the way across it and its length.
+var _from := Vector2.ZERO
+var _along := Vector2.RIGHT
+var _across := Vector2.DOWN
+var _length := 0.0
+## The solids in reach of the edge, grown by `CLEAR`, as rects of the edge's own frame (x along it,
+## y across, toward `along.orthogonal()`).
+var _near: Array[Rect2] = []
+
+
+## Take the edge from `a` to `b`, kept between `bounds` across it and `keep` of it where open, among
+## `solids` (world rects).
+func lay(a: Vector2, b: Vector2, bounds: Vector2, keep: float, solids: Array) -> void:
+	_bounds = bounds
+	_keep = keep
+	_from = a
+	_along = a.direction_to(b)
+	_across = _along.orthogonal()
+	_length = a.distance_to(b)
+	_near = []
+	var corridor := Rect2(-LEAD, bounds.x, _length + LEAD * 2.0, bounds.y - bounds.x)
+	for solid: Rect2 in solids:
+		var local := Rect2(_local(solid.position), Vector2.ZERO).expand(_local(solid.end))
+		local = local.grow(CLEAR)
+		if local.intersects(corridor):
+			_near.append(local)
+
+
+## The way of the edge, from its start to its end.
+func along() -> Vector2:
+	return _along
+
+
+## Whether a body's centre at `point` is within the bounds and clear of every solid.
+func is_clear_at(point: Vector2) -> bool:
+	var at := _local(point)
+	return at.y >= _bounds.x and at.y <= _bounds.y and not _near.any(
+		func(solid: Rect2) -> bool: return solid.has_point(at),
+	)
+
+
+## The way from `here` to the edge's end, which is its last point. Past something with no way by
+## (`sealed`) it goes straight for the end, and so is stopped there. One standing in the margin of
+## such a pinch walks out of it (`sealed` only when that is more than `PINCH` along).
+func way(here: Vector2) -> PackedVector2Array:
+	var start := _local(here)
+	var cuts := _cuts(clampf(start.x, 0.0, _length))
+	var open: Array = []
+	for k in cuts.size() - 1:
+		open.append(_open_between(cuts[k], cuts[k + 1]))
+	var from := cuts[0]
+	while not open.is_empty() and (open[0] as Array).is_empty():
+		open.remove_at(0)
+		cuts.remove_at(0)
+	sealed = cuts[0] - from > PINCH
+	var chosen := _choose(open, cuts, start.y)
+	got = 0.0 if sealed else cuts[chosen.size()] - from
+	sealed = sealed or chosen.size() < open.size()
+	var out := PackedVector2Array()
+	for k in chosen.size():
+		var cell: Vector2 = chosen[k]
+		if k > 0:
+			var last: Vector2 = chosen[k - 1]
+			var both := Vector2(maxf(last.x, cell.x), minf(last.y, cell.y))
+			_put(out, cuts[k], _nearest(both))
+		var ramp := minf(LEAD, (cuts[k + 1] - cuts[k]) * 0.5)
+		_put(out, cuts[k] + ramp, _nearest(cell))
+		_put(out, cuts[k + 1] - ramp, _nearest(cell))
+	_put(out, _length, 0.0)
+	return out
+
+
+## `point` in the edge's frame.
+func _local(point: Vector2) -> Vector2:
+	return Vector2((point - _from).dot(_along), (point - _from).dot(_across))
+
+
+## Add to `out` the point `ahead` px along the edge and `aside` px across it, unless `out` ends
+## there already.
+func _put(out: PackedVector2Array, ahead: float, aside: float) -> void:
+	var point := _from + _along * ahead + _across * aside
+	if out.is_empty() or out[out.size() - 1].distance_squared_to(point) > SLIP:
+		out.append(point)
+
+
+## The offset in the interval `open` nearest the one kept to.
+func _nearest(open: Vector2) -> float:
+	return clampf(_keep, open.x, open.y)
+
+
+## Where the edge from `from` on is cut: its two ends and each start and end of a solid between.
+func _cuts(from: float) -> PackedFloat32Array:
+	var inner: Array = []
+	for solid in _near:
+		for cut: float in [solid.position.x, solid.end.x]:
+			if cut > from and cut < _length:
+				inner.append(cut)
+	inner.sort()
+	var out := PackedFloat32Array([from])
+	for cut: float in inner:
+		if cut - out[out.size() - 1] > SLIP:
+			out.append(cut)
+	out.append(_length)
+	return out
+
+
+## The intervals across the line open all the way from `a` to `b` along it.
+func _open_between(a: float, b: float) -> Array[Vector2]:
+	var open: Array[Vector2] = [_bounds]
+	for solid in _near:
+		if solid.position.x < b - SLIP and solid.end.x > a + SLIP:
+			open = _without(open, solid.position.y - SLIP, solid.end.y + SLIP)
+	return open
+
+
+## The intervals `open` less the stretch from `low` to `high`.
+func _without(open: Array[Vector2], low: float, high: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for span in open:
+		if high <= span.x or low >= span.y:
+			out.append(span)
+			continue
+		if low >= span.x:
+			out.append(Vector2(span.x, low))
+		if high <= span.y:
+			out.append(Vector2(high, span.y))
+	return out
+
+
+## One interval of `open` for each stretch between `cuts`, each overlapping the one before, from
+## `aside` across: the cheapest to walk (moving across, and staying off the kept offset). Shorter
+## than `open` when nothing leads on: as far as one can get.
+func _choose(open: Array, cuts: PackedFloat32Array, aside: float) -> Array[Vector2]:
+	var reached: Array = []
+	var last: Array = [{ "cell": Vector2(aside, aside), "cost": 0.0, "from": -1 }]
+	for k in open.size():
+		var next: Array = []
+		for cell: Vector2 in open[k]:
+			var step := _step_to(last, cell, k == 0)
+			if step.is_empty():
+				continue
+			step["cost"] += absf(_nearest(cell) - _keep) * (cuts[k + 1] - cuts[k]) * OFF_COST
+			next.append(step)
+		if next.is_empty():
+			break
+		reached.append(next)
+		last = next
+	return _back_from(reached)
+
+
+## The cheapest way into `cell` from the states `last` (`_choose`): `{ cell, cost, from }`, or {}
+## when none overlaps it (the `first` stretch is open to wherever it stands).
+func _step_to(last: Array, cell: Vector2, first: bool) -> Dictionary:
+	var out := {}
+	for i in last.size():
+		var was: Vector2 = last[i]["cell"]
+		if not first and minf(was.y, cell.y) < maxf(was.x, cell.x):
+			continue
+		var cost: float = last[i]["cost"] + absf(_nearest(cell) - _nearest_of(was, first))
+		if out.is_empty() or cost < out["cost"]:
+			out = { "cell": cell, "cost": cost, "from": i }
+	return out
+
+
+## The offset a way stands at in `was`: where it started, for the first stretch's.
+func _nearest_of(was: Vector2, first: bool) -> float:
+	return was.x if first else _nearest(was)
+
+
+## The cells of the cheapest chain through the states `reached` (`_choose`), first to last.
+func _back_from(reached: Array) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if reached.is_empty():
+		return out
+	var ends: Array = reached[reached.size() - 1]
+	var best := 0
+	for i in ends.size():
+		if ends[i]["cost"] < ends[best]["cost"]:
+			best = i
+	for k in range(reached.size() - 1, -1, -1):
+		out.append(reached[k][best]["cell"])
+		best = reached[k][best]["from"]
+	out.reverse()
+	return out

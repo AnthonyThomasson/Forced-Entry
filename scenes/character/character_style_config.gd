@@ -15,11 +15,15 @@ const CREW_SKIN := [
 ## The style of a character never given one (a test's puppet, a dummy, the gun range): the invaders'
 ## Zenitex.
 static var default_style: StringName = &"zenitex"
+## A side with no style rows of its own -> the side whose styles it is drawn in
+## (`MatchBuilder.styles_of`): for now the civilians wear the defenders' crew looks.
+static var borrowed_looks: Dictionary = { &"civilian": &"household" }
 ## One row per style. What a garment looks like in a style is its `OutfitConfig` row's `looks`; a
 ## row here is the rest of the look, and each character's own variety within it, drawn from its
 ## `look_seed`:
 ##   side         the faction a match styles in it (`MatchBuilder.style`): `invader` (the police
-##   units) or `household`. police       a uniformed police unit (its rank marks, its livery's
+##   units) or `household` (the civilians borrow it: `borrowed_looks`).
+##   police       a uniformed police unit (its rank marks, its livery's
 ##   marks) rather than a criminal's gear. weapons      the weapon styles (`ItemArt.style`) a
 ##   character in it is armed with, one drawn per character. palettes     name -> colours, one drawn
 ##   per character and palette (a garment look's `palette`; a police unit's are single). bare

@@ -5,7 +5,7 @@ description: Use before planning any change or exploring the code, and to find w
 
 # Forced-Entry architecture
 
-A top-down Godot 4.4 demo: a pixel-art character in a procedurally furnished house lit at dusk, plus AI defenders and invaders. The code is **seventeen isolated domains**, one folder each under `scenes/`. Keep a change inside its domain; cross a boundary only through an interface below, and load the domain's `domain-<name>` skill too. `GLOSSARY.md` holds the terms.
+A top-down Godot 4.4 demo: a pixel-art character in a procedurally furnished house lit at dusk, plus AI defenders and invaders. The code is **seventeen isolated domains**, one folder each under `scenes/`. Keep a change inside its domain; cross a boundary only through an interface below, and load its `domain-<name>` skill. `GLOSSARY.md` holds the terms.
 
 ## The seventeen domains
 
@@ -27,12 +27,12 @@ A folded sub-domain is a side file `<skill>/<name>.md`.
 | Navigation | `navigation/` | `domain-navigation` | Baking the house into a nav map, and re-baking it. |
 | General | `general/` | `domain-general` | Infrastructure: input, settings, `EventBus`, `GameLog`, `GameClock`, `Despawner`, camera, dev command server, shared ids and helpers. |
 | UI | `ui/` | `domain-ui` (`menus.md`, `hud.md`, `command.md`, `overlays.md`, `testing.md`; `ui/<folder>/`) | Every HUD and menu. |
-| AI | `ai/` | `domain-ai` (`perception.md`, `snapshot.md`, `decision.md`, `behavior.md`, `combat.md`, `coverage.md`, `watch.md`, `entry.md`, `debug.md`, `team.md`) | NPC brains: one controller per NPC, five sub-domains, plus `ai/team/` (the human's stack, each side's squad). |
+| AI | `ai/` | `domain-ai` (`perception.md`, `snapshot.md`, `decision.md`, `behavior.md`, `combat.md`, `coverage.md`, `watch.md`, `entry.md`, `debug.md`, `team.md`) | NPC brains: one controller per NPC, five sub-domains, `ai/team/` (stack, squads); civilians' (`ai/civilian/`). |
 | Vehicles | `vehicle/` | `domain-vehicle` | Cars and vans (sandbox only): driving, doors, seats, getting in and out, collisions, dents. |
 | Testing | `testing/` | `domain-testing` | Game tests: a second composition root that builds a declared world and asserts on it; the test browser and runner; gdUnit4 suites. Cases live in `tests/<domain>/`, sandboxes in `sandboxes/`. |
 | Main | `main.gd`, `match_builder.gd`, `match_spawner.gd` | `domain-main` | The composition root, no domain: it builds a match. |
 
-**Composition root.** `scenes/main.gd` (`main.tscn`) and the Testing runner (interface 13) are the only code that knows every domain. A match is built by `MatchBuilder` (`scenes/match_builder.gd`, 23): a match spec in (`Main.start_match(spec)`), a handle out. Main's flow and the endless run: `domain-main`. Autoloads (`project.godot`): `Keybinds`, `Despawner`, `EventBus`, `GameClock` (General) and `Sound` (Audio); `GameLog` and the other General helpers are `class_name` statics.
+**Composition root.** `scenes/main.gd` (`main.tscn`) and the Testing runner (13) are the only code that knows every domain. A match is built by `MatchBuilder` (`scenes/match_builder.gd`, 23): a match spec in (`Main.start_match(spec)`), a handle out. Main's flow and the endless run: `domain-main`. Autoloads (`project.godot`): `Keybinds`, `Despawner`, `EventBus`, `GameClock` (General) and `Sound` (Audio); `GameLog` and the other General helpers are `class_name` statics.
 
 ## The cross-domain interfaces
 
@@ -81,9 +81,9 @@ testing ──▶ every domain; builds its worlds through MatchBuilder (a second
 Sandbox ──(recipe_for / render)──▶ SoundBank / SoundSynth (Audio)
 worldgen ──▶ objects (the six factories, RoomWalls, WearPlan, `SharedTextures`, `FurnitureArt`, `DoorConfig.open_angle`: 24, `PieceHeights`, `PieceCarries`, `ObjectArtDecorConfig.prop_colors`: 28), art (`PixelArt.warm`: 12)
 objects ──▶ physics, art, audio (SoundSurface.register), vehicle (VehicleMeshConfig)   (a door posts `&"door"`: 10; a nav bake carves a leaf at its open stop, duck-typed: 9, 24; a door's swing nudges a character clear, duck-typed: 7, 24; a bed's mesh reads `use.active_interaction()`, duck-typed: 8)
-character ──▶ items, interaction, vehicle (CharacterVehicleUse), physics, art   (and a house door, duck-typed: interface 24, and `DoorConfig.step_degrees`)
+character ──▶ items, interaction, vehicle (CharacterVehicleUse), physics, art   (and a house door, duck-typed: 24, and `DoorConfig.step_degrees`)
 items ──▶ projectile, art    projectile ──▶ physics, art    vehicle ──▶ physics, art    physics ──▶ art (12)
-ai ──▶ navigation, items (slot ids, GrenadeConfig, GrenadeArc), projectile (CoverRule, Explosion), character (its typed components)   (a house door, duck-typed: 24)
+ai ──▶ navigation, items (slot ids, CharacterKit, GrenadeConfig, GrenadeArc), projectile (CoverRule, Explosion), character (its typed components)   (a house door, duck-typed: 24)
 ui ──▶ items   (plain dicts in, signals out; never calls Main)
 art ──▶ general (RenderConfig, CameraRig, TwinSpace, PlanSpace, ViewLayers, FadedTwins, SeenArea)   lighting ──▶ art (ToonLight, MeshNodes: 20)   vision ──▶ art (ToonMask: 25)
 every domain ──▶ general

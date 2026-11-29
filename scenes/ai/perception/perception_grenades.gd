@@ -8,6 +8,7 @@ extends RefCounted
 ## the memory and its sibling parts.
 
 const AgentThrow := preload("res://scenes/ai/perception/agent_throw.gd")
+const AgentHostility := preload("res://scenes/ai/perception/agent_hostility.gd")
 ## The share of a stun's longest blindness (`max_blind`) a hostile caught at its burst is taken to
 ## be blinded for, at point-blank (less with distance): the NPC cannot see which way their eyes were
 ## turned.
@@ -175,6 +176,14 @@ func in_zone(kind: StringName, burst: Vector2, p: Vector2) -> bool:
 	return throw.in_zone(
 		TwinSpace.space_of(perception._character), threat, p, BodyHeights.STAND
 	)
+
+
+## Where every living civilian stands, read off its body whether or not the NPC has seen it (no
+## civilian is a contact): what a throw is kept off (`SnapshotThrows`, `docs/grenades.md` G17).
+func civilian_positions() -> Array:
+	var living := func(c) -> bool: return AgentHostility.is_civilian_body(c) and not c.is_dead
+	var at := func(c) -> Vector2: return c.global_position
+	return perception.sight.others().filter(living).map(at)
 
 
 ## The twin rids of every character in the world, this NPC included: the bodies a lob goes

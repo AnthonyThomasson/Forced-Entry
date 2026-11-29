@@ -41,8 +41,9 @@ var _prev_punch := [0.0, 0.0]
 var _punch_speed := [0.0, 0.0]
 ## Current punch reach (from the held item's reach), updated in _physics_process.
 var _current_reach := 28.0
-## Per-hand collision-resolved local positions, recomputed each physics frame so the hands
-## rest against walls/objects instead of clipping through. Read via hand_position().
+## Per-hand collision-resolved local positions, recomputed each physics frame (a coarse body's, on
+## its posed frames) so the hands rest against walls/objects instead of clipping through. Read via
+## hand_position().
 var _hand_pos := [Vector2.ZERO, Vector2.ZERO]
 ## The held weapon's tempo (1 = a fist's) for the swing under way: it stretches both times.
 var _tempo := 1.0
@@ -71,6 +72,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _character.is_dead:
 		return  # The fallen body's fists are the ragdoll's.
+	var cadence = _character.anatomy.cadence
+	if not cadence.posed and not _attack_active:
+		return  # The pose the hands rest on has not been stepped (a coarse body).
 	# Track the current reach from the held item.
 	var item: Item = _character.inventory.current_item()
 	if item:
@@ -80,7 +84,8 @@ func _physics_process(delta: float) -> void:
 	# Estimate each hand's extension speed (units/s) for the range-of-motion punch factor,
 	# then resolve each hand against walls/objects so it rests on the surface, not clipping.
 	var ahead: float = _character.posture.hand_ahead()
-	var clear := sweep.is_clear()
+	# A coarse body sweeps only a punch.
+	var clear: bool = sweep.is_clear() or not (cadence.sweeps or _attack_active)
 	var origin := Vector2.ZERO
 	var fist := 0.0
 	if not clear:

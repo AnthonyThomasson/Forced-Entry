@@ -1,6 +1,7 @@
 extends RefCounted
 ## AI PERCEPTION sub-domain — the perception's sight, its part `sight`: the sight sense
-## (agent_vision.gd, `vision`, which it holds) run over every other character — one sighting per
+## (agent_vision.gd, `vision`, which it holds) run over every other character but the civilians
+## (no part of any fight: none is ever a sighting; a line of fire still meets their bodies) — one
 ## character it sees, with its movement track, folded into the memory and the hostility rules — what
 ## is in view now (`visible_now`), whether the NPC is flash-blinded (`blind`, G15), the sight
 ## cadence (`SIGHT_EVERY_FRAMES`, offset by the spawn order of the NPC and of the target,
@@ -66,10 +67,10 @@ func _init(npc_perception: Node) -> void:
 	perception = npc_perception
 
 
-## Every other character (the player included): one sighting per character, superseded while it
-## stays visible. Dead characters are skipped — corpses add no tactical information. A
-## flash-blinded NPC (G15) sees nothing: no new sighting, and nothing is visible, so what it holds
-## stays where it was last seen.
+## Every other character (the player included, civilians apart): one sighting per character,
+## superseded while it stays visible. Dead characters are skipped — corpses add no tactical
+## information. A flash-blinded NPC (G15) sees nothing: no new sighting, and nothing is visible, so
+## what it holds stays where it was last seen.
 func see(rooms: Array) -> void:
 	var own: Node = perception._character
 	var self_pos: Vector2 = own.global_position
@@ -85,6 +86,8 @@ func see(rooms: Array) -> void:
 	for other in (_world_characters() if not blind else []):
 		# Untyped: a character freed since the list was gathered must not hit a typed assignment.
 		if other == own or not is_instance_valid(other):
+			continue
+		if _unwatched(other):
 			continue
 		var point: Vector2 = other.global_position
 		if _outside_view(point - self_pos, facing):
@@ -104,6 +107,12 @@ func see(rooms: Array) -> void:
 			str(sighting["id"]),
 		)
 		perception.contacts.hostility.classify(sighting, perception._memory)
+
+
+## Whether sight takes no note of character `other`: a civilian.
+func _unwatched(other: Node) -> bool:
+	var side: Variant = other.get(&"faction")
+	return side is StringName and perception.contacts.hostility.is_civilian(side)
 
 
 ## Start a sight pass: what was visible is what the last pass left, the flash-blind state, and the

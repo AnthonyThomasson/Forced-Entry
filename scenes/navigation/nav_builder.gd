@@ -12,7 +12,8 @@ extends RefCounted
 ## weighed against a hostile), and, for a district, 512 px steering tiles (`NavTiles`) and a small
 ## planning ring of the match building (`NavRing`). Imports nothing from other domains: it reads a
 ## plain `rooms` array and a Node, and recognises furniture (the group `TwinSpace.PIECES`) and
-## characters (the group `characters`) by group alone.
+## characters (the group `characters`) by group alone. A character in the group `UNCARVED` is never
+## a hole.
 
 ## Extra clearance (px) baked around walls, on top of the agent radius, so paths don't hug walls.
 const WALL_MARGIN := 4.0
@@ -26,6 +27,9 @@ const OBSTACLE_MARGIN := 6.0
 ## `character_holes`). A walking pace is 150; a character pressed against a wall or another body
 ## reads about 0.
 const REST_SPEED := 10.0
+## The group of the characters no bake accounts for, at rest or walking: the district's civilians
+## (authored on their scene), so a crowd of them standing about never re-bakes a steering tile.
+const UNCARVED := &"nav_uncarved"
 ## An outline vertex closer than this (px) to the line between its neighbours is dropped before the
 ## bake (`NavSource.simplified`).
 const SIMPLIFY_TOLERANCE := 1.5
@@ -363,7 +367,8 @@ static func furniture_holes(house: Node2D) -> Array:
 ## every character is inside its own hole and a walker's would seal or split the passage around
 ## itself (the hall, a doorway) and lead its own path the long way round. A character that stands
 ## still is carved, and so is one pushing against a wall or another body without getting anywhere;
-## when it sets off its hole goes at the next re-bake. Every body at rest is carved, seen or not:
+## when it sets off its hole goes at the next re-bake. Every body at rest outside the group
+## `UNCARVED` is carved, seen or not:
 ## which of them a walk accounts for is up to the walker (the AI's `Locomotion` goes round by this
 ## map only for a body it knows of). Re-measured on every call from the character's twin pose, so
 ## the steering re-bakes `nav_updater.gd` drives follow the characters as they stop, set off, appear
@@ -376,6 +381,7 @@ static func character_holes(root: Node) -> Array:
 		var body := node as Node2D
 		if (body == null
 				or not body.is_in_group(&"characters")
+				or body.is_in_group(UNCARVED)
 				or body.get(&"is_dead")
 				or TwinSpace.real_velocity_of(body).length() >= REST_SPEED):
 			continue

@@ -1,0 +1,39 @@
+# Civilians (`scenes/ai/civilian/`)
+
+The district's bystanders: `civilian.tscn` (faction `civilian`, empty-handed, outside `npc_controllers`) with its own
+brainless controller, the second sanctioned AI controller beside the GoalController (interface 7). Spec:
+`docs/civilians.md` (CV1 to CV7 the calm walk, CV8 to CV12 the flight from shooting, CV13 to CV16 who they are). Tests: `tests/ai/civilian/`.
+
+To an NPC they are never hostile, their steps are no lead, and no walk rounds one (none is carved out of the steering
+map: group `NavBuilder.UNCARVED`). Von hears of one only as what blocks a line of fire (the line stays blocked, the
+shot held): "a bystander", never its name (`AgentTactics.object_label`). Civilians alone on a line do not make its
+target hidden (`line.hidden`), and no grenade is offered whose zone holds one (G17, `perception-grenades.md`). The
+faction tag is declared once, `AgentHostility.CIVILIAN_FACTION`; `MatchBuilder.CIVILIAN_FACTION` is it.
+
+| File | Role |
+|---|---|
+| `civilian_controller.gd` | The character's `control` child: empty hands, the death line, `walk_on` / `head_for` (a test's seam), the static `shut_in(ground, at)` `MatchBuilder` places by, writes the intent. |
+| `civilian_walk.gd` | The walk's state: the edge walked, the next node, pauses, the way back onto the sidewalks, the way out from between two seals. |
+| `civilian_lane.gd` | The way along one edge: nearest the kept offset, clear of every solid, within bounds; `sealed` when nothing gets by. |
+| `civilian_steer.gd` | Bending round the character just ahead, waiting, never walking into one it touches; `press_on` lifts that for a while. |
+| `civilian_headway.gd` | Stuck: no headway over the ground for its patience (waits behind one pausing not counted), so it turns back. Held about one spot for `hold_cap`, by anything: turns back and presses on. |
+| `civilian_tuning.gd` (`CivilianTuning`) | Pace, pause, stray, escape, way-apart, notice, stall and hold tunables. |
+| `civilian_flight.gd` | The flight's states (calm, searching, running, straight, hiding, leaving), what a noise does in each (under way: an early hit or a place close ahead turns it at once; one that does not is kept and judged again), the quiet clock. The controller feeds it `shot`, `explosion` and its own `hit` (10), pre-filtered by distance. |
+| `civilian_hide_search.gd` | One search as a job: the spots in reach tried nearest first against the rules of CV9; `serve()` shares `units_per_frame` among all of them, first in first out. |
+| `civilian_hide_spots.gd` | The spots of a ground (along sidewalks, in rooms), built once and kept in the ground dict, with the spots taken, so two keep apart. |
+| `civilian_way_out.gd` | The way out of a building, for the flight and the calm walk: breadcrumbs of the way in (the controller notes them each frame), one NavBuilder route a physics frame among all civilians, taken only when it gets there, else back by the crumbs; the two alternate on a retry. |
+| `civilian_dash.gd`, `civilian_doors.gd` | The way along a NavBuilder route: doors in it opened (24, duck-typed), open leaves gone round, people bent past, a fresh route when stuck. |
+| `civilian_flight_tuning.gd` (`CivilianFlightTuning`) | Hearing range, quiet spell, search, budget and re-flight tunables. |
+
+**No AI → World Generation edge:** `MatchBuilder.bind_civilians` (23) reads the walkway graph, the towers' rects, the
+streets' solid footprints (the towers' walls among them) and, for a flight, the other towers' room rects, the house's rect
+(a lone house's: its rooms' bounds) and the district's, and hands them over as plain data.
+
+**Cost.** A leg's way is worked out once per edge from the solid rects, and with no way open again only every 2 s; a
+NavBuilder route is asked to walk out of a building at most one a physics frame among all civilians, and a civilian
+with no way out asks again only every 2 s (a walk out that gets no further may route afresh, as any run's does); the
+look for others is one frame in three. A flight's ray, snap and route work is capped per frame for all civilians
+together (`units_per_frame`), so a crowd fleeing at once queues instead of spiking a frame; the spot list is built
+once per ground. Each civilian is a whole character, and that body is most of what it costs a frame: its scene is in the group
+`coarse_body` (limbs worked out less often: `domain-character`, its body side file) and NPC sight skips civilians. Guard:
+`perf/match_civilians_stress` (a 5v5 with 100, some walking, some fleeing).

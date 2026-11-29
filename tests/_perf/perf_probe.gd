@@ -17,7 +17,8 @@ const SMOOTH_AVG_MS := 16.7
 const SMOOTH_P95_MS := 20.0
 const SMOOTH_MAX_MS := 33.4
 ## The match the match guards measure (`perf/match_5v5_stress`, `perf/match_10v10_stress`,
-## `perf/grenade_match_stress`, `perf/ambush_order_stress`, through `configure_match`): a generated
+## `perf/grenade_match_stress`, `perf/ambush_order_stress`, and `perf/match_civilians_stress` with
+## civilians added, through `configure_match`): a generated
 ## downtown district of seed `MATCH_SEED` (the nine towers, the streets and the ring of shells,
 ## built as Main builds one), its centre tower the house the fight is over, a plan pinned there:
 ## the largest by floor area, `MATCH_PLAN` (garage_home: five rooms, 760k px²). The plan is pinned
@@ -168,8 +169,9 @@ static var _bakes_mark: Array = []
 ## Declare a match guard's match in `s`: the downtown district `MATCH_SEED` with `MATCH_PLAN` as
 ## its centre house (the match is fought over that house, in nine towers and their streets),
 ## `per_side` defenders and as many invaders built as Main builds a match (`s.declared_match`),
-## scripted Von (combat, engage) and the callouts, vision and pursuit on.
-static func configure_match(s: TestSetup, per_side: int) -> void:
+## scripted Von (combat, engage) and the callouts, vision and pursuit on. `civilians` more stand on
+## the district's sidewalks (a test world has none unless asked; Main builds 100).
+static func configure_match(s: TestSetup, per_side: int, civilians := 0) -> void:
 	s.district(MATCH_SEED, MATCH_PLAN)
 	# Doors off until #178 and #159 make this family door-aware.
 	s.switch(&"worldgen.doors", false)
@@ -177,7 +179,11 @@ static func configure_match(s: TestSetup, per_side: int) -> void:
 	s.switch(&"ai.callouts", true)
 	s.switch(&"ai.vision", true)
 	s.switch(&"ai.pursuit", true)
-	s.declared_match({ "defenders": { "count": per_side }, "invaders": { "count": per_side } })
+	s.declared_match({
+		"defenders": { "count": per_side },
+		"invaders": { "count": per_side },
+		"civilians": civilians,
+	})
 
 
 ## Record the fight's fingerprint (`fight_fingerprint.gd`, perf-fingerprint.md) from now to the end

@@ -15,6 +15,7 @@ const ACTOR_SCENES := {
 	&"player": "res://scenes/character/character_base.tscn",
 	&"defender": "res://scenes/ai/npc_defender.tscn",
 	&"invader": "res://scenes/ai/npc_invader.tscn",
+	&"civilian": "res://scenes/ai/civilian/civilian.tscn",
 }
 ## Where the scratch settings file lives (`settings_scratch`).
 const SETTINGS_SCRATCH := "user://test_scratch/settings_%d.json"
@@ -90,12 +91,25 @@ func build(setup: TestSetup) -> void:
 		await get_tree().physics_frame
 	for a in setup.actors:
 		actors[a["id"]] = _spawn_actor(a, setup.switches)
+	_bind_civilians(int(world.get("seed", 0)))
 	if setup.match_spec is Dictionary:
 		_populate_match(setup, staged, spec)
 	elif setup.squads_spec is Dictionary:
 		_build_squads(setup)
 	_apply_world_switches(setup.switches)
 	_watch_view(setup)
+
+
+## Hand the civilian actors the walking ground of the district, else of the house, as a match's
+## are (once: a district's is read off the whole of it), their paces and choices drawn from
+## `walk_seed`.
+func _bind_civilians(walk_seed: int) -> void:
+	var civilians := actors.values().filter(
+		func(actor: Node) -> bool:
+			return actor != null and actor.get("faction") == MatchBuilder.CIVILIAN_FACTION,
+	)
+	if not civilians.is_empty():
+		MatchBuilder.bind_civilians(civilians, district if district != null else house, walk_seed)
 
 
 ## The view of what one character sees (`PlayerView`, the Vision domain) when the `vision.enabled`
@@ -298,6 +312,8 @@ func _build_spec(setup: TestSetup, world: Dictionary) -> Dictionary:
 		"seed": int(world.get("seed", 0)),
 		"wait_nav": true,
 		"overlays": _overlay_flags.duplicate(),
+		# No civilians unless the test's declared match names a count.
+		"civilians": 0,
 	}
 	if world["kind"] == "district":
 		spec["plan"] = String(world.get("plan", ""))

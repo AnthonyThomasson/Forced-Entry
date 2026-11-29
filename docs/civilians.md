@@ -1,0 +1,189 @@
+# Civilians
+
+The district's bystanders: who they are (CV13 to CV16), how they walk, and how they flee shooting. The tests named under
+each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walkway
+graph (`DistrictWalkways`, interface 1) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning`
+(the walk), `CivilianFlightTuning` (the flight).
+
+## Calm walking
+
+CV1 to CV6 are a calm civilian's; one fleeing shooting is under "Flight".
+
+**CV1. Walking the walkways.** A civilian walks the district's walkway graph edge by edge: along the sidewalks, and over
+an inner road only inside a crossing's strip (round a seal that shuts it in, CV5, apart). At a node it takes another
+edge at random, never the one it came by while another is open. Walking, its centre stays on a sidewalk or a crossing
+(others' shoves, or its way back after bending round one, can carry it up to 8 px past for a moment), and it enters no
+tower, the house included. Each way along an edge keeps to the walker's own right (`apart` between the two ways): of the
+line along a sidewalk, of the strip's middle over a road.
+
+Tests: `ai/civilian/civilian_keeps_to_walkways`, `ai/civilian/civilian_crosses_by_a_crossing`,
+`ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_keeps_to_its_right`.
+
+**CV2. Pace and pauses.** Each civilian has a pace of its own, 0.4 to 0.7 (`pace_min`, `pace_max`) of walk speed, drawn
+from the match seed, goes that fast over the ground and never runs while calm. At a node it stops with a chance of 0.25
+(`pause_chance`) for 1.5 to 4 s.
+
+Tests: `ai/civilian/civilian_keeps_to_walkways`.
+
+**CV3. Round what is solid.** Lamps, benches, vending machines, bins, podiums and tower walls stand on or by the line. A
+civilian walks round them within `stray` px of the line, the body free to overhang the road, and never brushes one: it
+holds its pace beside a tower. Where two together leave no way by (a lamp and a bench, vending machine or bin, mostly by
+a podium) the side is sealed: it does not choose it at a node or on its way back, and turns back from it if it is
+already on it. One standing just in the margin round what seals it walks out of that. It reads the footprints once, at
+the start of the match: a bin shoved since is walked into, and turned back from.
+
+Tests: `ai/civilian/civilian_walks_round_clutter`, `ai/civilian/civilian_keeps_to_walkways`,
+`ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_picks_its_way_back`.
+
+**CV4. Round people.** NPCs shove past civilians and do not mind them, so a civilian minds everyone. It bends round a
+living character just ahead, head on to its own right. With no room there it waits short of one that is walking, and
+goes round one that stands by its other side. It does not walk on into one it is touching: it steps straight aside, or
+stands. Two meeting on a crossing pass, each on its own way. One that makes no headway over the ground for `stall_time`
+(to twice as long, drawn for each leg: longer than any pause) turns back. Only time spent waiting behind one that has
+paused at a node does not count.
+
+Nothing holds a civilian for ever: one still within 30 px of a spot after `hold_cap` (20 s), whatever held it, turns
+back and for 4 s walks on regardless of who is in the way, pushing if it must. A crowd in a gap one body wide can still
+take two such turns, about 40 s, to come apart.
+
+Tests: `ai/civilian/civilian_steers_round_others`, `ai/civilian/civilian_passes_head_on_on_a_crossing`,
+`ai/civilian/civilian_turns_back_when_blocked`, `ai/civilian/civilian_pushes_no_one`,
+`ai/civilian/civilian_waits_behind_a_pause`, `ai/civilian/civilian_queues_only_behind_a_pause`,
+`ai/civilian/civilian_presses_on_when_held`.
+
+**CV5. Back to the walkway.** A civilian off the graph (where it was placed, or shoved or thrown well off its edge) gets
+back along the sidewalk. By a sidewalk edge (within `stray` + 24 px of it) it walks on along one, toward an end nothing
+seals it off from; from further off it first goes straight to the nearest point of a sidewalk edge, through no tower;
+from inside a tower, out as in CV12 (waiting 2 s when there is no way). It never gets back by a way over a road, nor
+sets out over one from a sidewalk. So a civilian placed on a sidewalk stays on sidewalks and crossings from the start;
+on a block whose sides are all sealed it leaves by a crossing, and at a corner with none it walks what is open to it.
+
+**Shut in.** No civilian is placed between two seals with no node to be reached either way. One that ends up there
+(shoved or thrown, or walled in as it walks) gets out round the nearer seal: for that leg alone it may step over the
+curb, up to `escape_out` from the line, to get past, and comes straight back to the sidewalk. Nothing else takes a calm
+civilian over the curb on purpose. With no way by even so it stays where it is and looks again every 2 s.
+
+Tests: `ai/civilian/civilian_rejoins_the_walkway`, `ai/civilian/civilian_picks_its_way_back`,
+`ai/civilian/civilian_leaves_a_sealed_block`, `ai/civilian/civilian_gets_out_from_between_seals`,
+`ai/civilian/civilian_match_start_seed_42`, `ai/civilian/civilian_match_start_seed_77`,
+`ai/civilian/civilian_match_start_seed_98`, `ai/civilian/civilian_match_start_seed_100`,
+`ai/civilian/civilian_match_start_seed_109`.
+
+**CV6. No walkways, no walk.** In a world that is no district (a lone house, a test layout) a calm civilian stands
+where it is.
+
+Tests: `ai/civilian/civilian_stands_without_walkways`.
+
+**CV7. Not carved.** A civilian is no hole in the steering map, walking, standing or fleeing.
+
+Tests: `navigation/civilian_not_carved`, `navigation/civilian_walking_not_carved`.
+
+## Flight
+
+**CV8. Hearing.** A civilian hears a shot (at the muzzle) and a burst (at its centre) within 900 px (`hearing_range`),
+walls or no walls, and a hit on itself (a blast's hit apart: it hears the burst). A hit is taken to have come from
+`hit_back` px back along its way, short of whatever stands between. Beyond range it does nothing. A civilian that hears
+any of these while calm flees from that place.
+
+Tests: `ai/civilian/civilian_flees_away_from_a_shot`, `ai/civilian/civilian_hit_starts_a_flight`,
+`ai/civilian/civilian_blast_starts_a_flight`, `ai/civilian/civilian_ignores_far_shooting`.
+
+**CV9. Where it runs.** It stands while it looks, then runs at run speed to a spot where the place it flees cannot see a
+body crouched: along a sidewalk (round a corner) or in a room of a tower other than the house, within `search_radius`.
+The house (a lone house too) is never one, and no way goes into it. The way is a NavBuilder route (it may cross a road
+anywhere and go into towers), at most `route_cap` long and never nearer that place than where it set off. Of the spots
+that qualify it takes the one least seen on the way, the length counting for a little. All civilians share a budget of
+work a physics frame (`units_per_frame`), first begun first served, so with 50 fleeing at once one may stand about 1.5 s
+before it runs. It takes no spot another has taken: a spot is taken the moment it is chosen. With no spot it runs
+straight away, bending up to a right angle round what holds it up, never into the house or off the district, up to
+`straight_run` px, and crouches there, seen or not.
+
+Tests: `ai/civilian/civilian_flees_away_from_a_shot`, `ai/civilian/civilian_hides_in_a_tower`,
+`ai/civilian/civilian_hides_round_a_corner`, `ai/civilian/civilian_never_hides_in_the_house`,
+`ai/civilian/civilian_keeps_out_of_a_lone_house`, `ai/civilian/civilian_of_a_lone_house_match_keeps_out`,
+`ai/civilian/civilian_never_runs_past_the_shooter`, `ai/civilian/civilian_with_no_cover_runs_away`,
+`ai/civilian/civilian_takes_the_covered_way`, `ai/civilian/civilian_route_keeps_out_of_the_house`,
+`ai/civilian/civilian_straight_run_keeps_out_of_the_house`, `ai/civilian/civilians_share_the_search_budget`,
+`ai/civilian/civilians_take_different_spots`.
+
+**CV10. Doors and people on the way.** A shut or ajar door across its way is opened from beside its latch and gone
+through, and is left open. Running, it bends past whoever is just ahead rather than minding them (CV4). A door that
+will not open, or a way on which it keeps getting nowhere, is given up: it hides where it is if out of sight, else runs
+straight away. A way it routes afresh when stuck keeps CV9's rule (never nearer, never into the house), or is given up
+the same.
+
+Tests: `ai/civilian/civilian_hides_in_a_tower`, `ai/civilian/civilian_walks_again_after_quiet`,
+`ai/civilian/civilian_gives_up_a_stuck_door`, `ai/civilian/civilian_stuck_keeps_out_of_the_house`.
+
+**CV11. At the spot.** It crouches, watching where the shooting came from, and stays. A new shot or burst from a place
+that can see it (a standing eye), or a new hit, starts a flight from there; one from a place that cannot does not move
+it. While still looking or running, only such a place well round to another side (`new_side`, as the civilian sees it)
+turns it, and no sooner than `settle_time` after the flight began. Two do not wait for that: a hit from such a side,
+and a shot or burst from close ahead that can see it, within `ahead_range` (250 px) and either more than `ahead_turn`
+(2 rad) round from the place it flees or within the rest of a half turn of the way it is running. The place it was just
+turned from is not one of them, so two close by never turn it to and fro where it stands.
+What does not turn it then is not forgotten: it is
+judged again once `settle_time` has passed, and where the civilian stops, where any of those places that can see it
+crouched there starts a flight.
+
+Tests: `ai/civilian/civilian_hides_in_a_tower`, `ai/civilian/civilian_flees_again_when_seen`,
+`ai/civilian/civilian_unseen_shot_resets_the_quiet`, `ai/civilian/civilian_turns_from_a_shot_ahead`,
+`ai/civilian/civilian_judges_again_on_arrival`, `ai/civilian/civilian_hit_while_hidden_flees`,
+`ai/civilian/civilian_turns_from_a_gunman_close_ahead`, `ai/civilian/civilian_turns_from_a_gunman_on_its_way`,
+`ai/civilian/civilian_turns_from_a_close_gunman_across_its_way`, `ai/civilian/civilian_turns_from_an_early_hit`,
+`ai/civilian/civilian_sets_off_between_two_close_gunmen`.
+
+**CV12. Quiet again.** Every noise it hears (CV8) starts the quiet spell afresh. After 30 s of quiet (`quiet_time`) a
+hidden one stands and walks calmly again: from inside a tower it first walks out, opening doors, at its own pace; from
+there, or from where it hid outdoors, CV5 takes it back to the walkway (one left in a road walks off it to the nearest
+sidewalk). While walking out, anything heard starts a new flight.
+
+The way out of a tower is toward the nearest sidewalk: a NavBuilder route that gets there. The map can seal a place it
+walked into (the open leaf of a door it came through is carved where it stands): then it goes back the way it came. With
+neither it stays crouched where it is until there is a way. One still inside at the end of its way crouches again there
+and holds that spot, as any hidden one's, so no other is sent to it. Either way it tries again 2 s later, taking the
+other of the two first. A civilian with no way out takes none of the others' turns to ask for one (one route a physics
+frame among them all).
+
+Tests: `ai/civilian/civilian_walks_again_after_quiet`, `ai/civilian/civilian_unseen_shot_resets_the_quiet`,
+`ai/civilian/civilian_flees_a_shot_walking_out`, `ai/civilian/civilian_leaves_a_sealed_pocket`,
+`ai/civilian/civilian_with_no_way_out_leaves_routes_to_others`,
+`ai/civilian/civilian_walks_out_to_the_nearest_sidewalk`, `ai/civilian/civilian_stays_crouched_with_no_way_out`,
+`ai/civilian/civilian_holds_its_spot_after_a_failed_walk_out`.
+
+## Who they are
+
+**CV13. Count and spawn.** A district match has 100 civilians, a lone house or a test world none, unless the match spec's
+`civilians` names a count. Each starts on a sidewalk, out of the front door's strip and clear of every combatant, the
+human, solid furniture and each other, never where it would be shut in (CV5). They are no combatants: they are not
+armed, ranked or in a squad.
+
+Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`.
+
+**CV14. Look.** Each wears the defenders' crew look (the `merc` / `borg` wardrobe styles, with a look seed of its own)
+in plain clothes with no armour, and holds nothing. Its limbs are worked out less finely than a fighter's: it poses every
+second physics frame, civilians taking turns, and its hands and legs do not rest against what is near (crouched facing a
+wall, its knees go into it). Its walk, and what hits it, run every frame.
+
+Tests: `general/match_civilians_spawn`, `character/coarse_body_cadence`.
+
+**CV15. Never hostile, never watched.** Civilians have a faction of their own. No defender or invader takes note of one
+by sight: it is never a contact. None takes one for a hostile, whether by trespass or a stray hit, and their steps are
+no lead. One standing in an NPC's line of fire still holds its shot, as any body does (the line is a ray against
+bodies). That is all Von hears of one: the line is blocked by "a bystander", never by name. One standing in an NPC's way
+does not hold it up.
+
+**Grenades** (`docs/grenades.md` G17). A target with only civilians in the line of fire is not hidden, so it draws no
+grenade for that. No GRENADE throw, frag or stun, is offered whose danger zone holds a living civilian, whether or not
+the NPC has seen it.
+
+Tests: `ai/civilian/civilian_defender_never_hostile`, `ai/civilian/civilian_invader_never_targets`,
+`ai/civilian/civilian_footsteps_no_lead`, `ai/civilian/civilian_not_in_snapshot`,
+`ai/perception/fire_line_held_by_any_body`, `ai/civilian/civilian_walked_past`,
+`ai/civilian/civilian_on_line_no_grenade`, `ai/civilian/civilian_in_blast_no_grenade`.
+
+**CV16. Hurt and killed.** A civilian is hurt and killed like anyone: by rounds (the human's among them), by a blast and
+by a vehicle. Its death is logged, and nothing else follows from it for the match.
+
+Tests: `ai/civilian/civilian_killed_by_round`, `ai/civilian/civilian_killed_by_the_players_round`,
+`ai/civilian/civilian_hurt_by_frag`, `ai/civilian/civilian_killed_by_a_car`.

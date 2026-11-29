@@ -152,7 +152,7 @@ const NODES := {
 			+ "cover, a stun to blind and deafen them so you can close in.",
 		"context": [&"current", &"loadout", &"exposure", &"contacts", &"allies", &"awareness"],
 		"options": [&"grenade_throws"],
-		"drop_tags": [&"ally_in_blast", &"no_safe_spot"],
+		"drop_tags": [&"ally_in_blast", &"civilian_in_blast", &"no_safe_spot"],
 		"primitive": &"throw",
 	},
 	&"advance": {

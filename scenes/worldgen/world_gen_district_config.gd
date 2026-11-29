@@ -20,6 +20,10 @@ static var tile_max: float = 360.0
 static var crossing_reach: float = 58.0
 static var glyph_gap: float = 16.0
 static var glyph_length: float = 124.0
+## The walkway graph (`DistrictWalkways`) runs this far (px) in from the curb. Keep it under
+## `crossing_reach`, so a walk over a road stays inside its crossing, and under `sidewalk` less a
+## tower's body (`WorldGenTowerConfig.podium_depth` and `margin`), so it never meets a tower.
+static var walkway_inset: float = 40.0
 ## The street lamps along a block's sidewalks keep this far (px) from its corners.
 static var lamp_corner_inset: float = 80.0
 ## The sidewalk clutter: one slot about every `clutter_every` px of a block's side, jittered by up

@@ -26,6 +26,12 @@ house's alone), the district when one was generated, the navigation region and o
 side and the human's stack radio. Main wires its HUDs onto it; a test reads it.
 _Avoid_: match state, match object
 
+**Civilian**:
+A character in a match on no side (a district's, or one whose match spec asks for some): unarmed, walking the sidewalks
+and crossings, no part of the match's verdict. No NPC ever
+takes one as hostile, though a round hurts one like anyone.
+_Avoid_: pedestrian, NPC (a combat AI), neutral, bystander (any body in a line of fire)
+
 ### The world
 
 **House**:
@@ -55,6 +61,11 @@ A roofless closed building past the district's outer street: a solid outer wall 
 partition walls, bare, under construction or derelict. It cannot be entered, is no room for the AI and is left off the
 navigation map.
 _Avoid_: ruin, building (a tower)
+
+**Walkway graph**:
+Where someone on foot goes in a district: waypoints at the corners of every block's sidewalk and straight walks between
+them, along the sidewalks and over the crossings of the inner roads. It enters no tower.
+_Avoid_: sidewalk graph, path network, nav map (the navigation map)
 
 **Steering tile**:
 One 512 px region of a district's steering map (`NavTiles`), re-baked only when what reaches it changed. A tick that finds several due tiles starts their bakes a physics frame each on worker threads, never two on a frame (the tiles holding a walker, a living character moving at `REST_SPEED` or more, first, nearest first, then the grid's order), and lands them all together `NavBakeConfig.tile_frames` after the last: the steering map synchronises once a tick, not once a tile (its edge-connection pass is off: ~0.3 ms, it was ~12 ms). A tile's polygon edges along a border are split at the vertices its neighbour has there (the **seam weld**, `NavSeams`), so both sides hold the same edges to the server; the tiles lie on the bake's 4 px cells (`NavTiles.on_cells`).

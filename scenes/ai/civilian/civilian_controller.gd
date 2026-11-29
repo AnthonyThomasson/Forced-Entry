@@ -1,0 +1,99 @@
+extends Node
+## AI domain: a civilian's controller (interface 7), the second sanctioned AI controller beside the
+## GoalController: no brain, and not in the group `npc_controllers`, so nothing that reads an NPC's
+## brain finds it. A civilian carries nothing and calmly walks the walkway graph it is handed
+## (`walk_on`, docs/civilians.md; none: it stands), and flees the shooting it hears
+## (`civilian_flight.gd`). A civilian's death is no side's: it is logged, and nothing else follows
+## from it.
+
+## The calm walk.
+const Walk := preload("res://scenes/ai/civilian/civilian_walk.gd")
+## Its flight from shooting.
+const Flight := preload("res://scenes/ai/civilian/civilian_flight.gd")
+## How far (px) ahead of the body its aim is held, so it keeps looking the way it faces.
+const LOOK_AHEAD := 100.0
+
+## Its calm walk's state.
+var _walk := Walk.new()
+## Its flight's state.
+var _flight := Flight.new()
+
+
+func _ready() -> void:
+	# A child is ready before its parent, whose own `_ready` stocks it with every item.
+	get_parent().ready.connect(_empty_hands, CONNECT_ONE_SHOT)
+	get_parent().died.connect(_on_died)
+	EventBus.posted.connect(_on_event)
+
+
+## Walk `ground`: `{ nodes, neighbours, blocks, buildings, solids }`, a walkway graph
+## (`DistrictWalkways.of`), the rects never walked into and the footprints of what is solid on the
+## streets; its pace and choices drawn from `walk_seed`. Fleeing, it also reads `{ rooms, house,
+## bounds }` (the rects of the rooms it may hide in, the house's rect and the district's), each
+## empty with none. For `MatchBuilder.bind_civilians`.
+func walk_on(ground: Dictionary, walk_seed: int) -> void:
+	_walk.setup(ground, walk_seed)
+	_flight.setup(ground)
+
+
+## Whether one standing at `at` on `ground` (see `walk_on`) is shut in between what is solid. For
+## `MatchBuilder`, which places none there.
+static func shut_in(ground: Dictionary, at: Vector2) -> bool:
+	var walk := Walk.new()
+	walk.setup(ground, 0)
+	return walk.shut_in(at)
+
+
+## Walk the graph's edge from node `from` to node `to` now (a test's seam).
+func head_for(from: int, to: int) -> void:
+	_walk.head_for(from, to)
+
+
+## Whether it has stopped at a node for a while: one behind it waits for it.
+func pausing() -> bool:
+	return not _flight.active() and _walk.pausing()
+
+
+## Flee while there is something to flee; else walk calmly, never running, looking the way it goes.
+func control(character: Node, delta: float) -> void:
+	_walk.note((character as Node2D).global_position)
+	if _flight.active():
+		if not _flight.move(character, delta, _walk):
+			_walk.rejoin()
+		return
+	var step := _walk.move(character, delta)
+	character.movement.move_input = step
+	character.movement.run_input = false
+	var ahead: Vector2 = character.facing if step == Vector2.ZERO else step.normalized()
+	character.movement.aim_point = character.global_position + ahead * LOOK_AHEAD
+
+
+## Carry nothing but the bare hands: no gun, fists, key or grenade.
+func _empty_hands() -> void:
+	var kit := CharacterKit.new()
+	kit.slots = [ItemRegistry.UNARMED_SLOT]
+	kit.hold_slot = ItemRegistry.UNARMED_SLOT
+	get_parent().inventory.set_loadout(kit)
+
+
+## Hear the shooting: a shot or a burst within earshot, and a hit on itself (a burst's own hits
+## aside: the burst has been heard).
+func _on_event(topic: StringName, data: Dictionary) -> void:
+	if topic != &"shot" and topic != &"explosion" and topic != &"hit":
+		return
+	var body := get_parent() as Node2D
+	if body.is_dead:
+		return
+	if topic == &"hit":
+		if data.get("victim") == body and data.get("outcome") != &"blast":
+			_flight.struck(data["position"], data["direction"])
+		return
+	var at: Vector2 = data["position"]
+	if body.global_position.distance_to(at) <= CivilianFlightTuning.hearing_range:
+		_flight.hear(at)
+
+
+## Say in the game's log that this civilian died, and let its hiding spot go.
+func _on_died() -> void:
+	_flight.drop(get_parent())
+	GameLog.say("%s, a civilian, is dead" % get_parent().name)

@@ -14,6 +14,7 @@ extends RefCounted
 ## recent), else the side facing this NPC. Left/right are the target's own left/right.
 
 const AgentCover := preload("res://scenes/ai/perception/agent_cover.gd")
+const AgentHostility := preload("res://scenes/ai/perception/agent_hostility.gd")
 const ThrowSpots := preload("res://scenes/ai/perception/throw_spots.gd")
 const FireSpots := preload("res://scenes/ai/perception/fire_spots.gd")
 ## The flanking sides offered, as degrees off the target's front (screen space, +y down).
@@ -141,8 +142,8 @@ func _count_hit(ctx: Dictionary, name: String) -> void:
 
 
 ## A readable name for a blocking object: a furniture piece's own name ("fridge"), a character's
-## name, else "wall" — walls are named after their room, which would read as a place ("behind the
-## kitchen").
+## name (a civilian's never: "bystander", Von is told of none), else "wall" — walls are named after
+## their room, which would read as a place ("behind the kitchen").
 func object_label(obj: Object) -> String:
 	if obj == null:
 		return ""
@@ -150,6 +151,8 @@ func object_label(obj: Object) -> String:
 	if named is String and named != "":
 		return named.to_lower()
 	if obj is Node and obj.is_in_group(&"characters"):
+		if AgentHostility.is_civilian_body(obj):
+			return "bystander"
 		return str(obj.get("name")).to_lower()
 	return "wall"
 

@@ -23,16 +23,29 @@ const MATCH_SPAWNER := preload("res://scenes/match_spawner.gd")
 ## One side's squad: its leader, succession and the orders its leader gives (`docs/leadership.md`,
 ## interface 21).
 const SQUAD := preload("res://scenes/ai/team/squad.gd")
+const CIVILIAN_CONTROLLER := preload("res://scenes/ai/civilian/civilian_controller.gd")
+const AGENT_HOSTILITY := preload("res://scenes/ai/perception/agent_hostility.gd")
 ## Faction tags the two NPC scenes carry (authored on the scenes); a human joining a side takes its
 ## tag so that side's NPCs treat them as an ally.
 const DEFENDER_FACTION := &"household"
 const INVADER_FACTION := &"invader"
+## The civilians' faction, authored on their scene: on no side, so no squad, arming or verdict
+## counts them, and no NPC ever takes one as hostile (`AgentHostility`).
+const CIVILIAN_FACTION := AGENT_HOSTILITY.CIVILIAN_FACTION
+## The spec's `civilians` that stands for as many as the world has: `DISTRICT_CIVILIANS` in a
+## district, none in a lone house (any negative value). A count the spec names is placed in either.
+const CIVILIANS_BY_WORLD := -1
+## How many civilians a district match has when its spec names no count.
+const DISTRICT_CIVILIANS := 100
 ## Salt mixed into the house seed for the loadout draws, so picking guns never shifts the NPC
 ## placement that the house seed already pins ("LOAD").
 const LOADOUT_SEED_SALT := 0x4c4f4144
 ## Salt mixed into the house seed for the style draws, so styling the crews never shifts the guns or
 ## the placement ("LOOK").
 const STYLE_SEED_SALT := 0x4c4f4f4b
+## Salt mixed into the house seed for the civilians' spots and looks, so a match's combatants are
+## placed, armed and styled alike with or without them ("CIVS").
+const CIVILIAN_SEED_SALT := 0x43495653
 ## What the invaders (and a human invading) carry and wear by default: a stun grenade and a frag
 ## grenade each, in a helmet, a shirt, a plate carrier with a steel III plate front and back,
 ## tactical pants and boots (`docs/outfits.md` O11). The rest (the gun, its magazine and spares) is
@@ -80,7 +93,9 @@ const CLAIM_TTL_OF_NPCS := -1.0
 ## place of placement; a side given in `overrides` keeps the defaults of what it does not name),
 ## `human` (`{ node, side, lead, at }`: the human's character, the side it joins, `&"defender"` or
 ## `&"invader"`, whether it leads that side's squad, and optionally where it starts in place of its
-## side's placement; `{}` = no human), `wait_nav` (`stage` waits for the navigation maps; on),
+## side's placement; `{}` = no human), `civilians` (how many civilians stand on the sidewalks
+## outside; `CIVILIANS_BY_WORLD`, the default: 100 in a district, none in a lone house),
+## `wait_nav` (`stage` waits for the navigation maps; on),
 ## `spawn_clearance` (px a character is dropped clear of furniture, twice that of another combatant;
 ## 20), `invader_margin` (px out of the house the invaders' group point is drawn; 80), `front_step`
 ## (px out of the house's front door, along its way out, an invading human with no `at` starts; 0:
@@ -97,6 +112,7 @@ static func spec(overrides: Dictionary = {}) -> Dictionary:
 		"defenders": { "count": 1, "loadout": DEFENDER_LOADOUT.duplicate(true), "at": [] },
 		"invaders": { "count": 1, "loadout": INVADER_LOADOUT.duplicate(true), "at": [] },
 		"human": {},
+		"civilians": CIVILIANS_BY_WORLD,
 		"wait_nav": true,
 		"spawn_clearance": 20.0,
 		"invader_margin": 80.0,
@@ -186,7 +202,8 @@ static func build(match_spec: Dictionary, world: Node2D) -> Dictionary:
 ## one group outside the house (round the human's start when the human invades), each NPC bound to
 ## the house before it joins the tree (`bind_npc`, an invader heading for the front entrance first);
 ## the human joined to its side (its faction, and its start: the spec's `human.at`, else for a
-## defender a clear spot in a random room) under the world, just above the house; everyone armed,
+## defender a clear spot in a random room) under the world, just above the house; the civilians
+## stood on the sidewalks outside and dressed (`_place_civilians`); everyone armed,
 ## styled and ranked (`arm`); the squads over them (`squads_over`: the human's stack radio, one
 ## squad per side and the squad-leaders overlay, shown as the spec's `overlays` says); every other
 ## debug overlay but the navigation holes (the stage's) started as the spec's `overlays` says
@@ -194,8 +211,9 @@ static func build(match_spec: Dictionary, world: Node2D) -> Dictionary:
 ## `seed`, so a pinned seed pins the match. The human is watched last (`PlayerView.watch`, interface
 ## 25: the view of what it sees, drawn for the player; none without a human, nor while
 ## `VisionConfig.enabled` is off). Returns the handle with `combatants` (every character in
-## the match in spawn order, the human last), `squads` (by faction), `player_stack` (the human's, or
-## null), `leader_overlay` and `view` (the human's `PlayerView`, or null).
+## the match in spawn order, the human last), `civilians` (never among them, nor armed, styled with
+## a side or in a squad), `squads` (by faction), `player_stack` (the human's, or null),
+## `leader_overlay` and `view` (the human's `PlayerView`, or null).
 static func populate(handle: Dictionary, match_spec: Dictionary) -> Dictionary:
 	match_spec = spec(match_spec)
 	var spawner := _spawner_for(handle, match_spec)
@@ -208,12 +226,116 @@ static func populate(handle: Dictionary, match_spec: Dictionary) -> Dictionary:
 	if human["node"] != null:
 		_join(human, handle, spawner, rng)
 		combatants.append(human["node"])
+	var civilians := _place_civilians(spawner, handle, match_spec, human)
 	arm(combatants, match_spec)
 	var out := handle.duplicate()
 	out["combatants"] = combatants
+	out["civilians"] = civilians
 	_finish(out, match_spec, human)
 	out["view"] = null if human["node"] == null else PlayerView.watch(out["world"], human["node"])
 	return out
+
+
+## The one rule civilians' controllers are handed their walk by, for the `site` they stand at (a
+## district's root, or a lone house; null: neither): a district's walkway graph
+## (`DistrictWalkways.of`; any other site has none, and they stand), the rects of its towers' rooms,
+## which they never walk into calmly, the footprints of what is solid on its streets (read once:
+## `NavBuilder.furniture_holes`, and the towers' walls), for a flight the rooms of every tower but
+## the house, the house's rect (a lone house's own rooms' bounds) and the district's, and a seed for
+## each, drawn from `walk_seed`, of its own pace and choices. Nothing for a character whose
+## controller takes no walk.
+static func bind_civilians(civilians: Array, site: Node2D, walk_seed: int) -> void:
+	_bind(civilians, _walking_ground(site), walk_seed)
+
+
+## `bind_civilians` with the walking `ground` already read.
+static func _bind(civilians: Array, ground: Dictionary, walk_seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = walk_seed
+	for civilian: Node in civilians:
+		var drawn := rng.randi()
+		for child in civilian.get_children():
+			if child.has_method("walk_on"):
+				child.walk_on(ground, drawn)
+
+
+## What a civilian of `site` walks (`bind_civilians`): `{ nodes, neighbours, blocks, buildings,
+## solids, rooms, house, bounds }`, empty for null.
+static func _walking_ground(site: Node2D) -> Dictionary:
+	var ground := DistrictWalkways.of(site)
+	var towers := DistrictReads.get_towers(site)
+	var buildings := towers.map(func(tower: Dictionary) -> Rect2: return tower["rect"])
+	var solids: Array = []
+	if not towers.is_empty():
+		for hole: PackedVector2Array in NavBuilder.furniture_holes(site):
+			var rect := Rect2(hole[0], Vector2.ZERO)
+			for point in hole:
+				rect = rect.expand(point)
+			if not buildings.any(func(body: Rect2) -> bool: return body.encloses(rect)):
+				solids.append(rect)
+	# The walls are no furniture: each tower's, grown by the margin a hole has, is solid too.
+	for tower: Dictionary in towers:
+		var past: float = tower["wall"] * 0.5 + NavBuilder.OBSTACLE_MARGIN
+		solids.append((tower["rect"] as Rect2).grow(past))
+	ground["buildings"] = buildings
+	ground["solids"] = solids
+	var house := WorldGen.house_of(site)
+	var rooms: Array = []
+	for tower: Dictionary in towers:
+		if tower["node"] == house:
+			ground["house"] = tower["rect"]
+		else:
+			rooms.append_array(WorldGen.get_rooms(tower["node"]).map(
+				func(room: Dictionary) -> Rect2: return room["rect"],
+			))
+	# A lone house is the house, though it stands among no towers.
+	if towers.is_empty() and not WorldGen.get_rooms(site).is_empty():
+		ground["house"] = WorldGen.bounds(WorldGen.get_rooms(site))
+	ground["rooms"] = rooms
+	ground["bounds"] = WorldGen.district_bounds(site)
+	return ground
+
+
+## The civilians of `match_spec` over the staged match `handle`: its `civilians` count
+## (`CIVILIANS_BY_WORLD`: `DISTRICT_CIVILIANS` in a district, none in a lone house), stood outside
+## through `spawner` (`spawn_civilians`: on the district's sidewalks or the lone house's, clear of
+## the front entrance, the spec's `human` and every NPC, and never shut in) and dressed
+## (`_dress_civilians`), all drawn from the spec's `seed` XOR `CIVILIAN_SEED_SALT`.
+static func _place_civilians(
+	spawner: RefCounted,
+	handle: Dictionary,
+	match_spec: Dictionary,
+	human: Dictionary,
+) -> Array:
+	var count := int(match_spec["civilians"])
+	if count < 0:
+		count = DISTRICT_CIVILIANS if handle.has("district") else 0
+	if count == 0:
+		return []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(match_spec["seed"]) ^ CIVILIAN_SEED_SALT
+	var taken: Array = [] if human["node"] == null else [(human["node"] as Node2D).global_position]
+	var door: Dictionary = MATCH_SPAWNER.front_door(
+		_front_opening(handle["openings"]),
+		handle["rooms"],
+	)
+	var site: Node2D = handle.get("district", handle["house"])
+	var ground := _walking_ground(site)
+	spawner.shut_in = func(at: Vector2) -> bool: return CIVILIAN_CONTROLLER.shut_in(ground, at)
+	spawner.spawn_civilians(site, count, rng, door, taken)
+	_dress_civilians(spawner.civilians, rng)
+	_bind(spawner.civilians, ground, rng.randi())
+	return spawner.civilians
+
+
+## Dress each of `civilians` from `rng`: one of the civilians' styles (`styles_of`) with a look
+## seed of its own, in the plain clothes of `LoadoutConfig.default_outfit` (no armour).
+static func _dress_civilians(civilians: Array, rng: RandomNumberGenerator) -> void:
+	var looks := styles_of(CIVILIAN_FACTION)
+	for civilian: Node in civilians:
+		var drawn := _drawn_style(rng, CharacterStyleConfig.default_style, looks, true)
+		civilian.wardrobe.set_style(drawn["look"], drawn["seed"])
+		civilian.wardrobe.outfit.set_ids(LoadoutConfig.default_outfit)
 
 
 ## The placement helper (`match_spawner.gd`) for the staged match `handle`, with `match_spec`'s
@@ -324,7 +446,7 @@ static func _step_out_front(human: Dictionary, handle: Dictionary, step: float) 
 
 ## The world point of the front entrance among `openings` (`WorldGen.get_openings`), or ZERO when
 ## the house has none.
-static func front_entrance(openings: Array) -> Vector2:
+static func _front_entrance(openings: Array) -> Vector2:
 	return _front_opening(openings).get("pos", Vector2.ZERO)
 
 
@@ -338,9 +460,9 @@ static func _front_opening(openings: Array) -> Dictionary:
 
 
 ## Where an NPC of `faction` heads first while outside every room (`bind_npc`'s `entry_point`): an
-## invader the front entrance among `openings` (`front_entrance`), a defender nowhere (ZERO).
+## invader the front entrance among `openings` (`_front_entrance`), a defender nowhere (ZERO).
 static func entry_point_for(faction: Variant, openings: Array) -> Vector2:
-	return Vector2.ZERO if faction == DEFENDER_FACTION else front_entrance(openings)
+	return Vector2.ZERO if faction == DEFENDER_FACTION else _front_entrance(openings)
 
 
 ## Arm `characters` (the match's combatants, the human included) with their side's loadout from
@@ -430,11 +552,13 @@ static func _drawn_style(
 	}
 
 
-## The styles (`CharacterStyleConfig.styles` keys) of the side `faction` fights on, in table order.
+## The styles (`CharacterStyleConfig.styles` keys) of the side `faction` fights on, in table order;
+## a side with none of its own wears another's (`CharacterStyleConfig.borrowed_looks`).
 static func styles_of(faction: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
+	var side: StringName = CharacterStyleConfig.borrowed_looks.get(faction, faction)
 	for key: StringName in CharacterStyleConfig.styles:
-		if CharacterStyleConfig.styles[key].get("side", &"") == faction:
+		if CharacterStyleConfig.styles[key].get("side", &"") == side:
 			out.append(key)
 	return out
 

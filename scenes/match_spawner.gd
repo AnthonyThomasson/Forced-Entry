@@ -4,13 +4,22 @@ extends RefCounted
 ## house, beside its front entrance (`spawn_invader_team`); each NPC is handed the house through
 ## `bind` (the builder's `MatchBuilder.bind_npc`, before it joins the tree), added under the match's
 ## `World` node and recorded in `combatants` (the spectator camera, the match HUD and the overlays
-## observe that list). It knows the NPC scenes and the Navigation domain's `furniture_holes`; the
-## placement rules live here so the builder only wires domains.
+## observe that list). Civilians stand on the sidewalks outside (`spawn_civilians`), recorded in
+## `civilians` apart from them. It knows the NPC scenes, the district's and street's reads and the
+## Navigation domain's `furniture_holes`; the placement rules live here so the builder only wires
+## domains.
 
 ## The house defender, dropped into one of the generated rooms.
 const DEFENDER_SCENE := preload("res://scenes/ai/npc_defender.tscn")
 ## The house invader, dropped just outside the house. Same AI, different data.
 const INVADER_SCENE := preload("res://scenes/ai/npc_invader.tscn")
+## A civilian: the character and its civilian controller, no AI brain.
+const CIVILIAN_SCENE := preload("res://scenes/ai/civilian/civilian.tscn")
+## Candidate points tried for one civilian (`spawn_civilians`) before no more are placed.
+const CIVILIAN_TRIES := 64
+## How far (px) off a building's body (a tower's podium band and margin, a lone house's margin) a
+## civilian's centre keeps: the character's radius.
+const CIVILIAN_BODY := 14.0
 ## Random points tried in a room, after its centre, before `clear_spot` gives up.
 const SPAWN_TRIES := 32
 ## Rings round a group's point (`spawn_invader_team`) tried for a member before it gives up: six
@@ -33,9 +42,14 @@ var spawn_clearance: float = 20.0
 var invader_margin: float = 80.0
 ## Every NPC placed so far, in spawn order.
 var combatants: Array = []
+## Every civilian placed so far, in spawn order.
+var civilians: Array = []
 ## How an NPC is handed the house (`bind.call(npc)`), called on each one before it joins the tree;
 ## an invalid Callable (the default) binds nothing.
 var bind := Callable()
+## Whether a civilian stood at `at` could not walk away from it (`shut_in.call(at)`); an invalid
+## Callable (the default) says so of nowhere.
+var shut_in := Callable()
 
 
 ## Drop defender number `index` at a clear spot (`clear_spot`) in a random room. `rng` is seeded
@@ -132,6 +146,85 @@ func spawn_invader_team(
 		)
 
 
+## Stand `count` civilians outside at `site` (a district's root or a lone house), each at a
+## candidate point (`_civilian_candidate`) out of the straight strip of the front entrance `door`
+## (`front_door`) and clear (`is_clear`) of solid furniture, of every combatant, of the points
+## `taken` and of each other, and none where `shut_in` says one could not walk away. Fewer when
+## CIVILIAN_TRIES draws find no such point; none where there is no ground outside
+## (`_civilian_ground`).
+func spawn_civilians(
+	site: Node2D,
+	count: int,
+	rng: RandomNumberGenerator,
+	door: Dictionary,
+	taken: Array,
+) -> void:
+	var ground := _civilian_ground(site)
+	if ground.is_empty():
+		GameLog.say("No ground outside for civilians; none placed")
+		return
+	var bodies := _building_bodies(site)
+	var holes := NavBuilder.furniture_holes(world)
+	var stood: Array = taken.duplicate()
+	for c in combatants:
+		if is_instance_valid(c):
+			stood.append((c as Node2D).global_position)
+	for i in count:
+		var at := Vector2.INF
+		for attempt in CIVILIAN_TRIES:
+			var p := _civilian_candidate(ground, bodies, rng)
+			var free := p != Vector2.INF and not _in_strip(p, door) and is_clear(p, holes, stood)
+			if free and not (shut_in.is_valid() and shut_in.call(p)):
+				at = p
+				break
+		if at == Vector2.INF:
+			GameLog.say("No clear spot outside for civilian %d; %d placed" % [i + 1, i])
+			return
+		stood.append(at)
+		civilians.append(_add(CIVILIAN_SCENE, npc_name("Civilian", i), at))
+
+
+## Where a civilian may start, before the keep-clear rules: a point of the floors `ground`
+## (`_civilian_ground`) drawn from `rng` by their area, or INF when it falls in one of the
+## buildings `bodies` (a district's sidewalk tile runs under its tower). The one choice of a
+## civilian's spawn point.
+func _civilian_candidate(ground: Array, bodies: Array, rng: RandomNumberGenerator) -> Vector2:
+	var rect: Rect2 = WeightedPick.pick(rng, ground)
+	var p := rect.position + Vector2(rng.randf(), rng.randf()) * rect.size
+	for body: Rect2 in bodies:
+		if body.has_point(p):
+			return Vector2.INF
+	return p
+
+
+## The sidewalks civilians may start on at `site` (a district's root or a lone house), as
+## `WeightedPick` rows by their area. Empty with no ground outside (a hand-built house has no
+## street).
+func _civilian_ground(site: Node2D) -> Array:
+	var floors := DistrictReads.get_district_street(site)
+	if floors.is_empty():
+		floors = WorldGen.get_street(site)
+	var walks := floors.filter(func(f: Dictionary) -> bool: return f["kind"] == "sidewalk")
+	var rows: Array = []
+	for piece: Dictionary in walks:
+		rows.append([piece["rect"], (piece["rect"] as Rect2).get_area()])
+	return rows
+
+
+## The rects a civilian's centre keeps out of at `site`: each tower of a district grown by its
+## podium band and margin, else the lone house's rooms' bounds grown by the margin (the wall's
+## face), both by CIVILIAN_BODY.
+func _building_bodies(site: Node2D) -> Array:
+	var out: Array = []
+	var reach := WorldGenTowerConfig.podium_depth + WorldGenTowerConfig.margin + CIVILIAN_BODY
+	for tower: Dictionary in DistrictReads.get_towers(site):
+		out.append((tower["rect"] as Rect2).grow(reach))
+	if out.is_empty():
+		var house := WorldGen.bounds(WorldGen.get_rooms(site))
+		out.append(house.grow(WorldGenTowerConfig.margin + CIVILIAN_BODY))
+	return out
+
+
 ## The front entrance `front` (its opening, `{ pos, width, rooms, outward, ... }`) as the team is
 ## placed by it: `{ pos, out, width }` (its centre, the way out of its room among `rooms`, the
 ## opening's `outward` for that room, and its width), or `{}` when there is none.
@@ -222,10 +315,15 @@ func npc_name(base: String, index: int) -> String:
 ## tree: a body added at the world origin and moved afterwards overlaps whatever stands there for a
 ## moment, and the physics launches that piece (or the NPC) across the map.
 func add_npc(scene: PackedScene, node_name: String, pos: Vector2) -> void:
+	combatants.append(_add(scene, node_name, pos))
+
+
+## Instance `scene` named `node_name` at `pos`, hand it the house (`bind`) and add it to `world`.
+func _add(scene: PackedScene, node_name: String, pos: Vector2) -> Node:
 	var npc := scene.instantiate()
 	npc.name = node_name
 	npc.position = world.to_local(pos)
 	if bind.is_valid():
 		bind.call(npc)
 	world.add_child(npc)
-	combatants.append(npc)
+	return npc

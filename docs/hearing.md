@@ -20,8 +20,11 @@ the gait:
 | crouched | 100 px | `hear_crouch` |
 
 (Running wins over walking; a crouched body cannot run.) Its own side's steps it never takes for anyone's: the walker's `faction` is how
-it knows its own team, as a person knows the sound of the squad around them. A character it can see right now is no news. A deafened
+it knows its own team, as a person knows the sound of the squad around them. A civilian's steps (faction `civilian`) are no
+one's to follow either: nothing is remembered of them. A character it can see right now is no news. A deafened
 NPC (`docs/grenades.md` G15) hears none.
+
+Tests: `ai/civilian/civilian_footsteps_no_lead`.
 
 A heard step is remembered as `heard_footsteps` (`{ pos }`, one per walker, the latest step standing for it, kept `tuning.memory.lead_ttl`, 20 s;
 `debug_memory()["footsteps"]`, `[{ pos, age }]` like `gunfire`). It is used three ways:
@@ -36,7 +39,8 @@ window's end drops it whatever happened. Which lead an investigator picks does n
 
 Tests: `ai/perception/footsteps_heard_by_gait` (scripted: walk, run and crouch in and out of range through a wall, an ally unheard),
 `ai/investigate/footsteps_lead` (recorded Von: a defender hears an invader in the next room and investigates),
-`ai/grenade/stun_entry_footsteps_heard` (recorded Von: the stack bangs the room the steps came from).
+`ai/grenade/stun_entry_footsteps_heard` (recorded Von: the stack bangs the room the steps came from),
+`ai/civilian/civilian_footsteps_no_lead` (scripted: a civilian's steps are not remembered).
 
 ## Numbers
 

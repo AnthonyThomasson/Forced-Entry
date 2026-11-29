@@ -7,18 +7,19 @@ extends Node
 ##
 ## A walk accounts for the characters the NPC KNOWS of (its part `crowd`, locomotion/loco_crowd.gd:
 ## `bodies`, the perception's contacts, what it sees or saw a moment ago; never a body it has not
-## seen), and never walks into one. A body at rest on the walk is gone round, however far round, by
-## the navigation domain's steering map, which has the characters at rest carved out too; when that
-## map has no way round (the body seals the only way, or has only just stopped and is not carved
-## yet) or the body stands on the destination, the walk stops short of it, waits, and re-plans: a
-## free spot near a taken destination, else the caller is told the way is blocked
-## (`crowd.take_blocked`) and may choose another walk. Two walkers coming at each other do not
-## collide: one gives way (its part `give_way`, loco_give_way.gd). A walk the entry guard covers
-## also keeps out of the view of every doorway into a room not clear for passing when it can (its
-## part `doors`, loco_doors.gd): on the Navigation domain's avoid map, which has those views carved
-## out too, when the route round them is within the cap the perception works out. Every other walk
-## is the plain map's (furniture only). Its part `stall` (loco_stall.gd) samples the character's
-## progress for the stuck overlay.
+## seen), and never walks into one. Civilians are left out of them: the walk goes on into one and
+## shoves past, so it is for a civilian to keep out of an NPC's way. A body at rest on the walk is
+## gone round, however far round, by the navigation domain's steering map, which has the characters
+## at rest carved out too; when that map has no way round (the body seals the only way, or has only
+## just stopped and is not carved yet) or the body stands on the destination, the walk stops short
+## of it, waits, and re-plans: a free spot near a taken destination, else the caller is told the way
+## is blocked (`crowd.take_blocked`) and may choose another walk. Two walkers coming at each other
+## do not collide: one gives way (its part `give_way`, loco_give_way.gd). A walk the entry guard
+## covers also keeps out of the view of every doorway into a room not clear for passing when it can
+## (its part `doors`, loco_doors.gd): on the Navigation domain's avoid map, which has those views
+## carved out too, when the route round them is within the cap the perception works out. Every other
+## walk is the plain map's (furniture only). Its part `stall` (loco_stall.gd) samples the
+## character's progress for the stuck overlay.
 ##
 ## Steering always aims at the next navmesh waypoint, so the character's own push physics bulldoze
 ## furniture sitting on the route without ever tunnelling a wall. It is behaviour's movement tool

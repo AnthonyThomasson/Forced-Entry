@@ -208,7 +208,8 @@ static func _join(held: Array) -> void:
 
 
 ## The world points of the living characters under `root` that are walking (collision layer still
-## set, moving at `NavBuilder.REST_SPEED` or more): the complement of `NavBuilder.character_holes`.
+## set, moving at `NavBuilder.REST_SPEED` or more): the complement of `NavBuilder.character_holes`
+## (those in the group `NavBuilder.UNCARVED` in neither).
 static func walking_at(root: Node) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	if root == null:
@@ -217,6 +218,7 @@ static func walking_at(root: Node) -> Array[Vector2]:
 		var body := node as Node2D
 		if (body != null
 				and body.is_in_group(&"characters")
+				and not body.is_in_group(NavBuilder.UNCARVED)
 				and not body.get(&"is_dead")
 				and TwinSpace.real_velocity_of(body).length() >= NavBuilder.REST_SPEED):
 			out.append(body.global_position)

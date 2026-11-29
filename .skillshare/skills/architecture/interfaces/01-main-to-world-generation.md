@@ -15,10 +15,16 @@
    - District reads: `WorldGen.house_of(district) -> Node2D` (the house node, on which `get_rooms`, `get_openings`, `get_doors` and
 	 `get_lobbies` read as for a lone house; null for no district), `district_rooms(district) -> Array` (every tower's rooms in world
 	 space, the house's keys plain and a neighbour's `<block>:<key>`, block 0 to 8, so no two clash) and `district_bounds(district) ->
-	 Rect2` (the street pieces' rect out to where the shells begin: what the nav bake must cover). The test reads are `DistrictReads`
-	 (`get_towers(district)`: `{ block, plan, turn, node, rect, front, shadow, podium, awning, sign }` per tower, block 4 the house;
+	 Rect2` (the street pieces' rect out to where the shells begin: what the nav bake must cover). Other reads: `DistrictReads`
+	 (`get_towers(district)`: `{ block, plan, turn, node, rect, front, wall, shadow, podium, awning, sign }` per tower, block 4 the house;
 	 `get_shells(district)`: `{ rect, node, holder }`; `get_district_street(district)`: `{ kind, role, rect, node, block }` per street
 	 floor) and `WorldGen.get_streetlights` / `get_clutter` on the district root (the lamps of every sidewalk, the sidewalk clutter).
+   - `DistrictWalkways.of(district) -> Dictionary` — a district's walkway graph, for walking (a copy):
+	 `{ nodes, neighbours, blocks }`, `nodes` a `PackedVector2Array` of world-space waypoints, `neighbours` an `Array` parallel to it
+	 of `PackedInt32Array`s, the nodes a straight walk away (listed from both ends), `blocks` each node's block. Corner nodes mid-sidewalk round every block,
+	 edges along the sidewalks and over each inner-road crossing (not the outer ring roads); none enters a tower, the
+	 house included, or leaves the sidewalk outside a crossing. Clutter is not routed round. Empty for no district.
+	 `DistrictWalkways.nearest(graph, point) -> int` — its node nearest `point` in a straight line, -1 for none.
    - `WorldGen.get_rooms(house) -> Array` — `{ key, type, rect }` dicts (world-space `rect`), from the house's `rooms` metadata.
    - `WorldGen.get_openings(house) -> Array` — `{ pos, width, front, exit, rooms, outward, door }` dicts, from its `openings` metadata:
 	 `rooms` = keys of the rooms the doorway joins, `outward` parallel to `rooms` (each the unit normal out of that room through the
@@ -31,8 +37,8 @@
 	 world rect, `node` the floor stencil laid in it, `text` what it says ("WIP ELEVATOR LOBBY"). A tower has exactly one, empty of pieces
 	 and clutter; a house plan has none.
    - `WorldGen.bounds(rooms) -> Rect2` — the bounding box of room dicts (zero `Rect2` for none).
-   - Run-down dressing, read from the `wear`, `clutter`, `street` and `streetlights` metadata (empty for a hand-laid layout; only tests
-	 call these four getters): `WorldGen.get_wear(house)` — `{ room, pos, layer }` per wear cluster (`layer` the CanvasItem drawing that
+   - Run-down dressing, read from the `wear`, `clutter`, `street` and `streetlights` metadata (empty for a hand-laid layout; of these four, the
+	 match calls `get_street`, for a lone house's civilians): `WorldGen.get_wear(house)` — `{ room, pos, layer }` per wear cluster (`layer` the CanvasItem drawing that
 	 room's wear, one per room); `WorldGen.get_clutter(house)` — `{ room, key, node }` per walk-over clutter piece (non-solid, never
 	 carved into the nav map); `WorldGen.get_street(house)` — `{ kind, rect, node }` per piece of the street ring (`kind` `street` /
 	 `sidewalk`; none registers a `SoundSurface`, interface 16, so footsteps out there stay `outdoor`); `WorldGen.get_streetlights(house)`
@@ -48,8 +54,7 @@
 	 metadata a generated house carries (a doorway declaring a `door` reports `door` true; a door on one room's wall only is the front entrance), so `get_rooms`, `get_openings` and
 	 `NavBuilder` read them unchanged. No other caller writes those keys.
 
-   `MatchBuilder` (interface 23) generates a district (else stages the spec's house) with the house's front entrance where the spec puts
-   it, fixes draw order and builds the nav map over every tower and street (interface 9). Its `match_spawner.gd` places defenders and the invader team through the house's `get_rooms` / `get_openings`
-   only (a neighbour tower is outside for the AI) (rules: `spawn_clearance` / `invader_margin` of the match spec read off `NavBuilder.furniture_holes`; the invader group beside
-   the front door, `docs/leadership.md` LD27), and hands every NPC the house's `get_openings` (tactical entry) and an invader the
-   front entrance. It never touches world-gen internals.
+   `MatchBuilder` (23) generates a district (else stages the spec's house) with its front entrance where the spec puts it, fixes draw
+   order and builds the nav map over every tower and street (9). Its `match_spawner.gd` places defenders and the invader team through the house's `get_rooms` / `get_openings`
+   only (a neighbour tower is outside for the AI) (rules: `domain-main` (`placement.md`)), civilians on `get_district_street`'s sidewalks off `get_towers`' rects (walkways: 23), and hands every NPC the house's `get_openings` (tactical entry) and an invader the
+   front entrance. No internals.

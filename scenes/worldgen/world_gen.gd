@@ -4,10 +4,11 @@ class_name WorldGen
 ## whole run (the plan pick is its first draw, so a seed reproduces everything), and builds
 ## the house via HouseSpawner. Callers (Main) never touch HouseDefinitions/HouseSpawner
 ## directly — `generate`, `get_rooms`, `get_openings`, `bounds`, `annotate_layout`, the read-only
-## catalogue lookups and the test reads `get_wear`, `get_clutter`, `get_street` and
-## `get_streetlights` and `get_lobbies` are the whole surface World-Gen exposes, with
-## `generate_district` and its reads `house_of`, `district_rooms` and `district_bounds` (a
-## district's test reads are `DistrictReads`).
+## catalogue lookups, `get_street` (the match stands a lone house's civilians on it) and the test
+## reads `get_wear`, `get_clutter`, `get_streetlights` and `get_lobbies` are the whole surface
+## World-Gen exposes, with `generate_district` and its reads `house_of`, `district_rooms` and
+## `district_bounds` (a district's other reads are `DistrictReads`, its walkway graph
+## `DistrictWalkways`).
 
 ## Whether the shared art and the furniture's flat 3D art have been handed to PixelArt (once a
 ## process each: the art is cached for good).
@@ -163,7 +164,7 @@ static func get_clutter(house: Node2D) -> Array:
 
 ## The street ring round a generated house as an Array of { kind, rect, node }: `kind` `street` or
 ## `sidewalk`, `rect` the piece's WORLD rect and `node` the floor that draws it (none of them a
-## sound surface). Empty for a null house or a hand-laid layout. (A test read.)
+## sound surface). Empty for a null house or a hand-laid layout.
 static func get_street(house: Node2D) -> Array:
 	if house == null:
 		return []

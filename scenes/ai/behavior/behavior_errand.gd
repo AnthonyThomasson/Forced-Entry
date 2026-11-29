@@ -60,21 +60,22 @@ func debug_coverage() -> Dictionary:
 	return out
 
 
-## The characters a walk accounts for: every contact the NPC knows of, less one out of sight whose
-## last-known spot, near enough to matter (`WALK_BODY_RANGE`), it can see now with nobody on it (it
-## has moved on unseen).
+## The characters a walk accounts for: every contact the NPC knows of (a civilian is never one: the
+## NPC walks on and shoulders past it), less one out of sight whose last-known spot, near enough to
+## matter (`WALK_BODY_RANGE`), it can see now with nobody on it (it has moved on unseen).
 func _walk_bodies() -> Array:
 	var here: Vector2 = behavior._character.global_position
+	var bodies: Array = behavior.fight.known
 	var spots: Array = []
-	for c in behavior.fight.known:
+	for c in bodies:
 		if not c["visible"] and (c["pos"] as Vector2).distance_to(here) <= WALK_BODY_RANGE:
 			spots.append(c["pos"])
 	if spots.is_empty():
-		return behavior.fight.known
+		return bodies
 	var empty: Array = behavior._perception.sight.visible_points(spots)
 	if empty.is_empty():
-		return behavior.fight.known
-	return behavior.fight.known.filter(func(c): return c["visible"] or not empty.has(c["pos"]))
+		return bodies
+	return bodies.filter(func(c): return c["visible"] or not empty.has(c["pos"]))
 
 
 ## Advance an active interaction: hold it until its dwell runs out, the character leaves it, or the

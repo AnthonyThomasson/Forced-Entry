@@ -24,7 +24,7 @@ only (the browser also calls it to list the switches).
 - **Vehicles** are placed after the nav bake and are not carved (the AI ignores vehicles); the world then waits one
   physics frame before the actors, because a new body joins the physics space at the next step. A kind with no scene
   places nothing and `t.vehicle(id)` is null.
-- **Actors:** kind `puppet` (scripted), `player` (human-driven), `defender`, `invader` or a scene path. `props` are set
+- **Actors:** kind `puppet` (scripted), `player` (human-driven), `defender`, `invader`, `civilian` or a scene path. `props` are set
   before `_ready`; a `component:prop` key reaches a component through `set_indexed` (`"anatomy:pose:gait:_stride"`,
   `"inventory:start_rounds"`, `"weapon:ammo:spare_magazine_types"`, `"movement:speed"`; the default is two standard magazines per
   gun, so a test counting spares sets it). `start_slot` is an `ItemRegistry` slot.
@@ -40,7 +40,7 @@ only (the browser also calls it to list the switches).
   long a squad keeps its members' entry claims; by default the NPCs' `tuning.radio.callout_ttl`, which is 0 over puppets
   alone, so a squad of puppets keeps no claim unless `claim_ttl` names one. A world that declares no squads has none.
 - **A whole match:** `declared_match(overrides)` populates one over the staged world as Main does
-  (`MatchBuilder.populate`); `overrides` are `MatchBuilder.spec`'s. Its `human` may name an actor (`{ actor, side, lead,
+  (`MatchBuilder.populate`); `overrides` are `MatchBuilder.spec`'s (`civilians` 0 unless named). Its `human` may name an actor (`{ actor, side, lead,
   at }`): joined to its side, armed and handed its stack radio. The match's NPCs are not test actors: read them off
   `t.world.match_handle`. Declare `squads` or `declared_match`, not both (an error).
 - **The player's view:** `view(actor_id)` names the actor the world's `PlayerView` follows when the `vision.enabled` switch is on (else
