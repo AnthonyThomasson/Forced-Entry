@@ -8,7 +8,7 @@ extends GameTest
 ## glass-panel door and
 ## a hollow one in them, and the test changes what the cone can see in every way the spec lists:
 ##   - the viewer still, then turning;
-##   - a wardrobe and the walls dented again and again (their colliders cut into more shapes);
+##   - a wardrobe and the walls hit again and again (the walls dent, cut into more shapes);
 ##   - a wardrobe shoved across the room, and one freed, and one added;
 ##   - a door swung wide and shut, a glass-panel door's panes shattered, a door knocked down;
 ##   - in a world of its own, a counter the viewer looks over standing and not ducked, the viewer
@@ -184,8 +184,9 @@ func _turning(t: TestContext, checker: Checker, eye: Node2D) -> void:
 	t.require(await Probe.place(t, eye, EYE_AT, Vector2.RIGHT), "the viewer faces east again")
 
 
-## What the viewer sees is hit again and again, at the places its cone ends on; each hit dents, and
-## the collider is cut anew in a frame or two with no move of the body.
+## What the viewer sees is hit again and again, at the places its cone ends on; a hit on a wall
+## dents it, and its twin is cut anew in a frame or two with no move of the body (a piece keeps its
+## shape).
 func _dents(t: TestContext, checker: Checker) -> void:
 	# The pieces are held still, so that a dent re-cuts a wall's twin with no move of a body (a
 	# piece hit while free is shoved, and a cone that rebuilds as it moves hides a missed re-cut).
