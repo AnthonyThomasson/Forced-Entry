@@ -22,7 +22,7 @@
 	 - `BloodDecals.layer(parent)`: the batched decal layer under a world node.
 	 - `BloodFootprints` (Node child, character): `step(foot, fall: Footfall)` on each footfall prints a sole if the foot carries wet blood
 	   (`Footfall`, `physics/blood/footfall.gd`: `at`, `direction`, `length`, `width`, `inner`, `speed`).
-	 - `BloodSmear` (Node child, objects): `set_footprint(polygon)`, then drags blood out of a puddle as ribbons while the body slides.
+	 - `BloodSmear` (Node child, objects): `set_footprint(polygon)`, then drags blood out of a puddle as ribbons while the body slides; `footprint()` returns a copy of that polygon (a test read).
 	 - `BloodSurface` (static): `register(rect, groove: Callable(world, half_width) -> 0..1, porous) -> id` / `unregister(id)`.
 	   Objects' `Floor` registers its room so a bleed-out flow runs along grout/seams; rugs register porous (blood
 	   sinks in).
