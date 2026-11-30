@@ -54,13 +54,13 @@ Tests: the projectile tests of O6 to O9.
 **O6. Stopped or through.** The projectile weighs the armour after the ricochet check: a round whose power x speed factor is below the
 `stop_power` is **stopped** (outcome `blocked`, it embeds). A glancing round (squareness below `bounce_square_max` 0.5) off armour of P 80 or more
 (`penetration_bounce_min`: only the steel plate, P 95) **ricochets** by the usual rule before that. A stopped or ricocheted round deals the armour's
-`blunt` share of its zoned damage and does nothing else to the body: no wound, no dent (`damage_taken()` stays where it was), no blood and no exit;
+`blunt` share of its zoned damage and does nothing else to the body: no wound (`damage_taken()` stays where it was), no blood and no exit;
 its debris is the armour's material and colour, and its `&"hit"` event carries the armour's `material`, which is how the impact is heard: the
 steel plate as `metal`, the ceramic plate as `ceramic`, the helmet as `composite`, the soft panels as `fabric`. A round that beats the stop
 power is **through**: it loses speed against the armour's P as any penetration does, always goes on (never embeds as too slow), its event
 and sound are `inner_material` (flesh) and outcome `penetrate`, and the body takes its zoned damage less the armour's `reduction`, with the
 wound, the blood and the blood carried on as for a bare body.
-Tests: `projectile/armour_stop_feedback` (steel, ceramic, helmet, soft vest and a bare body: no dent, blood or exit; heard as metal, ceramic,
+Tests: `projectile/armour_stop_feedback` (steel, ceramic, helmet, soft vest and a bare body: no recorded damage, blood or exit; heard as metal, ceramic,
 composite, the vest's material, flesh), `projectile/helmet_stops_pistol_not_rifle`, `projectile/soft_vest_stops_pistol_smg_not_rifle`.
 
 **O7. Garments that protect.** The **helmet** (composite, stop power 1.2) covers the head, all round: it stops a pistol and an SMG round,

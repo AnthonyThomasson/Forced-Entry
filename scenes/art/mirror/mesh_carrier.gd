@@ -27,13 +27,12 @@ extends Node3D
 ##
 ## A mesh that changes without its body's transform changing (a limb, a crouch, a wheel's spin) has
 ## two ways: a `mirror_update(body)` method on the mesh node, called each frame the mesh shows, or
-## `remirror(node)` to build it again (a dent, an outfit); a body's signal `reshaped` (a hit piece's
-## dents, cut again) builds it again too. A mesh node may also have `on_body_died(body) -> bool`
-## (true: stay shown). `mesh-hook.md` says which to use when. One that also has `mirror_reach() ->
-## float` (3D units: all it draws stays that far round its origin, and none of it casts a shadow)
-## is not asked for its pose while the view's camera does not reach that sphere: it is looked at
-## again after the camera rig has moved the camera (`_catch_up`), before the picture is drawn, and
-## while the tree is paused too, as the camera then still moves.
+## `remirror(node)` to build it again (a new outfit). A mesh node may also have
+## `on_body_died(body) -> bool` (true: stay shown). `mesh-hook.md` says which to use when. One that
+## also has `mirror_reach() -> float` (3D units: all it draws stays that far round its origin, and
+## none of it casts a shadow) is not asked for its pose while the view's camera does not reach that
+## sphere: it is looked at again after the camera rig has moved the camera (`_catch_up`), before the
+## picture is drawn, and while the tree is paused too, as the camera then still moves.
 
 ## A builder made `mesh` for the physics body `body` (again when the body's mesh is built again):
 ## what a domain-blind watcher of the meshes (the wall fade) connects to.
@@ -139,7 +138,7 @@ func mesh_of(body: Node) -> Node3D:
 	return null if rows.is_empty() else (rows[0] as Dictionary)["node"]
 
 
-## Build `node`'s mesh again now, the old one freed. For a change of shape (a dent, a crouch, a new
+## Build `node`'s mesh again now, the old one freed. For a change of shape (a crouch, a new
 ## outfit), not of pose: a pose is `mirror_update`.
 func remirror(node: Node2D) -> void:
 	if not is_instance_valid(node) or not node.is_inside_tree():
@@ -286,7 +285,7 @@ func _lost(row: Dictionary) -> void:
 	_pending[(body as Node).get_instance_id()] = body
 
 
-## Carry what is pending (a rebuilt collider, a lost mesh) once the frame's own scripts have run.
+## Carry what is pending (a lost mesh, a twin still to come) once the frame's own scripts have run.
 func _mesh_pending() -> void:
 	if _pending.is_empty():
 		return
@@ -469,27 +468,15 @@ func _drop(body: Node) -> void:
 	_rows.erase(id)
 
 
-## Watch `body` leave the tree, say it was `reshaped` (a piece whose dents were cut again) and, if
-## it can die, die.
+## Watch `body` leave the tree and, if it can die, die.
 func _watch(body: Node) -> void:
 	var leaving := _on_body_exiting.bind(body)
 	if not body.tree_exiting.is_connected(leaving):
 		body.tree_exiting.connect(leaving)
-	if body.has_signal(&"reshaped"):
-		var again := _on_reshaped.bind(body)
-		if not body.is_connected(&"reshaped", again):
-			body.connect(&"reshaped", again)
 	if body.has_signal(&"died"):
 		var dying := _on_body_died.bind(body)
 		if not body.is_connected(&"died", dying):
 			body.connect(&"died", dying)
-
-
-## A carried body's silhouette changed (a piece's dents were cut again): its mesh is built again on
-## the next update, as `remirror` does.
-func _on_reshaped(body: Node) -> void:
-	if is_instance_valid(body):
-		_pending[body.get_instance_id()] = body
 
 
 ## A carried body leaves the tree: its meshes go.

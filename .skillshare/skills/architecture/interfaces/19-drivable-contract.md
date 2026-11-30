@@ -25,7 +25,7 @@
       `speed()` (px/s, unsigned), `engine_state()` (`{ running, rpm, load }`), `slip()` (0 while the tyres grip), `wheel_angle()`,
       `brake_lights()`, `view_zoom_out()` (`VehicleDriveConfig.zoom_out` × speed / top speed: how far a camera following someone aboard zooms
       out).
-    - **Its other contracts:** hittable (3), Deformable / debris / impulse (4), pushable (5), the `vehicle` / `engine` / `skid` topics (10),
+    - **Its other contracts:** hittable (3), `Deformation` dents / debris / impulse (4), pushable (5), the `vehicle` / `engine` / `skid` topics (10),
       its painters (12). General's camera reads `target.use.vehicle().view_zoom_out()` duck-typed (`has_method`), never
       `VehicleDriveConfig`; `player_controller.gd` calls `use.try_interact()` on `Keybinds.INTERACT` (Space). Only the sandbox and the
       tests place a vehicle: Main, World-Gen, the nav map and the AI do not know them.

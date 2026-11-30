@@ -20,9 +20,9 @@
    surface), `height` (px above the floor the striker met the body at, real: it picks a character's hit zone by the posture's `BodyHeights` bands; −1 = none: a blast strikes the whole body) and `spray_direction()`.
 
    The projectile decides the ballistic outcome, then hands the struck body a `HitInfo`; the body decides what a hit *does to it*: an
-   object spawns debris (interface 4); a character is dented, throws debris (blood, or its armour's chips when armour stops the round)
-   and bleeds (`BloodWound`); a vehicle is dented (`Deformable`), throws debris, is shoved at the hit (`Physics.impact_impulse`) and is
-   never destroyed. A round that meets a `stop_power` and does not beat it is blocked; one that beats it always penetrates, so on an
+   object spawns debris (interface 4), a wall is dented and a piece counts the damage and darkens (`Deformable`); a character counts the
+   damage, throws debris (blood, or its armour's chips when armour stops the round) and bleeds (`BloodWound`); a vehicle is dented
+   (`Deformation`), throws debris, is shoved at the hit (`Physics.impact_impulse`) and is never destroyed. A round that meets a `stop_power` and does not beat it is blocked; one that beats it always penetrates, so on an
    armoured body `penetrated == false` reads "stopped by the armour" (only the armour's blunt share lands, no wound).
 
    Strikers that call `take_hit`: the projectile, and the grenade's `Explosion` (Projectile System, `Explosion.frag`: a blast hit carries

@@ -36,7 +36,7 @@ is minimized, and on macOS also when it is fully covered; on Windows a covered w
 share one main-loop iteration).
 One-shot work (`Perf.time_ms`) keeps a `const` budget at the
 top of its test, about 4x the baseline stated in the comment above it. `Perf.within` prints `PERF <label> <value>
-(budget <limit>)`, traces it and fails the check with the value. Counts (nodes, dents, pools) are asserted tightly.
+(budget <limit>)`, traces it and fails the check with the value. Counts (nodes, pools) are asserted tightly.
 
 **The standard is never loosened to fit a slower game:** make the game faster, or state in the test why one load is
 heavier than a match. A budget moves only by the user's decision on a ticket (#195 item 4 and rule 13, for `grenade_match_stress`'s p95 and worst frame).
@@ -46,7 +46,7 @@ Update the "before" numbers in a test's comment only when its load changes.
 
 - **Measured:** wall-clock ms per frame (`Perf.frame_stats` → avg / p95 / max): the main-loop iteration a frame ran in.
   Headless `--fixed-fps` steps one physics frame an iteration, so this is the CPU cost; rendering is not covered. Also
-  `Perf.time_ms` and exact counts (`Perf.nodes()`, `Despawner.count()`, dent and blood-pool caps).
+  `Perf.time_ms` and exact counts (`Perf.nodes()`, `Despawner.count()`, blood-pool caps).
 - **The match guards share one match and warm-up:** `configure_match(s, per_side)` declares it (the downtown district
   `MATCH_SEED` with `MATCH_PLAN` as its centre house, pinned to the largest plan so a catalogue change never shrinks it; `s.declared_match`;
   scripted Von; callouts, vision and pursuit on; `worldgen.doors` off until #178 and #159 make the entry door-aware, the way the older AI

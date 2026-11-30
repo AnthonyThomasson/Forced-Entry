@@ -44,4 +44,4 @@ a road firefight and blast, bleeding and a blast at zoom 3 and 1).
 
 Smears lose their feathered edge; pool soak tufts are one tone. A chip
 lags its 2D node by a frame, and one past `flying_room` is shown from where it lands. Debris and bits are 2D-sized, so sub-pixel at zoom 1.
-Object dents and the bloody mark under a hole are Objects' and Vehicles' meshes. The shock ring is 3D only.
+Wall and vehicle dents are Objects' and Vehicles' meshes. The shock ring is 3D only.

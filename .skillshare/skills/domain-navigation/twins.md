@@ -14,8 +14,8 @@ frame for its twin.
 - **Holes** (`NavHoles.cut`): the convex hull of each shape's footprint grown by `OBSTACLE_MARGIN` (a polygon offset, corners mitred: a
   rectangle stays one); an upright cylinder (a round piece, a character) is `NavHoles.CIRCLE_SEGMENTS` (10) points round `r + margin`, as the 2D circle
   was (the twin's own 16-sided disc moved ambush posts and broke recorded AI fights). A tipped piece's twin is tilted: the hull of what its parts reach.
-- **Caches** (`NavPieces`, `NavHoles.hull_of`): a hull is cut again when its stamp (twin and pose) changes. A dent does not change a twin (it keeps the
-  outline it was built with), so a shot-up piece's hole stays its full footprint, and a wall's dent is already in its twin (`WallTwin`).
+- **Caches** (`NavPieces`, `NavHoles.hull_of`): a hull is cut again when its stamp (twin and pose) changes. A hit does not change a piece's twin, so a
+  shot-up piece's hole stays its full footprint, and a wall's dent is already in its twin (`WallTwin`).
 - **A footprint moved by hand** (a 2D piece's `global_position` set by a test) reaches its twin up to `TwinSpace.PARK_SPREAD` frames later: wait for it, or move the twin.
 - **What it moved** (measured at b2777f4b against the 2D-collider read it replaced; the old test went with the colliders, its figures are recorded in
   `tests/_navigation/bake_baseline.gd` and `navigation/bake_matches_recorded_colliders` (+ `_house`) reproduces them from the twins: a district, seed 7, and a
