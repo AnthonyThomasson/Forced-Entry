@@ -1,7 +1,7 @@
 extends GameTest
-## Performance guard: hundreds of hits land on one chair and one character. Deformation, debris and
-## blood each have a cap (`PhysicsDeformConfig.max_impacts`, the Despawner, the per-body splatter
-## cap); the caps hold and frame cost stays within budget while the hits land.
+## Performance guard: hundreds of hits land on one chair and one character. Debris and blood each
+## have a cap (the Despawner, the per-body splatter cap); the caps hold and frame cost stays within
+## budget while the hits land.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const HITS_PER_FRAME := 4
@@ -14,9 +14,9 @@ const BLOOD_SPLAT_LIMIT := 80
 
 func describe() -> Dictionary:
 	return {
-		"name": "Hundreds of hits keep deformation, debris and blood capped",
-		"description": "600 hits land on a chair and 600 on a sturdy character; recorded dents, "
-			+ "tracked debris and blood splatters stay capped and frame cost stays within budget.",
+		"name": "Hundreds of hits keep debris and blood capped",
+		"description": "600 hits land on a chair and 600 on a sturdy character; tracked debris and "
+			+ "blood splatters stay capped and frame cost stays within budget.",
 		"tags": ["deformation", "debris", "blood"],
 		"timeout": 30.0,
 	}
@@ -44,12 +44,6 @@ func _hit(at: Vector2, i: int, source: Node) -> HitInfo:
 func run(t: TestContext) -> void:
 	var chair := t.object(&"chair")
 	var victim := t.actor(&"victim")
-	var deformable: Node = null
-	for child in chair.get_children():
-		if child is Deformable:
-			deformable = child
-	if not t.require(deformable != null, "the chair composes a Deformable"):
-		return
 	await t.frames(2)
 
 	var land := func(frame: int):
@@ -60,11 +54,6 @@ func run(t: TestContext) -> void:
 	var stats := await Perf.frame_stats(t, FRAMES, land)
 	Perf.within_frames(t, "hit overload", stats)
 
-	t.check(
-		deformable.impacts.size() <= PhysicsDeformConfig.max_impacts,
-		"recorded dents stay capped (%d, cap %d)"
-			% [deformable.impacts.size(), PhysicsDeformConfig.max_impacts],
-	)
 	t.check(
 		Despawner.count() <= Despawner.max_scene_objects,
 		"the Despawner cap holds (%d tracked)" % Despawner.count(),

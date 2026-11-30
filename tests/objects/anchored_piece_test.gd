@@ -2,11 +2,11 @@ extends GameTest
 ## R8 (ticket #61): an object whose definition sets `anchored: true` is a solid piece that never
 ## moves. Four posts of a test definition (spawned through ObjectFactory, interface 2) are each
 ## struck one way, a walking push, a leg kick, a pistol shot and a frag blast, and none of them
-## moves or turns; the shot still dents its post (the hittable contract, interface 3: a dent is
-## recorded in `hit_marks()`). Each post has a twin from the same definition without `anchored`,
-## struck the same way at the same time, which must be shoved: that proves each strike was strong
-## enough to move a piece of that weight, so a post standing still is the anchoring and not a strike
-## that missed.
+## moves or turns; the shot still damages its post (the hittable contract, interface 3: its
+## `Deformable` counts the damage). Each post has a twin from the same definition without
+## `anchored`, struck the same way at the same time, which must be shoved: that proves each strike
+## was strong enough to move a piece of that weight, so a post standing still is the anchoring and
+## not a strike that missed.
 
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 ## Where the grenade is thrown from.
@@ -37,7 +37,7 @@ func describe() -> Dictionary:
 		"name": "An anchored piece never moves",
 		"description": "Posts defined with anchored: true stay put under a walking push, a kick, a "
 			+ "shot and a frag blast (an unanchored twin is shoved by each), and the shot still "
-			+ "dents its post.",
+			+ "damages its post.",
 		"tags": ["objects", "anchored", "pushable", "hittable", "streetlight"],
 		"timeout": 24.0,
 	}
@@ -150,7 +150,7 @@ func _kick(t: TestContext) -> void:
 	_judge(t, &"kick", before, twin_before, "kick")
 
 
-## A puppet shoots each post with a pistol: the anchored one is dented but not shoved.
+## A puppet shoots each post with a pistol: the anchored one is damaged but not shoved.
 func _shot(t: TestContext) -> void:
 	var post: Node2D = t.object(&"shot")
 	var twin: Node2D = t.object(_twin(&"shot"))
@@ -173,10 +173,8 @@ func _shot(t: TestContext) -> void:
 		return
 	await t.seconds(1.0)
 	_judge(t, &"shot", before, twin_before, "shot")
-	t.check(
-		post.hit_marks().size() > 0,
-		"shot: the anchored post is dented by the round (%d marks)" % post.hit_marks().size(),
-	)
+	var damage: float = post.physics.deformable.damage_total
+	t.check(damage > 0.0, "shot: the anchored post is damaged by the round (%.1f)" % damage)
 
 
 ## A frag goes off between the last post and its twin.

@@ -1,11 +1,11 @@
 class_name Deformation
-## Physics System: stateless damage-deformation geometry, shared by furniture, walls, characters and
-## vehicles (their meshes and, for furniture/walls, collider rebuilds), so the shown silhouette and
-## any collider come from the same deformed polygon. The caller owns the
-## impact list. Tuning lives in PhysicsDeformConfig and PhysicsDeformLookConfig (the darkening),
-## and, for a character, CharacterHitConfig.
+## Physics System: stateless damage-deformation geometry. A wall cuts its dented segments with it
+## (the shown outline and the collider from one polygon), a vehicle keeps its marks in its impact
+## schema, a piece's blood smear takes its footprint from `base_ring`, and a damaged mesh darkens by
+## `darken`. The caller owns the impact list. Tuning lives in PhysicsDeformConfig and
+## PhysicsDeformLookConfig (the darkening).
 ##
-## An "impact" is a Dictionary in the drawer's local space:
+## An "impact" is a Dictionary in its owner's local space:
 ##   pos:    Vector2  contact point
 ##   inward: Vector2  unit direction INTO the surface (dents push points this way)
 ##   depth:  float    dent depth in px (from dealt damage)
@@ -18,17 +18,13 @@ class_name Deformation
 ## Multiplier that packs two piece ids into one dictionary key in `PieceScan._try_merge`, the scan
 ## `_convex_pieces` runs (ids stay far below it).
 const PIECE_PAIR_STRIDE := 65_536
-## Dented silhouettes `shape_polygon` keeps before it starts over (a dozen bodies, a few parts
-## each).
+## Dented wall segments `wall_polygon` keeps before it starts over.
 const POLYGON_CACHE_SIZE := 256
 ## The share of the way to a ring neighbour a dented point may be pushed along the outline (under
 ## half, so two neighbours pushed toward each other never meet).
 const NEIGHBOUR_REACH := 0.45
 
-## `shape_polygon`'s kept results: inputs hash -> [the inputs, the polygon].
-static var _polygon_cache: Dictionary = {}
-## The `n` points of the unit circle `base_ring` scales, from angle 0 round, by `n`; kept, as they
-## never change.
+## `_unit_ring`'s kept rings, by their point count: they never change.
 static var _unit_rings := {}
 ## The dented wall segments `wall_polygon` keeps, by the hash of their inputs: [inputs, polygon].
 static var _wall_cache := {}
@@ -61,22 +57,15 @@ static func push_impact(list: Array, hit: Dictionary, max_impacts: int) -> void:
 		list.pop_front()
 
 
-## Closed perimeter sample ring for a primitive shape, centered on the origin.
+## Closed perimeter sample ring for a primitive shape, centered on the origin: a fresh array each
+## call (callers may change theirs).
 static func base_ring(shape: String, size: Vector2) -> PackedVector2Array:
-	return _ring(shape, size, true)
-
-
-## `base_ring`, a circle's unit ring the one kept in `_unit_rings` (`kept`, on the main thread) or
-## made afresh (pure: a worker's cut reads and writes no shared state).
-static func _ring(shape: String, size: Vector2, kept: bool) -> PackedVector2Array:
 	var ring := PackedVector2Array()
 	match shape:
 		"circle":
 			var radius := size.x * 0.5
-			# The unit ring scaled: a fresh array each call (callers may change theirs), with no
-			# trig per point.
-			var n := maxi(3, PhysicsDeformConfig.circle_points)
-			var unit := _unit_ring(n) if kept else _unit_points(n)
+			# the kept unit ring scaled, with no trig per point
+			var unit := _unit_ring(maxi(3, PhysicsDeformConfig.circle_points))
 			return Transform2D(0.0, Vector2(radius, radius), 0.0, Vector2.ZERO) * unit
 		_:  # "square" / "rect"
 			var half := size * 0.5
@@ -93,32 +82,29 @@ static func _ring(shape: String, size: Vector2, kept: bool) -> PackedVector2Arra
 	return ring
 
 
-## The unit ring of `n` points kept in `_unit_rings`, made there on its first ask (main thread only:
-## it writes the shared cache).
+## The `n` points of the unit circle from angle 0 round, kept in `_unit_rings` and made there on
+## their first ask (main thread only: it writes the shared cache).
 static func _unit_ring(n: int) -> PackedVector2Array:
 	var ring: Variant = _unit_rings.get(n)
 	if ring == null:
-		ring = _unit_points(n)
+		var points := PackedVector2Array()
+		for i in n:
+			var a := TAU * float(i) / float(n)
+			points.append(Vector2(cos(a), sin(a)))
+		ring = points
 		_unit_rings[n] = ring
 	return ring
-
-
-## The `n` points of the unit circle from angle 0 round, made afresh: pure, so a worker thread may
-## make them.
-static func _unit_points(n: int) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for i in n:
-		var a := TAU * float(i) / float(n)
-		points.append(Vector2(cos(a), sin(a)))
-	return points
 
 
 ## Displace ring points near each impact: shallow smooth dents, or a deep jagged notch
 ## for `chunk` impacts (a "missing piece"). Points are clamped so they can't cross the
 ## shape center (which would fold the polygon inside out), nor pass a neighbour along the
 ## outline (`NEIGHBOUR_REACH`).
-static func deform(ring: PackedVector2Array, impacts: Array, radius: float,
-		core: float = PhysicsDeformConfig.back_margin) -> PackedVector2Array:
+static func deform(
+	ring: PackedVector2Array,
+	impacts: Array,
+	radius: float,
+) -> PackedVector2Array:
 	if impacts.is_empty():
 		return ring
 	var center := _centroid(ring)
@@ -130,7 +116,7 @@ static func deform(ring: PackedVector2Array, impacts: Array, radius: float,
 		var offset := _cap_along(ring, i, _dent_offset(p, i, impacts, radius))
 		# Clamp the displacement so a dent can't push the point past the object's opposite
 		# face (which would grow the silhouette out the back on repeated hits).
-		out[i] = _clamp_inside(ring, center, p, offset, core)
+		out[i] = _clamp_inside(ring, center, p, offset)
 	return out
 
 
@@ -188,11 +174,15 @@ static func _centroid(ring: PackedVector2Array) -> Vector2:
 ## A displaced boundary point kept inside the base outline. A dent may only cave the point
 ## INWARD: an offset that points out of the solid (e.g. an impact reaching a far-face point)
 ## leaves it put, and an inward offset is capped so it can't travel past the opposite face
-## minus a thin margin, nor into the solid `core` around the shape's center (so opposite
-## dents can't meet and fold a small silhouette inside out). Returns `p` unmoved or a point
-## that stays inside.
-static func _clamp_inside(ring: PackedVector2Array, center: Vector2, p: Vector2, offset: Vector2,
-		core: float) -> Vector2:
+## minus a thin margin, nor closer to the shape's center than that margin (so opposite dents
+## can't meet and fold the outline inside out). Returns `p` unmoved or a point that stays
+## inside.
+static func _clamp_inside(
+	ring: PackedVector2Array,
+	center: Vector2,
+	p: Vector2,
+	offset: Vector2,
+) -> Vector2:
 	if offset == Vector2.ZERO:
 		return p
 	var dir := offset.normalized()
@@ -201,10 +191,7 @@ static func _clamp_inside(ring: PackedVector2Array, center: Vector2, p: Vector2,
 		return p
 	var span := _exit_distance(ring, p, dir)
 	var limit := maxf(span - PhysicsDeformConfig.back_margin, 0.0)
-	# Stop the point at the edge of the central core, so it keeps its distance from the
-	# center. On big furniture this is slack (dents are far shallower); on a small body (a
-	# character) it is what lets dents go deep without opposite edges crossing.
-	var to_center := maxf(p.distance_to(center) - core, 0.0)
+	var to_center := maxf(p.distance_to(center) - PhysicsDeformConfig.back_margin, 0.0)
 	limit = minf(limit, to_center)
 	return p + dir * minf(offset.length(), limit)
 
@@ -226,34 +213,6 @@ static func _exit_distance(ring: PackedVector2Array, p: Vector2, dir: Vector2) -
 	return best
 
 
-## Deformed perimeter polygon for a furniture shape — the single source both the visuals
-## and the collider use. The central core scales with the shape, so a small body dents
-## deeply without folding while big furniture (whose dents never reach the core) is unchanged.
-## A dented silhouette is the same until the next hit, but it is asked for several times by each hit
-## (the collider rebuild, the drop shadow, the drawing) and again by every repaint of a character,
-## so the last few are kept, keyed by everything the result is made from.
-static func shape_polygon(shape: String, size: Vector2, impacts: Array) -> PackedVector2Array:
-	if impacts.is_empty():
-		return _shape_polygon(shape, size, impacts)
-	var inputs: Array = [
-		shape, size, impacts, PhysicsDeformConfig.core_fraction,
-		PhysicsDeformConfig.circle_points, PhysicsDeformConfig.rect_points_per_edge,
-	] + _deform_knobs()
-	return _cached(_polygon_cache, inputs, func(): return _shape_polygon(shape, size, impacts))
-
-
-## The silhouette of `shape` at `size` dented by `impacts`, computed afresh (`shape_polygon` caches
-## it); its ring from the kept unit ring when `kept`, else made afresh (`_ring`).
-static func _shape_polygon(
-	shape: String,
-	size: Vector2,
-	impacts: Array,
-	kept := true,
-) -> PackedVector2Array:
-	var core := minf(size.x, size.y) * 0.5 * PhysicsDeformConfig.core_fraction
-	return deform(_ring(shape, size, kept), impacts, PhysicsDeformConfig.radius, core)
-
-
 ## Deformed polygon for one wall segment: a thick rectangle (quad) along the centerline
 ## a→b, ends extended by half-thickness (like the collider), long edges subdivided so
 ## dents have resolution. Shared by the wall visuals and the wall collider rebuild.
@@ -266,8 +225,7 @@ static func wall_polygon(
 	if impacts.is_empty():
 		return _wall_polygon(a, b, thickness, impacts)
 	# A dented segment is the same until its next hit, and a wall repaints all its segments whenever
-	# one is struck: the last few are kept like `shape_polygon`'s, keyed by everything they are made
-	# from.
+	# one is struck: the last few are kept, keyed by everything they are made from.
 	var inputs: Array = [a, b, thickness, impacts] + _deform_knobs()
 	var make := func(): return _wall_polygon(a, b, thickness, impacts)
 	return _cached(_wall_cache, inputs, make).duplicate()
@@ -318,8 +276,8 @@ static func _wall_polygon(
 	return deform(ring, impacts, PhysicsDeformConfig.radius)
 
 
-## True when `poly` is a valid simple polygon the engine can triangulate. A silhouette
-## deformed by many overlapping dents on a small body can pinch itself into a degenerate
+## True when `poly` is a valid simple polygon the engine can triangulate. An outline
+## deformed by many overlapping dents can pinch itself into a degenerate
 ## (self-touching) polygon; `draw_colored_polygon` rejects those, so callers check this first
 ## and skip the deformed polygon that frame.
 static func is_valid_polygon(poly: PackedVector2Array) -> bool:

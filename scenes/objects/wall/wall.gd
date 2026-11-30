@@ -57,10 +57,9 @@ var _seg_impacts := {}
 ## _build_walls().
 var _seg_outlines := {}
 ## Segment index -> true while its deferred collider rebuild waits: the hits that land on it before
-## that runs share it, as a piece of furniture's do (each would rebuild the same pieces from the
-## same dents).
+## that runs share it (each would rebuild the same pieces from the same dents).
 var _rebuild_queued := {}
-## Segment index -> the cut queued with its rebuild (`ColliderCuts`, as a piece of furniture's).
+## Segment index -> the cut queued with its rebuild (`ColliderCuts`).
 var _seg_cuts := {}
 ## The room's wear node (`WearFactory.spawn` sets it: the room's `RoomWear`, in this wall's frame),
 ## whose wall marks the 3D mesh stands on the segments' faces; null for a wall with none.
@@ -154,7 +153,7 @@ func _record_segment_damage(
 	# mid-physics from the projectile, when swapping shapes is disallowed).
 	if PhysicsDeformConfig.update_collider and not _rebuild_queued.has(best_i):
 		_rebuild_queued[best_i] = true
-		# cut beside the others' (see environment_object.gd)
+		# cut beside the others' (`ColliderCuts`)
 		_seg_cuts[best_i] = ColliderCuts.queue(_prepare_cut.bind(best_i))
 		call_deferred("_rebuild_segment", best_i)
 

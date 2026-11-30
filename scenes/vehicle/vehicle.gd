@@ -16,14 +16,14 @@ extends Node2D
 ## The drivable contract (interface 19): `doors()`, `seats()`, `driver()`, `board(character, door)`,
 ## `exit(character)`, `drive_input(...)`, and the reads `speed()`, `engine_state()`, `slip()`,
 ## `wheel_angle()`, `brake_lights()`, `view_zoom_out()`.
-## It is also hittable like furniture (`get_surface` / `take_hit`: dents through Physics'
-## Deformable, debris and a shove) and pushable (`apply_impulse(v, at)` / `get_mass()`;
-## `Knockback.push` is what shoves it, through the 3D body). Its contacts post crashes, and a
-## character it strikes (directly, or through a piece of furniture pressed against it) is knocked
-## back and hurt by the closing speed, the vehicle losing only the momentum the character and what
-## it is pressed against take. A piece of furniture it meets is a free 3D body too: the two are
-## solved by the physics engine. The `vehicle`, `engine` and `skid` EventBus topics are posted here
-## and by its parts (`post`).
+## It is also hittable like furniture (`get_surface` / `take_hit`: a dent kept in its own marks
+## through Physics' `Deformation`, debris and a shove) and pushable (`apply_impulse(v, at)` /
+## `get_mass()`; `Knockback.push` is what shoves it, through the 3D body). Its contacts post
+## crashes, and a character it strikes (directly, or through a piece of furniture pressed against
+## it) is knocked back and hurt by the closing speed, the vehicle losing only the momentum the
+## character and what it is pressed against take. A piece of furniture it meets is a free 3D body
+## too: the two are solved by the physics engine. The `vehicle`, `engine` and `skid` EventBus topics
+## are posted here and by its parts (`post`).
 
 const VehicleDrive = preload("res://scenes/vehicle/vehicle_drive.gd")
 const VehicleBoarding = preload("res://scenes/vehicle/vehicle_boarding.gd")
@@ -40,8 +40,8 @@ var row: Dictionary
 var drive := VehicleDrive.new(self)
 ## Its doors and seats and the rides through them (`VehicleCabin`), built in `_ready` from its row.
 var cabin: VehicleCabin
-## Records the dents.
-var _deformable: Deformable
+## The dents, oldest first (`Deformation.new_impact`, local space).
+var _marks: Array = []
 ## Its contacts: the crashes, and the characters and furniture it strikes (`VehicleContacts`).
 var contacts := VehicleContacts.new(self)
 ## Its mass (kg-ish: the kind's row).
@@ -101,11 +101,6 @@ func _ready() -> void:
 	process_physics_priority = -1
 	mass = row["mass"]
 	cabin = VehicleCabin.new(self, row)
-	_deformable = Deformable.new()
-	_deformable.max_depth = VehicleCollisionConfig.dent_max_depth
-	_deformable.allow_chunks = false
-	_deformable.max_impacts = VehicleCollisionConfig.dent_max_impacts
-	add_child(_deformable)
 
 
 func _physics_process(delta: float) -> void:
@@ -242,13 +237,13 @@ func get_surface() -> Dictionary:
 ## is never destroyed.
 func take_hit(hit: HitInfo) -> void:
 	Knockback.push(self, Physics.impact_impulse(hit), hit.position - global_position, hit.height)
-	_deformable.record(hit)
+	_dent(hit)
 	Physics.spawn_debris(get_parent(), hit, get_surface())
 
 
-## The dents (Deformable impacts, local), for the 3D body.
+## The dents (`Deformation.new_impact` impacts, local), for the 3D body.
 func hit_marks() -> Array:
-	return _deformable.impacts
+	return _marks
 
 
 # --- Vehicles-internal: what a ride and the 3D body use ----------------------------------
@@ -267,6 +262,21 @@ func outline() -> PackedVector2Array:
 
 
 # --- Helpers -----------------------------------------------------------------------------
+
+
+## Keep a mark where `hit` struck, in the vehicle's frame, so it rides along as the vehicle moves.
+func _dent(hit: HitInfo) -> void:
+	var xf := global_transform.affine_inverse()
+	var local_pos := xf * hit.position
+	var inward := xf.basis_xform(-hit.normal).normalized()  # into the surface
+	if inward.length() < 0.01:
+		inward = -local_pos.normalized() if local_pos.length() > 0.01 else Vector2.DOWN
+	var limits := DentLimits.new()
+	limits.max_depth = VehicleCollisionConfig.dent_max_depth
+	limits.allow_chunks = false
+	limits.rng = WorldRng.of(self)
+	var impact := Deformation.new_impact(local_pos, inward, hit.damage, hit.blood, limits)
+	Deformation.push_impact(_marks, impact, VehicleCollisionConfig.dent_max_impacts)
 
 
 ## Post a `vehicle` event at `stage`, at `where`, with `extra` fields.

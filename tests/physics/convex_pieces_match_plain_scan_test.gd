@@ -4,7 +4,7 @@ extends GameTest
 ## pieces through an edge map, remembers the pairs that failed to merge, and checks only the two
 ## corners where a merge joins. This pins its pieces to the plain scan (every pair after every
 ## merge, every corner of the union) over silhouettes of every shape with up to the most dents a
-## piece keeps.
+## wall segment keeps.
 
 const SEED := 4242
 const SHAPES := ["circle", "square", "rect"]
@@ -40,7 +40,9 @@ func run(t: TestContext) -> void:
 				"depth": rng.randf_range(1.0, PhysicsDeformConfig.max_depth),
 				"chunk": rng.randf() < 0.3, "seed": rng.randi(), "blood": 0.0,
 			})
-		var poly := Deformation.shape_polygon(shape, size, impacts)
+		var poly := Deformation.deform(
+			Deformation.base_ring(shape, size), impacts, PhysicsDeformConfig.radius,
+		)
 		if not Deformation.is_valid_polygon(poly):
 			continue
 		checked += 1

@@ -2,7 +2,7 @@ extends Node2D
 ## An Objects-domain world object (furniture, decor), a plain `Node2D` plan handle (no engine body,
 ## no 2D shape: its place and turn are the plan's, in the groups `TwinSpace.BODIES` and `PIECES`).
 ## Owns its surface data (shape, size, color, penetration, material, mass) and, through its
-## `physics` part (object_physics.gd), composes a Deformable child (damage dents/chunks) and, on a
+## `physics` part (object_physics.gd), composes a Deformable child (the damage taken) and, on a
 ## solid piece, a BloodSmear child (drags blood out of a puddle). The 3D twin the twin space builds
 ## from its parts (`ObjectTwins`, `PieceHeights`) is its body: a free piece is a `PieceBody`
 ## (`RigidBody3D`) that moves it, an anchored or wall-hung one a static twin, a non-solid one
@@ -14,11 +14,7 @@ extends Node2D
 ##     through its free 3D body at the push's real height; `apply_impulse` itself moves nothing
 ##   • get_lights() — the lights it gives (object_lights.gd), which the Lighting domain reads
 ##     duck-typed
-## The force and deformation MATH lives in the Physics domain; this file only wires it up.
-
-## The piece's dents were cut again (its silhouette changed): what a mesh built from them follows
-## (the carrier builds it again).
-signal reshaped
+## The force and damage MATH lives in the Physics domain; this file only wires it up.
 
 const ObjectArt = preload("res://scenes/objects/art/object_art.gd")
 const ObjectLights = preload("res://scenes/objects/object_lights.gd")
@@ -36,7 +32,7 @@ const ObjectPhysics = preload("res://scenes/objects/object_physics.gd")
 ## Non-solid objects (rugs, mats) get no twin (no body at all) and draw beneath everything else.
 @export var solid: bool = true
 ## A solid piece that never moves (a streetlight's post): its twin is a static body, so no shove,
-## kick, round or blast moves or turns it; it is still struck, dented and throws debris. Ignored on
+## kick, round or blast moves or turns it; it is still struck, damaged and throws debris. Ignored on
 ## a non-solid piece (decor never moves anyway).
 @export var anchored: bool = false
 ## Descriptive material tag (e.g. "wood", "fabric", "metal", "glass"). "wood"/"fabric"
@@ -87,11 +83,6 @@ func _exit_tree() -> void:
 	physics.release()
 
 
-## Its silhouette changed (its dents were cut again): tell what is built from it.
-func reshape() -> void:
-	reshaped.emit()
-
-
 # --- Hittable contract (read/hit by projectiles, melee, …) -----------------------------
 
 
@@ -117,13 +108,8 @@ func get_surface_at_point(height: float, point: Vector2) -> Dictionary:
 	return get_surface()
 
 
-## The hit marks on this object (dicts with `pos`, `depth`, `blood`, …), oldest first.
-func hit_marks() -> Array:
-	return physics.deformable.impacts
-
-
 ## Take a hit: shove along the impact at the contact point (so an off-center hit spins the
-## object; an anchored piece is not shoved), record the deformation, and spray debris. The striker
+## object; an anchored piece is not shoved), count the damage, and spray debris. The striker
 ## fills in a HitInfo.
 func take_hit(hit: HitInfo) -> void:
 	if not anchored:
@@ -168,12 +154,12 @@ func is_tipped() -> bool:
 
 
 ## Its footprint is now `hull` (a polygon in its own frame): that of its tipped 3D body
-## (`PieceBody.twin_update`). Dents recorded meanwhile are cut again when it is upright.
+## (`PieceBody.twin_update`).
 func set_tipped_footprint(hull: PackedVector2Array) -> void:
 	physics.set_tipped_footprint(hull)
 
 
-## The piece is upright again: its footprint is its silhouette as its dents have left it.
+## The piece is upright again: its footprint is its outline.
 func restore_footprint() -> void:
 	physics.restore_footprint()
 

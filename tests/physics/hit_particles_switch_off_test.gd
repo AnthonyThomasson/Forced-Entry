@@ -31,7 +31,10 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	shooter.shoot()
 	if not t.require(
-			await t.until(func(): return not chair.hit_marks().is_empty(), 2.0),
+			await t.until(
+				func(): return t.happened(&"hit", func(d): return d["victim"] == chair),
+				2.0,
+			),
 			"the shot hits the chair",
 	):
 		return

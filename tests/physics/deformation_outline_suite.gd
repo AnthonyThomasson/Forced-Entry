@@ -1,12 +1,10 @@
 extends UnitSuite
-## Native unit suite (pure logic) for Physics' `Deformation.shape_polygon`, architecture interface
-## 4, beneath `objects/blast_reshapes_dented_pieces`: a piece of furniture dented a few times keeps
-## a
-## simple outline, one `convex_pieces` can cut from. Each case is a dent set a frag
-## left on a piece in that test (issue #77), its seeds fixed: a chunk near a corner, whose push
-## into one face runs along the other face, with the fragments' dents beside it. Without the
-## neighbour cap the corner slides past its neighbour and the outline crosses itself, and the piece
-## keeps an older collider.
+## Native unit suite (pure logic) for Physics' `Deformation.deform`, architecture interface 4: a
+## dented outline (a wall segment's end is a corner like these) stays simple, one `convex_pieces`
+## can cut from. Each case is a dent set a frag left on a piece's outline (issue #77), its seeds
+## fixed: a chunk near a corner, whose push into one face runs along the other face, with the
+## fragments' dents beside it. Without the neighbour cap the corner slides past its neighbour and
+## the outline crosses itself.
 
 
 ## The 70x40 coffee table: a chunk on its top face 7 px from the corner, a dent on its right face,
@@ -62,7 +60,9 @@ func _impact(
 ## The dented outline of `shape` at `size` crosses itself nowhere (the suite's own check, edge by
 ## edge), is a polygon the engine triangulates and cuts into convex pieces.
 func _check_outline(shape: String, size: Vector2, impacts: Array) -> void:
-	var poly := Deformation.shape_polygon(shape, size, impacts)
+	var poly := Deformation.deform(
+		Deformation.base_ring(shape, size), impacts, PhysicsDeformConfig.radius,
+	)
 	var crossing := _first_crossing(poly)
 	assert_str(crossing).override_failure_message(
 		"the dented outline crosses itself: %s" % crossing
