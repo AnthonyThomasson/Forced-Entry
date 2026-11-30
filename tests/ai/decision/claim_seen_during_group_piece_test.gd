@@ -17,6 +17,7 @@ const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Job := preload("res://scenes/ai/decision/decision_job.gd")
+const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
 const NPC_POS := Vector2(960, 190)
 const TARGET_POS := Vector2(660, 120)
 const ALLY_POS := Vector2(1100, 300)
@@ -119,10 +120,10 @@ func _analysed(job: RefCounted, id: int) -> bool:
 	return _targets(job).has(id)
 
 
-## Whether the decision is building the groups the root reads: preparing, its throw search (free
-## here, so never waited in) not yet answered.
+## Whether the decision is building the groups the root reads: preparing, its next step a unit of a
+## group's work, its throw search not yet answered (the throws found are group units too).
 func _in_groups(job: RefCounted) -> bool:
-	if job.get("_stage") != Job.Stage.PREPARE:
+	if job.get("_stage") != Job.Stage.PREPARE or job.get("_cursor").kind != Kind.GROUP_UNIT:
 		return false
 	var snapshot: Snapshot = job.get("_snapshot")
 	return not snapshot.facts().has("grenade_ready")

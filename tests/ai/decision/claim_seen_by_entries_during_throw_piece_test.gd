@@ -18,6 +18,8 @@ const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Entry := preload("res://tests/_ai/entry_probe.gd")
 const Job := preload("res://scenes/ai/decision/decision_job.gd")
+const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
+const THROWS := [Kind.THROW_BLOCK, Kind.THROW_RANK, Kind.THROW_ROUTE]
 const NPC_POS := Vector2(960, 190)
 const TARGET_POS := Vector2(660, 120)
 const ALLY_POS := Vector2(1100, 300)
@@ -67,9 +69,7 @@ func run(t: TestContext) -> void:
 	if not await t.until(func(): return not perception.quick_facts()["engaged"], 5.0):
 		return
 	brain.get("_cadence").wish("probe")
-	var searching := await t.until(
-		func(): return job.get("_stage") == Job.Stage.PREPARE and _unsearched(job), 10.0
-	)
+	var searching := await t.until(func(): return _throwing(job), 10.0)
 	if not t.require(searching, "set-up: a decision is searching for a throw"):
 		return
 	var offered := _entries(job.get("_snapshot"))
@@ -107,10 +107,9 @@ func run(t: TestContext) -> void:
 	)
 
 
-## Whether the job's snapshot has not answered its throw search yet.
-func _unsearched(job: RefCounted) -> bool:
-	var snapshot: Snapshot = job.get("_snapshot")
-	return not snapshot.facts().has("grenade_ready")
+## Whether the decision is searching for a throw: preparing, its next step one of the search's.
+func _throwing(job: RefCounted) -> bool:
+	return job.get("_stage") == Job.Stage.PREPARE and job.get("_cursor").kind in THROWS
 
 
 ## Whether the decision's walk has not begun.

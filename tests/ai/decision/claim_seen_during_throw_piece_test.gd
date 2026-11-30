@@ -15,6 +15,8 @@ const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Job := preload("res://scenes/ai/decision/decision_job.gd")
+const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
+const THROWS := [Kind.THROW_BLOCK, Kind.THROW_RANK, Kind.THROW_ROUTE]
 ## The invader outside the Terrace house's back door and the householder it sees through the
 ## doorway off its axis: its lob from the hand clears no jamb, so the throw search has a throw spot
 ## to look for, over several steps (`ai/decision/throw_piece_matches_whole`).
@@ -61,9 +63,7 @@ func run(t: TestContext) -> void:
 	var left := Flank.side_point(TARGET_POS, front, "left")
 	# A new decision, forced: it is in its throw piece for frames, and the claim goes out then.
 	brain.get("_cadence").wish("probe")
-	var searching := await t.until(
-		func(): return job.get("_stage") == Job.Stage.PREPARE and _unsearched(job), 10.0
-	)
+	var searching := await t.until(func(): return _throwing(job), 10.0)
 	if not t.require(searching, "set-up: a decision is searching for a throw"):
 		return
 	var before := _left(job.get("_snapshot"), target_id)
@@ -89,16 +89,18 @@ func run(t: TestContext) -> void:
 	)
 
 
-## Whether the job's snapshot has not answered its throw search yet.
-func _unsearched(job: RefCounted) -> bool:
-	var snapshot: Snapshot = job.get("_snapshot")
-	return not snapshot.facts().has("grenade_ready")
+## Whether the decision is searching for a throw: preparing, its next step one of the search's.
+func _throwing(job: RefCounted) -> bool:
+	return job.get("_stage") == Job.Stage.PREPARE and job.get("_cursor").kind in THROWS
 
 
 ## Whether the decision's walk has not begun: its throw search or the throws it found are being
 ## built (the callouts are read again as the last of them ends).
 func _building(job: RefCounted) -> bool:
-	return job.get("_stage") == Job.Stage.PREPARE
+	if _throwing(job):
+		return true
+	var snapshot: Snapshot = job.get("_snapshot")
+	return job.get("_stage") == Job.Stage.PREPARE and snapshot.facts().has("grenade_ready")
 
 
 ## The flank option of the target's left side in `snapshot`, or {}.

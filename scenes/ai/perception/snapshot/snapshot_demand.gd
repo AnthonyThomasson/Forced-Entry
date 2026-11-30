@@ -210,8 +210,8 @@ func _grenade_ready() -> bool:
 ## fact is already worked out, or the NPC carries no grenade (the fact is false at once). What is
 ## already built answers from it (a group's options); the rest by the search of each source in the
 ## order of the one-shot's: the shots' origin, then each hostile given full analysis. Its answer
-## goes into the snapshot's facts as it ends. The decision job runs it as the throw piece
-## (`decision-job.md`).
+## goes into the snapshot's facts as it ends. The decision job runs it among the prepare steps
+## (`PrepareSteps`, `decision-job.md`).
 func throw_search(block: int) -> RefCounted:
 	if facts.has("grenade_ready"):
 		return null
@@ -244,7 +244,7 @@ func throw_search(block: int) -> RefCounted:
 
 
 ## Note the hostile (`GLOBAL`: the shots' origin, `NO_SOURCE`: none) the throw search found a throw
-## at: the one the grenade piece builds the throws for (`grenade_steps`), and the sources it went
+## at: the one the throws are built for ahead of the walk (`grenade_steps`), and the sources it went
 ## through before it (`passed`), at which it found none.
 func found_at(id: int, passed: Array) -> void:
 	var memo := throws.memo_of(ctx)
@@ -254,7 +254,7 @@ func found_at(id: int, passed: Array) -> void:
 
 ## The leads group, and the entries it needs while a stun can be thrown, in steps (`GroupSteps`),
 ## or null when both are built: what the decision's root reads whatever the situation, so the job
-## builds it ahead of the walk (`decision-job.md`, the group piece).
+## builds it ahead of the walk, first of the prepare steps (`PrepareSteps`, `decision-job.md`).
 func group_steps() -> RefCounted:
 	var jobs: Array = []
 	if stun_stack:

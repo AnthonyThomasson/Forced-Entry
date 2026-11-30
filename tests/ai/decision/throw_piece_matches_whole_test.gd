@@ -174,25 +174,41 @@ func _stepped(t: TestContext, perception: Node, size: int, want: bool, label: St
 	var tag := "%s, %d at a time" % [label, size]
 	var snap: Snapshot = perception.sense(goal, "", 0)
 	var older: Snapshot = perception.sense(goal, "", 0)
-	var searches := int(SnapshotCounts.built.get("grenade_ready", 0))
+	t.check(not snap.facts().has("grenade_ready"), "%s: the fact is not known before" % tag)
+	var searched := _search_steps(snap, older, size)
+	t.check(searched["ended"], "%s: the search ends" % tag)
+	t.expect_eq(searched["begun"], 1, "%s: a search is begun" % tag)
+	t.expect_eq(snap.facts().get("grenade_ready"), want, "%s: the fact the planner finds" % tag)
+	t.expect_eq(_full_search_found(snap), want, "%s: the full groups after it" % tag)
+	return searched["steps"]
+
+
+## The throw search among `snap`'s prepare steps run `size` raw candidates a block, `older`
+## completed between the steps: `{ steps, begun, ended }`, how many steps it took, how many searches
+## they began (the older snapshot's apart) and whether it ended.
+func _search_steps(snap: Snapshot, older: Snapshot, size: int) -> Dictionary:
 	var shipped := ThrowSpots.block_size
 	ThrowSpots.block_size = size
 	var steps: RefCounted = snap.prepare(false)
-	t.check(not snap.facts().has("grenade_ready"), "%s: the fact is not known before" % tag)
-	var kinds: Array = []
-	var guard := 0
-	while steps.next_kind() in THROWS and guard < 500:
-		kinds.append(steps.next_kind())
-		steps.step()
+	var taken := 0
+	var begun := 0
+	while taken < 500:
+		var before := _searches()
+		var kind: int = steps.next_kind()
+		if kind in THROWS:
+			steps.step()
+		begun += _searches() - before
+		if not kind in THROWS:
+			break
+		taken += 1
 		older.complete()
-		guard += 1
 	ThrowSpots.block_size = shipped
-	t.check(guard < 500, "%s: the search ends" % tag)
-	var begun := int(SnapshotCounts.built.get("grenade_ready", 0)) - searches
-	t.check(begun >= 1, "%s: a search is begun" % tag)
-	t.expect_eq(snap.facts().get("grenade_ready"), want, "%s: the fact the planner finds" % tag)
-	t.expect_eq(_full_search_found(snap), want, "%s: the full groups after it" % tag)
-	return kinds.size()
+	return { "steps": taken, "begun": begun, "ended": taken < 500 }
+
+
+## How many throw searches have been begun (`SnapshotCounts`).
+func _searches() -> int:
+	return int(SnapshotCounts.built.get("grenade_ready", 0))
 
 
 ## Whether the full throw groups of `snap` hold an option: the shots' group or a

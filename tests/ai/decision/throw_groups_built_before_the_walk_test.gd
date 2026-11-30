@@ -115,6 +115,7 @@ func _none(t: TestContext, perception: Node, goal: String) -> void:
 	if not t.require(snap.facts().get("grenade_ready", true) == false, "none: no throw exists"):
 		return
 	t.expect_eq(units, 0, "none: the grenade piece has nothing to build")
+	t.expect_eq(demand.built, [], "none: and no group is built ahead of the walk")
 	var plans := GrenadeArc.plans
 	for id in demand.targets:
 		t.expect_eq(
@@ -126,13 +127,13 @@ func _none(t: TestContext, perception: Node, goal: String) -> void:
 
 
 ## The throw search and the throws it found (a decision below the root), run to the end: how many
-## units of group work there were.
+## steps of group work there were, finishes among them.
 func _prepare(snap: Snapshot) -> int:
 	var steps: RefCounted = snap.prepare(false)
 	var units := 0
 	var guard := 0
 	while steps.next_kind() != Kind.DONE and guard < 500:
-		units += 1 if steps.next_kind() == Kind.GROUP_UNIT else 0
+		units += 1 if steps.next_kind() in [Kind.GROUP_UNIT, Kind.GROUP_FINISH] else 0
 		steps.step()
 		guard += 1
 	return units

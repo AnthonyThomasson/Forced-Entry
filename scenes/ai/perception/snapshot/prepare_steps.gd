@@ -35,11 +35,16 @@ const SEARCH_KINDS := {
 	ThrowScan.Kind.BLOCK: Kind.THROW_BLOCK,
 	ThrowScan.Kind.RANK: Kind.THROW_RANK,
 	ThrowScan.Kind.ROUTE: Kind.THROW_ROUTE,
+	ThrowScan.Kind.DONE: Kind.DONE,
 }
 const GROUP_KINDS := {
 	GroupBuild.Kind.UNIT: Kind.GROUP_UNIT,
 	GroupBuild.Kind.FINISH: Kind.GROUP_FINISH,
+	GroupBuild.Kind.DONE: Kind.DONE,
 }
+## A run's kind that neither table holds: no kind of this stepper's, so it has no price (the job
+## says so and runs it as free), never the run's end.
+const UNMAPPED := -1
 
 ## The snapshot's builder, which the runs are asked of (held: the steps may outlive the snapshot).
 var _demand: RefCounted
@@ -58,7 +63,7 @@ func ahead(demand: RefCounted, root: bool) -> RefCounted:
 	return self
 
 
-## The one run `run` (a `GroupSteps`).
+## The one run `run` (a `GroupSteps` or a `ThrowSearch`; null: none).
 func only(run: RefCounted) -> RefCounted:
 	_run = run
 	return self
@@ -96,7 +101,7 @@ func _ask(run: Run) -> RefCounted:
 
 
 ## What the run in hand's own `kind` (`ThrowScan.Kind` of a search, `GroupBuild.Kind` of groups) is
-## as a step of this one: its end is `DONE`.
-func _kind_of(kind: int) -> Kind:
+## as a step of this one (`UNMAPPED` for one the tables do not hold).
+func _kind_of(kind: int) -> int:
 	var kinds: Dictionary = SEARCH_KINDS if _run is ThrowSearch else GROUP_KINDS
-	return kinds.get(kind, Kind.DONE)
+	return kinds.get(kind, UNMAPPED)

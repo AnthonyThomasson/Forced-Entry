@@ -393,3 +393,22 @@ func test_every_piece_kind_has_its_own_price_and_an_unknown_one_has_none() -> vo
 	for kind_name: String in step_kinds:
 		if kind_name != "DONE":
 			assert_int(_job.step_cost_of(step_kinds[kind_name])).is_greater_equal(0)
+	# And every kind a run under the stepper can say is one of the stepper's, priced, its end the
+	# end: a kind added to a search or a group build without one fails here.
+	var stepper := Job.PrepareSteps
+	_assert_priced(stepper.ThrowScan.Kind, stepper.SEARCH_KINDS)
+	_assert_priced(stepper.GroupBuild.Kind, stepper.GROUP_KINDS)
+
+
+## Each of `run_kinds` (a run's own enum) is in `table`, `DONE` as the stepper's end and every
+## other as a step kind with a price.
+func _assert_priced(run_kinds: Dictionary, table: Dictionary) -> void:
+	for kind_name: String in run_kinds:
+		assert_bool(table.has(run_kinds[kind_name])).override_failure_message(
+			"the run kind %s is no kind of the stepper's" % kind_name
+		).is_true()
+		var kind: int = table.get(run_kinds[kind_name], Job.PrepareSteps.UNMAPPED)
+		if kind_name == "DONE":
+			assert_int(kind).is_equal(Job.PrepareSteps.Kind.DONE)
+		else:
+			assert_int(_job.step_cost_of(kind)).is_greater_equal(0)

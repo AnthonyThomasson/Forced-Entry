@@ -33,18 +33,18 @@ static var per_frame: int = 6
 ## lazy group 2 to 7) cost; the snapshot build's pieces are priced in `DecisionPrices`.
 static var cost_refusal: int = 0
 static var cost_level: int = 0
-## What a step of the throw search costs (the piece between the order-refusal step and the walk,
-## which resolves the `grenade_ready` fact): a block of the throw-spot scan (`ThrowSpots.block_size`
-## candidates, ending at `ThrowSpots.block_work` of work: about a millisecond), the rank pass and
-## one route (each about a millisecond).
+## What a step of the throw search costs (among the snapshot's prepare steps, between the
+## order-refusal step and the walk; it resolves the `grenade_ready` fact): a block of the throw-spot
+## scan (`ThrowSpots.block_size` candidates, ending at `ThrowSpots.block_work` of work: about a
+## millisecond), the rank pass and one route (each about a millisecond).
 static var cost_throw_block: int = 2
 static var cost_throw_rank: int = 2
 static var cost_throw_route: int = 2
-## What a step of the group piece costs (the piece between the order-refusal step and the throw
-## piece, which builds the leads and, with a stun in the stack, the entries the root reads; and the
-## piece after it that builds the throws at the hostiles, the one the search found one at first):
-## one unit of work, a lead's route, a doorway's pick, one kind's throw spot step (about a
-## millisecond), and the finish that sorts and caps what the units made (free: no price to set).
+## What a unit of a group built in steps costs (the prepare steps' groups: the leads and, with a
+## stun in the stack, the entries the root reads, before the search, and the throws at the source it
+## found one at, after it; and a group a walk's level stalled on): a lead's route, a doorway's pick,
+## one kind's throw spot step (about a millisecond). The finish that sorts and caps what the units
+## made is free (no price to set).
 static var cost_group_unit: int = 2
 ## The throw search's work (`ThrowSpots.work()`, a count in quarter-units: four per
 ## `GrenadeArc.work`, one a raw candidate tested, not a time: about 0.01 ms each) one unit holds: a
