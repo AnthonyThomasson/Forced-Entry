@@ -1,10 +1,10 @@
 extends RefCounted
 ## The match-assembly module's helper (`MatchBuilder.populate`): where and how a match's NPCs are
 ## placed. Defenders go to a clear spot in a random room, the invader team in one group outside the
-## house, beside its front entrance (`spawn_invader_team`); each NPC is handed the house through
-## `bind` (the builder's `MatchBuilder.bind_npc`, before it joins the tree), added under the match's
-## `World` node and recorded in `combatants` (the spectator camera, the match HUD and the overlays
-## observe that list). Civilians stand on the sidewalks outside (`spawn_civilians`), recorded in
+## house, beside its front entrance (`spawn_invader_team`); each NPC comes into the match by
+## `MatchBuilder.enter` (placed, handed the house, then added under the match's `World` node) and is
+## recorded in `combatants` (the spectator camera, the match HUD and the overlays observe that
+## list). Civilians stand on the sidewalks outside (`spawn_civilians`), recorded in
 ## `civilians` apart from them. It knows the NPC scenes, the district's and street's reads and the
 ## Navigation domain's `furniture_holes`; the placement rules live here so the builder only wires
 ## domains.
@@ -33,8 +33,8 @@ const DOOR_SIDE_OFFSET := 220.0
 ## (`_beside_front_door`): across the street from the front wall, which stays in view.
 const DOOR_OUT_OFFSET := 120.0
 
-## The match's `World` node the NPCs are added under.
-var world: Node2D = null
+## The staged match the NPCs come into.
+var handle: MatchHandle = null
 ## Minimum clearance (px) from solid furniture a character is dropped with (twice that from another
 ## combatant).
 var spawn_clearance: float = 20.0
@@ -44,9 +44,6 @@ var invader_margin: float = 80.0
 var combatants: Array = []
 ## Every civilian placed so far, in spawn order.
 var civilians: Array = []
-## How an NPC is handed the house (`bind.call(npc)`), called on each one before it joins the tree;
-## an invalid Callable (the default) binds nothing.
-var bind := Callable()
 ## Whether a civilian stood at `at` could not walk away from it (`shut_in.call(at)`); an invalid
 ## Callable (the default) says so of nowhere.
 var shut_in := Callable()
@@ -68,7 +65,7 @@ func spawn_defender(rooms: Array, rng: RandomNumberGenerator, index: int) -> voi
 ## is right on the frame the house is built) and twice that from every combatant already placed. The
 ## centre when nothing is clear.
 func clear_spot(rect: Rect2, rng: RandomNumberGenerator) -> Vector2:
-	var holes := NavBuilder.furniture_holes(world)
+	var holes := NavBuilder.furniture_holes(handle.world)
 	var taken: Array = []
 	for c in combatants:
 		if is_instance_valid(c):
@@ -129,7 +126,7 @@ func spawn_invader_team(
 			centre = _beside_front_door(door, rng, bounds)
 	if centre == Vector2.INF:
 		centre = perimeter_point(bounds.grow(invader_margin), rng.randf())
-	var holes := NavBuilder.furniture_holes(world)
+	var holes := NavBuilder.furniture_holes(handle.world)
 	var outside := func(p: Vector2) -> bool:
 		return _outdoors(p, rooms, bounds) and not _in_strip(p, door)
 	for i in count:
@@ -164,7 +161,7 @@ func spawn_civilians(
 		GameLog.say("No ground outside for civilians; none placed")
 		return
 	var bodies := _building_bodies(site)
-	var holes := NavBuilder.furniture_holes(world)
+	var holes := NavBuilder.furniture_holes(handle.world)
 	var stood: Array = taken.duplicate()
 	for c in combatants:
 		if is_instance_valid(c):
@@ -309,21 +306,16 @@ func npc_name(base: String, index: int) -> String:
 	return base if index == 0 else "%s %d" % [base, index + 1]
 
 
-## Instance an NPC scene named `node_name` at `pos`, hand it the house (`bind`, before it joins the
-## tree) and record it as a combatant (for the spectator camera + match HUD). It joins the `World`
-## node; `MatchBuilder.arm` gives it its weapon afterwards. It is positioned BEFORE it joins the
-## tree: a body added at the world origin and moved afterwards overlaps whatever stands there for a
-## moment, and the physics launches that piece (or the NPC) across the map.
+## Instance an NPC scene named `node_name`, bring it into the match at `pos` and record it as a
+## combatant (for the spectator camera + match HUD). `MatchBuilder.arm` gives it its weapon
+## afterwards.
 func add_npc(scene: PackedScene, node_name: String, pos: Vector2) -> void:
 	combatants.append(_add(scene, node_name, pos))
 
 
-## Instance `scene` named `node_name` at `pos`, hand it the house (`bind`) and add it to `world`.
+## Instance `scene` named `node_name` and bring it into the match at `pos` (`MatchBuilder.enter`).
 func _add(scene: PackedScene, node_name: String, pos: Vector2) -> Node:
-	var npc := scene.instantiate()
+	var npc := scene.instantiate() as Node2D
 	npc.name = node_name
-	npc.position = world.to_local(pos)
-	if bind.is_valid():
-		bind.call(npc)
-	world.add_child(npc)
+	MatchBuilder.enter(handle, npc, pos)
 	return npc

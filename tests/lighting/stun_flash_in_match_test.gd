@@ -90,12 +90,12 @@ func _start(t: TestContext) -> bool:
 	_camera.set_script(CameraScript)
 	_main.add_child(_camera)
 	_camera.make_current()
-	var built: Dictionary = await _main.start_match(SPEC.duplicate(true))
-	if not t.require(not built.is_empty(), "a Watch match started in 3D"):
+	var built: MatchHandle = await _main.start_match(SPEC.duplicate(true))
+	if not t.require(built != null, "a Watch match started in 3D"):
 		return false
 	_camera.set_process(false)  # the zoom and place are the test's
 	_camera.set_physics_process(false)
-	_world = built["world"]
+	_world = built.world
 	_view = _main.get_node_or_null("View3D")
 	if not t.require(_view != null, "Main built the 3D view"):
 		return false

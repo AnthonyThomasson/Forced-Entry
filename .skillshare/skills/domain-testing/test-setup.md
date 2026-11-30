@@ -32,7 +32,7 @@ only (the browser also calls it to list the switches).
     with its side's loadout (`MatchBuilder.arm`). Retune a gun for one test with `set_static(GunConfig, "guns", copy)`.
   - `set_props(id, child, props)` sets a child's exports; a key as an indexed path reaches an NPC's tunables
     (`{ "tuning:entry:enabled": true }`, interface 7); the look is the `Wardrobe` child's (`rank`, `look_seed`, `style`).
-  - An NPC actor is bound by the match's own rule before it joins the tree (`MatchBuilder.bind_npc`: the house's `rooms` and
+  - An NPC actor joins by the match's own rule (`MatchBuilder.enter`), bound before it joins the tree (the house's `rooms` and
     `openings`; an invader's front entrance as its `entry_point`, none in a world without one).
 - **Squads:** `squads(opts)` builds one squad per faction over the setup's actors, in declaration order, as a match
   builds its own (`MatchBuilder.squads_over`), with the squad-leaders overlay. `opts.human` names an actor that leads its
@@ -42,7 +42,8 @@ only (the browser also calls it to list the switches).
 - **A whole match:** `declared_match(overrides)` populates one over the staged world as Main does
   (`MatchBuilder.populate`); `overrides` are `MatchBuilder.spec`'s (`civilians` 0 unless named). Its `human` may name an actor (`{ actor, side, lead,
   at }`): joined to its side, armed and handed its stack radio. The match's NPCs are not test actors: read them off
-  `t.world.match_handle`. Declare `squads` or `declared_match`, not both (an error).
+  `t.world.match_handle.combatants` (the handle is the staged `MatchHandle`, there in every world, its `combatants` empty
+  without a declared match). Declare `squads` or `declared_match`, not both (an error).
 - **The player's view:** `view(actor_id)` names the actor the world's `PlayerView` follows when the `vision.enabled` switch is on (else
   the first `player` actor); `TestWorld` watches it as `MatchBuilder.populate` watches the human, and a declared match with a human
   has its view from `populate`, not from here (`tests-vision.md`).

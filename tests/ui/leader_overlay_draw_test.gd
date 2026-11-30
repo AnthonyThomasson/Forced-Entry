@@ -135,12 +135,12 @@ func _check_test_world(t: TestContext) -> void:
 func _check_main(t: TestContext) -> void:
 	var viewport := MainProbe.viewport(t)
 	var main = MainProbe.open(viewport)
-	var built: Dictionary = await main.start_match(MatchBuilder.spec({
+	var built: MatchHandle = await main.start_match(MatchBuilder.spec({
 		"seed": MATCH_SEED,
 		"defenders": { "count": 1 },
 		"invaders": { "count": 2 },
 	}))
-	var squads: Dictionary = built.get("squads", {})
+	var squads: Dictionary = built.squads
 	if not t.require(
 			squads.has(&"invader") and squads.has(&"household"),
 			"premise: Main's match has a squad per side (squads %s)" % str(squads.keys()),
@@ -148,11 +148,11 @@ func _check_main(t: TestContext) -> void:
 		await MainProbe.close(t, viewport)
 		return
 	# Held where they stand, so a crown drawn on one frame still sits on its leader the next.
-	for c: Node in built["combatants"]:
+	for c: Node in built.combatants:
 		c.movement.speed = 0.0
 	var lead: Node = squads[&"invader"].leader()
 	var boss: Node = squads[&"household"].leader()
-	var overlay: Node = (built["world"] as Node).get_node_or_null("LeaderOverlay")
+	var overlay: Node = built.world.get_node_or_null("LeaderOverlay")
 	if not t.require(
 			overlay != null,
 			"Main's match has the LeaderOverlay under its World",

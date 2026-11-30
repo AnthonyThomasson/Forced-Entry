@@ -47,7 +47,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	Perf.warm_sounds()
-	var characters: Array = t.world.match_handle.get("combatants", [])
+	var characters: Array = t.world.match_handle.combatants
 	if not t.require(
 			characters.size() == PER_SIDE * 2,
 			"ten combatants spawned (%d)" % characters.size(),

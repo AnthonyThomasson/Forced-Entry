@@ -31,9 +31,9 @@ Tests: `tests/ui/overlay_toggles_test.gd` (the "Show on" row, `scope_changed`, t
   `overlay_toggled(flag, on)`, so no bulk path exists downstream. `RESERVED_WIDTH` is the screen width it occupies from the right edge; other widgets keep clear of it.
 - Routing of `overlay_toggled` in Main's `set_overlay` (which also saves the flip): `show_perf` goes to the `PerformanceOverlay`; in spectator mode an NPC flag goes to
   `SpectatorInspector.set_flag`, so the selected NPC follows; the rest goes to `MatchBuilder.set_overlay` (interface 23: `show_nav_holes` → the `NavDebug`, `show_leaders`
-  → the `LeaderOverlay`, any other → the NPCs of the handle's `overlay_scope` through `OverlayRegistry.apply`). The Testing world's `set_overlay` routes the runner bar through the same function.
+  → the `LeaderOverlay`, any other → the NPCs of the caller's scope through `OverlayRegistry.apply`). The Testing world's `set_overlay` routes the runner bar through the same function.
 - `scope_changed` reaches Main's `set_overlay_scope(scope)`, which saves it per mode in `Settings.overlay_scopes` and applies it at once, also paused: a spectator match through
-  `SpectatorInspector.set_scope`, a played one through `MatchBuilder.set_overlay_scope(handle, flags, scope)`. The runner bar's reaches `TestWorld.set_overlay_scope` the same way.
+  `SpectatorInspector.set_scope`, a played one through `MatchBuilder.set_overlay_scope(handle, flags, scope)` (Main keeps the scope; the handle holds none). The runner bar's reaches `TestWorld.set_overlay_scope` the same way.
 - `PROCESS_MODE_ALWAYS`; the panel swallows clicks, so pressing a button never selects an NPC; buttons take no focus (Space stays pause / interact).
 
 ## `performance_overlay.gd` — `PerformanceOverlay` (CanvasLayer 9)
@@ -44,7 +44,7 @@ beneath it. `PROCESS_MODE_ALWAYS`; hidden, it stops processing.
 
 ## `leader_overlay.gd` — `LeaderOverlay` (Node2D, an overlay: `ViewLayers.overlay`, flat on the ground over the 3D view, `PROCESS_MODE_ALWAYS`; `docs/leadership.md` LD12, LD28)
 
-- Built hidden by `MatchBuilder.build_leader_overlay` with the squads (under `World` in every match, and in a test world that declares squads or a match); it is the match handle's
+- Built hidden by `MatchBuilder.squads_over` with the squads (under `World` in every match, and in a test world that declares squads or a match); it is the match handle's
   `leader_overlay`. A test world without squads has none, so the bar's row does nothing there.
 - `watch(views)` takes every squad's `view()` callable. While `show_leaders` is on it draws a crown over each squad's living leader (the next in line when one falls), the
   leash ring (the view's `leash`), each follower's follow spot with a line to it (a member row's `follow_spot`, `Vector2.INF` for none) and the leader's trail (the view's

@@ -34,4 +34,4 @@ Read the side file before editing its folder.
 
 **Interfaces** (API in `architecture`): 6 (slot ids, `grenade_options`: the detail card), 7 (Character API, AI controller), 10 (EventBus), 11 (`ViewLayers.overlay`,
 `MatchVerdict`), 13 (Testing), 14 (settings page), 17 (stack markers), 18 (stun screen), 21 (command menu, order markers, `watch_squad`,
-squad-leaders overlay), 22 (what Main wires), 23 (`build_leader_overlay`, `set_overlay`, `set_overlay_scope`).
+squad-leaders overlay), 22 (what Main wires), 23 (`squads_over`'s leader overlay, `set_overlay`, `set_overlay_scope`).

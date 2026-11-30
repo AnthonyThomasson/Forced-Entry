@@ -33,8 +33,8 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var built: Dictionary = t.world.match_handle
-	var npcs: Array = built.get("combatants", [])
+	var built: MatchHandle = t.world.match_handle
+	var npcs: Array = built.combatants
 	if not t.require(npcs.size() == 3, "the match has its three invaders"):
 		return
 	t.expect_eq(

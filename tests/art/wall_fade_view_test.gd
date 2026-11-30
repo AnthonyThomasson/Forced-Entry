@@ -94,11 +94,11 @@ func _start(t: TestContext, window: SubViewport) -> Camera2D:
 	camera.set_script(CameraScript)
 	main.add_child(camera)
 	camera.make_current()
-	var built: Dictionary = await main.start_match(MATCH.duplicate(true))
-	if not t.require(not built.is_empty(), "a Watch match started in 3D"):
+	var built: MatchHandle = await main.start_match(MATCH.duplicate(true))
+	if not t.require(built != null, "a Watch match started in 3D"):
 		return null
 	await t.frames(6)
-	_world = built["world"]
+	_world = built.world
 	_view = main.get_node("View3D")
 	_fade = _view.fade
 	_stand_in = Source.new()

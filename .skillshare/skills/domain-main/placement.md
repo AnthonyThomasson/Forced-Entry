@@ -4,8 +4,7 @@ Side file of `domain-main` (`SKILL.md`).
 
 ## `match_spawner.gd`
 
-`populate` builds one per match and records every NPC it places in `combatants` (spawn order); `match_spawn_clear_test` builds
-one with no `bind`.
+`populate` builds one per match, over its `MatchHandle`, and records every NPC it places in `combatants` (spawn order).
 
 - **Clear** (`is_clear`): at least `spawn_clearance` from every solid furniture footprint (`NavBuilder.furniture_holes`, read
   off shapes, right on the frame the house is built) and twice that from every placed combatant. `clear_spot` tries the room's
@@ -20,8 +19,9 @@ one with no `bind`.
 
   `_group_spot` walks rings twice `spawn_clearance` apart (`GROUP_RINGS`) for the first spot that is clear, `_outdoors` and,
   beside the front door, outside the doorway's straight strip (`_in_strip`); none logs and falls back to the point.
-- **`add_npc` binds, then adds.** A body added at the world origin and moved afterwards overlaps whatever stands there for a
-  frame, and physics launches that piece across the map (`match_spawn_origin_test`).
+- **`add_npc` goes through `MatchBuilder.enter`**, which places, binds, then adds. A body added at the world origin and moved
+  afterwards overlaps whatever stands there for a frame, and physics launches that piece across the map
+  (`match_spawn_origin_test`).
 
 ## Civilians (`spawn_civilians`, `MatchBuilder._place_civilians`)
 

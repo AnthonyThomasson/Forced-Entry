@@ -38,10 +38,10 @@ func run(t: TestContext) -> void:
 		return
 	var human := t.actor(&"you")
 	t.check(found[0].viewer() == human, "the view is built for the human")
-	var handle: Dictionary = t.world.match_handle
-	t.check(handle.get("view") == found[0], "the match handle names the view")
+	var handle: MatchHandle = t.world.match_handle
+	t.check(handle.view == found[0], "the match handle names the view")
 	t.check(
-		(handle.get("combatants", []) as Array).size() == 4,
+		handle.combatants.size() == 4,
 		"premise: the match has the human and three NPCs (%d combatants)"
-			% (handle.get("combatants", []) as Array).size(),
+			% handle.combatants.size(),
 	)

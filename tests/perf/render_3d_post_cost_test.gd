@@ -85,7 +85,7 @@ func run(t: TestContext) -> void:
 		return
 	_keep_on_top(t)
 	Perf.warm_sounds()
-	var characters: Array = t.world.match_handle.get("combatants", [])
+	var characters: Array = t.world.match_handle.combatants
 	if not t.require(characters.size() == 20, "twenty combatants spawned"):
 		return
 	if not await Perf.warm_until_contact(t, "iso render cost", characters):

@@ -78,7 +78,7 @@ func _breach(t: TestContext, facing: Vector2, seed_value: int) -> void:
 	var world := Node2D.new()
 	world.name = "World"
 	viewport.add_child(world)
-	var handle: Dictionary = await MatchBuilder.build(
+	var handle: MatchHandle = await MatchBuilder.build(
 		MatchBuilder.spec({
 			"seed": seed_value,
 			"plan": PLAN,
@@ -88,14 +88,14 @@ func _breach(t: TestContext, facing: Vector2, seed_value: int) -> void:
 		}),
 		world,
 	)
-	if t.require(not handle.is_empty(), "%s: the match is built" % label):
+	if t.require(handle != null, "%s: the match is built" % label):
 		var frame := _front_frame(handle)
 		if t.require(
 				not frame.is_empty() and frame["id"] == _front_id() and frame["out"] == facing,
 				"%s: premise: the front door %s faces that way (out %s)"
 					% [label, _front_id(), str(frame.get("out"))],
 		):
-			var invaders: Array = handle["combatants"]
+			var invaders: Array = handle.combatants
 			var cleared := func() -> bool: return not _calls(t, "clear", invaders).is_empty()
 			await t.until(cleared, TIME)
 			_check(t, label, frame, invaders)
@@ -104,10 +104,10 @@ func _breach(t: TestContext, facing: Vector2, seed_value: int) -> void:
 
 
 ## The frame of the house's front door (`Slots.frame` into the room it opens to), {} with none.
-func _front_frame(handle: Dictionary) -> Dictionary:
-	for o: Dictionary in handle["openings"]:
+func _front_frame(handle: MatchHandle) -> Dictionary:
+	for o: Dictionary in handle.openings:
 		if o.get("front", false):
-			return Slots.frame(o, String(o["rooms"][0]), handle["rooms"])
+			return Slots.frame(o, String(o["rooms"][0]), handle.rooms)
 	return {}
 
 

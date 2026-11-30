@@ -21,10 +21,16 @@ invaders' default kit is the same everywhere.
 _Avoid_: config (the setup window's choices, which are read into a spec), match settings
 
 **Match handle**:
-What building a match returns, a plain record of the match as built: its world, house, rooms and doorways (the
-house's alone), the district when one was generated, the navigation region and overlays, its combatants, its squads by
-side and the human's stack radio. Main wires its HUDs onto it; a test reads it.
+What building a match returns, the typed record of the match as built (`MatchHandle`): its world, house, rooms and
+doorways (the house's alone), every room of the site, the district when one was generated, its debug overlays and twin
+space, its combatants and civilians, its squads by side, the human, and the human's stack radio and view. Main wires its
+HUDs onto it; a test reads it.
 _Avoid_: match state, match object
+
+**Match human**:
+The human of a match, read once from the match spec into the typed `MatchHuman`: its character, its side, whether it
+leads that side's squad, and where it starts. The match handle holds it; a match with no human has none.
+_Avoid_: player (the scene's `Player` character, or its controller), human spec
 
 **Civilian**:
 A character in a match on no side (a district's, or one whose match spec asks for some): unarmed, walking the sidewalks

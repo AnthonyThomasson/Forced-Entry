@@ -61,7 +61,7 @@
       and `selection_changed(nodes)`. `Keybinds.COMMAND` (right mouse) is read by the menu alone. `OrderMarkers`
       (`ui/command/order_markers.gd`, an overlay, 11): `watch(view)`, `set_selection(nodes)` (Main connects the menu's `selection_changed`), `drawn() ->
       Array` (test read): `[{ kind, point, node, from?, label?, refused? }]`, `kind` `order` / `selected`.
-    - **Squad-leaders overlay** (`ui/overlays/leader_overlay.gd`, LD12, an overlay, 11): `MatchBuilder.build_leader_overlay` (23) builds a hidden
+    - **Squad-leaders overlay** (`ui/overlays/leader_overlay.gd`, LD12, an overlay, 11): `MatchBuilder.squads_over` (23) builds a hidden
       `LeaderOverlay` over the squads, the handle's `leader_overlay`: `watch(views)` (every squad's `view()` callable), `show_leaders` (the
       global `OverlayRegistry.LEADERS` row, off by default, set through `MatchBuilder.set_overlay`), `drawn() -> Array` (test read; `{
       kind, ... }` of `crown`, `leash` (`radius`), `spot`, `line` (`from`, `to`) and `trail` (`points`), LD28).

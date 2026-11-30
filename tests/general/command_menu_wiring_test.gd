@@ -61,12 +61,12 @@ func run(t: TestContext) -> void:
 	var viewport := MainProbe.viewport(t)
 	var main = MainProbe.open(viewport)
 	var me := t.actor(&"me")
-	var built: Dictionary = await _start(viewport, main, me)
+	var built: MatchHandle = await _start(viewport, main, me)
 	var menu := _premise_menu(t, built, me)
 	if menu == null:
 		await MainProbe.close(t, viewport)
 		return
-	var npcs: Array = (built["combatants"] as Array).filter(func(c): return c != me)
+	var npcs: Array = built.combatants.filter(func(c): return c != me)
 	if not await _order_stack(t, menu, npcs):
 		await MainProbe.close(t, viewport)
 		return
@@ -78,7 +78,7 @@ func run(t: TestContext) -> void:
 
 ## Main's match from the window's config over a base naming the bare Terrace house, the NPC
 ## invaders' start points and `me` as the human: what `main.start_match` returns.
-func _start(viewport: SubViewport, main: Variant, me: Node) -> Dictionary:
+func _start(viewport: SubViewport, main: Variant, me: Node) -> MatchHandle:
 	var layout := TestSetup.new()
 	Maps.house(layout, false)
 	var base := MatchBuilder.spec({
@@ -97,22 +97,22 @@ func _start(viewport: SubViewport, main: Variant, me: Node) -> Dictionary:
 ## The premises on the match `built`: Main built it, armed the two NPC invaders with a stun each,
 ## built the invaders' squad led by `me`, and put the command menu in its world. The menu, or null
 ## when a premise failed.
-func _premise_menu(t: TestContext, built: Dictionary, me: Node) -> Node:
-	if not t.require(not built.is_empty(), "premise: Main built the match (start_match)"):
+func _premise_menu(t: TestContext, built: MatchHandle, me: Node) -> Node:
+	if not t.require(built != null, "premise: Main built the match (start_match)"):
 		return null
-	var npcs: Array = (built["combatants"] as Array).filter(func(c): return c != me)
+	var npcs: Array = built.combatants.filter(func(c): return c != me)
 	if not t.require(
 			npcs.size() == 2 and npcs.all(func(n): return Probe.count(n, Probe.STUN) >= 1),
 			"Main armed the two NPC invaders with a stun each (premise: the invaders' loadout)",
 	):
 		return null
-	var squad: Node = (built["squads"] as Dictionary).get(&"invader")
+	var squad: Node = built.squads.get(&"invader")
 	if not t.require(
 			squad != null and squad.leader() == me,
 			"Main built the invaders' squad, led by the human (Lead the team)",
 	):
 		return null
-	var menu := _find_menu(built["world"])
+	var menu := _find_menu(built.world)
 	if not t.require(
 			menu != null,
 			"the command menu is in the match's world (a node with open_at under World)",

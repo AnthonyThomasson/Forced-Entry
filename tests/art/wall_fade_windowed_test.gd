@@ -101,10 +101,10 @@ func _start(t: TestContext) -> bool:
 	_player = _main.get_node("Player")
 	var spec := SPEC.duplicate(true)
 	spec["human"] = { "node": _player, "side": &"invader", "lead": false }
-	var built: Dictionary = await _main.start_match(spec)
-	if not t.require(not built.is_empty(), "a played match started in 3D"):
+	var built: MatchHandle = await _main.start_match(spec)
+	if not t.require(built != null, "a played match started in 3D"):
 		return false
-	_world = built["world"]
+	_world = built.world
 	_rig = _main.get_node("View3D").rig
 	await t.frames(30)
 	return true

@@ -54,10 +54,10 @@ func run(t: TestContext) -> void:
 	main.add_child(camera)
 	camera.make_current()
 	var built := await _play(main)
-	if not t.require(not built.is_empty(), "premise: a played match started in 3D"):
+	if not t.require(built != null, "premise: a played match started in 3D"):
 		await MainProbe.close(t, viewport)
 		return
-	var world: Node2D = built["world"]
+	var world: Node2D = built.world
 	t.check(not world.visible, "the 2D world is hidden")
 	var view: CanvasLayer = main.get_node("View3D")
 	view.rig.yaw = YAW
@@ -75,7 +75,7 @@ func run(t: TestContext) -> void:
 
 
 ## A match played by the scene's own `Player`.
-func _play(main: Node) -> Dictionary:
+func _play(main: Node) -> MatchHandle:
 	var spec := SPEC.duplicate(true)
 	spec["human"] = { "node": main.get_node("Player"), "side": &"invader", "lead": false }
 	return await main.start_match(spec)
@@ -125,8 +125,8 @@ func _one_shared_overlay_layer(t: TestContext, main: Node, shared: Node) -> void
 
 
 ## Every NPC's overlays are on its ground layer and draw.
-func _npc_overlays_are_flat(t: TestContext, built: Dictionary, shared: Node) -> void:
-	for npc: Node in built["combatants"]:
+func _npc_overlays_are_flat(t: TestContext, built: MatchHandle, shared: Node) -> void:
+	for npc: Node in built.combatants:
 		if (npc.get_node_or_null("PlayerController") != null
 				or npc.get_node_or_null("GoalController") == null):
 			continue
@@ -146,8 +146,8 @@ func _npc_overlays_are_flat(t: TestContext, built: Dictionary, shared: Node) -> 
 
 ## A moved overlay keeps the frame of the NPC it belongs to (it draws from its owner's origin and
 ## turns with it, as it did in 2D): the NPC moved 50 px, its overlay is where it is.
-func _overlays_follow_their_npc(t: TestContext, built: Dictionary) -> void:
-	for npc: Node2D in built["combatants"]:
+func _overlays_follow_their_npc(t: TestContext, built: MatchHandle) -> void:
+	for npc: Node2D in built.combatants:
 		var overlay := OverlayRegistryProbe.named(npc, "VisionDebug") as Node2D
 		if overlay == null:
 			continue
@@ -179,8 +179,8 @@ func _overlay_goes_with_its_owner(t: TestContext, world: Node) -> void:
 	t.check(not is_instance_valid(overlay), "the overlay left with its owner")
 
 
-func _navigation_holes_are_flat(t: TestContext, built: Dictionary) -> void:
-	var holes: Node = built.get("nav_debug")
+func _navigation_holes_are_flat(t: TestContext, built: MatchHandle) -> void:
+	var holes: Node = built.nav_debug
 	if not t.require(holes != null, "the match has the navigation holes overlay"):
 		return
 	t.check(_layer_of(holes) != null, "the navigation holes are on a ground layer")
@@ -188,9 +188,9 @@ func _navigation_holes_are_flat(t: TestContext, built: Dictionary) -> void:
 
 
 ## A flag still reaches an overlay that was moved, and the detail card's lookup finds it by name.
-func _flags_reach_the_moved_overlays(t: TestContext, main: Node, built: Dictionary) -> void:
+func _flags_reach_the_moved_overlays(t: TestContext, main: Node, built: MatchHandle) -> void:
 	main.set_overlay("show_vision", true)
-	for npc: Node in built["combatants"]:
+	for npc: Node in built.combatants:
 		if npc.get_node_or_null("GoalController") == null:
 			continue
 		var overlay := OverlayRegistryProbe.named(npc, "VisionDebug")
@@ -209,8 +209,12 @@ func _flags_reach_the_moved_overlays(t: TestContext, main: Node, built: Dictiona
 ## The layer's transform is the 3D camera's affine from the ground to the screen, worked by hand at
 ## yaw 120 and zoom 1: the focus is the screen's middle and 100 px along +x is (-50, 85.287) from it
 ## (sin 80 * 100 * sin 120).
-func _layer_is_the_cameras_affine(t: TestContext, viewport: SubViewport, built: Dictionary) -> void:
-	var holes: Node = built.get("nav_debug")
+func _layer_is_the_cameras_affine(
+	t: TestContext,
+	viewport: SubViewport,
+	built: MatchHandle,
+) -> void:
+	var holes: Node = built.nav_debug
 	if holes == null or _layer_of(holes) == null:
 		return
 	var layer := _layer_of(holes) as CanvasLayer

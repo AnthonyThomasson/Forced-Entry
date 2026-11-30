@@ -29,7 +29,7 @@ static func view(t: TestContext) -> CanvasLayer:
 	# each mesh draws itself, so a test may change one and see it: no chunk is built. The meshes are
 	# offered by now, for `art/still_merge_same_picture_windowed` and its like to build
 	made.carrier.merge.enabled = false
-	made.light_world(t.world, 10, WorldGen.district_rooms(t.world.district))
+	made.light_world(t.world, 10, t.world.match_handle.site_rooms)
 	t.world.visible = false
 	return made
 

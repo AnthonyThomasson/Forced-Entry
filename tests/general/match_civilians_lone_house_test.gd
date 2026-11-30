@@ -30,17 +30,17 @@ func run(t: TestContext) -> void:
 	var yard := MainProbe.viewport(t)
 	var house := WorldGen.generate(SEED, PLAN, Vector2(600, 800), yard)
 	var lone := await _built(house)
-	if t.require(not lone.is_empty() and not lone.has("district"), "premise: a lone house"):
+	if t.require(lone != null and lone.district == null, "premise: a lone house"):
 		_check_stood(t, lone)
 	var field := MainProbe.viewport(t)
 	var arena := ArenaBuilder.build({ "rect": Rect2(0, 0, 600, 400) }, field)
 	var bare := await _built(arena)
-	if t.require(not bare.is_empty(), "the arena match is built"):
-		t.expect_eq((bare["civilians"] as Array).size(), 0, "no ground outside: no civilians")
+	if t.require(bare != null, "the arena match is built"):
+		t.expect_eq(bare.civilians.size(), 0, "no ground outside: no civilians")
 
 
 ## The handle of a match in `house` asking for `ASKED` civilians, in a world of its own.
-func _built(house: Node2D) -> Dictionary:
+func _built(house: Node2D) -> MatchHandle:
 	var world := Node2D.new()
 	house.get_parent().add_child(world)
 	return await MatchBuilder.build(
@@ -49,18 +49,18 @@ func _built(house: Node2D) -> Dictionary:
 
 
 ## The asked-for civilians stand on the sidewalk, out of the rooms and the front door's strip.
-func _check_stood(t: TestContext, handle: Dictionary) -> void:
-	var civilians: Array = handle["civilians"]
+func _check_stood(t: TestContext, handle: MatchHandle) -> void:
+	var civilians: Array = handle.civilians
 	t.expect_eq(civilians.size(), ASKED, "the lone house has the civilians asked for")
-	var streets := WorldGen.get_street(handle["house"])
-	var front: Dictionary = handle["openings"].filter(
+	var streets := WorldGen.get_street(handle.house)
+	var front: Dictionary = handle.openings.filter(
 		func(o: Dictionary) -> bool: return o["front"],
 	)[0]
 	var along := (front["outward"][0] as Vector2).orthogonal()
 	for civilian: Node2D in civilians:
 		var at := civilian.global_position
 		t.check(District.covered(streets, at, "sidewalk"), "%s: on the sidewalk" % civilian.name)
-		for room: Dictionary in handle["rooms"]:
+		for room: Dictionary in handle.rooms:
 			t.check(
 				not (room["rect"] as Rect2).grow(6.0).has_point(at),
 				"%s: not in the %s or its wall" % [civilian.name, room["key"]],

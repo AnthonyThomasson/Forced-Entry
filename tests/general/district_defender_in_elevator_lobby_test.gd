@@ -38,7 +38,7 @@ func run(t: TestContext) -> void:
 	if not t.require(lobbies.size() == 1, "premise: the house has one elevator lobby"):
 		return
 	var lobby: Rect2 = lobbies[0]["rect"]
-	var defenders: Array = t.world.match_handle["combatants"].filter(
+	var defenders: Array = t.world.match_handle.combatants.filter(
 		func(c: Node) -> bool: return c.get("faction") == MatchBuilder.DEFENDER_FACTION,
 	)
 	if not t.require(defenders.size() == DEFENDERS, "premise: every defender is placed"):

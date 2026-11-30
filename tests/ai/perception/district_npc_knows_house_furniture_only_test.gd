@@ -31,11 +31,11 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var handle: Dictionary = t.world.match_handle
-	var house: Node2D = handle["house"]
-	var rooms: Array = handle["rooms"]
+	var handle: MatchHandle = t.world.match_handle
+	var house: Node2D = handle.house
+	var rooms: Array = handle.rooms
 	var in_house := _interactables(house, rooms)
-	var district := handle["district"] as Node2D
+	var district := handle.district as Node2D
 	var in_district := _interactables(district, [])
 	if not t.require(
 			in_district > in_house + OWN_NOTES * 10,
@@ -44,7 +44,7 @@ func run(t: TestContext) -> void:
 	):
 		return
 	await t.seconds(1.0)
-	var defenders: Array = handle["combatants"]
+	var defenders: Array = handle.combatants
 	for defender: Node in defenders:
 		var brain := TestContext.controller_of(defender, &"debug_state")
 		var known: int = brain.debug_state()["memory_size"]

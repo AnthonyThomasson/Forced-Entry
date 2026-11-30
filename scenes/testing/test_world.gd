@@ -20,20 +20,34 @@ const ACTOR_SCENES := {
 ## Where the scratch settings file lives (`settings_scratch`).
 const SETTINGS_SCRATCH := "user://test_scratch/settings_%d.json"
 
-## The house or arena root and its rooms; in a district world, the centre tower's.
-var house: Node2D
+## The staged world's match handle (`MatchBuilder.stage`'s), whether or not a match is declared:
+## `TestSetup.declared_match` populates it, `TestSetup.squads` fills its squads; null until the
+## world is staged. The getters below read it.
+var match_handle: MatchHandle = null
+## The house or arena root; in a district world, the centre tower's.
+var house: Node2D:
+	get:
+		return match_handle.house if match_handle != null else null
 ## The district root (`TestSetup.district`), or null for any other world.
-var district: Node2D
-var rooms: Array = []
-## Its doorways (`WorldGen.get_openings`), injected into every NPC beside `rooms`.
-var openings: Array = []
-## The match `TestSetup.declared_match` declared, populated over this world
-## (`MatchBuilder.populate`'s handle); {} when none.
-var match_handle: Dictionary = {}
-## The squads `TestSetup.squads` declared, by faction (`MatchBuilder.build_squads`), and the human
-## leader's stack radio (`MatchBuilder.bind_player`), or null; or the declared match's own.
-var squads: Dictionary = {}
-var player_stack: Node = null
+var district: Node2D:
+	get:
+		return match_handle.district if match_handle != null else null
+## The house's or arena's rooms (`WorldGen.get_rooms`).
+var rooms: Array:
+	get:
+		return match_handle.rooms if match_handle != null else []
+## Its doorways (`WorldGen.get_openings`), which every injected NPC is handed beside `rooms`.
+var openings: Array:
+	get:
+		return match_handle.openings if match_handle != null else []
+## The squads `TestSetup.squads` declared, by faction, or the declared match's own.
+var squads: Dictionary:
+	get:
+		return match_handle.squads if match_handle != null else {}
+## The human leader's stack radio (`MatchBuilder.bind_player`) with those squads, or null.
+var player_stack: Node:
+	get:
+		return match_handle.player_stack if match_handle != null else null
 ## The placed actors, objects and vehicles by id.
 var actors: Dictionary = {}
 var objects: Dictionary = {}
@@ -45,12 +59,6 @@ var _saved_statics: Array = []
 var _overlay_flags: Dictionary = {}
 ## Which NPCs the per-NPC overlays show on (`OverlayRegistry.SCOPES`); every NPC at first.
 var _overlay_scope := OVERLAY_REGISTRY.SCOPE_ALL
-## The navmesh-holes overlay (the "Navigation holes" toggle), kept in step with re-bakes by the
-## updater.
-var _nav_debug: Node2D = null
-## The squad-leaders overlay (the "Squad leaders" toggle), built with the squads a setup declares
-## (`TestSetup.squads` or `TestSetup.declared_match`); null in a world that declares none.
-var _leader_overlay: Node2D = null
 
 
 ## The world's twin space (`TwinSpace`, interface 29), which the stage built as a match's is.
@@ -59,8 +67,8 @@ func twin_space() -> TwinSpace:
 
 
 ## Build everything `setup` declares. Statics and switches are applied before anything spawns, so
-## spawning already sees them. The world stage (nav map, its overlay and re-baker, the dusk
-## lighting, then the wait for the navigation maps) is Main's own, `MatchBuilder.stage`, over the
+## spawning already sees them. The world stage (nav map, its overlay and re-baker, then the wait
+## for the navigation maps; it lights nothing) is Main's own, `MatchBuilder.stage`, over the
 ## house, layout or arena built here with its objects in place, so the bake carves them; it steps
 ## two physics frames (the walls' twins go live on a step) and waits until both maps answer with
 ## this world's navmesh before any actor enters: an NPC thinking on its first tick would otherwise
@@ -76,10 +84,9 @@ func build(setup: TestSetup) -> void:
 	for flag in OVERLAY_REGISTRY.defaults():
 		_overlay_flags[flag] = setup.overlays.has(flag)
 	var spec := _build_spec(setup, world)
-	var staged: Dictionary = await MatchBuilder.stage(spec, self)
-	_nav_debug = staged["nav_debug"]
-	if staged.has("district"):
-		_read_district(staged)
+	match_handle = await MatchBuilder.stage(spec, self)
+	if match_handle == null:
+		return  # torn down while the maps synchronized
 	for v in setup.vehicles:
 		var vehicle := _spawn_vehicle(v)
 		if vehicle != null:
@@ -93,7 +100,7 @@ func build(setup: TestSetup) -> void:
 		actors[a["id"]] = _spawn_actor(a, setup.switches)
 	_bind_civilians(int(world.get("seed", 0)))
 	if setup.match_spec is Dictionary:
-		_populate_match(setup, staged, spec)
+		_populate_match(setup, spec)
 	elif setup.squads_spec is Dictionary:
 		_build_squads(setup)
 	_apply_world_switches(setup.switches)
@@ -116,7 +123,7 @@ func _bind_civilians(walk_seed: int) -> void:
 ## switch is on: of the actor `TestSetup.view` names, else of the `player` actor; none when a
 ## declared match has built one for its human already.
 func _watch_view(setup: TestSetup) -> void:
-	if match_handle.get("view") != null:
+	if match_handle.view != null:
 		return
 	var who: Node = actors.get(setup.view_actor)
 	if setup.view_actor == &"":
@@ -129,31 +136,30 @@ func _watch_view(setup: TestSetup) -> void:
 		PlayerView.watch(self, who)
 
 
-## The objects `setup` places, under the house/arena root (like furnished pieces) so the nav bake
+## The objects `setup` places, under the house/arena `root` (like furnished pieces) so the nav bake
 ## carves them.
-func _spawn_objects(setup: TestSetup) -> void:
+func _spawn_objects(setup: TestSetup, root: Node2D) -> void:
 	for o in setup.objects:
 		var opts: Dictionary = o["opts"].duplicate()
 		opts["name"] = String(o["id"])
 		if opts.has("on"):
 			var base: Node2D = objects[opts["on"]]
 			objects[o["id"]] = ObjectFactory.spawn_on(
-				o["definition"], base, o["position"], house, opts
+				o["definition"], base, o["position"], root, opts
 			)
 			continue
 		objects[o["id"]] = ObjectFactory.spawn(
 			o["definition"],
-			house.to_local(o["position"]),
-			house,
+			root.to_local(o["position"]),
+			root,
 			opts,
 		)
 
 
-## The match `setup` declares (`TestSetup.declared_match`), populated as Main's over the `staged`
-## world (`MatchBuilder.populate`, its overrides over the world's `spec`; a human named by its test
-## actor is that node), with its squads, stack radio and leaders overlay kept; an error when `setup`
-## declares its own squads too.
-func _populate_match(setup: TestSetup, staged: Dictionary, spec: Dictionary) -> void:
+## The match `setup` declares (`TestSetup.declared_match`), populated as Main's over the staged
+## `match_handle` (`MatchBuilder.populate`, its overrides over the world's `spec`; a human named by
+## its test actor is that node); an error when `setup` declares its own squads too.
+func _populate_match(setup: TestSetup, spec: Dictionary) -> void:
 	var overrides: Dictionary = (setup.match_spec as Dictionary).merged(spec)
 	var human: Variant = overrides.get("human")
 	if human is Dictionary and (human as Dictionary).has("actor"):
@@ -162,10 +168,7 @@ func _populate_match(setup: TestSetup, staged: Dictionary, spec: Dictionary) -> 
 		human["node"] = actors.get(human["actor"])
 		human.erase("actor")
 		overrides["human"] = human
-	match_handle = MatchBuilder.populate(staged, MatchBuilder.spec(overrides))
-	squads = match_handle["squads"]
-	player_stack = match_handle["player_stack"]
-	_leader_overlay = match_handle["leader_overlay"]
+	MatchBuilder.populate(match_handle, MatchBuilder.spec(overrides))
 	if setup.squads_spec is Dictionary:
 		push_error("TestWorld: a setup declares its squads or a match, not both")
 
@@ -179,14 +182,18 @@ func _build_squads(setup: TestSetup) -> void:
 	for a in setup.actors:
 		if is_instance_valid(actors.get(a["id"])):
 			members.append(actors[a["id"]])
-	var human := {}
+	var human: MatchHuman = null
 	var human_id: Variant = (setup.squads_spec as Dictionary).get("human")
 	if human_id != null:
-		var node: Node = actors.get(StringName(human_id))
+		var node: Node2D = actors.get(StringName(human_id))
 		if node == null:
 			push_error("TestWorld: squads' human '%s' is no actor" % human_id)
 		else:
-			human = { "node": node, "lead": true }
+			human = MatchHuman.new()
+			human.node = node
+			var defending: bool = node.get("faction") == MatchBuilder.DEFENDER_FACTION
+			human.side = &"defender" if defending else &"invader"
+			human.lead = true
 	var spec := SquadsSpec.new()
 	spec.members = members
 	spec.openings = openings
@@ -195,14 +202,11 @@ func _build_squads(setup: TestSetup) -> void:
 	spec.claim_ttl = float(
 		(setup.squads_spec as Dictionary).get("claim_ttl", MatchBuilder.CLAIM_TTL_OF_NPCS),
 	)
-	var built := MatchBuilder.squads_over(
-		self,
+	MatchBuilder.squads_over(
+		match_handle,
 		spec,
 		bool(_overlay_flags.get(OVERLAY_REGISTRY.LEADERS, false)),
 	)
-	squads = built["squads"]
-	player_stack = built["player_stack"]
-	_leader_overlay = built["leader_overlay"]
 
 
 ## Undo every static override (call after freeing the world, or before rebuilding), and release an
@@ -230,7 +234,7 @@ func overlay_flags() -> Dictionary:
 ## panel belongs to the runner.
 func set_overlay(flag: String, on: bool) -> void:
 	_overlay_flags[flag] = on
-	MatchBuilder.set_overlay(_overlay_handle(), flag, on)
+	MatchBuilder.set_overlay(match_handle, flag, on, _overlay_scope, actors.values())
 
 
 ## Show the per-NPC overlays on the NPCs of `scope` only (`defenders`, `invaders` or `all`, the
@@ -238,25 +242,13 @@ func set_overlay(flag: String, on: bool) -> void:
 ## (`MatchBuilder.set_overlay_scope`); a later `set_overlay` honours it.
 func set_overlay_scope(scope: String) -> void:
 	_overlay_scope = scope
-	MatchBuilder.set_overlay_scope(_overlay_handle(), _overlay_flags, scope)
-
-
-## The handle `MatchBuilder` routes an overlay through: the world's nav and leader overlays, its
-## actors and a declared match's NPCs, and the scope they are shown on.
-func _overlay_handle() -> Dictionary:
-	return {
-		"nav_debug": _nav_debug,
-		"leader_overlay": _leader_overlay,
-		"combatants": actors.values() + (match_handle.get("combatants", []) as Array),
-		"overlay_scope": _overlay_scope,
-	}
+	MatchBuilder.set_overlay_scope(match_handle, _overlay_flags, scope, actors.values())
 
 
 ## The squad of `faction` the setup declared (`TestSetup.squads`, or the declared match's own), or
 ## null when it has none.
 func squad(faction: StringName) -> Node:
-	var s: Variant = squads.get(faction)
-	return s if is_instance_valid(s) else null
+	return match_handle.squad_of(faction) if match_handle != null else null
 
 
 ## Apply the runner's defaults (no test reads the live settings file: `Settings.path` is a scratch
@@ -321,41 +313,30 @@ func _build_spec(setup: TestSetup, world: Dictionary) -> Dictionary:
 		if not setup.objects.is_empty():
 			push_error("TestWorld: a district world takes no placed objects")
 		return spec
-	_build_world(world)
-	_spawn_objects(setup)
-	spec["house"] = house
+	var built := _build_world(world)
+	_spawn_objects(setup, built)
+	spec["house"] = built
 	return spec
 
 
-## The district `MatchBuilder.stage` built (`staged`, its handle) and the rooms and doorways of its
-## house, which every injected NPC and test read.
-func _read_district(staged: Dictionary) -> void:
-	district = staged["district"]
-	house = staged["house"]
-	rooms = staged["rooms"]
-	openings = staged["openings"]
-
-
-## Build the generated house, the hand-laid layout or the arena, and read its rooms. (A district is
-## built by `MatchBuilder.stage`, with the match's nav map.)
-func _build_world(world: Dictionary) -> void:
+## Build the generated house, the hand-laid layout or the arena, and return its root. (A district
+## is built by `MatchBuilder.stage`, with the match's nav map.)
+func _build_world(world: Dictionary) -> Node2D:
 	if world["kind"] == "house":
-		house = WorldGen.generate(
+		return WorldGen.generate(
 			int(world["seed"]),
 			String(world.get("plan", "")),
 			world.get("entrance", Vector2.ZERO),
 			self,
 		)
-	elif world["kind"] == "layout":
-		house = LayoutBuilder.build(world, self)
-		# the doors its doorways declared, found by their node names like the placed objects
-		for door in house.get_children():
-			if door.is_in_group(&"doors"):
-				objects[StringName(door.name)] = door
-	else:
-		house = ArenaBuilder.build(world, self)
-	rooms = WorldGen.get_rooms(house)
-	openings = WorldGen.get_openings(house)
+	if world["kind"] != "layout":
+		return ArenaBuilder.build(world, self)
+	var built := LayoutBuilder.build(world, self)
+	# the doors its doorways declared, found by their node names like the placed objects
+	for door in built.get_children():
+		if door.is_in_group(&"doors"):
+			objects[StringName(door.name)] = door
+	return built
 
 
 ## Instance vehicle `v` (`TestSetup.vehicle`) from `res://scenes/vehicle/<kind>.tscn`, set its
@@ -400,19 +381,9 @@ func _spawn_actor(a: Dictionary, switches: Dictionary) -> Node:
 	_apply_actor_switches(character, switches)
 	_apply_child_props(character, a)
 	# through the scope's gate, like every toggle: an actor spawned once a scope is set follows it
-	MatchBuilder.set_overlay_scope({ "combatants": [character] }, _overlay_flags, _overlay_scope)
-	# The AI learns the house's rooms, its doorways and, for an invader, the front entrance by
-	# Main's own rule, before it joins the tree.
-	MatchBuilder.bind_npc(
-		character,
-		rooms,
-		openings,
-		MatchBuilder.entry_point_for(character.get("faction"), openings),
-	)
-	# Positioned before it joins the tree: a body added at the origin and moved afterwards launches
-	# whatever stands there (the same trap `match_spawner.gd` avoids).
-	character.position = to_local(a["position"])
-	add_child(character)
+	MatchBuilder.apply_overlays([character], _overlay_flags, _overlay_scope)
+	# Placed, bound and added by Main's own rule.
+	MatchBuilder.enter(match_handle, character, a["position"])
 	return character
 
 

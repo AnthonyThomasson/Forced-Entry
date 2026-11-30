@@ -185,14 +185,14 @@ func _build_house(t: TestContext, plan: String, house_seed: int) -> Dictionary:
 	var house := WorldGen.generate(house_seed, plan, Vector2.ZERO, root)
 	# The stage builds the navmeshes and the twin space (the AI's lines read the twins).
 	var handle := await MatchBuilder.stage({ "house": house, "wait_nav": true }, root)
-	if handle.is_empty() or not NavBuilder.ready(NavWorld.map_of(viewport)):
+	if handle == null or not NavBuilder.ready(NavWorld.map_of(viewport)):
 		viewport.queue_free()
 		return {}
 	return {
 		"viewport": viewport,
 		"house": house,
-		"rooms": handle["rooms"],
-		"openings": handle["openings"],
+		"rooms": handle.rooms,
+		"openings": handle.openings,
 	}
 
 

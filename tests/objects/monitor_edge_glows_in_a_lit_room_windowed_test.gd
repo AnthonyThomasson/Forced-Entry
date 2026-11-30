@@ -66,15 +66,15 @@ func run(t: TestContext) -> void:
 	camera.set_script(CameraScript)
 	main.add_child(camera)
 	camera.make_current()
-	var built: Dictionary = await main.start_match(SPEC.duplicate(true))
-	if not t.require(not built.is_empty(), "a Watch match started in 3D"):
+	var built: MatchHandle = await main.start_match(SPEC.duplicate(true))
+	if not t.require(built != null, "a Watch match started in 3D"):
 		return
 	camera.set_process(false)
 	camera.set_physics_process(false)
 	await t.frames(30)
 	_mirror = main.get_node("View3D").carrier
-	_hide_walls(built["world"])
-	var monitor := _monitor(built["world"])
+	_hide_walls(built.world)
+	var monitor := _monitor(built.world)
 	if not t.require(monitor != null, "the office loft's desk carries a monitor"):
 		return
 	var edge := Decay.screen_color(monitor.look.art_opts)

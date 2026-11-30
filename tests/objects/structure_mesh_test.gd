@@ -422,8 +422,8 @@ func _check_main(t: TestContext) -> void:
 	var camera := Camera2D.new()
 	camera.name = "MainCamera"
 	main.add_child(camera)
-	var built: Dictionary = await main.start_match(MATCH.duplicate(true))
-	if not t.require(not built.is_empty(), "a 3D match started"):
+	var built: MatchHandle = await main.start_match(MATCH.duplicate(true))
+	if not t.require(built != null, "a 3D match started"):
 		return
 	await t.frames(4)
 	var view := main.get_node_or_null("View3D")
@@ -431,7 +431,7 @@ func _check_main(t: TestContext) -> void:
 		for key: StringName in [MeshKinds.WALL, MeshKinds.DOOR, MeshKinds.FLOOR]:
 			t.check(view.carrier.builders.has(key), "Main's view registers the '%s' builder" % key)
 		var shown := 0
-		for body: Node in NavTwins.walls_under(built["world"]):
+		for body: Node in NavTwins.walls_under(built.world):
 			if body.has_method(&"segment_shapes") and _own_mesh(view.carrier, body) != null:
 				shown += 1
 		t.check(shown > 0, "the match's walls are shown by their meshes")

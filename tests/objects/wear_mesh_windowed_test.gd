@@ -63,12 +63,12 @@ func run(t: TestContext) -> void:
 	camera.set_script(CameraScript)
 	main.add_child(camera)
 	camera.make_current()
-	var built: Dictionary = await main.start_match(SPEC.duplicate(true))
-	if not t.require(not built.is_empty(), "a Watch match started in 3D"):
+	var built: MatchHandle = await main.start_match(SPEC.duplicate(true))
+	if not t.require(built != null, "a Watch match started in 3D"):
 		return
 	camera.set_process(false)
 	camera.set_physics_process(false)
-	var world: Node = built["world"]
+	var world: Node = built.world
 	await t.frames(30)
 	var room := _worn_room(world)
 	if t.require(not room.is_empty(), "the match has a room with floor and wall marks"):
@@ -77,7 +77,7 @@ func run(t: TestContext) -> void:
 	if t.require(road != null, "the match has a road with a lane glyph"):
 		var glyph: Rect2 = road.find_child("StreetMarks", true, false).laid("glyph")[0]
 		await _shoot_all(t, camera, road.global_position + glyph.get_center(), "street_glyph")
-	var lobby := WorldGen.get_lobbies(built["house"])
+	var lobby := WorldGen.get_lobbies(built.house)
 	if t.require(not lobby.is_empty(), "the match has a lobby stencil"):
 		await _shoot_all(t, camera, (lobby[0]["rect"] as Rect2).get_center(), "lobby_stencil")
 	await MainProbe.close(t, window)

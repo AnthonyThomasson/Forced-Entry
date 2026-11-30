@@ -52,7 +52,7 @@ func run(t: TestContext) -> void:
 		return
 
 	var spawner = MatchSpawner.new()
-	spawner.world = t.world
+	spawner.handle = t.world.match_handle
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
 	spawner.spawn_defender([room], rng, 0)

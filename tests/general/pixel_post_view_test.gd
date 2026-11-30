@@ -143,8 +143,8 @@ func _start(t: TestContext, size: Vector2i, zoom: float) -> Node:
 	camera.name = "MainCamera"
 	camera.zoom = Vector2(zoom, zoom)
 	main.add_child(camera)
-	var built: Dictionary = await main.start_match(SPEC.duplicate(true))
-	if built.is_empty():
+	var built: MatchHandle = await main.start_match(SPEC.duplicate(true))
+	if built == null:
 		return null
 	await t.frames(4)
 	return main.get_node_or_null("View3D")

@@ -56,11 +56,11 @@ func run(t: TestContext) -> void:
 		t.skip("windowed only: headless draws nothing (tools/run_tests.sh --windowed)")
 		return
 	var built := await _start(t)
-	if built.is_empty():
+	if built == null:
 		return
-	_send_others_away(built["world"], _character)
+	_send_others_away(built.world, _character)
 	var mirror: MeshCarrier = _main.get_node("View3D").carrier
-	_hide_walls(built["world"], mirror)  # full-height walls would stand between the camera and it
+	_hide_walls(built.world, mirror)  # full-height walls would stand between the camera and it
 	var shown := mirror.proxies_of(_character)
 	t.check(
 		shown.size() == 1 and shown[0] is BodyMesh,
@@ -81,9 +81,9 @@ func run(t: TestContext) -> void:
 	await MainProbe.close(t, _window)
 
 
-## Open the window and the match; its build (empty when the match did not start or has no living
+## Open the window and the match; its build (null when the match did not start or has no living
 ## character), with `_character` set.
-func _start(t: TestContext) -> Dictionary:
+func _start(t: TestContext) -> MatchHandle:
 	_window = SubViewport.new()
 	_window.size = SIZE
 	_window.world_2d = World2D.new()
@@ -96,12 +96,12 @@ func _start(t: TestContext) -> Dictionary:
 	camera.set_script(CameraScript)
 	_main.add_child(camera)
 	camera.make_current()
-	var built: Dictionary = await _main.start_match(SPEC.duplicate(true))
-	if not t.require(not built.is_empty(), "a Watch match started in 3D"):
-		return {}
-	_character = _first_character(built["world"])
+	var built: MatchHandle = await _main.start_match(SPEC.duplicate(true))
+	if not t.require(built != null, "a Watch match started in 3D"):
+		return null
+	_character = _first_character(built.world)
 	if not t.require(_character != null, "the match has a living character"):
-		return {}
+		return null
 	_character.health = 1.0e9  # nobody shoots it while the shots are taken
 	camera.set_process(false)
 	camera.set_physics_process(false)

@@ -2,10 +2,10 @@
     `scenes/testing/` builds a test's world and drives it through the other interfaces only. Nothing depends on Testing.
     - **World:** WorldGen (1), or an arena / hand-laid layout from the three factories (2, with `WallFactory.openings_for`), staged by the
       match builder (23): `MatchBuilder.stage` runs the bake (9) and the
-      wait until both nav maps are `ready` before any actor enters. Each NPC actor is bound before it joins the tree by
-      `MatchBuilder.bind_npc` (`MatchBuilder.entry_point_for` gives an invader the front entrance). `TestSetup.declared_match` runs
-      `MatchBuilder.populate` over the staged world (read `t.world.match_handle`); `TestSetup.squads` runs `MatchBuilder.squads_over`, the
-      human leader getting its stack radio from `MatchBuilder.bind_player` (read `t.world.squad(faction)`, `t.world.player_stack`).
+      wait until both nav maps are `ready` before any actor enters. Each enters by `MatchBuilder.enter` (bound before the tree).
+      `t.world.match_handle` is the staged `MatchHandle` (23) in every world, and the world's `house`, `district`, `rooms`,
+      `openings`, `squads` and `player_stack` are read-only getters over it. `TestSetup.declared_match` runs `MatchBuilder.populate`
+      over it; `TestSetup.squads` runs `MatchBuilder.squads_over` (read `t.world.squad(faction)`, `t.world.player_stack`).
     - **A district world:** `TestSetup.district(seed, plan := "", entrance := Vector2.ZERO)` declares `{ kind: "district", seed, plan,
       entrance }` (the runner's `--seed=N` pins its seed as it does a house's). `TestWorld` builds no district itself: it hands the spec
       to `MatchBuilder.stage` (23), which generates it (1) and bakes it over every tower and street. `t.world.district` is the district

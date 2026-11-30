@@ -30,7 +30,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var district := t.world.match_handle.get("district") as Node2D
+	var district := t.world.match_handle.district as Node2D
 	if not t.require(district != null, "the world holds the district"):
 		return
 	await t.frames(3)

@@ -62,10 +62,10 @@ func run(t: TestContext) -> void:
 	camera.set_script(CameraScript)
 	main.add_child(camera)
 	camera.make_current()
-	var built: Dictionary = await main.start_match(SPEC.duplicate(true))
-	if not t.require(not built.is_empty(), "a Watch match started in 3D"):
+	var built: MatchHandle = await main.start_match(SPEC.duplicate(true))
+	if not t.require(built != null, "a Watch match started in 3D"):
 		return
-	t.check(not (built["world"] as Node2D).visible, "the 2D world is not drawn")
+	t.check(not (built.world as Node2D).visible, "the 2D world is not drawn")
 	var view := main.get_node_or_null("View3D")
 	if not t.require(view != null, "Main built the 3D view"):
 		return

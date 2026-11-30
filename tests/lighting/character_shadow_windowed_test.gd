@@ -97,12 +97,12 @@ func _start(t: TestContext) -> bool:
 	_camera.make_current()
 	var spec := { "seed": 2, "plan": "starter_home", "defenders": { "count": 1 },
 		"invaders": { "count": 1 } }
-	var built: Dictionary = await _main.start_match(spec)
-	if not t.require(not built.is_empty(), "a match started"):
+	var built: MatchHandle = await _main.start_match(spec)
+	if not t.require(built != null, "a match started"):
 		return false
 	_camera.set_process(false)
 	_camera.set_physics_process(false)
-	_world = built["world"]
+	_world = built.world
 	_view = _main.get_node_or_null("View3D")
 	for body: Node in preload("res://tests/_general/plan_probe.gd").characters_under(_world):
 		(body as Node2D).global_position = Vector2(-6000.0, -6000.0)

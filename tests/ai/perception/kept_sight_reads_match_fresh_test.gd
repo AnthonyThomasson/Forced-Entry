@@ -57,7 +57,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	_check_outside_view_by_hand(t)
 	Perf.warm_sounds()
-	var characters: Array = t.world.match_handle.get("combatants", [])
+	var characters: Array = t.world.match_handle.combatants
 	if not t.require(characters.size() == PER_SIDE * 2, "the combatants spawned"):
 		return
 	var sights: Array = []

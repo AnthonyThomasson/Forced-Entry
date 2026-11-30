@@ -92,7 +92,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	Perf.warm_sounds()
 	var viewed: Node2D = t.actor(&"viewed")
-	var characters: Array = t.world.match_handle.get("combatants", []).duplicate()
+	var characters: Array = t.world.match_handle.combatants.duplicate()
 	if not t.require(
 			characters.size() == PER_SIDE * 2 - 1,
 			"nineteen combatants spawned beside the viewed one (%d)" % characters.size(),

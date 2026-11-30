@@ -518,8 +518,8 @@ func _check_main(t: TestContext) -> void:
 	var camera := Camera2D.new()
 	camera.name = "MainCamera"
 	main.add_child(camera)
-	var built: Dictionary = await main.start_match(MATCH.duplicate(true))
-	if not t.require(not built.is_empty(), "a 3D match started"):
+	var built: MatchHandle = await main.start_match(MATCH.duplicate(true))
+	if not t.require(built != null, "a 3D match started"):
 		return
 	await t.frames(4)
 	var view := main.get_node_or_null("View3D")
@@ -528,7 +528,7 @@ func _check_main(t: TestContext) -> void:
 			view.carrier.builders.has(MeshKinds.CHARACTER),
 			"Main's view registers the character's builder",
 		)
-		var character: Node = PlanProbe.characters_under(built["world"])[0]
+		var character: Node = PlanProbe.characters_under(built.world)[0]
 		var shown: Array = view.carrier.proxies_of(character)
 		t.check(
 			shown.size() == 1 and shown[0] is BodyMesh,
