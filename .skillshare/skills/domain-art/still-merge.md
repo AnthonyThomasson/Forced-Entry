@@ -11,7 +11,7 @@ set the sun's caster layers; 133 ms in a match's district, headless). After it `
 rebuilt, so no played frame pays for one. What was not taken draws itself for the whole match:
 
 - a piece still settling: in a real match about 600 meshes, most of them items set down on another piece's top;
-- what moved since (shoved, knocked down, a layer changed) and what was built since (a dented piece's new mesh, a
+- what moved since (shoved, knocked down, a layer changed) and what was built since (a mesh built again by `remirror`, a
   rebuilt wall segment);
 - fewer than `chunk_members` of one square, casting and layers.
 

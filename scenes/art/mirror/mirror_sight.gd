@@ -6,7 +6,7 @@ extends RefCounted
 ## the view has seen where they are.
 
 ## The things (instance id -> true) the view has seen where they are: kept while a thing is drawn
-## again (a dent, an outfit), cleared the frames it moves outside the cone.
+## again (a new outfit), cleared the frames it moves outside the cone.
 var _seen: Dictionary = {}
 
 

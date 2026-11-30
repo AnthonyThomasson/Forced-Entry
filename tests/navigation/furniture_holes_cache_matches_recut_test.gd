@@ -1,12 +1,11 @@
 extends GameTest
 ## The furniture holes are cut again only for the pieces moved, destroyed or added since the last
 ## tick (#192, rule 27): a tick where nothing changed walks no tree and cuts no hull, a moved piece
-## costs one cut (a dented one the cut of the shove that dents it, and none for the dent: its twin,
-## the holes' source since #194, keeps its outline) and a destroyed or added one a
-## re-listing of the pieces, and
-## after each of those the holes are exactly what a full re-cut of every piece gives
-## (`NavHoles.plain`, the reference). `NavHoles.walks` counts the tree walks that find the pieces
-## and `NavHoles.cuts` the hulls cut from a body's shapes.
+## costs one cut (a shot one the cut of its shove: its twin, the holes' source since #194, keeps its
+## outline) and a destroyed or added one a re-listing of the pieces, and after each of those the
+## holes are exactly what a full re-cut of every piece gives (`NavHoles.plain`, the reference).
+## `NavHoles.walks` counts the tree walks that find the pieces and `NavHoles.cuts` the hulls cut
+## from a body's shapes.
 
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 const Piece := preload("res://tests/_objects/piece_probe.gd")
@@ -22,8 +21,8 @@ const CRATE := {
 func describe() -> Dictionary:
 	return {
 		"name": "Furniture holes cache matches a re-cut",
-		"description": "furniture_holes cuts only the pieces that moved, were dented, destroyed or "
-			+ "added since the last call, and equals a full re-cut after each.",
+		"description": "furniture_holes cuts only the pieces that moved, were destroyed or added "
+			+ "since the last call, and equals a full re-cut after each.",
 		"tags": ["bake", "furniture", "holes", "perf"],
 		"timeout": 20.0,
 	}
@@ -93,9 +92,8 @@ func _check_moved(
 	t.check(after != before, "and the moved piece's hole moved with it")
 
 
-## A piece shot up has its 2D collider rebuilt in convex pieces a frame later, but its twin (what
-## the holes are cut from) keeps the outline it was built with: the shots' shove is cut once, the
-## dent never, and the holes still equal a re-cut.
+## A piece shot up is shoved, and its twin (what the holes are cut from) keeps the outline it was
+## built with: the shots' shove is cut once, and the holes still equal a re-cut.
 func _check_dented(t: TestContext, house: Node2D, piece: Node2D) -> void:
 	var hit := HitInfo.new()
 	hit.normal = Vector2.RIGHT
@@ -105,15 +103,15 @@ func _check_dented(t: TestContext, house: Node2D, piece: Node2D) -> void:
 	for k in 4:
 		hit.position = piece.global_position + Vector2.from_angle(k * 1.3) * 12.0
 		piece.take_hit(hit)
-	await t.frames(3)  # the collider is rebuilt from the dents a frame later
+	await t.frames(3)  # the shove moves the piece, and its twin follows
 	_reset_counts()
 	var dented := NavBuilder.furniture_holes(house)
 	t.check(
 		NavHoles.cuts == 1,
-		"a dented piece is cut once, for the shove (%d cuts)" % NavHoles.cuts,
+		"a shot piece is cut once, for the shove (%d cuts)" % NavHoles.cuts,
 	)
-	t.check(NavHoles.walks == 0, "and dinting it walks no tree (%d walks)" % NavHoles.walks)
-	t.check(dented == NavHoles.plain(house), "after a piece is dented the holes equal a re-cut")
+	t.check(NavHoles.walks == 0, "and shooting it walks no tree (%d walks)" % NavHoles.walks)
+	t.check(dented == NavHoles.plain(house), "after a piece is shot the holes equal a re-cut")
 
 
 ## A piece added is found, cut once, and the holes equal a full re-cut.
