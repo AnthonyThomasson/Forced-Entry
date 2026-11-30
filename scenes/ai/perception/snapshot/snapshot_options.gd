@@ -3,8 +3,8 @@ extends RefCounted
 ## hostile to fight, where to fire from, which flank side, how to close in or fall back, what to
 ## investigate, which room to search or explore and which furniture to use. Options are places and
 ## things, never verbs; each carries the facts that tell it from its siblings. A pure read of the
-## event memory, the tactics geometry, the shared vocabulary and the knowledge handed in for the
-## decision (`know`, set by `AgentSnapshot.build()`). `agent_snapshot.gd` calls it from `build()`.
+## event memory, the tactics geometry, the shared vocabulary and the rooms and knowledge of the
+## decision whose context it is given (`decision_scope.gd`). `agent_snapshot.gd` calls it.
 ## The grenade throws are `snapshot_throws.gd`'s and the leader's order `snapshot_orders.gd`'s.
 
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
@@ -18,8 +18,6 @@ const SnapshotLeadMemo = preload("res://scenes/ai/perception/snapshot/snapshot_l
 ## stack stands.
 const HELD_BACK := 48.0
 
-## The knowledge the perception hands in for this decision (see `AgentSnapshot.build()`).
-var know := {}
 ## The shared vocabulary and tuning; see snapshot_vocab.gd.
 var _v: SnapshotVocab
 ## The agent's event memory (read-only here); see agent_memory.gd.
@@ -136,49 +134,46 @@ func fire_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
 	var options: Array = []
 	var cap: int = _v.tuning.decision.max_options_per_level
 	if not f["here"].is_empty():
-		options.append(_spot_option(
-			"fire_here",
-			"where you stand",
-			"fire from where you stand" + _v.room_suffix(self_pos),
-			f["here"],
-			false,
-		))
+		var named := ["fire_here", "where you stand", "fire from where you stand"]
+		named[2] += _v.room_suffix(ctx, self_pos)
+		options.append(_spot_option(ctx, named, f["here"], false))
 	for s in f["spots"]:
 		if options.size() >= cap - (0 if f["ambush"].is_empty() else 1):
 			break
 		var dir := _v.compass(s["point"] - tpos)
-		var place := _spot_place(s, dir)
+		var place := _spot_place(ctx, s, dir)
 		var lead := "fire from %s%s" % [place, (", %s of them" % dir) if s["cover"] != "" else ""]
-		options.append(_spot_option("fire_" + dir.replace("-", "_"), place, lead, s, true))
+		var named := ["fire_" + dir.replace("-", "_"), place, lead]
+		options.append(_spot_option(ctx, named, s, true))
 	if not f["ambush"].is_empty():
-		options.append(_fire_ambush_option(t, f["ambush"], self_pos))
-	return { "summary": _fire_summary(t, f), "options": options }
+		options.append(_fire_ambush_option(ctx, t, f["ambush"]))
+	return { "summary": _fire_summary(ctx, t, f), "options": options }
 
 
 ## The ambush option of hostile `t`'s fire group: wait behind the cover of ambush spot `amb` for
 ## them to show.
-func _fire_ambush_option(t: Dictionary, amb: Dictionary, self_pos: Vector2) -> Dictionary:
+func _fire_ambush_option(ctx: Dictionary, t: Dictionary, amb: Dictionary) -> Dictionary:
 	var cover: String = amb["cover"] if amb["cover"] != "" else "cover"
 	var desc := ("wait in ambush behind the %s — you shoot when they show — %s"
-			% [cover, _v.coming_text(t, self_pos)])
+			% [cover, _v.coming_text(t, ctx["self_pos"])])
 	if not amb["exposed_to"].is_empty():
 		desc += " — also exposed to %s" % ", ".join(amb["exposed_to"])
 	return {
 		"id": "ambush", "label": "ambush behind the %s" % cover, "desc": desc,
 		"params": { "point": amb["point"], "style": &"ambush" },
-		"tags": { "inside": _v.is_inside(amb["point"]) },
+		"tags": { "inside": _v.is_inside(ctx, amb["point"]) },
 	}
 
 
 ## The FIRE branch summary over hostile `t`'s fire spots `f`: where the best one is (where it
 ## stands, a spot around them, or an ambush), and how wounded they look.
-func _fire_summary(t: Dictionary, f: Dictionary) -> String:
-	var tpos: Vector2 = t["pos"]
+func _fire_summary(ctx: Dictionary, t: Dictionary, f: Dictionary) -> String:
 	var summary := ""
 	if not f["here"].is_empty():
 		summary = "from where you stand"
 	elif not f["spots"].is_empty():
-		summary = "from %s" % _spot_place(f["spots"][0], _v.compass(f["spots"][0]["point"] - tpos))
+		var dir := _v.compass(f["spots"][0]["point"] - (t["pos"] as Vector2))
+		summary = "from %s" % _spot_place(ctx, f["spots"][0], dir)
 	elif not f["ambush"].is_empty():
 		summary = "once they show, from an ambush behind cover"
 	var wound := _v.wound_band(t.get("wound_dmg", 0.0))
@@ -272,7 +267,7 @@ func advance_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
 		if s.get("rush", false):
 			id = "rush"
 			label = "rush them"
-			parts.append("rush straight at where they are" + _v.room_suffix(s["point"]))
+			parts.append("rush straight at where they are" + _v.room_suffix(ctx, s["point"]))
 			parts.append(_v.route_text(s["route_len"], s["route_exposed"]) + " route")
 			parts.append("they hold a %s" % t.get("item", "nothing"))
 		else:
@@ -280,7 +275,7 @@ func advance_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
 			label = "halfway to them" if id == "advance_half" else "close to them"
 			parts.append(("advance halfway to them"
 					if id == "advance_half"
-					else "advance most of the way to them") + _v.room_suffix(s["point"]))
+					else "advance most of the way to them") + _v.room_suffix(ctx, s["point"]))
 			parts.append(("cover close by (the %s)" % s["cover"])
 					if s["cover"] != ""
 					else "in the open")
@@ -289,7 +284,7 @@ func advance_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
 			parts.append("also exposed to %s" % ", ".join(s["exposed_to"]))
 		options.append({
 			"id": id, "label": label, "desc": " — ".join(parts), "params": { "point": s["point"] },
-			"tags": _geo_tags(s, { "inside": _v.is_inside(s["point"]) }),
+			"tags": _geo_tags(s, { "inside": _v.is_inside(ctx, s["point"]) }),
 		})
 	var summary := "they are %s, %s, holding a %s" % [
 		_v.dist_band((ctx["self_pos"] as Vector2).distance_to(t["pos"])),
@@ -306,18 +301,21 @@ func advance_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
 
 ## Where to fall back to: out of sight of every known threat first, then farther away; with cover,
 ## route and the ally a spot lies toward. Threats are the known hostiles, else where fire came from.
-func retreat_group(ctx: Dictionary, hostiles: Array, known_rooms: Array, dmg: float) -> Dictionary:
+func retreat_group(ctx: Dictionary, hostiles: Array, dmg: float) -> Dictionary:
 	var threats: Array = hostiles.map(func(h): return h["pos"])
 	if threats.is_empty() and _memory.under_fire():
 		threats.append(_shot_origin(ctx, false))
 	if threats.is_empty():
 		return { "summary": "", "options": [] }
-	var spots: Array = _tactics.retreat_positions(ctx, threats, known_rooms)
-	var back := _held_back_point()
+	var spots: Array = _tactics.retreat_positions(
+		ctx,
+		threats,
+		DecisionScope.world_of(ctx).known_rooms,
+	)
+	var back := _held_back_point(ctx)
 	if back != Vector2.INF:
-		var held := String(know["keep_out"])
 		spots = spots.filter(func(s): return not _views.plain_enters(
-			s["point"], back, ctx["map"], held,
+			s["point"], back, ctx["map"], DecisionScope.combat_of(ctx).keep_out,
 		))
 	spots.sort_custom(_retreat_before)
 	var options: Array = []
@@ -337,10 +335,11 @@ func retreat_group(ctx: Dictionary, hostiles: Array, known_rooms: Array, dmg: fl
 			("cover close by (the %s)" % s["cover"]) if s["cover"] != "" else "in the open",
 			_v.route_text(s["route_len"], s["route_exposed"]) + " route",
 		]
+		var tags := { "inside": _v.is_inside(ctx, s["point"]), "hidden": s["hidden"] }
 		options.append({
 			"id": id, "label": lead.trim_prefix("fall back to ").trim_prefix("back off "),
 			"desc": " — ".join(parts), "params": { "point": s["point"] },
-			"tags": _geo_tags(s, { "inside": _v.is_inside(s["point"]), "hidden": s["hidden"] }),
+			"tags": _geo_tags(s, tags),
 		})
 	var inside: Array = options.filter(func(o): return o["tags"]["inside"])
 	return {
@@ -354,9 +353,9 @@ func retreat_group(ctx: Dictionary, hostiles: Array, known_rooms: Array, dmg: fl
 ## the room it is held to enter (the knowledge's `keep_out`, `docs/leadership.md` D38), away from
 ## that room. INF when its stack is not held. A retreat whose plain way back to it runs through that
 ## room is no retreat for it: kept out of the room, its walk back goes the long way round.
-func _held_back_point() -> Vector2:
-	var held := String(know.get("keep_out", ""))
-	var order: Dictionary = know.get("order", {})
+func _held_back_point(ctx: Dictionary) -> Vector2:
+	var held := DecisionScope.combat_of(ctx).keep_out
+	var order := DecisionScope.combat_of(ctx).order
 	if held == "" or order.is_empty():
 		return Vector2.INF
 	var o: Dictionary = _views.opening_of(String(order.get("opening", "")))
@@ -414,24 +413,25 @@ func lead_group(ctx: Dictionary, hostiles: Array, entered := {}) -> Dictionary:
 func begin_lead_group(ctx: Dictionary, hostiles: Array, entered := {}) -> RefCounted:
 	var leads: Array = []
 	var units: Array[Callable] = []
-	for c in know["lost"].filter(
-			func(c): return not _entered_any(entered, _suspicion.lost_rooms(_v.rooms, c).keys()),
+	var rooms := DecisionScope.rooms_of(ctx)
+	for c in DecisionScope.world_of(ctx).lost.filter(
+			func(c): return not _entered_any(entered, _suspicion.lost_rooms(rooms, c).keys()),
 	):
 		units.append(func(): leads.append_array(_lost_lead(ctx, c)))
 	for heard: Array in [[&"heard_gunfire", "gunfire"], [&"heard_footsteps", "footsteps"]]:
 		for rec in _memory.recall_aged(heard[0]):
-			if not _entered_at(entered, rec["data"]["pos"]):
+			if not _entered_at(ctx, entered, rec["data"]["pos"]):
 				units.append(func(): leads.append(_heard_lead(ctx, rec, heard[1])))
 	if _memory.under_fire() and hostiles.is_empty():
 		units.append(func(): leads.append_array(_shooter_lead(ctx, entered)))
 	if ctx["callouts"].any(func(c): return str(c.get("path", "")).begins_with("combat")):
 		units.append(func(): leads.append_array(_ally_leads(ctx, entered)))
-	return GroupBuild.new().begin(units, _lead_options.bind(leads))
+	return GroupBuild.new().begin(units, _lead_options.bind(ctx, leads))
 
 
 ## The leads made into the group: a lead checked more recently than the event behind it is spent
 ## (fresh news there is offered again), freshest first, capped.
-func _lead_options(leads: Array) -> Dictionary:
+func _lead_options(ctx: Dictionary, leads: Array) -> Dictionary:
 	leads = leads.filter(
 		func(l): return not _memory.age_of(&"checked_lead", "id", l["id"]) < l["age"],
 	)
@@ -441,7 +441,7 @@ func _lead_options(leads: Array) -> Dictionary:
 		options.append({
 			"id": l["id"], "label": l["label"], "desc": l["desc"],
 			"params": { "point": l["point"], "lead": l["id"] },
-			"tags": { "inside": _v.is_inside(l["point"]) },
+			"tags": { "inside": _v.is_inside(ctx, l["point"]) },
 		})
 	var summary := ""
 	if not options.is_empty():
@@ -480,7 +480,7 @@ func _lost_lead(ctx: Dictionary, c: Dictionary) -> Array:
 			"age": c["age"] + 0.01, "id": "lead_heading_%d" % c["id"],
 			"label": "where %s was heading" % c["name"],
 			"desc": "where %s was heading, %s — %s of where you last saw them — %s route" % [
-				c["name"], _v.place(ahead), _v.compass(c["vel"]),
+				c["name"], _v.place(ctx, ahead), _v.compass(c["vel"]),
 				_v.route_band(_route_len(ctx, ahead)),
 			],
 			"point": ahead,
@@ -499,7 +499,7 @@ func _heard_lead(ctx: Dictionary, rec: Dictionary, what: String) -> Dictionary:
 		"id": "lead_%s_%d_%d" % [what, floori(pos.x / 200.0), floori(pos.y / 200.0)],
 		"label": "%s to the %s" % [what, _v.compass(pos - self_pos)],
 		"desc": "%s heard to the %s, %s — %s — %s route" % [
-			what, _v.compass(pos - self_pos), _v.place(pos), _v.recency(rec["age"]),
+			what, _v.compass(pos - self_pos), _v.place(ctx, pos), _v.recency(rec["age"]),
 			_v.route_band(walk["len"]),
 		],
 		"point": walk["snap"],
@@ -512,7 +512,8 @@ func _heard_lead(ctx: Dictionary, rec: Dictionary, what: String) -> Dictionary:
 ## or the walk there ends where the NPC stands.
 func _shooter_lead(ctx: Dictionary, entered: Dictionary) -> Array:
 	var shot: Dictionary = _memory.recall(&"shot_from")
-	if not shot.is_empty() and _entered_any(entered, AgentSuspicion.shot_rooms(_v.rooms, shot)):
+	var rooms := DecisionScope.rooms_of(ctx)
+	if not shot.is_empty() and _entered_any(entered, AgentSuspicion.shot_rooms(rooms, shot)):
 		return []
 	var from: Vector2 = _memory.under_fire_from()
 	var origin: Vector2 = _shot_origin(ctx)
@@ -536,14 +537,14 @@ func _ally_leads(ctx: Dictionary, entered: Dictionary) -> Array:
 	var leads: Array = []
 	for c in ctx["callouts"]:
 		if (not str(c.get("path", "")).begins_with("combat")
-				or _entered_at(entered, c.get("target_pos", Vector2.INF))):
+				or _entered_at(ctx, entered, c.get("target_pos", Vector2.INF))):
 			continue
 		var at: Vector2 = c.get("position", self_pos)
 		var status: String = c.get("status", "")
 		leads.append({
 			"age": c["age"], "id": "lead_ally_%d" % c["id"], "label": "support %s" % c["name"],
 			"desc": "support %s, %s — %s, %s of you — radio %s%s" % [
-				c["name"], _v.place(at), c.get("label", "fighting"), _v.compass(at - self_pos),
+				c["name"], _v.place(ctx, at), c.get("label", "fighting"), _v.compass(at - self_pos),
 				_v.recency(c["age"]), ("; " + status) if status != "" else "",
 			],
 			"point": NavBuilder.snap(ctx["map"], at),
@@ -553,8 +554,8 @@ func _ally_leads(ctx: Dictionary, entered: Dictionary) -> Array:
 
 
 ## Whether world point `p` lies in a room of `entered` (the rooms a doorway of ENTER leads into).
-func _entered_at(entered: Dictionary, p: Vector2) -> bool:
-	return not entered.is_empty() and entered.has(HouseRooms.key_at(p, _v.rooms))
+func _entered_at(ctx: Dictionary, entered: Dictionary, p: Vector2) -> bool:
+	return not entered.is_empty() and entered.has(HouseRooms.key_at(p, DecisionScope.rooms_of(ctx)))
 
 
 ## Whether any of room keys `keys` is in `entered`.
@@ -584,8 +585,8 @@ func shooter_group(ctx: Dictionary, hostiles: Array) -> Dictionary:
 			{
 				"id": "toward_shots", "label": "toward the shots",
 				"desc": "move toward where the shots came from — the %s%s — %s route"
-					% [dir, _v.room_suffix(origin), _v.route_band(_route_len(ctx, origin))],
-				"params": { "point": origin }, "tags": { "inside": _v.is_inside(origin) },
+					% [dir, _v.room_suffix(ctx, origin), _v.route_band(_route_len(ctx, origin))],
+				"params": { "point": origin }, "tags": { "inside": _v.is_inside(ctx, origin) },
 			},
 		],
 	}
@@ -597,19 +598,21 @@ func _shots_from_a_room(ctx: Dictionary) -> bool:
 	var shot: Dictionary = _memory.recall(&"shot_from")
 	if shot.is_empty():
 		return false
-	var here := HouseRooms.key_at(ctx["self_pos"], _v.rooms)
-	return AgentSuspicion.shot_rooms(_v.rooms, shot).any(func(key): return key != here)
+	var rooms := DecisionScope.rooms_of(ctx)
+	var here := HouseRooms.key_at(ctx["self_pos"], rooms)
+	return AgentSuspicion.shot_rooms(rooms, shot).any(func(key): return key != here)
 
 
 ## Which known room to search next: not-recently-searched first, then nearest; plus the front
 ## entrance (`entry_point`) while outside. With doorways to enter by (`entered`: the keys of the
 ## rooms they lead into), those rooms and the front entrance are left to ENTER.
-func search_group(ctx: Dictionary, known_rooms: Array, rooms: Array, entered := {}) -> Dictionary:
+func search_group(ctx: Dictionary, entered := {}) -> Dictionary:
 	var self_pos: Vector2 = ctx["self_pos"]
-	var here := HouseRooms.at(self_pos, rooms)
+	var world := DecisionScope.world_of(ctx)
+	var here := HouseRooms.at(self_pos, DecisionScope.rooms_of(ctx))
 	var candidates: Array = []
 	var unsearched := 0
-	for room in known_rooms:
+	for room in world.known_rooms:
 		if (not here.is_empty() and room["key"] == here["key"]) or entered.has(str(room["key"])):
 			continue
 		var age: float = _memory.age_of(&"visited_room", "key", room["key"])
@@ -630,19 +633,19 @@ func search_group(ctx: Dictionary, known_rooms: Array, rooms: Array, entered := 
 		return x["len"] < y["len"])
 	var options: Array = []
 	# With doorways to enter by, ENTER offers the way in.
-	if here.is_empty() and entered.is_empty() and know["entry_point"] != Vector2.ZERO:
+	if here.is_empty() and entered.is_empty() and world.entry_point != Vector2.ZERO:
 		options.append({
 			"id": "entrance", "label": "the front entrance",
 			"desc": "the front entrance — %s route"
-				% _v.route_band(_route_len(ctx, know["entry_point"])),
-			"params": { "point": know["entry_point"] }, "tags": { "inside": false },
+				% _v.route_band(_route_len(ctx, world.entry_point)),
+			"params": { "point": world.entry_point }, "tags": { "inside": false },
 		})
 	for c in candidates:
 		if options.size() >= _v.tuning.decision.max_options_per_level:
 			break
 		options.append(_search_option(c))
-	var summary := "%d of %d known rooms unsearched" % [unsearched, known_rooms.size()]
-	if known_rooms.is_empty():
+	var summary := "%d of %d known rooms unsearched" % [unsearched, world.known_rooms.size()]
+	if world.known_rooms.is_empty():
 		summary = "find your way into the house and explore it"
 	return { "summary": summary, "options": options }
 
@@ -668,19 +671,21 @@ func _search_option(c: Dictionary) -> Dictionary:
 ## radio leaves free, on the side the team stacks on, or its own when the way there crosses the
 ## doorway's view), out of the doorway's line of sight; the behaviour runs the entry from there.
 ## A room a hostile is suspected in first, then nearest; capped.
-func entry_group(ctx: Dictionary, rooms: Array) -> Dictionary:
-	return begin_entry_group(ctx, rooms).run()
+func entry_group(ctx: Dictionary) -> Dictionary:
+	return begin_entry_group(ctx).run()
 
 
 ## `entry_group` in steps (`GroupBuild`): one unit for each doorway (its pick: the geometry, the
 ## slot claimed, the route), in the one-shot's order; the finish sorts, caps and words the options.
-func begin_entry_group(ctx: Dictionary, rooms: Array) -> RefCounted:
-	if not know.get("entry_enabled", false):
+func begin_entry_group(ctx: Dictionary) -> RefCounted:
+	var world := DecisionScope.world_of(ctx)
+	if not world.entry_enabled:
 		return GroupBuild.new().already({ "summary": "", "options": [] })
 	var self_pos: Vector2 = ctx["self_pos"]
+	var rooms := DecisionScope.rooms_of(ctx)
 	var here := HouseRooms.at(self_pos, rooms)
-	var known: Dictionary = know["known_room_keys"]
-	var why: Dictionary = _suspicion.rooms_suspected(rooms, know["lost"], ctx["callouts"])
+	var known := world.known_room_keys
+	var why: Dictionary = _suspicion.rooms_suspected(rooms, world.lost, ctx["callouts"])
 	var picks: Array = []
 	var units: Array[Callable] = []
 	for e in _entry.entries_from(str(here.get("key", ""))):
@@ -778,11 +783,11 @@ static func entry_rooms(entries: Dictionary) -> Dictionary:
 ## Unexplored parts of the house (rooms not yet seen), named by direction only — the NPC doesn't
 ## know what they are. One per compass direction, nearest first, at most two. A room a doorway of
 ## ENTER leads into (`entered`) is left to it.
-func explore_group(ctx: Dictionary, rooms: Array, entered := {}) -> Dictionary:
+func explore_group(ctx: Dictionary, entered := {}) -> Dictionary:
 	var self_pos: Vector2 = ctx["self_pos"]
-	var known: Dictionary = know["known_room_keys"]
+	var known := DecisionScope.world_of(ctx).known_room_keys
 	var by_dir := {}
-	for room in rooms:
+	for room in DecisionScope.rooms_of(ctx):
 		if known.has(room["key"]) or entered.has(str(room["key"])):
 			continue
 		var point: Vector2 = _tactics.snap(ctx, (room["rect"] as Rect2).get_center())
@@ -806,13 +811,13 @@ func explore_group(ctx: Dictionary, rooms: Array, entered := {}) -> Dictionary:
 
 ## The object interactions the NPC knows of: one option per DISTINCT action label, pointing at the
 ## nearest known object offering it (item-gated). Not capped — Von ranks them against the goal.
-func interaction_group(self_pos: Vector2) -> Dictionary:
-	var known_objs: Dictionary = know["known_object_ids"]
+func interaction_group(ctx: Dictionary) -> Dictionary:
+	var world := DecisionScope.world_of(ctx)
 	var nearest := {}  # action label -> nearest known object + its spec (+ squared distance).
-	for obj in know["interactables"]:
-		if not is_instance_valid(obj) or not known_objs.has(obj.get_instance_id()):
+	for obj in world.interactables:
+		if not is_instance_valid(obj) or not world.known_object_ids.has(obj.get_instance_id()):
 			continue
-		var d: float = obj.global_position.distance_squared_to(self_pos)
+		var d: float = obj.global_position.distance_squared_to(ctx["self_pos"])
 		for spec in obj.get_interactions():
 			var needed: int = spec.get("requires_item", 0)
 			if needed != 0 and not _character.inventory.has_item(needed):
@@ -825,9 +830,9 @@ func interaction_group(self_pos: Vector2) -> Dictionary:
 		var obj = nearest[label]["obj"]
 		options.append({
 			"id": "do_%d_%s" % [obj.get_instance_id(), nearest[label]["id"]], "label": label,
-			"desc": "%s%s" % [label, _v.room_suffix(obj.global_position)],
+			"desc": "%s%s" % [label, _v.room_suffix(ctx, obj.global_position)],
 			"params": { "object": obj, "id": nearest[label]["id"] },
-			"tags": { "inside": _v.is_inside(obj.global_position) },
+			"tags": { "inside": _v.is_inside(ctx, obj.global_position) },
 		})
 	var labels: Array = nearest.keys()
 	var summary := ("use furniture: %s%s"
@@ -836,10 +841,11 @@ func interaction_group(self_pos: Vector2) -> Dictionary:
 
 
 ## Named places to go: each known room (except this one) and the NPC's starting position.
-func room_group(ctx: Dictionary, known_rooms: Array, rooms: Array) -> Dictionary:
-	var here := HouseRooms.at(ctx["self_pos"], rooms)
+func room_group(ctx: Dictionary) -> Dictionary:
+	var world := DecisionScope.world_of(ctx)
+	var here := HouseRooms.at(ctx["self_pos"], DecisionScope.rooms_of(ctx))
 	var options: Array = []
-	for room in known_rooms:
+	for room in world.known_rooms:
 		if not here.is_empty() and room["key"] == here["key"]:
 			continue
 		var point: Vector2 = _tactics.snap(ctx, (room["rect"] as Rect2).get_center())
@@ -850,7 +856,7 @@ func room_group(ctx: Dictionary, known_rooms: Array, rooms: Array) -> Dictionary
 		})
 	options.append({
 		"id": "post", "label": "your starting position", "desc": "your starting position",
-		"params": { "point": know["post"] }, "tags": { "inside": _v.is_inside(know["post"]) },
+		"params": { "point": world.post }, "tags": { "inside": _v.is_inside(ctx, world.post) },
 	})
 	return { "summary": "", "options": options }
 
@@ -868,16 +874,10 @@ func _geo_tags(s: Dictionary, tags: Dictionary) -> Dictionary:
 	return tags
 
 
-## One fighting-spot option: its place (`lead`), clear shot, cover, the route there (`moving`: a
-## spot to go to rather than where the NPC stands) and other exposure.
-func _spot_option(
-	id: String,
-	label: String,
-	lead: String,
-	s: Dictionary,
-	moving: bool,
-) -> Dictionary:
-	var parts: Array = [lead]
+## One fighting-spot option, `named` `[id, label, lead]`: its place (`lead`), clear shot, cover,
+## the route there (`moving`: a spot to go to rather than where the NPC stands) and other exposure.
+func _spot_option(ctx: Dictionary, named: Array, s: Dictionary, moving: bool) -> Dictionary:
+	var parts: Array = [named[2]]
 	parts.append("clear shot" if s["clear_shot"] else "line blocked")
 	parts.append(("cover close by (the %s)" % s["cover"]) if s["cover"] != "" else "in the open")
 	if moving:
@@ -885,16 +885,16 @@ func _spot_option(
 	if not s["exposed_to"].is_empty():
 		parts.append("also exposed to %s" % ", ".join(s["exposed_to"]))
 	return {
-		"id": id, "label": label, "desc": " — ".join(parts),
+		"id": named[0], "label": named[1], "desc": " — ".join(parts),
 		"params": { "point": s["point"], "style": &"peek_cover" },
-		"tags": _geo_tags(s, { "inside": _v.is_inside(s["point"]) }),
+		"tags": _geo_tags(s, { "inside": _v.is_inside(ctx, s["point"]) }),
 	}
 
 
 ## A firing spot named by its place, `dir` being its bearing from the target: "behind the sofa in
 ## the kitchen" with cover close by, else "the kitchen, north of them" / "outside, north of them".
-func _spot_place(s: Dictionary, dir: String) -> String:
-	var room := HouseRooms.at(s["point"], _v.rooms)
+func _spot_place(ctx: Dictionary, s: Dictionary, dir: String) -> String:
+	var room := HouseRooms.at(s["point"], DecisionScope.rooms_of(ctx))
 	if s["cover"] != "":
 		return "behind the %s %s" % [
 			s["cover"],

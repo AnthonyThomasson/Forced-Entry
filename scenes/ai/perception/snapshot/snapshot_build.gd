@@ -17,8 +17,7 @@ extends RefCounted
 ##
 ## This is a record of the build in progress: the author holds the logic, this holds the state, so
 ## the author keeps none between decisions. A build dropped half-way is simply freed; nothing
-## outside it has changed but the author's per-decision scratch, which the next build's START
-## resets.
+## outside it has changed.
 
 ## The kinds of piece, in the order they run but for AMBUSH, which runs between the hostiles' and
 ## RETREAT, FINISH, and the hostile's own SPOTS, FLANKS and REST after its first, HOSTILE (listed
@@ -41,14 +40,13 @@ var author: RefCounted
 var rooms: Array
 var goal: String
 var activity: String
-## Gathers the knowledge the build reads (the perception's); called once, by the START piece.
+## Gathers the knowledge the build reads (the perception's `DecisionKnowledge`); called once, by
+## the START piece, which puts it with the rooms in the context's scope.
 var gather: Callable
 ## Gives the entries the snapshot carries as they were at the start (optional); called once, by
 ## the START piece, and what it returned: `frozen`.
 var freeze: Callable
 var frozen := {}
-## What `gather` returned: what the NPC knows at the start of the build.
-var knowledge := {}
 ## The decision's context every group reads.
 var ctx := {}
 ## What the hostile pieces fill in: `per_target`, `per_sections`, `analyses`, `targets`, and

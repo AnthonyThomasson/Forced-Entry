@@ -7,6 +7,8 @@ extends RefCounted
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const StackClaim = preload("res://scenes/ai/perception/stack/stack_claim.gd")
+## `primary_id` with no hostile given full analysis.
+const NO_PRIMARY := -1
 
 ## The shared vocabulary and tuning; see snapshot_vocab.gd.
 var _v: SnapshotVocab
@@ -16,6 +18,16 @@ var _memory: RefCounted
 var _tactics: RefCounted
 ## The NPC's body, handed in once by `bind`.
 var _character: Node
+
+
+## The id of the nearest hostile given full analysis: the first of `hostiles` (nearest first) that
+## `analysed` holds by id, `NO_PRIMARY` with none. The sections no hostile is bound for are framed
+## round it.
+static func primary_id(hostiles: Array, analysed: Dictionary) -> int:
+	for h: Dictionary in hostiles:
+		if analysed.has(h["id"]):
+			return h["id"]
+	return NO_PRIMARY
 
 
 ## Capture the collaborators the sections read. Called once by `AgentSnapshot.setup()`.
@@ -291,7 +303,8 @@ func flanks_text(t: Dictionary, a: Dictionary) -> String:
 
 ## Being shot at or hit (and from where), and gunfire and footsteps heard nearby (only while no
 ## hostile is known — in a fight it is just the fight).
-func awareness_text(self_pos: Vector2, fighting: bool) -> String:
+func awareness_text(ctx: Dictionary, fighting: bool) -> String:
+	var self_pos: Vector2 = ctx["self_pos"]
 	var out: Array = []
 	if _memory.under_fire():
 		var uf: Dictionary = _memory.recall(&"under_fire")
@@ -303,7 +316,7 @@ func awareness_text(self_pos: Vector2, fighting: bool) -> String:
 		if not fighting and rec["age"] <= _v.tuning.context.recency_bands.y:
 			out.append("Gunfire heard to the %s, %s, %s." % [
 				_v.compass(rec["data"]["pos"] - self_pos),
-				_v.place(rec["data"]["pos"]),
+				_v.place(ctx, rec["data"]["pos"]),
 				_v.recency(rec["age"]),
 			])
 			break
@@ -311,7 +324,7 @@ func awareness_text(self_pos: Vector2, fighting: bool) -> String:
 		if not fighting and rec["age"] <= _v.tuning.context.recency_bands.y:
 			out.append("Footsteps heard to the %s, %s, %s." % [
 				_v.compass(rec["data"]["pos"] - self_pos),
-				_v.place(rec["data"]["pos"]),
+				_v.place(ctx, rec["data"]["pos"]),
 				_v.recency(rec["age"]),
 			])
 			break

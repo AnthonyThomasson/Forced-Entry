@@ -133,7 +133,7 @@ func _build_both(t: TestContext, brain: Node, engaged := 0) -> Dictionary:
 	var olds: Array = []
 	for i in 24:  # more than a build has pieces
 		olds.append(perception.sense(goal, "", engaged))
-		olds[i]["demand"].rooms = old_rooms
+		DecisionScope.of(olds[i]["demand"].ctx).rooms = old_rooms
 	var whole: Dictionary = perception.sense(goal, "digging in", engaged)
 	var staged = perception.begin_sense(goal, "digging in", engaged)
 	var kinds: Array = []

@@ -88,8 +88,10 @@ func bind(character: Node) -> void:
 ## demand }: `demand` builds the groups and facts the walk reads rarely (`snapshot_demand.gd`) when
 ## it first reads them, so the snapshot holds those only once something has. This runs every piece
 ## of a staged build (`begin_build`) in one go.
-func build(rooms: Array, goal: String, activity: String, knowledge: Dictionary) -> Dictionary:
-	var staged := begin_build(rooms, goal, activity, func() -> Dictionary: return knowledge)
+func build(
+	rooms: Array, goal: String, activity: String, knowledge: DecisionKnowledge
+) -> Dictionary:
+	var staged := begin_build(rooms, goal, activity, func() -> DecisionKnowledge: return knowledge)
 	var _walks: RefCounted = hold_walks()
 	while not staged.done():
 		staged.step()
@@ -98,12 +100,11 @@ func build(rooms: Array, goal: String, activity: String, knowledge: Dictionary) 
 
 ## BUILD pass in pieces: the same snapshot as `build()`, made by `step()`ping the returned build
 ## (`snapshot/snapshot_build.gd`) until `done()`, then `result()`. Nothing runs here; the first
-## piece calls `gather` for the knowledge `build()` takes (a `Dictionary`) and `freeze`, if given,
-## for entries that go into the snapshot as they stand at that moment (the perception's
+## piece calls `gather` for the knowledge `build()` takes (a `DecisionKnowledge`) and `freeze`, if
+## given, for entries that go into the snapshot as they stand at that moment (the perception's
 ## confinement copy). The pieces do the work in the order `build()` always did, so a staged build
-## moves no ray, route or random draw. One build is in flight per author: the author's
-## per-decision scratch (`vocab.rooms`, the options' and throws' `know`) is the build's, set by its
-## first piece, so a build that is dropped for a new one is never resumed.
+## moves no ray, route or random draw. What a build is made over rides in its context
+## (`ctx["scope"]`, `DecisionScope`): the author and its parts hold nothing of a decision.
 func begin_build(
 		rooms: Array, goal: String, activity: String, gather: Callable, freeze := Callable(),
 ) -> SnapshotBuild:
@@ -140,26 +141,13 @@ func hold_walks() -> RefCounted:
 	return _options.begin_decision()
 
 
-## Hand the author's modules the build's own decision again (`vocab.rooms`, the options' and
-## throws' `know`): what `SnapshotDemand` does as it builds an older snapshot's rest (`_open`), so
-## a pause between pieces in which an older snapshot was completed leaves the build's reads as
-## they were. Every piece that reads them calls it first.
-func _own_scratch(staged: SnapshotBuild) -> void:
-	vocab.rooms = staged.rooms
-	_options.know = staged.knowledge
-	_throws.know = staged.knowledge
-
-
-## The START piece: the knowledge, the decision's per-build scratch and its context, and which
-## hostiles get full analysis.
+## The START piece: the knowledge, the decision's context (its scope: the rooms and the knowledge)
+## and which hostiles get full analysis.
 func _start_build(staged: SnapshotBuild) -> void:
-	var knowledge: Dictionary = staged.gather.call()
-	staged.knowledge = knowledge
+	var knowledge: DecisionKnowledge = staged.gather.call()
 	if staged.freeze.is_valid():
 		staged.frozen = staged.freeze.call()
-	_own_scratch(staged)
-	var ctx := _context(knowledge["contacts"], knowledge["callouts"])
-	ctx["engaged_id"] = int(knowledge.get("engaged_id", 0))
+	var ctx := _context(DecisionScope.new(staged.rooms, knowledge))
 	staged.ctx = ctx
 	# The damage taken is read here once: the RETREAT piece, the facts and the situation line all
 	# use it, whatever lands on the NPC before the build ends.
@@ -174,10 +162,11 @@ func _start_build(staged: SnapshotBuild) -> void:
 
 
 ## The decision's context every group reads: where the NPC stands, its world, space, map and body,
-## the hostiles and allies among `known` (its contacts), the `callouts` heard, and each hostile's
-## front.
-func _context(known: Array, callouts: Array) -> Dictionary:
+## the hostiles and allies among the contacts of `scope`'s knowledge, the callouts heard, the
+## engaged hostile, `scope` itself and each hostile's front.
+func _context(scope: DecisionScope) -> Dictionary:
 	var self_pos: Vector2 = _character.global_position
+	var known := scope.knowledge.combat.contacts
 	var hostiles: Array = known.filter(func(c): return c["hostile"])
 	var allies: Array = known.filter(func(c): return c["ally"] and not c["hostile"])
 	var ctx := {
@@ -189,7 +178,9 @@ func _context(known: Array, callouts: Array) -> Dictionary:
 		"exclude": SightRay.exclude_of(_character),
 		"hostiles": hostiles,
 		"allies": allies,
-		"callouts": callouts,
+		"callouts": scope.knowledge.combat.callouts,
+		"engaged_id": scope.knowledge.combat.engaged_id,
+		"scope": scope,
 		"fronts": {},
 		# hostile id -> whether this NPC is hidden from it where it stands (see agent_tactics.gd
 		# `_watched_in_open`)
@@ -219,7 +210,6 @@ func _context(known: Array, callouts: Array) -> Dictionary:
 ## it (`per_sections`), each by hostile id; `targets` holds each hostile given full analysis with
 ## its geometry, for what `demand` builds of it later (its grenade throws and its exposure).
 func _hostile_piece(staged: SnapshotBuild) -> void:
-	_own_scratch(staged)
 	var ctx := staged.ctx
 	var hostiles: Array = ctx["hostiles"]
 	var analyses: Dictionary = staged.parts["analyses"]
@@ -246,7 +236,7 @@ func _hostile_piece(staged: SnapshotBuild) -> void:
 ## What follows the hostiles: the ambush ranking when the order is an ambush whose posts are not
 ## ranked yet, else the retreat spots and the finish.
 func _after_hostiles(staged: SnapshotBuild) -> void:
-	staged.ambush_work = _orders.ambush_work(staged.ctx, staged.knowledge["order"], staged.rooms)
+	staged.ambush_work = _orders.ambush_work(staged.ctx)
 	_before_finish(staged)
 	if not NavBuilder.ready(staged.ctx["map"]):
 		# Nothing is kept on an unbaked map: a ranking in chunks would be made again by the option.
@@ -267,23 +257,18 @@ func _before_finish(staged: SnapshotBuild) -> void:
 ## ally, each with its route and exposure), worked out ahead of the finish so the finish is not a
 ## frame's lump.
 func _retreat_piece(staged: SnapshotBuild) -> void:
-	_own_scratch(staged)
 	var ctx := staged.ctx
-	staged.parts["retreat"] = _options.retreat_group(
-		ctx, ctx["hostiles"], staged.knowledge["known_rooms"], staged.parts["dmg"]
-	)
+	staged.parts["retreat"] = _options.retreat_group(ctx, ctx["hostiles"], staged.parts["dmg"])
 	staged.piece = SnapshotBuild.Piece.FINISH
 
 
 ## The AMBUSH piece: a chunk of the ambush ranking the finish's order option reads; the retreat
 ## spots, or the finish, when the ranking is done.
 func _ambush_piece(staged: SnapshotBuild) -> void:
-	_own_scratch(staged)
 	_orders.ambush_step(staged.ambush_work, staged.ctx)
 	if staged.ambush_work.get("stale", false):
 		# The house changed under the chunks: begin again, the finish when it is kept already.
-		var order: Dictionary = staged.knowledge["order"]
-		staged.ambush_work = _orders.ambush_work(staged.ctx, order, staged.rooms)
+		staged.ambush_work = _orders.ambush_work(staged.ctx)
 		if staged.ambush_work.is_empty():
 			_before_finish(staged)
 	elif staged.ambush_work.has("ranking"):
@@ -379,7 +364,7 @@ func _rest_piece(staged: SnapshotBuild, t: Dictionary, pin: Dictionary) -> void:
 	parts["targets"][t["id"]] = { "t": t, "a": a }
 	parts["per_target"][t["id"]] = {
 		"fire_positions": _options.fire_group(ctx, t, a),
-		"flank_sides": _options.flank_group(t, a, staged.rooms),
+		"flank_sides": _options.flank_group(t, a, DecisionScope.rooms_of(ctx)),
 		"advance_positions": _options.advance_group(ctx, t, a),
 		"melee": _options.melee_group(ctx["self_pos"], t),
 	}
@@ -399,13 +384,11 @@ func _pinned(t: Dictionary) -> Dictionary:
 ## The FINISH piece: what the whole decision shares, the facts, the option groups, the demand that
 ## builds the rest when the walk reads it, and the sections; the snapshot is done.
 func _finish_build(staged: SnapshotBuild) -> void:
-	_own_scratch(staged)
-	var knowledge := staged.knowledge
 	var ctx := staged.ctx
 	var parts := staged.parts
-	parts.merge(_shared(ctx, knowledge))
-	var facts := _facts(ctx, parts, knowledge)
-	var options := _option_groups(ctx, parts, knowledge)
+	parts.merge(_shared(ctx))
+	var facts := _facts(ctx, parts)
+	var options := _option_groups(ctx, parts)
 	var demand := SnapshotDemand.new()
 	demand.options = _options
 	demand.reads.ledger = _ledger
@@ -413,14 +396,11 @@ func _finish_build(staged: SnapshotBuild) -> void:
 	demand.throws = _throws
 	demand.targets = parts["targets"]
 	demand.per_sections = parts["per_sections"]
-	demand.vocab = vocab
 	demand.ctx = ctx
-	demand.know = knowledge
-	demand.rooms = staged.rooms
 	demand.stun_stack = parts["stun_stack"]
 	demand.groups = options
 	demand.facts = facts
-	var sections := _state_sections(ctx, parts, staged.goal, staged.activity, knowledge)
+	var sections := _state_sections(ctx, parts, staged.goal, staged.activity)
 	demand.sections = sections
 	ctx["analyses"] = parts["analyses"]
 	var snapshot := {
@@ -441,16 +421,16 @@ func _finish_build(staged: SnapshotBuild) -> void:
 ## piece built ahead are forgotten when a call or a slot claim they read came in since
 ## (`SnapshotDemand.forget_stale_groups`), and the walk builds them again. Called by the decision
 ## job as its grenade piece ends, the last thing before the walk; nothing is made again when the
-## callouts are as the build read them. Like every piece it first hands the authors the snapshot's
-## own decision (`SnapshotDemand.open`), whatever a decision begun since has left in them.
+## callouts are as the build read them. Holds the walked-route memo while it does
+## (`SnapshotDemand.open`).
 func reread_claims(snapshot: Dictionary, callouts: Array) -> void:
 	var demand: SnapshotDemand = snapshot["demand"]
 	var ctx: Dictionary = demand.ctx
-	var _scope: RefCounted = demand.open()
+	var _walks: RefCounted = demand.open()
 	if callouts == ctx["callouts"]:
 		return
 	ctx["callouts"] = callouts
-	demand.know["callouts"] = callouts
+	DecisionScope.combat_of(ctx).callouts = ctx["callouts"]
 	for id in demand.targets:
 		var target: Dictionary = demand.targets[id]
 		for side: Dictionary in target["a"]["flanks"]:
@@ -458,7 +438,7 @@ func reread_claims(snapshot: Dictionary, callouts: Array) -> void:
 				target["t"], target["a"]["front"], side["side"], ctx["allies"], callouts
 			)
 		snapshot["options"]["per_target"][id]["flank_sides"] = _options.flank_group(
-			target["t"], target["a"], demand.rooms
+			target["t"], target["a"], DecisionScope.rooms_of(ctx)
 		)
 		var texts := _target_sections(ctx, target["t"], target["a"])
 		for name in texts:
@@ -466,9 +446,7 @@ func reread_claims(snapshot: Dictionary, callouts: Array) -> void:
 	snapshot["options"]["hostiles"] = _options.hostile_group(
 		ctx, ctx["hostiles"], ctx["analyses"]
 	)
-	var carried: Array = demand.know["carried_grenades"]
-	var stun_stack: bool = (carried.has(&"stun")
-			or callouts.any(func(c): return int(StackClaim.decode(c).get("stuns", 0)) > 0))
+	var stun_stack := _stun_stack(ctx)
 	if stun_stack != demand.stun_stack:
 		demand.forget_leads()  # Made with other rooms left out of them than the stack now says.
 	demand.stun_stack = stun_stack
@@ -482,9 +460,9 @@ func reread_claims(snapshot: Dictionary, callouts: Array) -> void:
 ## with full analysis as `_state_sections` does.
 func _primary_section(snapshot: Dictionary, ctx: Dictionary, name: String) -> String:
 	var per_sections: Dictionary = snapshot["sections_per_target"]
-	for h: Dictionary in ctx["hostiles"]:
-		if per_sections.has(h["id"]):
-			return per_sections[h["id"]][name]
+	var primary := SnapshotSections.primary_id(ctx["hostiles"], per_sections)
+	if primary != SnapshotSections.NO_PRIMARY:
+		return per_sections[primary][name]
 	return _sections.allies_text(ctx, {}, {}) if name == "allies" else ""
 
 
@@ -529,19 +507,25 @@ func _target_sections(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictiona
 ## was read by the START.
 ## The doorways to enter by, the leads, the throws and the other groups the walk reads rarely are
 ## `demand`'s.
-func _shared(ctx: Dictionary, knowledge: Dictionary) -> Dictionary:
-	var carried: Array = knowledge["carried_grenades"]
-	var stun_stack: bool = (carried.has(&"stun")
-			or ctx["callouts"].any(func(c): return int(StackClaim.decode(c).get("stuns", 0)) > 0))
+func _shared(ctx: Dictionary) -> Dictionary:
+	var stun_stack := _stun_stack(ctx)
 	# Rounds in the gun it fights with (-1 without one): the AI shoots, reloads and plans around it.
 	var gun: int = _character.inventory.gun_slot()
 	var ammo: int = _character.weapon.ammo.rounds(gun) if gun >= 0 else -1
 	return { "stun_stack": stun_stack, "gun": gun, "ammo": ammo }
 
 
+## Whether the stack has a stun: the NPC carries one, or a call on the radio says an ally does.
+func _stun_stack(ctx: Dictionary) -> bool:
+	return (DecisionScope.combat_of(ctx).carried_grenades.has(&"stun")
+			or ctx["callouts"].any(func(c): return int(StackClaim.decode(c).get("stuns", 0)) > 0))
+
+
 ## The named facts a `requires` or an entry rule gates on, from the context and the `parts` worked
 ## out for this decision.
-func _facts(ctx: Dictionary, parts: Dictionary, knowledge: Dictionary) -> Dictionary:
+func _facts(ctx: Dictionary, parts: Dictionary) -> Dictionary:
+	var knowledge := DecisionScope.combat_of(ctx)
+	var gate := GateFacts.of(_memory, ctx["hostiles"], knowledge.order, knowledge.follows)
 	var hostiles: Array = ctx["hostiles"]
 	var self_pos: Vector2 = ctx["self_pos"]
 	var primary: Dictionary = hostiles[0] if not hostiles.is_empty() else {}
@@ -551,8 +535,8 @@ func _facts(ctx: Dictionary, parts: Dictionary, knowledge: Dictionary) -> Dictio
 	var gun: int = parts["gun"]
 	var ammo: int = parts["ammo"]
 	var facts := {
-		"hostile_known": not hostiles.is_empty(),
-		"threat_known": not hostiles.is_empty() or _memory.under_fire(),
+		"hostile_known": gate["hostile_known"],
+		"threat_known": gate["threat_known"],
 		"gun_loaded": ammo > 0 and not _character.weapon.ammo.is_reloading(),
 		"weapon_low": (
 			ammo >= 0
@@ -561,14 +545,14 @@ func _facts(ctx: Dictionary, parts: Dictionary, knowledge: Dictionary) -> Dictio
 			)
 		),
 		"can_reload": gun >= 0 and _character.weapon.ammo.can_reload(gun),
-		"under_fire": _memory.under_fire(),
-		"engaged": _memory.engaged(),
+		"under_fire": gate["under_fire"],
+		"engaged": gate["engaged"],
 		"stack_has_stun": parts["stun_stack"],
 		"hurt": parts["dmg"] >= vocab.tuning.context.hurt_threshold,
-		"inside": not HouseRooms.at(self_pos, vocab.rooms).is_empty(),
-		"exposed": line.get("clear", false) or (primary.is_empty() and _memory.under_fire()),
-		"ordered": not (knowledge["order"] as Dictionary).is_empty(),
-		"follows": knowledge["follows"],
+		"inside": not HouseRooms.at(self_pos, DecisionScope.rooms_of(ctx)).is_empty(),
+		"exposed": line.get("clear", false) or (primary.is_empty() and gate["under_fire"]),
+		"ordered": gate["ordered"],
+		"follows": gate["follows"],
 	}
 	return facts
 
@@ -580,59 +564,54 @@ func _state_sections(
 	parts: Dictionary,
 	goal: String,
 	activity: String,
-	knowledge: Dictionary,
 ) -> Dictionary:
 	var self_pos: Vector2 = ctx["self_pos"]
 	var hostiles: Array = ctx["hostiles"]
-	var rooms: Array = vocab.rooms
+	var rooms := DecisionScope.rooms_of(ctx)
+	var knowledge := DecisionScope.combat_of(ctx)
 	var per_sections: Dictionary = parts["per_sections"]
-	var primary: Dictionary = {}
-	for h in hostiles:
-		if per_sections.has(h["id"]):
-			primary = h
-			break
+	var primary := SnapshotSections.primary_id(hostiles, per_sections)
+	var has_primary := primary != SnapshotSections.NO_PRIMARY
 	return {
 		"goal": fill_goal(goal),
 		"situation": _sections.situation_text(rooms, parts["dmg"]),
 		"loadout": _sections.loadout_text(
 			parts["gun"],
 			parts["ammo"],
-			knowledge["carried_grenades"],
+			knowledge.carried_grenades,
 		),
 		"current": ("Current activity: %s." % activity) if activity != "" else "",
-		"contacts": _sections.contacts_text(self_pos, knowledge["contacts"]),
-		"allies": per_sections[primary["id"]]["allies"]
-			if not primary.is_empty()
+		"contacts": _sections.contacts_text(self_pos, knowledge.contacts),
+		"allies": per_sections[primary]["allies"]
+			if has_primary
 			else _sections.allies_text(ctx, {}, {}),
-		"flanks": per_sections[primary["id"]]["flanks"] if not primary.is_empty() else "",
-		"awareness": _sections.awareness_text(self_pos, not hostiles.is_empty()),
-		"order": _sections.order_text(knowledge["order"], rooms, knowledge["keep_out"]),
+		"flanks": per_sections[primary]["flanks"] if has_primary else "",
+		"awareness": _sections.awareness_text(ctx, not hostiles.is_empty()),
+		"order": _sections.order_text(knowledge.order, rooms, knowledge.keep_out),
 	}
 
 
 ## The option groups the planner walks: per hostile (`per_target`) and for the whole decision.
-func _option_groups(ctx: Dictionary, parts: Dictionary, knowledge: Dictionary) -> Dictionary:
+func _option_groups(ctx: Dictionary, parts: Dictionary) -> Dictionary:
 	var self_pos: Vector2 = ctx["self_pos"]
 	var hostiles: Array = ctx["hostiles"]
-	var rooms: Array = vocab.rooms
-	var known_rooms: Array = knowledge["known_rooms"]
 	return {
 		"per_target": parts["per_target"],
 		"threat": { "summary": _sections.threat_summary(self_pos, hostiles) },
 		"hostiles": _options.hostile_group(ctx, hostiles, parts["analyses"]),
 		"reload": _options.reload_group(parts["gun"]),
-		"retreat_positions": _retreat(ctx, parts, known_rooms),
+		"retreat_positions": _retreat(ctx, parts),
 		"shooter": _options.shooter_group(ctx, hostiles),
-		"order": _orders.group(ctx, knowledge["order"], rooms),
+		"order": _orders.group(ctx),
 	}
 
 
 ## The retreat group: the RETREAT piece's when it ran, else made now (a build with no threat to fall
 ## back from, or one made whole).
-func _retreat(ctx: Dictionary, parts: Dictionary, known_rooms: Array) -> Dictionary:
+func _retreat(ctx: Dictionary, parts: Dictionary) -> Dictionary:
 	if parts.has("retreat"):
 		return parts["retreat"]
-	return _options.retreat_group(ctx, ctx["hostiles"], known_rooms, parts["dmg"])
+	return _options.retreat_group(ctx, ctx["hostiles"], parts["dmg"])
 
 
 ## The line of fire to hostile `t`, also computed for hostiles outside the full-analysis cap:
