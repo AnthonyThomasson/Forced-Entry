@@ -98,6 +98,11 @@ func _physics_process(delta: float) -> void:
 			return
 
 
+## Look through `bodies` until the bullet ricochets (`Shot.passes`).
+func look_through(bodies: Array[Node]) -> void:
+	_ray.passes = bodies.duplicate()
+
+
 ## How far (px) the bullet still has to fly before its range runs out.
 func range_left() -> float:
 	return max_distance - _traveled
@@ -158,7 +163,8 @@ func _turn_to(to: Vector3) -> void:
 
 ## Raycast from `from` to `to` through the twin space, skipping the colliders already handled and
 ## the shooter's own twin. A twin whose body is gone, or the shooter's (unless a fragment may strike
-## its thrower), is skipped for good and the cast goes on from the same place.
+## its thrower), is skipped for good and the cast goes on from the same place; so is one it looks
+## through (`look_through`), until a ricochet.
 func _sweep(from: Vector3, to: Vector3) -> Dictionary:
 	var space := TwinSpace.space_of(self)
 	for _i in 8:
@@ -168,6 +174,9 @@ func _sweep(from: Vector3, to: Vector3) -> Dictionary:
 		var body := TwinSpace.owner_of(result.collider)
 		if body == null or (body == ignore and not strikes_shooter):
 			_ray.exclude.append(result.rid)
+			continue
+		if _ray.passes.has(body):
+			_ray.pass_by(result.rid)
 			continue
 		result["body"] = body
 		return result
@@ -240,6 +249,7 @@ func _ricochet(
 	info.damage = (damage * squareness * info.speed_factor
 			* BallisticsRicochetConfig.bounce_damage_retention)
 	_turn_to(_travel().bounce(normal.normalized()).normalized())
+	_ray.new_line()
 	speed *= BallisticsRicochetConfig.bounce_speed_retention
 	GameLog.say("Shot ricocheted off %s for %.0f damage (%.0f%% square)"
 			% [body.name, info.damage, squareness * 100.0])
@@ -391,12 +401,30 @@ func _deal(body: Node, info: HitInfo, outcome: StringName, surface: Dictionary) 
 class RayQuery extends RefCounted:
 	## Colliders the forward sweep no longer hits.
 	var exclude: Array[RID] = []
+	## Bodies looked through on the line the bullet left on (`look_through`).
+	var passes: Array[Node] = []
+	## The colliders in `exclude` only for being one of `passes`.
+	var _passed: Array[RID] = []
 	## The reused ray, with the bullet's always-on inside-hit behavior set once.
 	var _ray := PhysicsRayQueryParameters3D.new()
 
 
 	func _init() -> void:
 		_ray.hit_from_inside = true
+
+
+	## Leave collider `rid`, one of `passes`, out of the forward sweeps.
+	func pass_by(rid: RID) -> void:
+		exclude.append(rid)
+		_passed.append(rid)
+
+
+	## The bullet has bounced onto another line: nothing is looked through for `passes` any more.
+	func new_line() -> void:
+		for rid in _passed:
+			exclude.erase(rid)
+		_passed.clear()
+		passes.clear()
 
 
 	## Cast the forward sweep with the bullet's exclusions.

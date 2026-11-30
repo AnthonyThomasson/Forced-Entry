@@ -26,3 +26,7 @@ var height: float = -1.0
 ## How steeply it climbs, px of height per px of plan travel (0 = level, negative falls toward its
 ## target): the aim's slope from the muzzle, with the vertical spread on it.
 var rise: float = 0.0
+## Bodies the round looks through until it ricochets, whatever has since moved them into its line: a
+## grenade's fragments pass the shoved pieces that were not on their way when it burst
+## (`Explosion`).
+var passes: Array[Node] = []

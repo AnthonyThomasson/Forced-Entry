@@ -16,9 +16,10 @@ class_name Explosion
 ## where it really stands in the way, so a ducked character behind a couch is shielded and a
 ## standing one right behind it is hit over the back, while one far behind it is in the couch's
 ## shadow. What it reaches takes `take_hit` and is shoved away. **The fragments** are 3D rays over
-## the upper hemisphere from the same point. **The flash** works by sight (the same line to the
-## eye, the facing of the victim scaling it); **the bang** by range, through walls at `wall_factor`
-## (a wall only: furniture muffles nothing).
+## the upper hemisphere from the same point: they outrun the shove, so a piece the blast throws
+## cannot get into a fragment's way. **The flash** works by sight (the same line to the eye, the
+## facing of the victim scaling it); **the bang** by range, through walls at `wall_factor` (a wall
+## only: furniture muffles nothing).
 
 const Projectile = preload("res://scenes/projectile/projectile.gd")
 ## The twin layers the shape query of the bodies near a burst tests (walls, furniture, the living).
@@ -32,6 +33,9 @@ const BLAST_COLUMN := 200.0
 ## ray per piece on it, 64 at the most). What a line that runs out reads as is the caller's rule
 ## (`reaches`), not a count of pieces.
 const MAX_CLEARED := 64
+## How far (px) a fragment with no range of its own is looked along for what it left standing clear
+## of: farther than any room.
+const UNBOUNDED_LINE := 2000.0
 ## A cover reach no piece of furniture is ever within: only the walls stop the line (the bang, G12).
 const WALLS_ONLY := -1.0
 ## The height (px) of a grenade's centre over what it lies on: its radius (3) and the gap it floats
@@ -49,6 +53,8 @@ const LINE_MASK := SightRay.MASK
 ## The 3D rays every line refills: the walk from the burst, and the look back from the body.
 static var _ray := PhysicsRayQueryParameters3D.new()
 static var _back := PhysicsRayQueryParameters3D.new()
+## The 3D ray along a fragment's whole line as it leaves the burst.
+static var _line := PhysicsRayQueryParameters3D.new()
 
 
 ## The frag grenade goes off at `at` (plan point), `altitude` px over the floor or over what it lies
@@ -63,8 +69,8 @@ static func frag(
 	var burst := PlanSpace.lift(at, altitude + BURST_CENTRE)
 	_announce(burst, &"frag", source, float(row.get("blast_radius", 0.0)))
 	Physics.spawn_explosion(world, at, &"frag")
-	_blast(burst, world, source, row)
-	_fragments(burst, world, source, row)
+	var shoved := _blast(burst, world, source, row)
+	_fragments(burst, world, source, row, shoved)
 
 
 ## The stun grenade goes off at `at`, `altitude` px up: its flash and its bang.
@@ -115,8 +121,10 @@ static func _announce(burst: Vector3, kind: StringName, source: Node, radius: fl
 
 
 ## Hurt and shove everything the blast reaches: damage full out to `kill_radius`, falling linearly
-## to 0 at `blast_radius`. `burst` is the burst point in the twin space.
-static func _blast(burst: Vector3, world: Node, source: Node, row: Dictionary) -> void:
+## to 0 at `blast_radius`. `burst` is the burst point in the twin space. Returns the pieces it
+## shoved (what takes `apply_impulse`: furniture, a door, a vehicle; not the characters).
+static func _blast(burst: Vector3, world: Node, source: Node, row: Dictionary) -> Array[Node]:
+	var shoved: Array[Node] = []
 	var radius := float(row.get("blast_radius", 0.0))
 	var kill := float(row.get("kill_radius", 0.0))
 	var at := PlanSpace.plan_of(burst)
@@ -144,6 +152,8 @@ static func _blast(burst: Vector3, world: Node, source: Node, row: Dictionary) -
 		elif body.has_method("apply_impulse"):
 			# at the burst's height: a free piece struck high leans and tips, low it slides
 			Knockback.push(body, away * shove, Vector2.ZERO, PlanSpace.height_of(burst))
+			shoved.append(body)
+	return shoved
 
 
 ## Hand `body` a blast `HitInfo` of `damage` and post the `&"hit"` the listeners hear (outcome
@@ -179,7 +189,18 @@ static func _strike(
 ## (3D px). They strike like any bullet through the real twins (a wall, a piece of furniture at
 ## its real height, a body in its posture), so a piece lower than their line is cleared and a ducked
 ## body behind one is shielded, and name the thrower, who is not spared (G9).
-static func _fragments(burst: Vector3, world: Node, source: Node, row: Dictionary) -> void:
+##
+## The blast has already shoved the pieces in `shoved`, but they only move at the next physics step,
+## and a fragment first flies after it: so each one looks through (`Shot.passes`) the shoved pieces
+## that its line does not meet as the burst finds them. A desk the blast throws up under its own
+## grenade stays out of the way of the fragments that left its top.
+static func _fragments(
+	burst: Vector3,
+	world: Node,
+	source: Node,
+	row: Dictionary,
+	shoved: Array[Node] = [],
+) -> void:
 	var count := int(row.get("fragments", 0))
 	if count <= 0:
 		return
@@ -196,14 +217,53 @@ static func _fragments(burst: Vector3, world: Node, source: Node, row: Dictionar
 	var turn := rng.randf() * TAU
 	var strata := _shuffled(count, rng)
 	for i in count:
-		var angle := turn + TAU * (float(i) + rng.randf_range(-0.4, 0.4)) / float(count)
+		var heading := Vector2.from_angle(
+			turn + TAU * (float(i) + rng.randf_range(-0.4, 0.4)) / float(count)
+		)
 		var share := (float(strata[i]) + rng.randf()) / float(count)
 		var sine := minf(pow(share, flatness), MAX_ELEVATION_SINE)
 		shot.rise = sine / sqrt(1.0 - sine * sine)
 		shot.max_range = _reach_under_ceiling(reach, shot.height, sine)
-		ProjectileSpawner.spawn(
-			PlanSpace.plan_of(burst), Vector2.from_angle(angle), world, shot
+		shot.passes = _off_the_line(
+			TwinSpace.space_of(world), burst, _end_of(burst, heading, shot), shoved
 		)
+		ProjectileSpawner.spawn(PlanSpace.plan_of(burst), heading, world, shot)
+
+
+## Where the line of a `shot` leaving `burst` along plan `heading` ends, in the twin space.
+static func _end_of(burst: Vector3, heading: Vector2, shot: Shot) -> Vector3:
+	var length := shot.max_range if shot.max_range > 0.0 else UNBOUNDED_LINE
+	# the px of floor under `length` px of a line that climbs `rise` per px of floor
+	var flat := length / sqrt(1.0 + shot.rise * shot.rise)
+	return PlanSpace.lift(
+		PlanSpace.plan_of(burst) + heading * flat, shot.height + shot.rise * flat
+	)
+
+
+## Those of `bodies` that the straight 3D line from `from` to `to` does not meet, as the twins stand
+## now (all of them where there are no twins).
+static func _off_the_line(
+	space: PhysicsDirectSpaceState3D,
+	from: Vector3,
+	to: Vector3,
+	bodies: Array[Node],
+) -> Array[Node]:
+	var off := bodies.duplicate()
+	if space == null:
+		return off
+	_line.from = from
+	_line.to = to
+	_line.collision_mask = MASK
+	_line.hit_from_inside = true
+	var skip: Array[RID] = []
+	while not off.is_empty():
+		_line.exclude = skip
+		var found := space.intersect_ray(_line)
+		if found.is_empty():
+			break
+		off.erase(TwinSpace.owner_of(found["collider"]))
+		skip.append(found["rid"])
+	return off
 
 
 ## How far (3D px) a fragment of `reach` (<= 0: none) climbing at elevation `sine` from `height`

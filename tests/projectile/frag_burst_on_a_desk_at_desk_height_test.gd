@@ -20,6 +20,12 @@ func describe() -> Dictionary:
 	}
 
 
+## Draws taken from the world's stream before the throw: what the fragments' headings are drawn
+## from, so a shifted stream is another fan of the same burst.
+func stream_shift() -> int:
+	return 0
+
+
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 700, 300))
 	s.switch(&"nav.rebake", false)
@@ -31,6 +37,8 @@ func run(t: TestContext) -> void:
 	var thrower := t.actor(&"thrower")
 	var desk := t.object(&"desk")
 	Probe.arm(thrower, 0, 1)
+	for _i in stream_shift():
+		WorldRng.of(t.world).randf()
 	if not t.require(Probe.count(thrower, Probe.FRAG) == 1, "the thrower carries a frag"):
 		return
 	await Probe.throw_at(t, &"thrower", Probe.FRAG, DESK)
