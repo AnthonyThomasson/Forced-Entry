@@ -49,7 +49,7 @@ read through `character.sight()`: any character can be the viewer.
   than it needs no ray (`vision/cone_hidden_corners_not_cast`), unless it lies within `FAN_HIDE_MARGIN` (0.25 px at its distance) of
   either ray: engine hits are off a face by up to 0.02 px (`vision/fan_hide_margin_keeps_grazing_corner`).
 - **`ViewWatch` skips a rebuild** a fresh one would draw again, and a rebuild is due when any input of the cone changed: the eye,
-  the facing, the sight numbers, the cone's `VisionConfig` numbers; the transform or standing (solid, or a fallen door lying flat) of any blocker (a plan handle: `ViewWatch` reads no 2D body) where a
+  the facing, the sight numbers, the cone's `VisionConfig` numbers; the pose or standing (solid, or a fallen door lying flat) of any blocker (a plan handle: `ViewWatch` reads no 2D body; the pose of one a free 3D body leads, `TwinSpace.leader_of`, is that body's, which tips about its foot while the handle's place hardly moves) where a
   ray can pass (within the view distance, in the cone's sector or the bubble, each grown by the blocker's own extent and 2 px, measured from its twin when it is reshaped; one wholly beyond it forces nothing), polled each frame, and the frame after a rebuild made while one moved;
   by signal a wall re-cut by a dent (`segment_rebuilt`: its extent measured again),
   leaving the tree, or a door's `changed`; a blocker that entered the tree; no character (it never blocks: looked over
@@ -80,7 +80,8 @@ read through `character.sight()`: any character can be the viewer.
 - **`ViewWatch` reads a collider's top once, at `_classify`** (`SightRay.top_of`, its twin's top; a character's is 0, it is looked over at any height), and does not watch it. That
   holds because a piece's top is set once from its mesh's real size and a door's is always 84 with `transparent` fixed at spawn
   (`look.material == "glass"`; a shatter changes only `look.broken`). Objects promises neither changes in play (interface 03);
-  the `rebuild_every` backstop bounds the stale cone should either ever change (a tipped piece). A collider with no twin yet
+  the `rebuild_every` backstop bounds the stale cone should either ever change (a low piece that rises above the eye as it tips;
+  a tall one that tips is followed by its 3D pose). A collider with no twin yet
   (a body twins a frame after it joins) blocks like a wall and is asked again, not kept. A feature that changes either in play must tell
   `ViewShapes` and `ViewWatch`. The viewer's own posture changes what it looks over (`sight()["eye_height"]`): `ViewWatch` sorts every
   collider again when it changes (from the tops it kept, not a read of the tree: 16 ms the other way), and the cone is rebuilt. A living character in the cone that the eye sees no point of is hidden by Art's
