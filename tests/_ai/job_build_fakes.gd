@@ -2,10 +2,11 @@ extends RefCounted
 ## Test helper: the snapshot build and its pieces the decision job suites (`decision_job_suite`,
 ## `decision_job_pieces_suite`) drive, as fakes: a confinement stand-in, the held order and the
 ## radio's calls, a build of START / HOSTILE / FINISH pieces ending in a `FakeSnapshot`
-## (`job_fake_snapshot.gd`), and a search of scripted steps. `FakePerception` and `FakePlanner`
+## (`job_fake_snapshot.gd`), and a stepper of scripted steps. `FakePerception` and `FakePlanner`
 ## (`job_fakes.gd`) hand them out.
 
 const FakeSnapshot := preload("res://tests/_ai/job_fake_snapshot.gd")
+const PrepareSteps := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd")
 
 
 ## A confinement stand-in: the live one reads `label`, a copy keeps what it was when copied.
@@ -106,19 +107,18 @@ class FakeBuild:
 		return 8 if hostiles > 0 else 2
 
 
-## A throw search of scripted steps: each kind in `kinds` (`ThrowSearch.Kind`) is a step, then done
-## (`done_kind`: 3 for a throw search; `GroupBuild.Kind.DONE`, 2, for group steps).
-class FakeSearch:
+## A snapshot's stepper of scripted steps: each kind in `kinds` (`PrepareSteps.Kind`) is a step,
+## then done.
+class FakeSteps:
 	extends RefCounted
 	var kinds: Array = []
 	var steps := 0
-	var done_kind := 3
-	## How often the job asked for the next step's kind (a real search does its free work then).
+	## How often the job asked for the next step's kind (a real stepper does its free work then).
 	var kind_calls := 0
 
 	func next_kind() -> int:
 		kind_calls += 1
-		return kinds[steps] if steps < kinds.size() else done_kind
+		return kinds[steps] if steps < kinds.size() else PrepareSteps.Kind.DONE
 
 	func step() -> void:
 		steps += 1

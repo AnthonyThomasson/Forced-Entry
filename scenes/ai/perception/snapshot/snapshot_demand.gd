@@ -266,8 +266,8 @@ func group_steps() -> RefCounted:
 ## The throws at the hostile (or the shots' origin) the throw search found one at, in steps, or
 ## null when there is none to build (no throw found by that search, or the group is built). The
 ## throws at another hostile are built when the walk reads them: it stalls on the group
-## (`missing_group`) and the job builds it by `steps_of`, never whole in one frame (120 ms in a
-## grenade match). Those the search went through before the throw it found are none
+## (`missing_group`) and the job builds it by `Snapshot.steps_for`, never whole in one frame (120 ms
+## in a grenade match). Those the search went through before the throw it found are none
 ## (`_searched_none`): no planner call.
 func grenade_steps() -> RefCounted:
 	var source: int = throws.memo_of(ctx).get("source", NO_SOURCE)

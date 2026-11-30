@@ -6,8 +6,8 @@ extends RefCounted
 ## The search goes through its `plan`, the sources a throw might be at (the shots' origin, each
 ## analysed hostile), each as the queries one throw of a kind carried asks: a lob clear from where
 ## the NPC stands, or a throw spot a short walk away (a `ThrowScan`). It stops at the first throw
-## found. A step is a block of raw candidates, the rank pass or one route of the spot search in
-## hand (`next_kind`), so a caller that prices them (the decision job's throw piece) spreads it
+## found. A step is a block of raw candidates, the rank pass or one route of the spot search in hand
+## (`next_kind`), so a caller that prices them (the decision job, through `PrepareSteps`) spreads it
 ## over frames, and what a step does is the same at every block size: the answer is the one-shot
 ## search's. A search begun by a snapshot's demand writes its answer into the snapshot's facts as it
 ## ends.

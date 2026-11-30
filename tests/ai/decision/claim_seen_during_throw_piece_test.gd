@@ -1,7 +1,7 @@
 extends GameTest
 ## A teammate's radio claim that lands while the decision job is searching for a throw (its priced
 ## throw piece spanning frames, between the build and the walk) is in the snapshot the walk begins
-## with: the callouts are read again as the grenade piece ends, the last thing before the walk
+## with: the callouts are read again as the prepare stage ends, the last thing before the walk
 ## (`Snapshot.reread`), not at the order-refusal step before the search. Two NPCs on
 ## one target then take different sides however long a decision takes.
 ##
@@ -61,7 +61,9 @@ func run(t: TestContext) -> void:
 	var left := Flank.side_point(TARGET_POS, front, "left")
 	# A new decision, forced: it is in its throw piece for frames, and the claim goes out then.
 	brain.get("_cadence").wish("probe")
-	var searching := await t.until(func(): return job.get("_stage") == Job.Stage.THROW, 10.0)
+	var searching := await t.until(
+		func(): return job.get("_stage") == Job.Stage.PREPARE and _unsearched(job), 10.0
+	)
 	if not t.require(searching, "set-up: a decision is searching for a throw"):
 		return
 	var before := _left(job.get("_snapshot"), target_id)
@@ -87,10 +89,16 @@ func run(t: TestContext) -> void:
 	)
 
 
+## Whether the job's snapshot has not answered its throw search yet.
+func _unsearched(job: RefCounted) -> bool:
+	var snapshot: Snapshot = job.get("_snapshot")
+	return not snapshot.facts().has("grenade_ready")
+
+
 ## Whether the decision's walk has not begun: its throw search or the throws it found are being
 ## built (the callouts are read again as the last of them ends).
 func _building(job: RefCounted) -> bool:
-	return job.get("_stage") == Job.Stage.THROW or job.get("_stage") == Job.Stage.GRENADE
+	return job.get("_stage") == Job.Stage.PREPARE
 
 
 ## The flank option of the target's left side in `snapshot`, or {}.

@@ -67,7 +67,9 @@ func run(t: TestContext) -> void:
 	if not await t.until(func(): return not perception.quick_facts()["engaged"], 5.0):
 		return
 	brain.get("_cadence").wish("probe")
-	var searching := await t.until(func(): return job.get("_stage") == Job.Stage.THROW, 10.0)
+	var searching := await t.until(
+		func(): return job.get("_stage") == Job.Stage.PREPARE and _unsearched(job), 10.0
+	)
 	if not t.require(searching, "set-up: a decision is searching for a throw"):
 		return
 	var offered := _entries(job.get("_snapshot"))
@@ -105,10 +107,15 @@ func run(t: TestContext) -> void:
 	)
 
 
+## Whether the job's snapshot has not answered its throw search yet.
+func _unsearched(job: RefCounted) -> bool:
+	var snapshot: Snapshot = job.get("_snapshot")
+	return not snapshot.facts().has("grenade_ready")
+
+
 ## Whether the decision's walk has not begun.
 func _building(job: RefCounted) -> bool:
-	var stage: int = job.get("_stage")
-	return stage == Job.Stage.GROUP or stage == Job.Stage.THROW or stage == Job.Stage.GRENADE
+	return job.get("_stage") == Job.Stage.PREPARE
 
 
 ## The ENTER options of the snapshot's entries as the walk reads them (built now unless built).

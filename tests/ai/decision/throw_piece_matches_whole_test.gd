@@ -1,5 +1,5 @@
 extends GameTest
-## The throw piece's search for a throw (`SnapshotDemand.throw_search`: the `grenade_ready` fact in
+## The search for a throw among `Snapshot.prepare`'s steps (the `grenade_ready` fact in
 ## steps of a count of raw candidates, then the rank pass, then one route a step) gives the answer
 ## the one-shot search gives, at every step size: the fact the one-shot search answers
 ## (`fact("grenade_ready")`), "the full throw groups hold an option" (what a throw is, by G17 /
@@ -32,9 +32,10 @@ const SHOT_AT := Vector2(875, 100)
 const FAR := Vector2(1500, 190)
 const SHOOTER := Vector2(600, 210)
 const LANDED := Vector2(930, 210)
-## The throw search's kinds of step (`ThrowScan.Kind`): a block of candidates, the rank pass, a
-## route, the end.
-const Kind := preload("res://scenes/ai/perception/throw_scan.gd").Kind
+const ThrowSpots := preload("res://scenes/ai/perception/throw_spots.gd")
+## The prepare steps' kinds, and those of the throw search among them.
+const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
+const THROWS := [Kind.THROW_BLOCK, Kind.THROW_RANK, Kind.THROW_ROUTE]
 ## The step sizes (raw candidates a block step works through): one at a time, an odd size, the
 ## default and more than any search has.
 const SIZES := [1, 7, 16, 1000]
@@ -173,19 +174,22 @@ func _stepped(t: TestContext, perception: Node, size: int, want: bool, label: St
 	var tag := "%s, %d at a time" % [label, size]
 	var snap: Snapshot = perception.sense(goal, "", 0)
 	var older: Snapshot = perception.sense(goal, "", 0)
-	var search: RefCounted = snap.throw_search(size)
-	if not t.require(search != null, "%s: a search is begun" % tag):
-		return -1
+	var searches := int(SnapshotCounts.built.get("grenade_ready", 0))
+	var shipped := ThrowSpots.block_size
+	ThrowSpots.block_size = size
+	var steps: RefCounted = snap.prepare(false)
 	t.check(not snap.facts().has("grenade_ready"), "%s: the fact is not known before" % tag)
 	var kinds: Array = []
 	var guard := 0
-	while search.next_kind() != Kind.DONE and guard < 500:
-		kinds.append(search.next_kind())
-		search.step()
+	while steps.next_kind() in THROWS and guard < 500:
+		kinds.append(steps.next_kind())
+		steps.step()
 		older.complete()
 		guard += 1
+	ThrowSpots.block_size = shipped
 	t.check(guard < 500, "%s: the search ends" % tag)
-	t.expect_eq(search.found, want, "%s: the answer" % tag)
+	var begun := int(SnapshotCounts.built.get("grenade_ready", 0)) - searches
+	t.check(begun >= 1, "%s: a search is begun" % tag)
 	t.expect_eq(snap.facts().get("grenade_ready"), want, "%s: the fact the planner finds" % tag)
 	t.expect_eq(_full_search_found(snap), want, "%s: the full groups after it" % tag)
 	return kinds.size()

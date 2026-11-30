@@ -10,11 +10,13 @@ class_name Snapshot extends RefCounted
 ## so it is built once. `fact`, `group` and `section` are the reads; `complete` builds the rest.
 ## While a driven walk's level runs the snapshot is armed (`arm`): a read that would have to build
 ## a heavy group returns empty instead and is noted (`missing`), so the decision job builds it in
-## priced steps (`steps_of`) and the level runs again.
+## priced steps (`steps_for`) and the level runs again. What a walk reads whatever the situation,
+## and the search for a throw, are built ahead of it the same way (`prepare`).
 
 const SnapshotDemand = preload("res://scenes/ai/perception/snapshot/snapshot_demand.gd")
 const SnapshotSections = preload("res://scenes/ai/perception/snapshot/snapshot_sections.gd")
 const SnapshotAuthors = preload("res://scenes/ai/perception/snapshot/snapshot_authors.gd")
+const PrepareSteps = preload("res://scenes/ai/perception/snapshot/prepare_steps.gd")
 ## The `target` of a read bound to no hostile: the global group or section.
 const GLOBAL := SnapshotDemand.GLOBAL
 
@@ -142,7 +144,7 @@ func arm(on: bool) -> void:
 ## one target take different sides. The groups, facts and sections built when first read take the
 ## callouts as they are then; the leads and entries built ahead of the walk are forgotten when a
 ## call or a slot claim they read came in since (`SnapshotDemand.forget_stale_groups`), and the walk
-## builds them again. Called by the decision job as its grenade piece ends, the last thing before
+## builds them again. Called by the decision job as its prepare stage ends, the last thing before
 ## the walk; nothing is made again when the callouts are as the build read them. Holds the
 ## walked-route memo while it does (`SnapshotDemand.open`).
 func reread(callouts: Array) -> void:
@@ -226,27 +228,22 @@ func confinement() -> RefCounted:
 	return _confinement
 
 
-## The groups built ahead of the walk (the leads, and the entries while a stun can be thrown) in
-## priced steps (`SnapshotDemand.group_steps`), or null with none to build.
-func group_steps() -> RefCounted:
-	return _demand.group_steps() if _demand != null else null
+## What is built ahead of the walk, as one stepper (`PrepareSteps`): with `root` (a decision that
+## starts at the tree's root), the leads, and the entries while a stun can be thrown; then the
+## `grenade_ready` search; then the throws at the source it found one at. Each run is the builder's
+## (`SnapshotDemand.group_steps`, `throw_search`, `grenade_steps`), asked for as its turn comes:
+## nothing is worked out before a step is asked for. Null for a hand-made snapshot.
+func prepare(root: bool) -> RefCounted:
+	return PrepareSteps.new().ahead(_demand, root) if _demand != null else null
 
 
-## The `grenade_ready` search in steps of `block` raw candidates (`SnapshotDemand.throw_search`),
-## or null when the fact needs none.
-func throw_search(block: int) -> RefCounted:
-	return _demand.throw_search(block) if _demand != null else null
-
-
-## The throws at the source the search found one at, in steps (`SnapshotDemand.grenade_steps`), or
-## null with none to build.
-func grenade_steps() -> RefCounted:
-	return _demand.grenade_steps() if _demand != null else null
-
-
-## Group `name` of hostile `target` in steps, or null when it is built (what `missing` names).
-func steps_of(name: String, target: int) -> RefCounted:
-	return _demand.steps_of(name, target) if _demand != null else null
+## The group `need` (`{ name, id }`, what `missing` names) in the same steps, or null when it is
+## built.
+func steps_for(need: Dictionary) -> RefCounted:
+	var run: RefCounted = (
+		_demand.steps_of(need["name"], need["id"]) if _demand != null else null
+	)
+	return PrepareSteps.new().only(run) if run != null else null
 
 
 ## Whether an armed read of group `name` of `target` is noted rather than built.

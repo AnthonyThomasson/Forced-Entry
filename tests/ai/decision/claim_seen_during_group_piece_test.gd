@@ -80,7 +80,7 @@ func run(t: TestContext) -> void:
 		return
 	brain.get("_cadence").wish("probe")
 	var building := await t.until(
-		func(): return job.get("_stage") == Job.Stage.GROUP and _analysed(job, target_id), 10.0
+		func(): return _in_groups(job) and _analysed(job, target_id), 10.0
 	)
 	if not t.require(building, "set-up: a decision is building its groups with the target known"):
 		return
@@ -119,11 +119,19 @@ func _analysed(job: RefCounted, id: int) -> bool:
 	return _targets(job).has(id)
 
 
+## Whether the decision is building the groups the root reads: preparing, its throw search (free
+## here, so never waited in) not yet answered.
+func _in_groups(job: RefCounted) -> bool:
+	if job.get("_stage") != Job.Stage.PREPARE:
+		return false
+	var snapshot: Snapshot = job.get("_snapshot")
+	return not snapshot.facts().has("grenade_ready")
+
+
 ## Whether the decision's walk has not begun: its groups, its throw search or the throws it found
 ## are being built (the callouts are read again as the last of them ends).
 func _building(job: RefCounted) -> bool:
-	var stage: int = job.get("_stage")
-	return stage == Job.Stage.GROUP or stage == Job.Stage.THROW or stage == Job.Stage.GRENADE
+	return job.get("_stage") == Job.Stage.PREPARE
 
 
 ## The flank option of the target's left side in `snapshot`, or {}.

@@ -1,10 +1,10 @@
 extends RefCounted
 ## AI PERCEPTION sub-domain — the option groups of a snapshot's demand, built ahead of the walk in
 ## steps: a run of `GroupBuild`s, each begun when its turn comes and stored in the demand as it ends
-## (`SnapshotDemand.store`), so the planner finds the group built. The decision job's group piece
-## drives it (`decision-job.md`), a priced step at a time: `next_kind()` says what the next step is
-## (`GroupBuild.Kind`: a unit of work, a build's free finish, or the end), `step()` runs it. Each
-## step holds the walked-route memo while it runs (`open`), as any lazy read does.
+## (`SnapshotDemand.store`), so the planner finds the group built. The decision job drives it,
+## within `PrepareSteps` (`decision-job.md`), a priced step at a time: `next_kind()` says what the
+## next step is (`GroupBuild.Kind`: a unit of work, a build's free finish, or the end), `step()`
+## runs it. Each step holds the walked-route memo while it runs (`open`), as any lazy read does.
 
 const GroupBuild := preload("res://scenes/ai/perception/snapshot/group_build.gd")
 ## The kinds of step, as `GroupBuild` says them.

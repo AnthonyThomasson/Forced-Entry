@@ -377,24 +377,19 @@ func test_every_piece_kind_has_its_own_price_and_an_unknown_one_has_none() -> vo
 	assert_int(_job.cost_of(build_kinds.FINISH)).is_equal(11)
 	assert_int(_job.cost_of(build_kinds.DONE)).is_equal(-1)  # nothing runs for it
 	assert_int(_job.cost_of(99)).is_equal(-1)  # never taken for a start
-	var throw_kinds: Dictionary = Job.ThrowSearch.Kind
-	assert_int(_job.throw_cost_of(throw_kinds.BLOCK)).is_equal(2)
-	assert_int(_job.throw_cost_of(throw_kinds.RANK)).is_equal(4)
-	assert_int(_job.throw_cost_of(throw_kinds.ROUTE)).is_equal(7)
-	assert_int(_job.throw_cost_of(99)).is_equal(-1)
-	var group_kinds: Dictionary = Job.GroupBuild.Kind
-	assert_int(_job.group_cost_of(group_kinds.UNIT)).is_equal(3)
-	assert_int(_job.group_cost_of(group_kinds.FINISH)).is_equal(0)  # the sort and the cap: free
-	assert_int(_job.group_cost_of(group_kinds.DONE)).is_equal(-1)  # nothing runs for it
-	assert_int(_job.group_cost_of(99)).is_equal(-1)
+	var step_kinds: Dictionary = Job.PrepareSteps.Kind
+	assert_int(_job.step_cost_of(step_kinds.GROUP_UNIT)).is_equal(3)
+	assert_int(_job.step_cost_of(step_kinds.GROUP_FINISH)).is_equal(0)  # the sort and the cap: free
+	assert_int(_job.step_cost_of(step_kinds.THROW_BLOCK)).is_equal(2)
+	assert_int(_job.step_cost_of(step_kinds.THROW_RANK)).is_equal(4)
+	assert_int(_job.step_cost_of(step_kinds.THROW_ROUTE)).is_equal(7)
+	assert_int(_job.step_cost_of(step_kinds.DONE)).is_equal(-1)  # nothing runs for it
+	assert_int(_job.step_cost_of(99)).is_equal(-1)
 	# Every kind of every enum a piece is run by, but the end of each, has a price: a kind added
 	# without one fails here, not as a lump of work that costs a start.
 	for kind_name: String in build_kinds:
 		if kind_name != "DONE":
 			assert_int(_job.cost_of(build_kinds[kind_name])).is_greater_equal(0)
-	for kind_name: String in throw_kinds:
+	for kind_name: String in step_kinds:
 		if kind_name != "DONE":
-			assert_int(_job.throw_cost_of(throw_kinds[kind_name])).is_greater_equal(0)
-	for kind_name: String in group_kinds:
-		if kind_name != "DONE":
-			assert_int(_job.group_cost_of(group_kinds[kind_name])).is_greater_equal(0)
+			assert_int(_job.step_cost_of(step_kinds[kind_name])).is_greater_equal(0)

@@ -154,7 +154,7 @@ func has_piece() -> bool:
 ## A driven walk's level that reads a heavy group not built yet (a hostile's throws, the planner's
 ## heaviest work) does not build it: it stalls (the snapshot is armed while the level runs,
 ## `Snapshot.arm`). The level is put back as it was, to run again, and `stalled` says the group,
-## which the decision job builds a priced step at a time (`Snapshot.steps_of`) before it steps
+## which the decision job builds a priced step at a time (`Snapshot.steps_for`) before it steps
 ## again. An undriven walk builds the group whole.
 func step() -> void:
 	var piece := _resume
