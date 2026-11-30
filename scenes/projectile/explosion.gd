@@ -33,9 +33,6 @@ const BLAST_COLUMN := 200.0
 ## ray per piece on it, 64 at the most). What a line that runs out reads as is the caller's rule
 ## (`reaches`), not a count of pieces.
 const MAX_CLEARED := 64
-## How far (px) a fragment with no range of its own is looked along for what it left standing clear
-## of: farther than any room.
-const UNBOUNDED_LINE := 2000.0
 ## A cover reach no piece of furniture is ever within: only the walls stop the line (the bang, G12).
 const WALLS_ONLY := -1.0
 ## The height (px) of a grenade's centre over what it lies on: its radius (3) and the gap it floats
@@ -232,7 +229,7 @@ static func _fragments(
 
 ## Where the line of a `shot` leaving `burst` along plan `heading` ends, in the twin space.
 static func _end_of(burst: Vector3, heading: Vector2, shot: Shot) -> Vector3:
-	var length := shot.max_range if shot.max_range > 0.0 else UNBOUNDED_LINE
+	var length := shot.max_range if shot.max_range > 0.0 else Projectile.DEFAULT_RANGE
 	# the px of floor under `length` px of a line that climbs `rise` per px of floor
 	var flat := length / sqrt(1.0 + shot.rise * shot.rise)
 	return PlanSpace.lift(

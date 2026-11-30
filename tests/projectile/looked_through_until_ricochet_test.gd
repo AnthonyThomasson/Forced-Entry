@@ -11,7 +11,7 @@ const HEADING_DEG := -20.0
 
 func describe() -> Dictionary:
 	return {
-		"name": "A round looks through a piece only until it ricochets",
+		"name": "A round no longer looks through a piece once it ricochets",
 		"description": "A round told to look through two wardrobes passes the first, bounces off "
 			+ "the wall and strikes the second.",
 		"tags": ["frag", "fragments", "ricochet", "3d"],

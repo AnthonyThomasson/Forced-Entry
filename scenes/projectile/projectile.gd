@@ -9,6 +9,8 @@ extends Node2D
 ## Emitted for each damaging interaction with the dealt damage. A fly-over emits nothing.
 signal hit(body: Node, damage: float)
 
+## How far (px) a bullet may travel when its shot names no range of its own.
+const DEFAULT_RANGE := 2000.0
 ## Within this many px of `max_distance` a bullet counts as having reached it (float slack on the
 ## clamped last step).
 const SPENT_SLACK := 0.01
@@ -17,7 +19,7 @@ const SPENT_SLACK := 0.01
 @export var speed: float = 1600.0
 ## Distance the bullet may travel before it is spent and frees itself (px); it stops exactly there.
 ## A grenade's fragments are given a short one (`ProjectileSpawner.spawn`'s `max_range`).
-@export var max_distance: float = 2000.0
+@export var max_distance: float = DEFAULT_RANGE
 ## Base damage, before the firing item's damage and the per-hit squareness/speed scaling.
 @export var damage: float = 10.0
 ## The twin layers the bullet can hit (`PhysicsLayers.TWIN_*`): walls, furniture, doors, vehicles
@@ -98,7 +100,8 @@ func _physics_process(delta: float) -> void:
 			return
 
 
-## Look through `bodies` until the bullet ricochets (`Shot.passes`).
+## Look through `bodies` until the bullet's line changes: a ricochet or a penetration's scatter
+## (`Shot.passes`).
 func look_through(bodies: Array[Node]) -> void:
 	_ray.passes = bodies.duplicate()
 
@@ -164,7 +167,7 @@ func _turn_to(to: Vector3) -> void:
 ## Raycast from `from` to `to` through the twin space, skipping the colliders already handled and
 ## the shooter's own twin. A twin whose body is gone, or the shooter's (unless a fragment may strike
 ## its thrower), is skipped for good and the cast goes on from the same place; so is one it looks
-## through (`look_through`), until a ricochet.
+## through (`look_through`), while it holds its line.
 func _sweep(from: Vector3, to: Vector3) -> Dictionary:
 	var space := TwinSpace.space_of(self)
 	for _i in 8:
@@ -288,6 +291,7 @@ func _penetrate(result: Dictionary, info: HitInfo, squareness: float, surface: D
 	var incoming := _travel()
 	var rng := WorldRng.of(self)
 	_deflect(rng.randf_range(-j, j), rng.randf_range(-j, j))
+	_ray.new_line()
 	_ray.exclude.append(result.rid)
 	GameLog.say("Shot penetrated %s for %.0f damage (%.0f%% square)"
 			% [body.name, info.damage, squareness * 100.0])
@@ -419,7 +423,7 @@ class RayQuery extends RefCounted:
 		_passed.append(rid)
 
 
-	## The bullet has bounced onto another line: nothing is looked through for `passes` any more.
+	## The bullet has turned onto another line: nothing is looked through for `passes` any more.
 	func new_line() -> void:
 		for rid in _passed:
 			exclude.erase(rid)
