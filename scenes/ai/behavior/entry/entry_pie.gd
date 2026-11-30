@@ -105,7 +105,7 @@ func _end_of_pie(entry: Entry, team: Array, delta: float) -> void:
 	entry.sweep.look_toward(state.geo["pos"] - (state.geo["out"] as Vector2) * 300.0, delta)
 	if state.secure:
 		state.secured = true
-		state.phase = "done"
+		entry.end()
 		return
 	if state.solo and sides < 2 and not entry.grenade.over:
 		_pie_other_side()

@@ -190,8 +190,7 @@ func held_by_forming(entry: Entry) -> bool:
 func to_back_or_abort(entry: Entry) -> bool:
 	if entry.claim.to_back(entry):
 		return false
-	entry.radio.say(entry, "abort")
-	state.phase = "done"
+	entry.end(&"abort")
 	return true
 
 
@@ -370,8 +369,7 @@ func _way_round(target: Vector2) -> int:
 ## Walk the approach waypoints, then into the slot; give up the claim when it takes too long.
 func tick_approach(entry: Entry, team: Array, delta: float) -> void:
 	if state.clock > cap:
-		entry.radio.say(entry, "abort")
-		state.phase = "done"
+		entry.end(&"abort")
 		return
 	if _end_forming_wait(entry):
 		return

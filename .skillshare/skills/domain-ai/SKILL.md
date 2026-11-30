@@ -18,7 +18,7 @@ Each tick the orchestrator (`goal_controller.gd`, `orchestrator.md`) folds queue
 | Orchestrator | `goal_controller.gd`, `npc_cadence.gd`, `npc_pace.gd`, `npc_comms.gd`, `npc_reflexes.gd`, `tuning/` | The AI's composition root; the single authoring surface (`tuning`) and observer surface. |
 | Perception | `perception/` | SENSE: what the NPC knows (sight, hostility, memory, hearing, tactics geometry, doorway geometry, grenades known) and the **snapshot** (`agent_snapshot.gd`, `perception/snapshot/`) worded for Von. |
 | Decision | `decision/` | THINK: the tree (data), the planner that walks it, the Von transport and dev server launcher. |
-| Behaviour | `behavior/` | ACT: runs the leaf's primitive and the state Von lacks (engagement, commitment, pathing). Its modules: `combat.gd`, `search_coverage.gd`, `watch.gd`, `entry.gd`. |
+| Behaviour | `behavior/` | ACT: runs the leaf's primitive and the state Von lacks (engagement, commitment, pathing). Its modules: `combat.gd`, `search_coverage.gd`, `watch.gd`, `entry.gd`, `entry_run.gd`. |
 | Debug | `debug/` | Draw-only overlays. |
 | Team | `team/` | Not a sub-domain: the human's `PlayerStack` (interface 17) and each side's `Squad` (interface 21). |
 
@@ -49,7 +49,7 @@ Behaviour (how a chosen option is run)
 - `combat.md` — `combat.gd` and `combat_throw.gd`: how NPCs shoot, reload, take cover, step back from a blocked gun, punch, throw a grenade, peek and duck, ambush.
 - `coverage.md` — `search_coverage.gd`: search and explore behaviour, covering a room by sight, the `search_coverage_*` tunables and overlay data.
 - `watch.md` — `watch.gd` (`Watch.apply`), `errand.aim_move`, `gait.should_run`: where an NPC looks and when it takes the shot; an NPC turning its back on a threat, staring at a wall, or seeing an enemy and not shooting (spec `docs/gaze-and-fire.md`).
-- `entry.md` — `entry.gd`, `entry/` and the entry guard in `behavior_entries.gd`: the tactical entry through a doorway, alone or as a team over the radio (stack, pie, bang, cross, corners, clear, rear security), the guard's detours, slots, ordered and held stacks.
+- `entry.md` — `entry.gd`, `entry/`, `entry_run.gd` and the entry guard in `behavior_entries.gd`: the tactical entry through a doorway, alone or as a team over the radio (stack, pie, bang, cross, corners, clear, rear security), the guard's detours, slots, ordered and held stacks. Then `entry-run.md` for starting, ending or pausing an entry.
 
 Team and debug
 - `team.md` — `scenes/ai/team/`: the human's place in an AI entry stack (`PlayerStack`), each side's squad (`Squad`), its leader, orders, following, rally and the defenders' ambush rule (`docs/leadership.md`).

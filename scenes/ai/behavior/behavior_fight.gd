@@ -88,7 +88,7 @@ func debug_combat() -> Dictionary:
 		"requested_point": task.params["point"] if task.params.has("point") else null,
 		"point": (task.point as Variant) if task.params.has("point") else null,
 		"arrived": task.arrived,
-		"arrive_room": task.arrive_room,
+		"arrive_room": task.arrive_room(),
 		"object_pos": _object_pos(),
 		"in_interaction": behavior.errand.in_interaction,
 		"interaction_timer": behavior.errand.interaction_timer,

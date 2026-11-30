@@ -43,13 +43,11 @@ func _init(npc_behavior: Node) -> void:
 ## `contacts.lost_hostiles()` drops the dead); 0 for none. The throw is aimed at that hostile's
 ## last-known spot and keeps it when the contact ages out on the way (G17).
 func throw_target() -> int:
-	var task: RunningLeaf = behavior.task
 	var perception: Node = behavior._perception
+	var now: Dictionary = behavior.entry_run.order()
 	var id := 0
-	if task.primitive == &"throw":
-		id = int(task.params.get("target_id", 0))
-	elif task.primitive == &"entry" and behavior.entries.resume.get("primitive") == &"throw":
-		id = int((behavior.entries.resume["params"] as Dictionary).get("target_id", 0))
+	if now["primitive"] == &"throw":
+		id = int((now["params"] as Dictionary).get("target_id", 0))
 	if (id == 0
 			or perception == null
 			or not perception.contacts.lost_hostiles().any(func(c): return c["id"] == id)):
@@ -138,7 +136,7 @@ func poll_throw() -> void:
 		_throw_calls.append({ "kind": _throw_kind, "point": _throw_spot })
 		throw_wait = behavior._perception.grenades.fuse(_throw_kind) + THROW_WAIT_MARGIN
 	elif task.primitive == &"entry":
-		var thrown: Dictionary = behavior._entry.take_thrown()
+		var thrown: Dictionary = behavior.entry_run.entry.take_thrown()
 		if not thrown.is_empty():
 			_throw_calls.append(thrown)  # A frag entry's frag (LD14), radioed as any thrown frag.
 
@@ -215,14 +213,13 @@ func set_evade(plan: Dictionary) -> void:
 	if evade.is_empty() and task.primitive == &"throw" and behavior._combat.throw.stage == "windup":
 		# Its own grenade is about to leave the hand, toward the spot: thrown first, then the run.
 		return
-	if evade.is_empty() and task.primitive == &"entry" and behavior._entry.expects_burst(plan):
+	if (evade.is_empty() and task.primitive == &"entry"
+			and behavior.entry_run.entry.expects_burst(plan)):
 		# The stun (or frag, its slot out of the zone) a bang entry threw into its room: the stack
 		# holds turned away from the door for it already.
 		return
 	if evade.is_empty():
-		behavior.entries.drop_detour()
-		behavior.entries.pending = false
-		behavior._entry.abandon()
+		behavior.entry_run.interrupt(&"evade")
 		_evade_arrived = false
 		task.primitive = &"hold"
 		task.params = {}

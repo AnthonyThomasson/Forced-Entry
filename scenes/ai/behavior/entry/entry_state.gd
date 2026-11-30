@@ -1,12 +1,42 @@
 extends RefCounted
 ## AI BEHAVIOUR sub-domain — TACTICAL ENTRY's state, a data leaf the entry builds once and holds as
 ## `state`: its phase, the doorway and room, its slot and side, its mode (solo, bang, a pass-by),
-## what `Behavior` sets on it each tick, the doorway's geometry and its clocks. The entry and
-## `Behavior` read and write it; it decides nothing itself, and holds nothing back.
+## what the NPC saw this tick, the doorway's geometry and its clocks. The entry and its parts write
+## it; `Behavior` reads it, what the entry is doing through `doing()`. It decides nothing itself,
+## and holds nothing back.
+
+## What the entry is doing (`doing()`), one value per `phase`.
+enum Doing {
+	NONE,
+	APPROACHING,
+	STACKED,
+	PIE,
+	BANGING,
+	CROSSING,
+	CORNER,
+	CLEARING,
+	COVERING,
+	REAR,
+	DONE,
+}
 
 const StackMember := preload("res://scenes/ai/perception/stack/stack_member.gd")
+const PHASE_DOING := {
+	"": Doing.NONE, "approach": Doing.APPROACHING, "stack": Doing.STACKED, "pie": Doing.PIE,
+	"bang": Doing.BANGING, "cross": Doing.CROSSING, "corner": Doing.CORNER,
+	"clear": Doing.CLEARING, "cover": Doing.COVERING, "rear": Doing.REAR, "done": Doing.DONE,
+}
+## How each reads in the status line (`progress()`, which Von's snapshot carries); one with no words
+## of its own (idle, over: an entry still pending) reads as the approach.
+const ENTRY_PROGRESS := {
+	Doing.APPROACHING: "heading for the door", Doing.STACKED: "stacked at the door",
+	Doing.PIE: "slicing the pie", Doing.BANGING: "throwing a stun in", Doing.CROSSING: "going in",
+	Doing.CORNER: "taking a corner", Doing.CLEARING: "clearing the room",
+	Doing.COVERING: "covering the doors on", Doing.REAR: "holding the door",
+}
 
-## approach / stack / pie / cross / corner / clear / rear / done ("" = idle).
+## approach / stack / pie / bang / cross / corner / clear / cover / rear / done ("" = idle). Only
+## `Entry.end` makes it done.
 var phase := ""
 ## The doorway's id (agent_entry.gd `opening_id`).
 var opening := ""
@@ -26,16 +56,16 @@ var bang := false
 var secure := false
 ## A secure entry got to the end of its pie.
 var secured := false
-## Set by `Behavior` while it reads an ordered entry's way before its claim (D4): `take_calls` gives
-## nothing yet.
+## Set (`Entry.hold_claim_back`) while the way of an ordered entry is read before its claim (D4):
+## `take_calls` gives nothing yet.
 var held_back := false
-## A threat holds the entrant's eyes this tick (set by `Behavior` from the watch stage): a gaze step
-## that cannot settle because the entrant is looking at a hostile counts as settled, so the entry
-## carries on instead of waiting at the pie for a gaze the hostile will not let go of.
+## A threat holds the entrant's eyes this tick (handed to `Entry.step`, from the watch stage): a
+## gaze step that cannot settle because the entrant is looking at a hostile counts as settled, so
+## the entry carries on instead of waiting at the pie for a gaze the hostile will not let go of.
 var gaze_held := false
-## A hostile stands in view this tick (set by `Behavior`: seen now, or a moment ago with a clear
-## line to where it stood): nobody crosses (E14). The entry holds where it is, outside, and the
-## watch stage fires; it goes in once the hostile is gone.
+## A hostile stands in view this tick (handed to `Entry.step`: seen now, or a moment ago with a
+## clear line to where it stood): nobody crosses (E14). The entry holds where it is, outside, and
+## the watch stage fires; it goes in once the hostile is gone.
 var hostile_in_view := false
 ## The doorway's geometry (agent_entry.gd `geometry`).
 var geo := {}
@@ -43,3 +73,18 @@ var geo := {}
 var clock := 0.0
 ## Seconds since `begin()`.
 var time := 0.0
+
+
+## What the entry is doing.
+func doing() -> Doing:
+	return PHASE_DOING[phase]
+
+
+## Whether an entry is under way: begun and not over.
+func running() -> bool:
+	return doing() != Doing.NONE and doing() != Doing.DONE
+
+
+## Where the entry stands, in words.
+func progress() -> String:
+	return ENTRY_PROGRESS.get(doing(), ENTRY_PROGRESS[Doing.APPROACHING])

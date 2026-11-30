@@ -627,9 +627,9 @@ the stack toward the door's axis, clear of the slots.
 - **The guard (E9).** `Behavior.entries.guard` (`behavior_entries.gd`) runs after the running primitive has steered and reads the
   walk the nav agent was just given (`Locomotion.path_ahead()`), not the order's destination, so it sees every walk: a
   move, an engage or its repositions, the way to an object, a throw's walk to its throw spot (which starts afresh from the walk when the
-  entry hands it back, `entries._resume_order`). Perception's `AgentDoorViews.threshold_ahead` finds the first
+  entry hands it back, `EntryRun`). Perception's `AgentDoorViews.threshold_ahead` finds the first
   doorway on it that leads into a room that is not cleared (`cleared_room` memory, written when an entry finishes, when an
-  ally radios `cleared_room`, and when a search covers its room). The guard then stashes the order, runs an `entry`
+  ally radios `cleared_room`, and when a search covers its room). `EntryRun` (`entry_run.gd`) then pauses the order, runs an `entry`
   primitive for that doorway (the same one ENTER runs) and puts the order back when it ends. Exempt are the nodes that
   carry `entry_guard: false` (RETREAT) and an NPC under fire, but for a doorway into the room the shots came from
   (`Behavior.fight.into_the_shots`, over `AgentPerception.hearing.shots_from_room`). Any entry into a room the NPC suspects (`AgentPerception.hearing.room_suspicion`,

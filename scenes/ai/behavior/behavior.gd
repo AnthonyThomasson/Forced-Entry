@@ -41,6 +41,8 @@ const Locomotion := preload("res://scenes/ai/behavior/locomotion.gd")
 const Combat := preload("res://scenes/ai/behavior/combat.gd")
 const SearchCoverage := preload("res://scenes/ai/behavior/search_coverage.gd")
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
+const EntryRun := preload("res://scenes/ai/behavior/entry_run.gd")
+const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 const Watch := preload("res://scenes/ai/behavior/watch.gd")
 ## The parts (`fight`, `errand`, `gait`, `grenades`, `orders`, `entries`).
@@ -50,12 +52,6 @@ const Gait := preload("res://scenes/ai/behavior/behavior_gait.gd")
 const Grenades := preload("res://scenes/ai/behavior/behavior_grenades.gd")
 const Orders := preload("res://scenes/ai/behavior/behavior_orders.gd")
 const Entries := preload("res://scenes/ai/behavior/behavior_entries.gd")
-## How each phase of a tactical entry reads in the status line.
-const ENTRY_PROGRESS := {
-	"approach": "heading for the door", "stack": "stacked at the door", "pie": "slicing the pie",
-	"bang": "throwing a stun in", "cross": "going in", "corner": "taking a corner",
-	"clear": "clearing the room", "cover": "covering the doors on", "rear": "holding the door",
-}
 
 ## The NPC's tunables (its topic nodes, `NpcTuning`), handed in by `setup`: the behaviour and its
 ## modules read them live (`tuning.decision.max_commit_time`, `tuning.pace.run_enabled`, ...).
@@ -76,9 +72,11 @@ var grenades: Grenades
 ## The orders: the squad, the defend, ambush and follow primitives, the order steps, an ordered
 ## stack and a join; see behavior_orders.gd.
 var orders: Orders
-## The entries: the entry primitive over `Entry`, the entry guard and its detours, and the entry
-## read-outs; see behavior_entries.gd.
+## The entries: the entry guard and its detours, and the entry read-outs; see behavior_entries.gd.
 var entries: Entries
+## The running entry's lifecycle, over its `entry` (a tactical entry through a doorway, entry.gd);
+## see entry_run.gd.
+var entry_run: EntryRun
 ## World-space room rects (`{ key, type, rect }`), set each tick by the controller from its
 ## composer's inject; handed on to the Locomotion child, which answers the room queries.
 var rooms: Array = []:
@@ -94,8 +92,6 @@ var _perception: Node
 var _loco: Node
 ## Shots, punches, bursts and the peek-and-cover cycle; see combat.gd.
 var _combat: RefCounted
-## A tactical entry through a doorway; see entry.gd.
-var _entry: RefCounted
 ## The threat that takes the eyes and the doors a resting NPC watches; see watch.gd.
 var _watch: RefCounted
 
@@ -125,9 +121,10 @@ func setup(perception: Node, nav_agent: NavigationAgent3D, npc_tuning: NpcTuning
 	_combat.dry.connect(fight.on_dry)
 	_watch = Watch.new()
 	_watch.setup(_loco, perception, tuning)
-	_entry = Entry.new()
-	_entry.world.tuning = tuning
-	_entry.setup(_loco, perception, errand.coverage, _watch, _combat)
+	var entry := Entry.new()
+	entry.world.tuning = tuning
+	entry.setup(_loco, perception, errand.coverage, _watch, _combat)
+	entry_run = EntryRun.new(self, entry)
 
 
 ## Hand in the NPC's body, which the behaviour and its modules drive from then on. The controller
@@ -138,7 +135,7 @@ func bind(character: Node) -> void:
 	errand.coverage.bind(character)
 	_watch.bind(character)
 	_combat.bind(character)
-	_entry.bind(character)
+	entry_run.entry.bind(character)
 
 
 ## Hand in its side's `squad`, to its orders part and its entry module; they and the other modules
@@ -146,7 +143,7 @@ func bind(character: Node) -> void:
 ## controller may call it each decision.
 func apply_config(npc_squad: Node = null) -> void:
 	orders.squad = npc_squad
-	_entry.world.squad = npc_squad
+	entry_run.entry.world.squad = npc_squad
 
 
 # --- Read-only views -------------------------------------------------------------------------
@@ -189,7 +186,7 @@ func ongoing() -> bool:
 		&"reload":
 			return fight.reloading
 		&"entry":
-			return entries.pending or _entry.state.phase not in ["", "done"]
+			return entry_run.running()
 	return false
 
 
@@ -241,7 +238,7 @@ func _progress() -> String:
 		&"engage":
 			return fight.engage_progress()
 		&"entry":
-			return ENTRY_PROGRESS.get(_entry.state.phase, "heading for the door")
+			return entry_run.entry.state.progress()
 		&"throw":
 			return grenades.throw_progress()
 		&"defend", &"ambush", &"follow":
@@ -287,13 +284,14 @@ func debug_state() -> Dictionary:
 		"entry": _json_safe(entries.debug()),
 		"loco": _loco.debug_state(),
 		"order": orders.order_leaf(),
+		"interrupted": String(entry_run.interrupted),
 	}
 
 
 ## Whether the NPC is committed: crossing a doorway, or with its arm drawn back to throw (a grenade
 ## cannot be called back). The controller holds every re-decision until it is through.
 func committed() -> bool:
-	return ((task.primitive == &"entry" and _entry.committed())
+	return ((task.primitive == &"entry" and entry_run.entry.committed())
 			or (task.primitive == &"throw" and _combat.throw.stage == "windup"))
 
 
@@ -329,49 +327,32 @@ func set_leaf(leaf: Dictionary) -> void:
 		# Running from a grenade: a decision that was in flight is stale by the burst, which ends in
 		# a new one.
 		return
-	if committed() and entries.resume.is_empty():
+	if committed() and entry_run.paused == null:
 		# Crossing a doorway on its own ENTER, throwing the bang, or winding up a throw: a decision
 		# that was in flight waits (it ends in a re-decision). The bang's thrower (E17) throws
-		# first, then decides again from where it stands (`entries.apply`).
-		task.held = task.held or (task.primitive == &"entry" and _entry.throwing())
+		# first, then decides again from where it stands (`EntryRun.tick`).
+		task.held = task.held or (task.primitive == &"entry" and entry_run.entry.throwing())
 		return
 	if orders.same(leaf):
 		# The ordered stack it is carrying out, decided again: its entry (or the detour paused in
 		# front of it) runs on (LD9).
 		return
-	var carry := {}
-	if (task.primitive == &"entry"
-			and not entries.resume.is_empty()
-			and (committed() or entries.guards(leaf, _entry.state.into))):
-		# A detour's entry carries on: the new order replaces the one paused behind it (a fight that
-		# began, the same order decided again), and the entry is not torn down at its stack or in
-		# its threshold.
-		carry = { "primitive": task.primitive, "params": task.params, "pending": entries.pending }
-	else:
-		entries.drop_detour()
-		entries.pending = false
-		_entry.abandon()  # A new choice ends any entry in progress (the stack is told).
-	_adopt(leaf)
-	if not carry.is_empty():
-		entries.stash_order()
-		task.primitive = carry["primitive"]
-		task.params = carry["params"]
-		entries.pending = carry["pending"]
+	if not entry_run.carries(leaf):
+		entry_run.interrupt(&"new_order")  # A new choice ends any entry in progress.
+	entry_run.adopt(leaf, _adopt)
 
 
 ## Take `leaf` as the running order.
 func _adopt(leaf: Dictionary) -> void:
 	task.held = false
-	entries.join_done = false
 	task.primitive = leaf.get("primitive", &"hold")
 	task.params = leaf.get("params", {})
 	task.path = leaf.get("path", [])
 	task.labels = leaf.get("labels", [])
 	task.leaf_ms = GameClock.msec()
 	task.arrived = false
-	errand.act_armed = false
+	task.act_armed = false
 	task.commit_timer = tuning.decision.max_commit_time
-	task.arrive_room = str(task.params.get("arrive_room", ""))
 	task.look_around = bool(task.params.get("look_around", false))
 	# Room sample points are built on arrival, once we know which room we're in.
 	errand.coverage.reset()
@@ -399,8 +380,6 @@ func _adopt(leaf: Dictionary) -> void:
 			errand.interact_id = task.params.get("id", "")
 		&"reload":
 			fight.reload_started = false
-		&"entry":
-			entries.pending = true
 		&"throw":
 			grenades.begin_throw_order()
 		&"defend", &"ambush":
@@ -415,8 +394,8 @@ func _adopt(leaf: Dictionary) -> void:
 ## hostile.
 func fallback() -> void:
 	orders.awaiting = false
-	entries.drop_detour()
-	_entry.abandon()  # No decision to be had: an entry in progress is given up (the stack is told).
+	# No decision to be had: an entry in progress is given up.
+	entry_run.interrupt(&"no_decision")
 	task.primitive = &"hold"
 	task.params = {}
 	task.path = []
@@ -516,7 +495,7 @@ func apply(delta: float) -> void:
 		&"reload":
 			fight.apply_reload()
 		&"entry":
-			entries.apply(delta)
+			entry_run.tick(delta, not _watch.threat.is_empty(), entries.hostile_in_view())
 		&"throw":
 			grenades.apply_throw(delta)
 		&"defend", &"ambush":
@@ -555,7 +534,7 @@ func _walking() -> bool:
 		&"move":
 			return not in_combat()
 		&"entry":
-			return _entry.state.phase == "approach"
+			return entry_run.doing() == EntryState.Doing.APPROACHING
 		&"defend", &"ambush", &"follow":
 			return not task.arrived
 		&"throw":
@@ -582,8 +561,7 @@ func _way_blocked() -> void:
 	elif task.primitive == &"throw" and _combat.throw.stage in ["walk", "aim"]:
 		grenades.end_throw()
 		task.resolve_reason = "way blocked"
-	elif task.primitive == &"entry" and _entry.way_blocked():
-		entries.finish()
+	elif task.primitive == &"entry" and entry_run.way_blocked():
 		if task.resolved:
 			task.resolve_reason = "way blocked"
 	elif task.primitive == &"follow":

@@ -4,12 +4,13 @@ The ACT half of the AI (`scenes/ai/behavior/`): `Behavior` runs the LEAF the dec
 
 ## Files
 
-- `behavior.gd`: the executor (a `Node`): the commitment state and the read-outs. Its parts are nodes built once in `setup`, reached by preload const: `fight` (`behavior_fight.gd`: hostiles known, the contact fought; `engage`, `melee`, `reload`), `errand` (`behavior_errand.gd`: `move`, `interact`, `hold`, the search `coverage`, `set_up_walk`), `gait` (`behavior_gait.gd`: run and posture policy), `grenades` (`behavior_grenades.gd`: `throw`, the evade reflex, blind fire), `orders` (`behavior_orders.gd`: `defend`, `ambush`, `follow`, order steps, ordered stacks and joins), `entries` (`behavior_entries.gd`: the `entry` primitive over `Entry`, the entry guard and its detours).
+- `behavior.gd`: the executor (a `Node`): the commitment state and the read-outs. Its parts are nodes built once in `setup`, reached by preload const: `fight` (`behavior_fight.gd`: hostiles known, the contact fought; `engage`, `melee`, `reload`), `errand` (`behavior_errand.gd`: `move`, `interact`, `hold`, the search `coverage`, `set_up_walk`), `gait` (`behavior_gait.gd`: run and posture policy), `grenades` (`behavior_grenades.gd`: `throw`, the evade reflex, blind fire), `orders` (`behavior_orders.gd`: `defend`, `ambush`, `follow`, order steps, ordered stacks and joins), `entries` (`behavior_entries.gd`: the entry guard, which finds the detours and keeps the doorways left alone, and the entry read-outs).
 - `combat.gd` (`combat.md`), `search_coverage.gd` (`coverage.md`), `watch.gd` and the watch stage (`watch.md`), `entry.gd` and `entry/` (`entry.md`).
+- `entry_run.gd` (`EntryRun`, held as `Behavior.entry_run`): the one owner of the running entry's lifecycle and the `entry` primitive (`entry-run.md`).
 - `locomotion.gd` and `locomotion/`: pathing, bodies, doorway views (`behavior-locomotion.md`), the house doors on a walk's way (`behavior-doors.md`).
-- `running_leaf.gd`: the data leaf `task` (`primitive`, `params`, `path`, `labels`, `arrived`, `resolved`, `resolve_reason`, `held`, `take_resolved()`, ...).
+- `running_leaf.gd`: the data leaf `task` (`primitive`, `params`, `path`, `labels`, `arrived`, `act_armed`, `resolved`, `resolve_reason`, `held`, `arrive_room()`, `take_resolved()`, ...). An entry detour swaps `task` for a copy and back, so read `behavior.task` at each use rather than keeping it.
 
-The controller calls `setup(perception, nav_agent, tuning)` once, then `apply_config(npc_squad)` each decision (squad into `orders.squad` and `Entry.world.squad`), and `bind(character)` on its first `control()`, which hands the body to each module so no module function takes the character. No module keeps a tuning copy: each reads `tuning.<topic>.<name>` live, so a retune holds from the next read.
+The controller calls `setup(perception, nav_agent, tuning)` once, then `apply_config(npc_squad)` each decision (squad into `orders.squad` and `entry_run.entry.world.squad`), and `bind(character)` on its first `control()`, which hands the body to each module so no module function takes the character. No module keeps a tuning copy: each reads `tuning.<topic>.<name>` live, so a retune holds from the next read.
 
 ## Primitives
 
@@ -20,7 +21,7 @@ The controller calls `setup(perception, nav_agent, tuning)` once, then `apply_co
 | `melee` | fight | Closes in only while the confinement allows the contact's last-known spot. | `tactic_interval` / `engaged` lapse |
 | `interact` | errand | Walk to the object, face it, run it, hold `interaction_dwell`. | Dwell over, or approach cap |
 | `reload` | fight | Equip the gun, stand, `weapon.ammo.reload()`. | The reload ending, or `max_commit_time` |
-| `entry` | entries | A tactical entry through a doorway (`entry.md`). The entry guard also runs it as a detour in the middle of another order. | When the entry is over; never on the cadence |
+| `entry` | entry_run | A tactical entry through a doorway (`entry.md`). The entry guard also runs it as a detour in the middle of another order. | When the entry is over; never on the cadence |
 | `throw` | grenades | The GRENADE tactic (G17): optional walk to the throw spot (guarded like an engage's), take the grenade, aim, throw, radio `frag_out` / `bang_out` (`grenades.take_throw_calls`), gun back, stand out the fuse. | The grenade has gone off or the throw failed; none in the wind-up (committed) |
 | `defend` | orders | Walk to the post (`DEFEND_REACH`), stand, the watch stage on `door_pos`; walks back when pushed `DEFEND_DRIFT` off. Crouches in a fight like a hold. LD8, D2. | Walking: `max_commit_time`. At the post: only when `engaged` is fresh or forced |
 | `ambush` | orders | The `defend` walk and hold, crouched once arrived. LD15. | Its order no longer live (`_live()`: first contact ends it, D18; a cancel; a new order) or, walking, `max_commit_time` |
@@ -32,12 +33,12 @@ The policies after a primitive steers (confinement, running, posture, orders, th
 ## What the orchestrator calls
 
 - `set_leaf` adopts a leaf (snaps the point onto the navmesh, captures the target; a fight whose target is no longer known drops to hold and forces a decision). `update_known` adopts the perception's hostiles, retargets a lost engaged contact to the nearest other, and reports when a leaf that needs a target has none (re-decide).
-- `task.take_resolved()` with `task.resolve_reason` read just before it ("way blocked" when a body seals the only way, "" for a finished task); `wants_decision(...)`; `apply(delta)`; `fallback()` (steady hold with no decision to be had; abandons any entry).
+- `task.take_resolved()` with `task.resolve_reason` read just before it ("way blocked" when a body seals the only way, "" for a finished task); `wants_decision(...)`; `apply(delta)`; `fallback()` (steady hold with no decision to be had; interrupts any entry, a pending one too).
 - `committed()`: crossing a doorway, throwing the bang, a throw's wind-up. No decision starts and `set_leaf` adopts none.
 - `ongoing()`: the running choice is in progress; only then does the planner mark the option continuing it "(your current plan)", so a finished move is not re-picked just because it was last.
 - `salient_key()`: the known-hostile ids and the engaged contact's inside state; a change forces a decision.
 - `errand.reached_lead()`: the investigation lead a move reached, handed to perception's `check_lead()` so it is not offered again.
-- Calls the controller radios or overlays read: `entries.take_calls()`, `entries.take_turned()` and `adopt_bang(path, labels)` (an ENTER turned bang is re-adopted as STUN ENTRY, E17), `grenades.throw_plan()`, `orders.take_steps()`, `entries.debug()` / `debug_view()`, `fight.debug_combat()`, `errand.debug_coverage()`, `debug_progress()`, `order()`.
-- Read-only: `current_act()`, `in_combat()`, `debug_status()` (the full decision path joined with " - ", then progress), `activity_text()` (the same plus how long, for Von's "current activity" line), `debug_state()` (JSON-safe).
+- Calls the controller radios or overlays read: `entries.take_calls()`, `entries.take_turned()` and `adopt_bang(path, labels)` (an ENTER turned bang is re-adopted as STUN ENTRY, E17), `grenades.throw_plan()`, `orders.take_steps()`, `entries.debug()` / `debug_view()`, `fight.debug_combat()`, `errand.debug_coverage()`, `debug_progress()`, `order()` (the running leaf's path and labels; `entry_run.order()` is the order carried out behind a detour).
+- Read-only: `current_act()`, `in_combat()`, `debug_status()` (the full decision path joined with " - ", then progress), `activity_text()` (the same plus how long, for Von's "current activity" line), `debug_state()` (JSON-safe; `interrupted` is why the last running entry was interrupted).
 
 Interfaces: 7 (the character), 9 (nav map via `Locomotion`), 10 (callouts through the controller), 21 (`Squad.follow_spot`). Tests: `tests/ai/movement/`, `tests/ai/combat/`, `tests/ai/grenade/`, `tests/ai/posture/`, `tests/ai/ai_parts_free_suite.gd` (no part holds its owner).

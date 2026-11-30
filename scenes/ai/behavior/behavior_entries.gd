@@ -1,40 +1,27 @@
 extends RefCounted
-## AI BEHAVIOUR sub-domain — the behaviour's entries, its part `entries`: running the `entry`
-## primitive over `Entry` (`docs/tactical-entry.md`), the entry guard (E9, E15: a walk into a room
-## not cleared goes in by entry first, as a detour that pauses the order and hands it back), an
-## ordered stack's way read before its claim (LD9), and the entry read-outs. Built once with its
-## `Behavior`, it holds it (a node, so no reference cycle) for the running leaf, the body, the
-## perception, the locomotion and `Entry`.
+## AI BEHAVIOUR sub-domain — the behaviour's entries, its part `entries`: the entry guard (E9, E15:
+## a walk into a room not cleared goes in by entry first, `docs/tactical-entry.md`, as a detour that
+## `EntryRun` pauses the order for), the doorways it leaves alone, an ordered stack's way read
+## before its claim (LD9), what the NPC sees for the entry, and the entry read-outs. The running
+## entry's lifecycle is `entry_run.gd`'s. Built once with its `Behavior`, it holds it (a node, so no
+## reference cycle) for the running leaf, the body, the perception, the locomotion and the run.
 
+## The entry's state (what it is doing, `EntryState.Doing`).
+const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 ## The orders part (whether an entry leaf is an ordered stack's, `Orders.ordered_entry`).
 const Orders := preload("res://scenes/ai/behavior/behavior_orders.gd")
-## The entry claim's wire format (whether an entry leaf is a join).
-const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 ## How far (px of walking) the entry debug view looks ahead along the walk for the next uncleared
 ## doorway.
 const GUARD_PREVIEW_RANGE := 2000.0
-## The longest (s) an entry waits for the nav map its doorway's slots are laid on (`Entry.laid`),
-## and the read of an ordered entry's way (`_detour_first`) for the map round the doorway views, to
-## be baked.
-const ROUTE_WAIT := 2.0
 
 ## The behaviour it belongs to.
 var behavior: Node
-## An ENTER leaf was adopted and its entry starts on the next tick (`apply`).
-var pending := false
-## How long (s) an ordered entry has waited, its claim held back, for the map round the views
-## (`_detour_first`).
-var _route_wait := 0.0
-## The leaf an entry detour paused (see `_begin_detour`); {} when the entry is the NPC's own order.
-var resume := {}
 ## Seconds the guard has been watching (sim time), for the re-arm of a given-up doorway.
 var guard_clock := 0.0
 ## Doorway id -> `guard_clock` before which the guard leaves it alone.
 var _guard_off := {}
-## The running join's end has been said (`orders.join_over`, LD25).
-var join_done := false
 
 
 func _init(npc_behavior: Node) -> void:
@@ -44,7 +31,7 @@ func _init(npc_behavior: Node) -> void:
 ## Whether the running entry turned from quiet to a bang since the last call (E17, a late reason):
 ## true once.
 func take_turned() -> bool:
-	return behavior.task.primitive == &"entry" and behavior._entry.take_turned()
+	return behavior.task.primitive == &"entry" and behavior.entry_run.entry.take_turned()
 
 
 ## Re-adopt the running entry order as a bang entry under `path` and `labels` (an ENTER turned STUN
@@ -59,7 +46,7 @@ func adopt_bang(path: Array, labels: Array) -> void:
 ## Read-only: the running tactical entry (doorway, slot, side, phase, what the pie saw, the corner),
 ## or {} when the NPC isn't entering. See entry.gd `debug()`.
 func debug() -> Dictionary:
-	return behavior._entry.debug() if behavior.task.primitive == &"entry" else {}
+	return behavior.entry_run.entry.debug() if behavior.task.primitive == &"entry" else {}
 
 
 ## Read-only, for the entry debug overlays: the running entry as world-space data (entry.gd
@@ -74,10 +61,11 @@ func debug_view() -> Dictionary:
 	var task: RunningLeaf = behavior.task
 	var perception: Node = behavior._perception
 	var loco: Node = behavior._loco
+	var paused: RunningLeaf = behavior.entry_run.paused
 	var guard_view := {
-		"detour": task.primitive == &"entry" and not resume.is_empty(),
-		"resume_point": resume.get("point", Vector2.INF),
-		"resume_label": " - ".join(resume.get("labels", [])),
+		"detour": task.primitive == &"entry" and paused != null,
+		"resume_point": paused.point if paused != null else Vector2.INF,
+		"resume_label": " - ".join(paused.labels) if paused != null else "",
 		"rearm": [],
 		"range": behavior.tuning.entry_guard.reach,
 		"ahead": {},
@@ -104,7 +92,8 @@ func debug_view() -> Dictionary:
 				if not geo.is_empty():
 					gate["pos"] = geo["pos"]
 					guard_view["ahead"] = gate
-	var entry: Dictionary = behavior._entry.debug_view() if task.primitive == &"entry" else {}
+	var entry: Dictionary = (behavior.entry_run.entry.debug_view() if task.primitive == &"entry"
+			else {})
 	return { "entry": entry, "guard": guard_view }
 
 
@@ -113,12 +102,13 @@ func debug_view() -> Dictionary:
 ## callouts.
 func take_calls() -> Array:
 	var out: Array = []
-	for c in behavior._entry.take_calls():
+	var entry: RefCounted = behavior.entry_run.entry
+	for c in entry.take_calls():
 		c.merge({
-			"opening": behavior._entry.state.opening,
-			"into": behavior._entry.state.into,
-			"slot": behavior._entry.state.member.slot,
-			"side": behavior._entry.state.member.side,
+			"opening": entry.state.opening,
+			"into": entry.state.into,
+			"slot": entry.state.member.slot,
+			"side": entry.state.member.side,
 		})
 		out.append(c)
 	return out
@@ -152,106 +142,41 @@ func keeps_out_of_views() -> bool:
 			or perception.under_fire()):
 		return false
 	if task.primitive == &"entry":
-		return behavior._entry.state.phase == "approach"
+		return behavior.entry_run.doing() == EntryState.Doing.APPROACHING
 	if task.primitive == &"throw":
 		return behavior._combat.throw.stage == "walk"
 	return (task.primitive in [&"move", &"engage", &"interact", &"defend", &"ambush"]
 			and bool(task.params.get("entry_guard", true)))
 
 
-## Entry: start the entry on the primitive's first tick, then run its phases (the watch stage shoots
-## a threat in sight in every one of them). Done (the room clear, or the entry given up) →
-## re-decide.
-func apply(delta: float) -> void:
-	var task: RunningLeaf = behavior.task
-	behavior._entry.state.gaze_held = not behavior._watch.threat.is_empty()
-	behavior._entry.state.hostile_in_view = _hostile_in_view()
-	if pending and _begin_pending(delta):
-		return
-	if behavior._entry.state.held_back:
-		if _detour_first(delta):
-			return
-		# The way is clear: the entry begins again, from the claims heard meanwhile (others' held
-		# back like its own), and its claim goes out.
-		behavior._entry.reset()
-		if not behavior._entry.begin(task.params):
-			finish()
-			return
-	if behavior._entry.step(delta):
-		finish()
-		return
-	if behavior.orders.join_over():
-		# Its leader's stack went in and cleared the room without it (LD25, D26): it follows again
-		# now, not once its entry would have ended. One inside holds the room until its entry ends.
-		join_done = true
-		task.resolved = true
-		task.resolve_reason = "join over"
-	if behavior._entry.holding_for_go():
-		# Ready in its slot and held for the leader's go (LD13).
-		behavior.orders.say_step("in_position")
-	if task.held and not behavior._entry.throwing():
-		# The stun is away (or the bang given up): the decision held off for it is taken now, from
-		# where it stands.
-		task.held = false
-		task.resolved = true
-		task.resolve_reason = "after the bang"
-
-
-## Begin the pending entry on its first tick, once the doorway's slots are laid (or `ROUTE_WAIT` s
-## have gone by), and hold an ordered stack's claim back while its way is read. True when the tick
-## ends here: still waiting for the slots, or the entry could not begin (and is finished).
-func _begin_pending(delta: float) -> bool:
-	var task: RunningLeaf = behavior.task
-	if not behavior._entry.laid(task.params) and _route_wait < ROUTE_WAIT:
-		# The doorway's slots are laid once the nav map is baked: a stack claims nothing before.
-		_route_wait += delta
-		behavior._character.movement.move_input = Vector2.ZERO
-		return true
-	pending = false
-	_route_wait = 0.0
-	if not behavior._entry.begin(task.params):
-		if StackClaim.is_join(task.params):
-			# No slot in its leader's stack (a dead end, E20): the join is refused and it follows
-			# again (LD24, LD25).
-			behavior._perception.orders.end(task.params.get("order_id"), "refused")
-		finish()
-		return true
-	behavior._entry.state.held_back = (resume.is_empty()
-			and Orders.ordered_entry(task.params)
-			and behavior._entry.state.phase == "approach")
-	return false
-
-
 ## An ordered stack's way to its doorway (D4, LD9), read before the member's claim goes out: its
 ## entry has begun (its slot, its side and the approach's waypoints are worked out) and holds its
-## claim back (`Entry.state.held_back`) while the whole walk to the slot, leg by leg as the approach
+## claim back (`Entry.hold_claim_back`) while the whole walk to the slot, leg by leg as the approach
 ## walks it (`AgentPerception.views.walk_route`: out of the room being entered and its doorway's
 ## view), is read for a threshold into a room not cleared (`views.threshold_ahead`; the room being
 ## entered and the doorway it stacks at left out), and, with no other recipient coming to the
 ## doorway, a doorway view it would cross (E15, `views.passing_ahead`; not one of the room being
 ## entered, which the stack clears). The first is gone through by entry first, as a detour
-## (`_begin_detour`): the entry is dropped unheard, so no claim was made and none is given up; the
+## (`EntryRun.detour`): the entry is dropped unheard, so no claim was made and none is given up; the
 ## order's entry starts afresh once the detour is over, and reads the way again. True while it is
-## detouring or waits (at most `ROUTE_WAIT` s) for a map round the views to be baked; false when the
-## way is clear and the claim is due.
-func _detour_first(delta: float) -> bool:
+## detouring or waits (`EntryRun.wait_for_map`) for a map round the views to be baked; false when
+## the way is clear and the claim is due.
+func detour_first(delta: float) -> bool:
 	var perception: Node = behavior._perception
 	if not behavior.tuning.entry_guard.enabled or perception.under_fire():
 		return false
-	var opening: String = behavior._entry.state.opening
-	var into: String = behavior._entry.state.into
+	var opening: String = behavior.entry_run.entry.state.opening
+	var into: String = behavior.entry_run.entry.state.into
 	var entering := "%s>%s" % [opening, into]
 	var path := PackedVector2Array()
 	var from := Vector2.INF
 	var baking := false
-	for p: Vector2 in behavior._entry.approach_points():
+	for p: Vector2 in behavior.entry_run.entry.approach_points():
 		var leg: Dictionary = perception.views.walk_route(p, entering, from)
 		baking = baking or bool(leg["pending"])
 		path.append_array(leg["path"])
 		from = p
-	if baking and _route_wait < ROUTE_WAIT:
-		_route_wait += delta
-		behavior._character.movement.move_input = Vector2.ZERO
+	if behavior.entry_run.wait_for_map(delta, baking):
 		return true
 	var gate := _other_threshold(path, 0, INF)
 	if not _recipients_coming():
@@ -266,8 +191,8 @@ func _detour_first(delta: float) -> bool:
 			gate = passing
 	if gate.is_empty():
 		return false
-	behavior._entry.reset()
-	_begin_detour(gate)
+	behavior.entry_run.drop_unheard()
+	behavior.entry_run.detour(gate)
 	return true
 
 
@@ -278,8 +203,9 @@ func _other_threshold(path: PackedVector2Array, index: int, reach: float) -> Dic
 	var gate: Dictionary = behavior._perception.views.threshold_ahead(path, index, reach)
 	if gate.is_empty():
 		return gate
-	if (gate["opening"] == behavior._entry.state.opening
-			or str(gate["into"]) == behavior._entry.state.into
+	var state: RefCounted = behavior.entry_run.entry.state
+	if (gate["opening"] == state.opening
+			or str(gate["into"]) == state.into
 			or float(_guard_off.get(gate["opening"], -1.0)) > guard_clock):
 		return {}
 	return gate
@@ -303,53 +229,27 @@ func _recipients_coming() -> bool:
 ## to it from here, so it can be engaged from outside. A hostile remembered from longer ago, or one
 ## seen but behind a wall or out of range (nothing to engage it with from outside), does not hold an
 ## entry outside.
-func _hostile_in_view() -> bool:
+func hostile_in_view() -> bool:
 	return (not behavior._watch.threat.is_empty()
 			and (bool(behavior._watch.threat["visible"])
 					or float(behavior._watch.threat["age"]) <= behavior.tuning.watch.lost_gaze)
 			and behavior._combat.has_line_of_fire(behavior._watch.threat))
 
 
-## The entry is over, or could not start. As the NPC's own order (ENTER) it resolves and the NPC
-## re-decides. As a detour (`_begin_detour`) it hands the walk back to the order it paused, which
-## carries on from where the entry left the NPC; a doorway whose room is still not cleared (the
-## entry did not get to the end) is left alone for `tuning.entry_guard.rearm` s.
-func finish() -> void:
-	var task: RunningLeaf = behavior.task
-	task.held = false
-	if resume.is_empty():
-		task.primitive = &"hold"
-		task.resolved = true
-		return
-	var entry: RefCounted = behavior._entry
-	if entry.state.secured:
+## A detour's entry (`state`) is over: a doorway whose room is still not cleared (the entry did not
+## get to the end) is left alone for `tuning.entry_guard.rearm` s, and one it secured in passing
+## for longer.
+func detour_over(state: RefCounted) -> void:
+	if state.secured:
 		# Secured in passing: not again for a while.
-		_guard_off[entry.state.opening] = guard_clock + behavior.tuning.entry_guard.secure_time
-	elif not behavior._perception.entry.is_cleared(entry.state.into):
-		_guard_off[entry.state.opening] = guard_clock + behavior.tuning.entry_guard.rearm
-	_resume_order()
+		_guard_off[state.opening] = guard_clock + behavior.tuning.entry_guard.secure_time
+	elif not behavior._perception.entry.is_cleared(state.into):
+		rearm(state.opening)
 
 
-## Hand the walk back to the order a detour paused.
-func _resume_order() -> void:
-	var task: RunningLeaf = behavior.task
-	var r := resume
-	resume = {}
-	task.primitive = r["primitive"]
-	task.params = r["params"]
-	task.path = r["path"]
-	task.labels = r["labels"]
-	task.point = r["point"]
-	task.arrived = r["arrived"]
-	task.look_around = r["look_around"]
-	task.arrive_room = r["arrive_room"]
-	behavior.errand.act_armed = r["act_armed"]
-	pending = bool(r.get("entry_pending", false))
-	# The order's cap runs from here: the entry took the time it took.
-	task.commit_timer = behavior.tuning.decision.max_commit_time
-	if task.primitive == &"throw":
-		# The walk to the throw spot goes on from where the entry left it.
-		behavior.grenades.begin_throw_order()
+## Leave doorway `opening`, whose entry was given up, alone for `tuning.entry_guard.rearm` s.
+func rearm(opening: String) -> void:
+	_guard_off[opening] = guard_clock + behavior.tuning.entry_guard.rearm
 
 
 ## The entry guard (E9): a walk that is about to cross into a room that is not cleared goes in by
@@ -388,20 +288,23 @@ func guard() -> void:
 		# A held stack's member fights on the stack's side (D38): a walk up to the doorway, to fire
 		# through it, stops there, and no entry takes it into the room it is held to enter.
 		return
-	_begin_detour(gate)
+	behavior.entry_run.detour(gate)
 
 
 ## The entry guard over a running entry: a detour's entry shot at before it crossed is given up (but
 ## into the shots it stacks), and an ENTER order's own approach is guarded (`_guard_approach`).
 func _guard_running() -> void:
-	if (not resume.is_empty()
-			and not behavior._entry.committed()
+	var run: RefCounted = behavior.entry_run
+	if (run.paused != null
+			and not run.entry.committed()
 			and behavior._perception.under_fire()
-			and not behavior.fight.into_the_shots(behavior._entry.state.into)):
+			and not behavior.fight.into_the_shots(run.entry.state.into)):
 		# Shot at before it crossed: no time to stack. (Once crossing it finishes the crossing; into
 		# the shots it stacks.)
-		_cancel_detour()
-	elif resume.is_empty() and not pending and behavior._entry.state.phase == "approach":
+		run.cancel_detour()
+	elif (run.paused == null
+			and not run.pending
+			and run.doing() == EntryState.Doing.APPROACHING):
 		_guard_approach()
 
 
@@ -435,7 +338,7 @@ func _walk_guarded() -> bool:
 ## the stack it gave its claim up and starts again afterwards). Not for a member heading for a stack
 ## that others have claimed, or that its order names others for: the team goes to its door as one,
 ## and a member that left it to cover a door on the way would leave the point to go in alone. (An
-## ordered stack reads its whole way for both before it claims, `_detour_first`; this catches what
+## ordered stack reads its whole way for both before it claims, `detour_first`; this catches what
 ## comes up on the walk.) An ordered stack's walk (`docs/leadership.md` LD9, D4), whatever
 ## `tuning.entry.enabled` says, also goes into a room that is not cleared on its way by entry first,
 ## as any walk does (E9), team or none, and its entry starts afresh after it.
@@ -453,18 +356,18 @@ func _guard_approach() -> void:
 	var gate := {}
 	if ordered:
 		gate = _other_threshold(walk["path"], walk["index"], behavior.tuning.entry_guard.reach)
-	var stacked: RefCounted = perception.entry.stack(behavior._entry.state.opening)
+	var state: RefCounted = behavior.entry_run.entry.state
+	var stacked: RefCounted = perception.entry.stack(state.opening)
 	var team_coming: bool = (not stacked.team.is_empty()
 			or (ordered and _recipients_coming()))
 	var passing := {} if team_coming else _passing_gate(walk, gate)
 	if (not passing.is_empty()
-			and passing["opening"] != behavior._entry.state.opening
-			and str(passing["into"]) != behavior._entry.state.into):
+			and passing["opening"] != state.opening
+			and str(passing["into"]) != state.into):
 		gate = passing
 	if gate.is_empty():
 		return
-	behavior._entry.abandon()
-	_begin_detour(gate)
+	behavior.entry_run.detour(gate)
 
 
 ## The doorway the walk goes past before it reaches `gate` (the doorway it crosses, {} for none), as
@@ -484,55 +387,3 @@ func _passing_gate(walk: Dictionary, gate: Dictionary) -> Dictionary:
 		return {}
 	passing["secure"] = true
 	return passing
-
-
-## Pause the running order and go through doorway `gate` (`{ opening, into }`) by tactical entry
-## first. The order is kept whole in `resume` and comes back when the entry ends (`finish`).
-## A new decision replaces it and lets the entry carry on (`set_leaf`), unless it is one the guard
-## does not apply to: then the detour is dropped (`drop_detour`). Into a room the NPC suspects (the
-## shots' room among them), the entry is a bang one when the stack carries a stun (E17,
-## `Entry.begin`).
-func _begin_detour(gate: Dictionary) -> void:
-	var task: RunningLeaf = behavior.task
-	stash_order()
-	task.primitive = &"entry"
-	task.params = {
-		"opening": gate["opening"],
-		"into": gate["into"],
-		"secure": bool(gate.get("secure", false)),
-	}
-	pending = true
-
-
-## Give a detour's entry up (the stack is told) and carry on with the paused order, which walks
-## straight through.
-func _cancel_detour() -> void:
-	var opening := str(behavior.task.params.get("opening", behavior._entry.state.opening))
-	_guard_off[opening] = guard_clock + behavior.tuning.entry_guard.rearm
-	pending = false
-	behavior._entry.abandon()
-	_resume_order()
-
-
-## Keep the running order whole in `resume`, to come back when the entry ends.
-func stash_order() -> void:
-	var task: RunningLeaf = behavior.task
-	resume = {
-		"primitive": task.primitive, "params": task.params,
-		"path": task.path, "labels": task.labels,
-		"point": task.point, "arrived": task.arrived, "look_around": task.look_around,
-		"arrive_room": task.arrive_room, "act_armed": behavior.errand.act_armed,
-		# An ENTER order that is paused starts afresh when it comes back.
-		"entry_pending": task.primitive == &"entry",
-	}
-
-
-## A new decision (or no decision to be had) ends a detour: the paused order is gone, and the
-## doorway it was stacking at is left alone for `tuning.entry_guard.rearm` s so a fight that cut the
-## entry short does not restart it every decision.
-func drop_detour() -> void:
-	if resume.is_empty():
-		return
-	var opening := str(behavior.task.params.get("opening", behavior._entry.state.opening))
-	_guard_off[opening] = guard_clock + behavior.tuning.entry_guard.rearm
-	resume = {}

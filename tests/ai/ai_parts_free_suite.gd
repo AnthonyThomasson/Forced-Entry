@@ -37,7 +37,7 @@ func _built_then_freed(path: String) -> Dictionary:
 ## `WeakRef`.
 func _held(controller: Node) -> Dictionary:
 	var behavior: Node = controller.get("_behavior")
-	var entry: Entry = behavior.get("_entry")
+	var entry: Entry = behavior.get("entry_run").entry
 	var combat: RefCounted = behavior.get("_combat")
 	var loco: Node = behavior.get("_loco")
 	var job: RefCounted = controller.get("_job")
@@ -50,6 +50,7 @@ func _held(controller: Node) -> Dictionary:
 		"behavior.coverage": behavior.get("errand").coverage, "behavior.gait": behavior.get("gait"),
 		"behavior.grenades": behavior.get("grenades"), "behavior.orders": behavior.get("orders"),
 		"behavior.entries": behavior.get("entries"),
+		"behavior.entry_run": behavior.get("entry_run"),
 		"entry": entry, "entry.state": entry.state, "entry.world": entry.world,
 		"entry.claim": entry.claim, "entry.approach": entry.approach,
 		"entry.readiness": entry.readiness, "entry.orders": entry.orders,
@@ -141,7 +142,7 @@ func test_a_doorway_geometry_and_its_parts_free_themselves() -> void:
 func test_every_npcs_ai_frees_itself_with_the_npc() -> void:
 	for path: String in NPCS:
 		var held := _built_then_freed(path)
-		assert_int(held.size()).is_equal(46)
+		assert_int(held.size()).is_equal(47)
 		for key: String in held:
 			var ref: WeakRef = held[key]
 			assert_object(ref).override_failure_message("%s: no %s" % [path, key]).is_not_null()

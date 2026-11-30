@@ -7,6 +7,8 @@ extends RefCounted
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+## The entry's state (what it is doing, `EntryState.Doing`).
+const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The entry claim's wire format (whether an entry leaf is a join).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 ## How close (px) a defender walks into its defend spot.
@@ -56,43 +58,34 @@ func order_leaf() -> Dictionary:
 	var task: RunningLeaf = behavior.task
 	if task.path.is_empty() or str(task.path[0]) != "order":
 		return {}
-	var paused: bool = task.primitive == &"entry" and not behavior.entries.resume.is_empty()
+	var now: Dictionary = behavior.entry_run.order()
 	return {
 		"path": behavior.current_act(),
-		"primitive": String(behavior.entries.resume["primitive"] if paused else task.primitive),
-		"params": behavior._json_safe(behavior.entries.resume["params"] if paused else task.params),
-		"paused": paused,
+		"primitive": String(now["primitive"]),
+		"params": behavior._json_safe(now["params"]),
+		"paused": now["paused"],
 	}
 
 
 ## Whether `leaf` is the ordered stack the NPC is already carrying out (the same `order_id`), its
 ## entry running or paused behind a detour of the entry guard (`docs/leadership.md` LD9).
 func same(leaf: Dictionary) -> bool:
-	var task: RunningLeaf = behavior.task
 	var id = (leaf.get("params", {}) as Dictionary).get("order_id")
 	if id == null or leaf.get("primitive") != &"entry":
 		return false
-	var running: Dictionary = (behavior.entries.resume
-			if not behavior.entries.resume.is_empty()
-			else { "primitive": task.primitive, "params": task.params })
-	if (running["primitive"] != &"entry"
-			or str((running["params"] as Dictionary).get("order_id", "")) != str(id)):
+	var now: Dictionary = behavior.entry_run.order()
+	if (now["primitive"] != &"entry"
+			or str((now["params"] as Dictionary).get("order_id", "")) != str(id)):
 		return false
-	return (not behavior.entries.resume.is_empty()
-			or behavior.entries.pending
-			or not behavior._entry.state.phase in ["", "done"])
+	return now["paused"] or behavior.entry_run.running()
 
 
 ## Whether the NPC is on an ordered stack's way to its door (`docs/leadership.md` LD9): running the
 ## entry an order gave it, or a detour of the entry guard paused in front of one. Its walk is
 ## guarded whatever `tuning.entry.enabled` says (D4).
 func ordered_stack() -> bool:
-	var task: RunningLeaf = behavior.task
-	if task.primitive == &"entry" and ordered_entry(task.params):
-		return true
-	return (not behavior.entries.resume.is_empty()
-			and behavior.entries.resume["primitive"] == &"entry"
-			and ordered_entry(behavior.entries.resume["params"]))
+	var now: Dictionary = behavior.entry_run.order()
+	return now["primitive"] == &"entry" and ordered_entry(now["params"])
 
 
 ## Whether the running entry is a join (LD24) whose order has ended (done: the room cleared by the
@@ -100,9 +93,10 @@ func ordered_stack() -> bool:
 ## would never end on its own (LD25, D26): once per leaf.
 func join_over() -> bool:
 	return (StackClaim.is_join(behavior.task.params)
-			and not behavior.entries.join_done
+			and not behavior.entry_run.join_done
 			and not _live()
-			and behavior._entry.state.phase in ["approach", "stack"])
+			and behavior.entry_run.doing()
+					in [EntryState.Doing.APPROACHING, EntryState.Doing.STACKED])
 
 
 ## Whether an entry leaf's `params` are an ordered stack's, which goes in the order's way (LD9): an

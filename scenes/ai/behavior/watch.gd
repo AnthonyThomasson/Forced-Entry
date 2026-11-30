@@ -8,6 +8,8 @@ extends RefCounted
 ## doorways, and nothing else: `Combat` does the shooting, `Locomotion` the walk it looks down. It
 ## reads its tunables live from the NPC's `tuning.watch` (the look rate off `tuning.coverage`).
 
+## The entry's state (what it is doing, `EntryState.Doing`).
+const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## Doorways nearer than this (px) are not worth watching: the NPC stands in them.
 const DOOR_MIN_DISTANCE := 60.0
 ## Spacing (px) of the points along the path tried for a clear line when a walking NPC picks where
@@ -112,7 +114,7 @@ func fight_threat(behavior: Node) -> bool:
 	gaze = "threat"
 	_character.movement.aim_point = t["pos"]
 	behavior._combat.fire_at_will(t)
-	if not behavior._entry.committed():
+	if not behavior.entry_run.entry.committed():
 		behavior._combat.reload_if_dry()
 	return true
 
@@ -185,7 +187,8 @@ func _own_gaze(behavior: Node) -> bool:
 			# Taking the grenade in hand and throwing it: aimed at the spot, not shot at the threat.
 			return behavior._combat.throw.stage not in ["walk", "away"]
 		&"entry":
-			return behavior._entry.state.phase == "bang"  # Turned away from the door for the stun.
+			# Turned away from the door for the stun.
+			return behavior.entry_run.doing() == EntryState.Doing.BANGING
 	return false
 
 
