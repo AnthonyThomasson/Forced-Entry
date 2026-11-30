@@ -4,7 +4,7 @@ extends GameTest
 ## and piece of furniture of the district on the main thread each time a character stops; each tile
 ## is baked from what reaches it and again only when that changed. A tile re-baked is one whose
 ## baked polygon (`NavSeams.RAW_META`) was replaced (a new resource), read off every tile before and
-## after `NavBuilder.rebake_steering`: a tile whose border edges were split because its neighbour
+## after `NavRebake.rebake_steering`: a tile whose border edges were split because its neighbour
 ## was re-baked holds a new `navigation_polygon` but was not baked.
 
 const SEED := 7
@@ -74,12 +74,12 @@ func run(t: TestContext) -> void:
 
 
 ## How many of the steering tiles have a baked polygon other than before
-## `NavBuilder.rebake_steering` (a re-bake replaces it).
+## `NavRebake.rebake_steering` (a re-bake replaces it).
 func _rebaked() -> int:
 	var before: Array = _tiles.map(
 		func(tile: NavigationRegion3D) -> NavigationPolygon: return _baked(tile),
 	)
-	NavBuilder.rebake_steering(_region, _district, _rooms)
+	NavRebake.rebake_steering(_region, _district, _rooms)
 	var changed := 0
 	for i in _tiles.size():
 		if _baked(_tiles[i]) != before[i]:

@@ -48,7 +48,7 @@ func run(t: TestContext) -> void:
 		for off_thread in [false, true]:
 			if off_thread:
 				var done := [false]
-				NavBuilder.rebake_async(
+				NavRebake.rebake_async(
 					region,
 					t.world.house,
 					t.rooms,
@@ -57,7 +57,7 @@ func run(t: TestContext) -> void:
 				)
 				await t.until(func(): return done[0], 5.0, "the off-thread bake lands")
 			else:
-				NavBuilder.rebake(region, t.world.house, t.rooms)
+				NavRebake.rebake(region, t.world.house, t.rooms)
 			var why := Bake.problem(region)
 			if why != "":
 				problems.append("%s turned %.2f (%s): %s" % [

@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 	var problems := []
 	for spot in SPOTS:
 		t.actor(&"p").global_position = spot
-		NavBuilder.rebake_steering(region, t.world.house, t.rooms)
+		NavRebake.rebake_steering(region, t.world.house, t.rooms)
 		var why := Bake.problem(steering)
 		if why != "":
 			problems.append("%s: %s" % [spot, why])

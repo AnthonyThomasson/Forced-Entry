@@ -154,47 +154,6 @@ static func site_of(
 	return NavSite.new(house, rooms, agent_radius, region.get_meta(BOUNDS_META, Rect2()))
 
 
-## Re-bake `region`'s navigation polygon in place, re-carving the furniture holes at each piece's
-## CURRENT position so paths route around furniture that has been shoved off its original spot. The
-## region keeps its world offset; reassigning the region's polygon (`NavPlan.assign`) re-registers
-## the mesh with the NavigationServer3D. A test-facing seam that measures its own footprints; the
-## game re-bakes through `nav_updater.gd`, which drives `NavRebake`.
-static func rebake(
-	region: NavigationRegion3D,
-	house: Node2D,
-	rooms: Array,
-	agent_radius: float = AGENT_RADIUS,
-) -> void:
-	var site := site_of(region, house, rooms, agent_radius)
-	var furniture := furniture_holes(house)
-	var job := NavSource.job(site, furniture)
-	if job.is_empty():
-		return
-	NavPlan.assign(region, NavSource.bake(job, house.position))
-	NavSource.remember(region, job)
-	var ring := NavRing.job(region, site, furniture, {})
-	if not ring.is_empty():
-		NavPlan.assign(NavRing.region_of(region), NavSource.bake(ring, house.position))
-
-
-## Re-bake the steering region under `region` (the planning one `build` returned) with the furniture
-## and the living characters at rest at their CURRENT positions. A test-facing seam that measures
-## its own footprints; `nav_updater.gd` drives `NavRebake.steering`. Does nothing when the region
-## has no steering child.
-static func rebake_steering(
-	region: NavigationRegion3D,
-	house: Node2D,
-	rooms: Array,
-	agent_radius: float = AGENT_RADIUS,
-) -> void:
-	NavRebake.steering(
-		region,
-		site_of(region, house, rooms, agent_radius),
-		furniture_holes(house),
-		character_holes(house.get_parent()),
-	)
-
-
 ## The steering region of `region` (the planning region `build` returned): the same house with the
 ## living characters carved out too, on its own navigation map. Null if it has none.
 static func steering_region(region: NavigationRegion3D) -> NavigationRegion3D:
@@ -309,25 +268,6 @@ static func _steering_map_for(planning_map: RID) -> RID:
 	return map
 
 
-## `rebake` with the bake itself on a worker thread, so a frame never pays for it: the source
-## geometry is gathered on the main thread now (the walls are read from the scene tree, the
-## furniture from its live positions), the bake runs in the background, and the polygon is assigned
-## to `region` on the game frame `NavBakeConfig.district_frames` after the bake starts (`NavBake`:
-## at this call unless it waits its turn), when `done` is called. A region freed meanwhile is left
-## alone. `done` is called even when there is nothing to bake. The planning region only: the
-## steering one is re-baked by `rebake_steering`. A test-facing seam that measures its own
-## footprints; `nav_updater.gd` drives `NavRebake.planning`. Returns the bakes started (`NavBake`:
-## the planning region's, then the ring's), to read each one's `was_late`.
-static func rebake_async(region: NavigationRegion3D, house: Node2D, rooms: Array,
-		agent_radius: float = AGENT_RADIUS, done: Callable = Callable()) -> Array[NavBake]:
-	return NavRebake.planning(
-		region,
-		site_of(region, house, rooms, agent_radius),
-		furniture_holes(house),
-		done,
-	)
-
-
 ## Bake a NavigationPolygon for `site` (its house over its rooms at its agent radius): the house
 ## bounds minus the walls' twin footprints (doorways stay open) minus each solid furniture footprint
 ## (carved as a hole) and minus each of `characters` (footprints from `character_holes`; none = the
@@ -394,8 +334,56 @@ static func character_holes(root: Node) -> Array:
 # --- Avoid maps -----------------------------------------------------------------------------------
 
 
+## The way `from` → `to` that keeps out of `carve`'s holes, planned on the avoid map of world map
+## `map` (`avoid_map`, which `repeats` is passed to; asking starts and keeps its bake). `carve` is
+## `{ key: String, holes: Array }`: closed world-space polygons and the name of the set (the same
+## holes, the same key); anything else in it is ignored. {} when `map` has no planning region, so
+## there is nothing to carve from. `{ pending: true }` while the avoid map has no bake to start from
+## or does not answer yet. Else `{ map, path, end_gap }`: the avoid map, the route on it, and how
+## far (px) the route's end stops from `to` as snapped onto the plain `map`; the caller judges how
+## near is near enough. With no path from the server the route is the straight [from, to] (`route`),
+## so `end_gap` is then `to`'s own distance from its snap.
+static func avoid_route(
+	map: RID,
+	carve: Dictionary,
+	from: Vector2,
+	to: Vector2,
+	repeats := false,
+) -> Dictionary:
+	var region := planning_region(map)
+	if region == null:
+		return {}
+	var avoid := avoid_map(region, carve["key"], carve["holes"], repeats)
+	if not avoid.is_valid() or not ready(avoid):
+		return { "pending": true }
+	var path := route(avoid, from, to)
+	return { "map": avoid, "path": path, "end_gap": path[-1].distance_to(snap(map, to)) }
+
+
+## The ring a body at `pos` is carved out of an avoid map as, a closed world-space polygon (a hole
+## for `avoid_route`): `NavHoles.CIRCLE_SEGMENTS` corners `radius` px round `pos`, the first on +x.
+## The caller's `radius` includes whatever margin it wants.
+static func body_hole(pos: Vector2, radius: float) -> PackedVector2Array:
+	var ring := PackedVector2Array()
+	for i in NavHoles.CIRCLE_SEGMENTS:
+		ring.append(pos + Vector2.from_angle(TAU * i / NavHoles.CIRCLE_SEGMENTS) * radius)
+	return ring
+
+
+## Call `callable` once, when `map`'s planning region leaves the tree (its world is torn down):
+## where whatever is kept per map is dropped. False, with `callable` never called, when `map` has no
+## planning region. Connecting the same callable to a map twice is an engine error.
+static func on_map_gone(map: RID, callable: Callable) -> bool:
+	var region := planning_region(map)
+	if region == null:
+		return false
+	region.tree_exited.connect(callable, CONNECT_ONE_SHOT)
+	return true
+
+
 ## The planning region `build` put on world map `planning_map`, or null when none stands there (or
-## it has left the tree).
+## it has left the tree). A step of `avoid_route` and `on_map_gone`: Testing calls it, the AI does
+## not.
 static func planning_region(planning_map: RID) -> NavigationRegion3D:
 	var region := _planning_regions.get(planning_map) as NavigationRegion3D
 	if region == null or not is_instance_valid(region) or not region.is_inside_tree():
@@ -416,6 +404,7 @@ static func planning_region(planning_map: RID) -> NavigationRegion3D:
 ## waits its turn (`NavBake`) and takes the planning bake as it is when it starts. With `repeats`
 ## (the asker asks again every beat for as long as it wants the map), a waiting bake nobody has
 ## asked for in `NavBakeConfig.held_ask_frames` when its turn comes is dropped: the next ask bakes.
+## A step of `avoid_route`: Testing calls it, the AI does not.
 static func avoid_map(
 	region: NavigationRegion3D,
 	key: String,

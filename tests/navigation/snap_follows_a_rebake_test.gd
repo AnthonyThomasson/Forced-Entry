@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 	)
 	t.object(&"chair").global_position = Vector2(100, 100)
 	await t.frames(2)  # the chair's twin, which the holes are cut from, follows its body
-	NavBuilder.rebake(region, t.world.house, t.rooms)
+	NavRebake.rebake(region, t.world.house, t.rooms)
 	t.check(
 		await t.until(func(): return NavBuilder.snap(map, SPOT).distance_to(SPOT) < 1.0, 2.0),
 		"with the chair gone and the map re-baked the point snaps to itself",

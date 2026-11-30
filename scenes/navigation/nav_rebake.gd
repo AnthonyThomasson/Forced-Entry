@@ -3,8 +3,69 @@ class_name NavRebake extends RefCounted
 ## tick. The planning region is baked on a worker thread (`NavBake`), so a frame never pays for it,
 ## and its ring with it, and lands on a fixed physics frame after it starts; the steering region (or
 ## a district's tiles) is baked at once.
-## `NavBuilder.rebake_async` and `rebake_steering` are the test-facing seams that measure their own
-## footprints and come here.
+## `rebake`, `rebake_async` and `rebake_steering` are the test-facing seams that measure their own
+## footprints; the updater never calls them.
+
+
+## Re-bake `region`'s navigation polygon in place, re-carving the furniture holes at each piece's
+## CURRENT position so paths route around furniture that has been shoved off its original spot. The
+## region keeps its world offset; reassigning the region's polygon (`NavPlan.assign`) re-registers
+## the mesh with the NavigationServer3D. A test-facing seam that measures its own footprints; the
+## game re-bakes through `nav_updater.gd`, which drives `planning`.
+static func rebake(
+	region: NavigationRegion3D,
+	house: Node2D,
+	rooms: Array,
+	agent_radius: float = NavBuilder.AGENT_RADIUS,
+) -> void:
+	var site := NavBuilder.site_of(region, house, rooms, agent_radius)
+	var furniture := NavBuilder.furniture_holes(house)
+	var job := NavSource.job(site, furniture)
+	if job.is_empty():
+		return
+	NavPlan.assign(region, NavSource.bake(job, house.position))
+	NavSource.remember(region, job)
+	var ring := NavRing.job(region, site, furniture, {})
+	if not ring.is_empty():
+		NavPlan.assign(NavRing.region_of(region), NavSource.bake(ring, house.position))
+
+
+## Re-bake the steering region under `region` (the planning one `NavBuilder.build` returned) with
+## the furniture and the living characters at rest at their CURRENT positions. A test-facing seam
+## that measures its own footprints; `nav_updater.gd` drives `steering`. Does nothing when the
+## region has no steering child.
+static func rebake_steering(
+	region: NavigationRegion3D,
+	house: Node2D,
+	rooms: Array,
+	agent_radius: float = NavBuilder.AGENT_RADIUS,
+) -> void:
+	steering(
+		region,
+		NavBuilder.site_of(region, house, rooms, agent_radius),
+		NavBuilder.furniture_holes(house),
+		NavBuilder.character_holes(house.get_parent()),
+	)
+
+
+## `rebake` with the bake itself on a worker thread, so a frame never pays for it: the source
+## geometry is gathered on the main thread now (the walls are read from the scene tree, the
+## furniture from its live positions), the bake runs in the background, and the polygon is assigned
+## to `region` on the game frame `NavBakeConfig.district_frames` after the bake starts (`NavBake`:
+## at this call unless it waits its turn), when `done` is called. A region freed meanwhile is left
+## alone. `done` is called even when there is nothing to bake. The planning region only: the
+## steering one is re-baked by `rebake_steering`. A test-facing seam that measures its own
+## footprints; `nav_updater.gd` drives `planning`. Returns the bakes started (`NavBake`: the
+## planning region's, then the ring's), to read each one's `was_late`.
+static func rebake_async(region: NavigationRegion3D, house: Node2D, rooms: Array,
+		agent_radius: float = NavBuilder.AGENT_RADIUS,
+		done: Callable = Callable()) -> Array[NavBake]:
+	return planning(
+		region,
+		NavBuilder.site_of(region, house, rooms, agent_radius),
+		NavBuilder.furniture_holes(house),
+		done,
+	)
 
 
 ## Re-bake the planning region of `site` from the furniture footprints already measured this frame

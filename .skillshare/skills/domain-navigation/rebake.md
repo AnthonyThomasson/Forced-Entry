@@ -52,7 +52,7 @@ stopped, set off, appeared or died re-bakes the steering region in place. An at-
   async sync would show a landed bake on a frame that follows the machine's load, so a match was a different fight run to run whatever the landing frames.
   It costs the main thread within 0.4 ms of the async average.
 - The tick's own re-bakes take the footprints it just measured, so it measures furniture
-  once and parses the walls once. The public `rebake`,
+  once and parses the walls once. `NavRebake`'s `rebake`,
   `rebake_async`, `rebake_steering` are **test-facing seams** that measure their own footprints, like `NavUpdater.tiles_in_play`; tests only.
 - `rebake` re-bakes a region's polygon in place with holes re-measured at the furniture's **current** `global_transform`.
   `rebake_async` gathers the geometry on the main thread and assigns the polygon on the bake's fixed frame, then runs `done`; the

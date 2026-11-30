@@ -458,7 +458,7 @@ way round every view within the cap it goes round those two at least, and an ord
 (E4, E9); the real answer is to give an open door a wide berth, and cover it only when the way leads past it. In the code
 `AgentDoorViews` (`agent_door_views.gd`) lays out each view once per doorway (`door_view`, a ray fan at a standing eye's height in the twin space that a wall or a door stops and looks through furniture and
 characters) and the route (`walk_route`); the Navigation domain bakes the house's planning bake with those views as extra holes
-(`NavBuilder.avoid_map`, on the worker thread, cached per set of views), and `Locomotion` walks that map (its third way, beside the
+(`NavBuilder.avoid_route`, baked on the worker thread, cached per set of views), and `Locomotion` walks that map (its third way, beside the
 plain and steering ones; a body at rest in the way still takes the walk to the steering map or holds it, and E15 secures the views that
 route crosses; once the route on the avoid map passes no body it knows of, the walk goes back to it). A decision waits the few frames the avoid map takes to bake (`views.routes_ready`; a forced one does not) so its route bands are the
 walked ones.
@@ -638,7 +638,7 @@ the stack toward the door's axis, clear of the slots.
 - **The views (E18).** `AgentDoorViews.door_view(opening, into)` lays out a doorway's view once (walls do not move); `avoided(here)` is
   the set of views of the doorways into rooms not clear for passing (`AgentPerception.views._is_pass_clear`, from the `cleared_room`
   memory's age against `tuning.entry_guard.pass_clear_time`), less the room the NPC stands in; `walk_route(from, to, entering)` weighs the plain route
-  against the one on `NavBuilder.avoid_map` (planning bake plus the views as holes, async, cached by the set) with
+  against the one `NavBuilder.avoid_route` gives (planning bake plus the views as holes, async, cached by the set) with
   `door_avoid_ratio` and `door_avoid_slack`, its length the whole walk (onto the avoid route and from its end on to the goal). For an
   entry's approach (`entering`, `Locomotion`'s `doors.avoid_entering`) the set keeps that doorway's own view, and when the way round goes into the room being
   entered that room is carved too (`_with_room`; test `ai/entry/entry_ordered_approach_keeps_out_of_entered_room`); with no way round all of it, round those two (`_entering_set`), uncapped on an ordered approach

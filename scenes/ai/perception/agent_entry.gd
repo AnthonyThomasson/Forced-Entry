@@ -147,29 +147,37 @@ func watch_doors(room_key: String, exclude_id: String, is_cleared: Callable) -> 
 ## Whether a walk from `from` reaches `to` with a body standing at each of `bodies` (world points:
 ## the body a walk is held by and the others at rest it sees) in its way at body width (`SLOT_BODY`,
 ## and `NavBuilder.OBSTACLE_MARGIN` round it as the steering map carves a body at rest), by any way
-## at all: 1 when the route on the planning map with them carved (an avoid map of its own, kept per
-## set of bodies) ends within `AgentDoorViews.AVOID_REACH` of `to`, or within `LAST_LEG` of it
-## with the plain way on from there that long at most and passing none of `bodies` closer than
-## `PASS_CLEARANCE` (a slot between two taken ones lies inside their carved margins, and a walk goes
-## in by that last leg); 0 when it does not, -1 while that map is still being baked (asking starts
-## the bake). Only the bodies within `BODY_CORRIDOR` of the plain route are carved first; a way
-## round that leaves that corridor and passes a body not carved (within its margin and the agent's
-## radius of the route) has it carved too and is asked again, once. What an entry asks before it
-## reads a hold as sealing its slot for good (E2). 1 when there is no planning region to carve.
+## at all: 1 when the route on the planning map with them carved (an avoid route,
+## `EntryBodyMaps.way_round`, its map kept per set of bodies) ends within
+## `AgentDoorViews.AVOID_REACH` of `to`, or within `LAST_LEG` of it with the plain way on from there
+## that long at most and passing none of `bodies` closer than `PASS_CLEARANCE` (a slot between two
+## taken ones lies inside their carved margins, and a walk goes in by that last leg); 0 when it does
+## not, -1 while that map is still being baked (asking starts the bake). Only the bodies within
+## `BODY_CORRIDOR` of the plain route are carved first; a way round that leaves that corridor and
+## passes a body not carved (within its margin and the agent's radius of the route) has it carved
+## too and is asked again, once. What an entry asks before it reads a hold as sealing its slot for
+## good (E2). 1 when a body would have to be carved and there is no planning region to carve it
+## from; otherwise the plain way is judged.
 func slot_reach(from: Vector2, to: Vector2, map: RID, bodies: Array) -> int:
-	var region := NavBuilder.planning_region(map)
-	if region == null or not NavBuilder.ready(map):
+	if not NavBuilder.ready(map):
 		return 1
-	var plain := NavBuilder.route(map, from, to)
-	var near := bodies if plain.size() < 2 else _bodies_near(bodies, plain, BODY_CORRIDOR)
-	var path := plain
+	var path := NavBuilder.route(map, from, to)
+	var near := bodies if path.size() < 2 else _bodies_near(bodies, path, BODY_CORRIDOR)
+	var goal := NavBuilder.snap(map, to)
+	# How far the way's end stops from the slot: the plain way's, until a carved one is asked.
+	var end_gap := path[path.size() - 1].distance_to(goal)
 	for ask in 2:
 		if near.is_empty():
 			break
-		var carved := _bodies_map(region, near)
-		if not carved.is_valid() or not NavBuilder.ready(carved):
+		var carved := EntryBodyMaps.way_round(
+			map, near, SLOT_BODY + NavBuilder.OBSTACLE_MARGIN, from, to,
+		)
+		if carved.is_empty():
+			return 1  # No planning region to carve.
+		if carved.has("pending"):
 			return -1
-		path = NavBuilder.route(carved, from, to)
+		path = carved["path"]
+		end_gap = carved["end_gap"]
 		# The way round may leave the corridor of the plain one and meet a body it did not carve:
 		# carve those too and ask again (once: a set is a bake only when it is new).
 		var more := _bodies_near(
@@ -180,12 +188,9 @@ func slot_reach(from: Vector2, to: Vector2, map: RID, bodies: Array) -> int:
 		if more.is_empty() or ask == 1:
 			break
 		near = near + more
-	if path.is_empty():
-		return 0
-	var end := path[path.size() - 1]
-	var goal := NavBuilder.snap(map, to)
-	if end.distance_to(goal) <= AgentDoorViews.AVOID_REACH:
+	if end_gap <= AgentDoorViews.AVOID_REACH:
 		return 1
+	var end := path[path.size() - 1]
 	return 1 if _last_leg_clear(map, end, goal, bodies) else 0
 
 
@@ -201,13 +206,6 @@ func _bodies_near(bodies: Array, path: PackedVector2Array, reach: float) -> Arra
 				out.append(b)
 				break
 	return out
-
-
-## The avoid map (`NavBuilder.avoid_map`) of planning region `region` with a body carved at each of
-## `bodies` (a polygon of `SLOT_BODY` and `NavBuilder.OBSTACLE_MARGIN`): one kept for
-## the same bodies within `EntryBodyMaps.TOLERANCE` (`slot_reach`).
-func _bodies_map(region: NavigationRegion3D, bodies: Array) -> RID:
-	return EntryBodyMaps.of(region, bodies, SLOT_BODY + NavBuilder.OBSTACLE_MARGIN)
 
 
 ## How close (px) a walk may pass a body it now stands `stands_off` px from: `PASS_CLEARANCE`, or

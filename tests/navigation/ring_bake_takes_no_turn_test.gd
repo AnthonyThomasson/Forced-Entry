@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 	NavBuilder.avoid_map(region, "taken", [_hole(district.position)])
 	var avoid := region.get_child(region.get_child_count() - 1) as NavigationRegion3D
 	var done := [-1]  # a lambda captures an int by value
-	var bakes := NavBuilder.rebake_async(
+	var bakes := NavRebake.rebake_async(
 		region, district, rooms, NavBuilder.AGENT_RADIUS,
 		func() -> void: done[0] = GameClock.frame() - start,
 	)
