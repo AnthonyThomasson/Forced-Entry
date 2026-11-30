@@ -163,8 +163,9 @@ func slot_reach(from: Vector2, to: Vector2, map: RID, bodies: Array) -> int:
 		return 1
 	var path := NavBuilder.route(map, from, to)
 	var near := bodies if path.size() < 2 else _bodies_near(bodies, path, BODY_CORRIDOR)
+	var goal := NavBuilder.snap(map, to)
 	# How far the way's end stops from the slot: the plain way's, until a carved one is asked.
-	var end_gap := path[path.size() - 1].distance_to(NavBuilder.snap(map, to))
+	var end_gap := path[path.size() - 1].distance_to(goal)
 	for ask in 2:
 		if near.is_empty():
 			break
@@ -190,7 +191,7 @@ func slot_reach(from: Vector2, to: Vector2, map: RID, bodies: Array) -> int:
 	if end_gap <= AgentDoorViews.AVOID_REACH:
 		return 1
 	var end := path[path.size() - 1]
-	return 1 if _last_leg_clear(map, end, NavBuilder.snap(map, to), bodies) else 0
+	return 1 if _last_leg_clear(map, end, goal, bodies) else 0
 
 
 ## The bodies of `bodies` within `reach` of the route `path`: with `BODY_CORRIDOR` of the plain

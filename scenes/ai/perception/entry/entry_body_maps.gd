@@ -22,7 +22,7 @@ static var _kept := {}
 ## How many sets have been made, on every map: the number in the next key. Never reset, so a key is
 ## never one an earlier set had, let go of or gone with its world (its avoid map may live on, and a
 ## new world may stand on the same map RID).
-static var _made := 0
+static var _serial := 0
 
 
 ## The way `from` → `to` on `map` with a body carved at each of `asked`, `radius` px round: what
@@ -41,8 +41,8 @@ static func way_round(
 	var sets := kept(map)
 	var made := _kept_for(sets, bodies)
 	if made.is_empty():
-		_made += 1
-		made = { "key": "bodies:%d" % _made, "points": bodies.duplicate() }
+		_serial += 1
+		made = { "key": "bodies:%d" % _serial, "points": bodies.duplicate() }
 		sets.append(made)
 		if sets.size() > KEPT:
 			sets.pop_front()

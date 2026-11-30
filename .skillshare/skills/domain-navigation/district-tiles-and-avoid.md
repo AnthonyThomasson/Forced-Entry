@@ -32,7 +32,7 @@ stopping re-bakes one to four tiles: ~5 ms a tick, not ~57
 A walk that should keep out of some floor (the AI's doorway views, `docs/tactical-entry.md` E18, or bodies in the way) plans on a map with it
 carved out. Callers outside Testing ask `avoid_route` (interface 9), which owns the sequence over the steps `planning_region` and
 `avoid_map`; `body_hole` is the bake's own 10-sided circle (`NavHoles.CIRCLE_SEGMENTS`). The planning bake keeps its source on its region, so
-the avoid bake is the same geometry plus the holes, fused, snapped, welded. Each key gets a map of its own with one child region `NavAvoid`,
+the avoid bake is the same geometry plus the holes, fused and snapped. Each key gets a map of its own with one child region `NavAvoid`,
 baked on a worker thread and landed `NavBake.frames_for` frames after its start (the ask, unless it waits its turn: `rebake.md`) (`NavBake`;
 `ready(map)` is false until it answers). Asking again returns the same map and marks it asked; once the planning bake is redone it is baked
 again in place, the old mesh answering meanwhile. A map nobody asked for in `avoid_idle_frames` (`GameClock` frames, 1200 = 20 s, so a run
