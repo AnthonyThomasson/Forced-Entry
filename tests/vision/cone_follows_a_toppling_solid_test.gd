@@ -16,6 +16,9 @@ const FALL_FRAMES := 150
 ## The push (px/s of the piece's own weight) and the height (px) it is given at, to topple it.
 const TOPPLE_SPEED := 260.0
 const TOPPLE_HEIGHT := 75.0
+## No backstop rebuild within the test: the cone follows a fall only by what the watch sees, so no
+## stale frame is hidden by where the backstop happens to fall.
+const NO_BACKSTOP := 100_000
 
 
 func describe() -> Dictionary:
@@ -33,6 +36,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.switch(&"physics.debris", false)
 	s.switch(&"vision.enabled", true)
+	s.set_static(VisionConfig, &"rebuild_every", NO_BACKSTOP)
 	s.object(&"wardrobe", "wardrobe", WARDROBE_AT, { "rotated": true })
 	s.actor(&"eye", &"puppet", EYE_AT)
 	s.view(&"eye")
@@ -47,37 +51,52 @@ func run(t: TestContext) -> void:
 	if not t.require(await Probe.place(t, eye, EYE_AT, facing), "the viewer faces the door"):
 		return
 	await t.frames(20)
-	var checker := Checker.new(view, eye)
-	t.world.add_child(checker)
-	await t.frames(5)
 	var door: Node2D = t.object(&"hollow")
-	await _falls(t, checker, "the knocked-down door", func() -> void: door.take_damage(10_000.0))
-	t.check(door.is_down(), "premise: the door was knocked down")
+	var knock := func() -> void: door.take_damage(10_000.0)
+	if not await _falls(t, view, eye, "the knocked-down door", knock):
+		return
+	if not t.require(door.is_down(), "premise: the door was knocked down"):
+		return
 	var piece: Node2D = t.object(&"wardrobe")
-	await _falls(t, checker, "the toppled wardrobe", func() -> void:
+	var topple := func() -> void:
 		Knockback.push(
 			piece,
 			Vector2.RIGHT * TOPPLE_SPEED * piece.get_mass(),
 			Vector2.ZERO,
 			TOPPLE_HEIGHT,
-		))
+		)
+	if not await _falls(t, view, eye, "the toppled wardrobe", topple):
+		return
 	var lead := TwinSpace.leader_of(piece)
-	t.check(
+	t.require(
 		lead != null and lead.global_basis.y.normalized().y < 0.5,
 		"premise: the wardrobe toppled",
 	)
 
 
-## Do `fell` and watch the fall to its end: no frame of it holds a cone other than a fresh
-## rebuild's, and the fall changes what is seen.
-func _falls(t: TestContext, checker: Checker, what: String, fell: Callable) -> void:
-	var wrong := checker.wrong()
+## Do `fell` and watch the fall to its end with a checker of its own: no frame of it holds a cone
+## other than a fresh rebuild's. False when the premise fails: the fall changed nothing that is
+## seen.
+func _falls(
+	t: TestContext,
+	view: PlayerView,
+	eye: Node2D,
+	what: String,
+	fell: Callable,
+) -> bool:
+	var checker := Checker.new(view, eye)
+	t.world.add_child(checker)
+	await t.frames(5)
 	var changed := checker.changed
 	fell.call()
 	await t.frames(FALL_FRAMES)
-	t.check(checker.changed > changed, "premise: %s changes what the viewer sees" % what)
+	checker.queue_free()
+	var seen := checker.changed > changed
+	if not t.require(seen, "premise: %s changes what the viewer sees" % what):
+		return false
 	t.check(
-		checker.wrong() == wrong,
+		checker.wrong() == 0,
 		"%s: %d frames held a cone other than a fresh rebuild's: %s"
-		% [what, checker.wrong() - wrong, checker.report()],
+		% [what, checker.wrong(), checker.report()],
 	)
+	return true

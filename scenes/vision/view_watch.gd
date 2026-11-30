@@ -12,9 +12,10 @@ extends RefCounted
 ##   not on the frames it moves in): its pose and standing each frame, and by signal its
 ##   twin reshaped (`segment_rebuilt` of a wall a dent re-cut: its extent is measured again),
 ##   its leaving the tree and a door's `changed`; a new solid in the tree is read on the next check.
-##   The pose of a solid a free 3D body leads (`TwinSpace.leader_of`: a piece, a fallen door) is
-##   that body's, not the plan handle's: it tips about its foot, so what stands at the eye's height
-##   travels while the handle's place hardly does. Any other's is the handle's transform.
+##   The pose of a solid a free 3D body leads (`TwinSpace.leader_of`: a piece, a fallen door, a
+##   vehicle) is that body's, not the plan handle's: a piece or a fallen door tips about its foot,
+##   so what stands at the eye's height travels while the handle's place hardly does (a vehicle is
+##   locked upright). Any other's is the handle's transform.
 ##   One wholly outside the reach before and after a move, a change or a leave is in no ray, so it
 ##   forces no rebuild; one that moves into or out of the reach does;
 ## - no character: a body is looked over whatever the eye's height (`SightRay.top_of`), so it never
@@ -53,7 +54,7 @@ var _dirty := true
 ## `posed` the node whose `global_transform` says where the solid stands (the free 3D body that
 ## leads it, else the handle itself), `pose` what that was in the snapshot, and the extent how far
 ## (px) its twin's shapes lie from its origin, as the twin stands in its frame (on the floor plan;
-## in 3D for a free body, which may turn any way).
+## in 3D for a free 3D body, which may turn any way).
 var _blockers := {}
 ## Every collider classified (blocker, low or character), by instance id, with its top (px), which
 ## does not change in play: a new eye height sorts them again from it, with no read of the world.
@@ -540,5 +541,5 @@ func _measure(body: Node2D) -> float:
 			far = maxf(far, point.length())
 		if free:  # tipped a quarter about x, the floor it casts on shows the heights
 			for point in TwinShapes.footprint_of(holder.shape, TIPPED * holder.transform):
-				high = maxf(high, point.length())
+				high = maxf(high, absf(point.y))
 	return Vector2(far, high).length()

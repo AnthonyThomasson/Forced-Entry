@@ -49,7 +49,7 @@ read through `character.sight()`: any character can be the viewer.
   than it needs no ray (`vision/cone_hidden_corners_not_cast`), unless it lies within `FAN_HIDE_MARGIN` (0.25 px at its distance) of
   either ray: engine hits are off a face by up to 0.02 px (`vision/fan_hide_margin_keeps_grazing_corner`).
 - **`ViewWatch` skips a rebuild** a fresh one would draw again, and a rebuild is due when any input of the cone changed: the eye,
-  the facing, the sight numbers, the cone's `VisionConfig` numbers; the pose or standing (solid, or a fallen door lying flat) of any blocker (a plan handle: `ViewWatch` reads no 2D body; the pose of one a free 3D body leads, `TwinSpace.leader_of`, is that body's, which tips about its foot while the handle's place hardly moves) where a
+  the facing, the sight numbers, the cone's `VisionConfig` numbers; the pose or standing (solid, or a fallen door lying flat) of any blocker (a plan handle: `ViewWatch` reads no 2D body; the pose of one a free 3D body leads, `TwinSpace.leader_of` (a piece, a fallen door, a vehicle), is that body's: a piece or a fallen door tips about its foot while the handle's place hardly moves, a vehicle is locked upright) where a
   ray can pass (within the view distance, in the cone's sector or the bubble, each grown by the blocker's own extent and 2 px, measured from its twin when it is reshaped; one wholly beyond it forces nothing), polled each frame, and the frame after a rebuild made while one moved;
   by signal a wall re-cut by a dent (`segment_rebuilt`: its extent measured again),
   leaving the tree, or a door's `changed`; a blocker that entered the tree; no character (it never blocks: looked over
