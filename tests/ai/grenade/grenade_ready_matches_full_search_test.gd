@@ -150,7 +150,6 @@ func _compare(
 ) -> Dictionary:
 	var views: RefCounted = perception.views.views
 	var cheap_snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
-	var cheap = cheap_snap.get("_demand")
 	var full = perception.sense(brain.get("goal"), "", 0).get("_demand")
 	if not t.require(
 			full.has_method("target_group") and "targets" in full,
@@ -158,7 +157,7 @@ func _compare(
 		):
 		return { "cheap_walks": -1, "full_walks": -1 }
 	var before: int = views.walk_queries
-	var ready: bool = cheap.fact("grenade_ready")
+	var ready: bool = cheap_snap.fact("grenade_ready")
 	var cheap_walks: int = views.walk_queries - before
 	before = views.walk_queries
 	var found := _full_search_found(full)

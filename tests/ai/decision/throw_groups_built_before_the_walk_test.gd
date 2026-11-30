@@ -73,12 +73,13 @@ func run(t: TestContext) -> void:
 func _found(t: TestContext, perception: Node, goal: String) -> void:
 	var engaged: int = t.actor(&"h").get_instance_id()  # an NPC with none analyses one hostile
 	var whole: RefCounted = perception.sense(goal, "", engaged).get("_demand")
-	var demand: RefCounted = perception.sense(goal, "", engaged).get("_demand")
+	var snap: Snapshot = perception.sense(goal, "", engaged)
+	var demand: RefCounted = snap.get("_demand")
 	t.check(demand.targets.size() >= 2, "found: two hostiles are given full analysis")
-	_search(demand)
-	if not t.require(demand.facts.get("grenade_ready", false), "found: the search finds a throw"):
+	_search(snap)
+	if not t.require(snap.facts().get("grenade_ready", false), "found: the search finds a throw"):
 		return
-	var steps: RefCounted = demand.grenade_steps()
+	var steps: RefCounted = snap.grenade_steps()
 	t.check(steps != null, "found: the grenade piece has throws to build")
 	var guard := 0
 	while steps != null and steps.next_kind() != Kind.DONE and guard < 500:
@@ -114,23 +115,24 @@ func _none(t: TestContext, perception: Node, goal: String) -> void:
 	for id in whole.targets:
 		want[id] = whole.target_group("grenade_throws", id)
 	var shots_want: Dictionary = whole.group("grenade_throws")
-	var demand: RefCounted = perception.sense(goal, "", 0).get("_demand")
-	_search(demand)
-	if not t.require(demand.facts.get("grenade_ready", true) == false, "none: no throw exists"):
+	var snap: Snapshot = perception.sense(goal, "", 0)
+	var demand: RefCounted = snap.get("_demand")
+	_search(snap)
+	if not t.require(snap.facts().get("grenade_ready", true) == false, "none: no throw exists"):
 		return
-	t.check(demand.grenade_steps() == null, "none: the grenade piece has nothing to build")
+	t.check(snap.grenade_steps() == null, "none: the grenade piece has nothing to build")
 	var plans := GrenadeArc.plans
 	for id in demand.targets:
 		t.expect_eq(
 			demand.target_group("grenade_throws", id), want[id],
 			"none: the throws at hostile %d are the whole build's" % id,
 		)
-	t.expect_eq(demand.group("grenade_throws"), shots_want, "none: the shots' throws too")
+	t.expect_eq(snap.group("grenade_throws"), shots_want, "none: the shots' throws too")
 	t.expect_eq(GrenadeArc.plans, plans, "none: reading them asks the arc planner nothing")
 
 
-func _search(demand: RefCounted) -> void:
-	var search: RefCounted = demand.throw_search(1000)
+func _search(snap: Snapshot) -> void:
+	var search: RefCounted = snap.throw_search(1000)
 	var guard := 0
 	while search != null and search.next_kind() != ThrowSearch.Kind.DONE and guard < 500:
 		search.step()

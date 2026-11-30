@@ -22,6 +22,9 @@ var bind_level := false
 var levels: Array = []
 ## When the in-flight question was sent.
 var asked_ms := 0
+## The group (`{ name, id }`) the last level stalled on, `{}` when it did not
+## (`DecisionPlanner.stalled`).
+var need := {}
 
 
 ## The bound hostile a read of the snapshot is for (`Snapshot.GLOBAL` with none bound).

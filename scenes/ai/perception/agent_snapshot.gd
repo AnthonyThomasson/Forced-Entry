@@ -30,7 +30,7 @@ const SnapshotSections = preload("res://scenes/ai/perception/snapshot/snapshot_s
 const SnapshotOptions = preload("res://scenes/ai/perception/snapshot/snapshot_options.gd")
 const SnapshotThrows = preload("res://scenes/ai/perception/snapshot/snapshot_throws.gd")
 const SnapshotOrders = preload("res://scenes/ai/perception/snapshot/snapshot_orders.gd")
-const SnapshotDemand = preload("res://scenes/ai/perception/snapshot/snapshot_demand.gd")
+const SnapshotAuthors = preload("res://scenes/ai/perception/snapshot/snapshot_authors.gd")
 
 ## The shared vocabulary and tuning. The perception's apply_config() hands it the NPC's tuning
 ## (`vocab.tuning`), which it reads live; only the perception's geometry modules take copies.
@@ -45,8 +45,8 @@ var _throws := SnapshotThrows.new()
 var _orders := SnapshotOrders.new()
 ## The agent's event memory (read-only here); see agent_memory.gd.
 var _memory: RefCounted
-## The allies' entry claims heard on the radio; see stack/claim_ledger.gd.
-var _ledger: RefCounted
+## What every snapshot is handed to build and reread with (`snapshot_authors.gd`).
+var _authors := SnapshotAuthors.new()
 ## The combat geometry; see agent_tactics.gd.
 var _tactics: RefCounted
 ## The NPC's body, handed in once by `bind`.
@@ -60,8 +60,12 @@ var _character: Node
 ## no separate configure step.
 func setup(sources: SnapshotSources) -> void:
 	_memory = sources.memory
-	_ledger = sources.ledger
 	_tactics = sources.tactics
+	_authors.options = _options
+	_authors.texts = _sections
+	_authors.throws = _throws
+	_authors.ledger = sources.ledger
+	_authors.tactics = sources.tactics
 	_sections.setup(vocab, sources.memory, sources.tactics)
 	_options.setup(vocab, sources)
 	_throws.setup(vocab, sources)
@@ -206,7 +210,7 @@ func _context(scope: DecisionScope) -> Dictionary:
 ## (and, after the last analysed one, of those that follow it). Per hostile the build gathers the
 ## combat geometry (`analyses`), the option groups (`per_target`) and the sections that follow from
 ## it (`per_sections`), each by hostile id; `targets` holds each hostile given full analysis with
-## its geometry, for what `demand` builds of it later (its grenade throws and its exposure).
+## its geometry, for what the snapshot builds of it later (its grenade throws and its exposure).
 func _hostile_piece(staged: SnapshotBuild) -> void:
 	var ctx := staged.ctx
 	var hostiles: Array = ctx["hostiles"]
@@ -387,14 +391,6 @@ func _finish_build(staged: SnapshotBuild) -> void:
 	parts.merge(_shared(ctx))
 	var facts := _facts(ctx, parts)
 	var options := _option_groups(ctx, parts)
-	var demand := SnapshotDemand.new()
-	demand.options = _options
-	demand.reads.ledger = _ledger
-	demand.texts = _sections
-	demand.throws = _throws
-	demand.targets = parts["targets"]
-	demand.ctx = ctx
-	demand.stun_stack = parts["stun_stack"]
 	var sections := _state_sections(ctx, parts, staged.goal, staged.activity)
 	ctx["analyses"] = parts["analyses"]
 	var held := {
@@ -402,7 +398,7 @@ func _finish_build(staged: SnapshotBuild) -> void:
 		"options": options, "gun": vocab.gun_noun(parts["gun"]),
 	}
 	held.merge(staged.frozen)
-	staged.finish(Snapshot.new(held, demand, _tactics))
+	staged.finish(Snapshot.new(held, _authors, ctx, parts["targets"], parts["stun_stack"]))
 
 
 ## The ids of the hostiles that get full analysis (fire, flank, advance and melee options, and
@@ -436,7 +432,7 @@ func _analysed_ids(ctx: Dictionary) -> Array:
 ## the gun it fights with (`gun`) and its rounds (`ammo`, -1 without one); the damage taken (`dmg`)
 ## was read by the START.
 ## The doorways to enter by, the leads, the throws and the other groups the walk reads rarely are
-## `demand`'s.
+## built by the snapshot when first read.
 func _shared(ctx: Dictionary) -> Dictionary:
 	var stun_stack := SnapshotSections.stun_stack(ctx)
 	# Rounds in the gun it fights with (-1 without one): the AI shoots, reloads and plans around it.

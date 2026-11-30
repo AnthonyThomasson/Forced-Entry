@@ -14,6 +14,7 @@ class_name Snapshot extends RefCounted
 
 const SnapshotDemand = preload("res://scenes/ai/perception/snapshot/snapshot_demand.gd")
 const SnapshotSections = preload("res://scenes/ai/perception/snapshot/snapshot_sections.gd")
+const SnapshotAuthors = preload("res://scenes/ai/perception/snapshot/snapshot_authors.gd")
 ## The `target` of a read bound to no hostile: the global group or section.
 const GLOBAL := SnapshotDemand.GLOBAL
 
@@ -27,11 +28,11 @@ var _options: Dictionary
 ## What the NPC calls its gun, and the confinement the walk decides over.
 var _gun: String
 var _confinement: RefCounted
-## What builds the rest, and holds the context and the authors it was built with (null: a
-## hand-made snapshot, which holds all it ever will).
+## What builds the rest, over the decision's context (null: a hand-made snapshot, which holds all
+## it ever will).
 var _demand: SnapshotDemand
-## The combat geometry it was built with (`agent_tactics.gd`), which `reread` asks.
-var _tactics: RefCounted
+## The authors and geometry it was built with, which the builder and `reread` ask.
+var _authors: SnapshotAuthors
 ## Whether a read of a heavy group not built is noted rather than built, and the `{ name, id }` of
 ## the first one noted since it was armed.
 var _armed := false
@@ -39,22 +40,38 @@ var _missing := {}
 
 
 ## `parts` holds any of `facts`, `sections`, `sections_per_target`, `options`, `gun` and
-## `confinement`, which the snapshot owns from here on. `demand` builds what they lack, over the
-## same dictionaries, and `tactics` is its combat geometry: both left out for a hand-made one.
-func _init(parts := {}, demand: SnapshotDemand = null, tactics: RefCounted = null) -> void:
+## `confinement`, which the snapshot owns from here on. With `authors`, it makes the builder of
+## what they lack, over the same dictionaries: `ctx` is the decision's context, `targets` each
+## analysed hostile with its geometry (by id) and `stun_stack` whether a stun can be thrown. A
+## hand-made one is given `parts` alone.
+func _init(
+	parts := {},
+	authors: SnapshotAuthors = null,
+	ctx := {},
+	targets := {},
+	stun_stack := false,
+) -> void:
 	_facts = parts.get("facts", {})
 	_sections = parts.get("sections", {})
 	_sections_per_target = parts.get("sections_per_target", {})
 	_options = parts.get("options", {})
 	_gun = parts.get("gun", "gun")
 	_confinement = parts.get("confinement")
-	_demand = demand
-	_tactics = tactics
-	if demand != null:
-		demand.facts = _facts
-		demand.sections = _sections
-		demand.per_sections = _sections_per_target
-		demand.groups = _options
+	if authors == null:
+		return
+	_authors = authors
+	_demand = SnapshotDemand.new()
+	_demand.options = authors.options
+	_demand.texts = authors.texts
+	_demand.throws = authors.throws
+	_demand.reads.ledger = authors.ledger
+	_demand.ctx = ctx
+	_demand.targets = targets
+	_demand.stun_stack = stun_stack
+	_demand.facts = _facts
+	_demand.sections = _sections
+	_demand.per_sections = _sections_per_target
+	_demand.groups = _options
 
 
 ## Whether fact `name` holds: one not worked out yet is worked out now; false for one it has none
@@ -105,16 +122,15 @@ func section(name: String, target := GLOBAL) -> String:
 
 
 ## The group (`{ name, id }`) the first read since `arm(true)` would have had to build, `{}` when
-## none did.
+## none did, and once disarmed: ask before `arm(false)`.
 func missing() -> Dictionary:
 	return _missing
 
 
-## Arm the reads (`on`), forgetting what was noted before: a heavy group not built is then noted,
-## not built. Disarmed (what is noted stays), every read builds what it needs.
+## Arm the reads (`on`): a heavy group not built is then noted, not built. Disarmed, every read
+## builds what it needs. Either way what was noted before is forgotten.
 func arm(on: bool) -> void:
-	if on:
-		_missing = {}
+	_missing = {}
 	_armed = on
 
 
@@ -140,16 +156,16 @@ func reread(callouts: Array) -> void:
 	for id in _demand.targets:
 		var target: Dictionary = _demand.targets[id]
 		for side: Dictionary in target["a"]["flanks"]:
-			side["held_by"] = _tactics.side_holder(
+			side["held_by"] = _authors.tactics.side_holder(
 				target["t"], target["a"]["front"], side["side"], ctx["allies"], callouts
 			)
-		_options["per_target"][id]["flank_sides"] = _demand.options.flank_group(
+		_options["per_target"][id]["flank_sides"] = _authors.options.flank_group(
 			target["t"], target["a"], DecisionScope.rooms_of(ctx)
 		)
 		_sections_per_target[id].merge(
-			_demand.texts.target_sections(ctx, target["t"], target["a"]), true
+			_authors.texts.target_sections(ctx, target["t"], target["a"]), true
 		)
-	_options["hostiles"] = _demand.options.hostile_group(ctx, ctx["hostiles"], ctx["analyses"])
+	_options["hostiles"] = _authors.options.hostile_group(ctx, ctx["hostiles"], ctx["analyses"])
 	var stun_stack := SnapshotSections.stun_stack(ctx)
 	if stun_stack != _demand.stun_stack:
 		_demand.forget_leads()  # Made with other rooms left out of them than the stack now says.
@@ -258,4 +274,4 @@ func _primary_section(ctx: Dictionary, name: String) -> String:
 	var primary := SnapshotSections.primary_id(ctx["hostiles"], _sections_per_target)
 	if primary != SnapshotSections.NO_PRIMARY:
 		return _sections_per_target[primary][name]
-	return _demand.texts.allies_text(ctx, {}, {}) if name == "allies" else ""
+	return _authors.texts.allies_text(ctx, {}, {}) if name == "allies" else ""

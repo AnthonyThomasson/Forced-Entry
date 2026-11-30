@@ -7,7 +7,8 @@ extends GameTest
 ##
 ## The Terrace house of `ai/decision/throw_groups_built_before_the_walk`: an invader with a frag and
 ## a stun outside the back door and two householders in the kitchen it sees through the doorway;
-## the throw search has run, the grenade piece has not: the groups the walk reads are not built.
+## the throw search has run, the grenade piece has not: the groups the walk reads are not built. A
+## stalled walk abandoned leaves nothing on its snapshot that holds up a later walk of it.
 
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
@@ -27,7 +28,8 @@ func describe() -> Dictionary:
 		"name": "A walk read of an unbuilt group stalls and never builds it whole",
 		"description": "A level that reads a hostile's throws not built yet stalls with the "
 			+ "group it needs; built by its steps the level runs again, and no step of the walk "
-			+ "asks the arc planner.",
+			+ "asks the arc planner. A stalled walk abandoned, its snapshot walked again undriven, "
+			+ "is not held up.",
 		"tags": ["ai", "decision", "grenade", "snapshot", "perf"],
 		"timeout": 40.0,
 	}
@@ -69,23 +71,55 @@ func run(t: TestContext) -> void:
 	)
 	if not t.require(seen, "set-up: the invader sees both householders"):
 		return
-	var snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
-	var demand: RefCounted = snap.get("_demand")
-	_run_steps(snap.group_steps())
-	_run_steps(snap.throw_search(1000))
-	if not t.require(demand.facts.get("grenade_ready", false), "set-up: the search finds a throw"):
+	var snap := _prepared(perception, brain)
+	if not t.require(snap.facts().get("grenade_ready", false), "set-up: the search finds a throw"):
 		return
-	# The grenade piece is left out: the root's exposure reads the throws at the nearest hostile.
 	planner.begin(snap, false)
-	var stalls := await _walk(t, planner, demand)
+	var stalls := await _walk(t, planner, snap)
 	planner.cancel()
 	t.check(stalls >= 1, "premise: the walk reads a group not built (%d stalls)" % stalls)
 	t.check(stalls <= MOST_STALLS, "a group a stall, never more than the hostiles' (%d)" % stalls)
+	await _walked_again_undriven(t, planner, _prepared(perception, brain))
+
+
+## A snapshot with the groups the job builds ahead of the walk built, and the grenade piece left
+## out: the root's exposure reads the throws at the nearest hostile.
+func _prepared(perception: Node, brain: Node) -> Snapshot:
+	var snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
+	_run_steps(snap.group_steps())
+	_run_steps(snap.throw_search(1000))
+	return snap
+
+
+## A walk of `snap` that stalls and is abandoned, then `snap` walked undriven, which builds what it
+## reads: nothing the abandoned walk stalled on holds it up.
+func _walked_again_undriven(t: TestContext, planner: Object, snap: Snapshot) -> void:
+	planner.begin(snap, false)
+	var stalled := false
+	var frames := 0
+	while planner.is_pending() and not stalled and frames < 600:
+		frames += 1
+		if not planner.has_piece():
+			await t.frames(1)
+			continue
+		planner.step()
+		stalled = not planner.stalled().is_empty()
+	planner.cancel()
+	if not t.require(stalled, "premise: the walk to abandon stalled"):
+		return
+	planner.driven = false
+	planner.begin(snap, false)  # Undriven: its first level runs inside this call.
+	t.check(
+		not planner.debug_state()["levels"].is_empty(),
+		"the abandoned walk's snapshot, walked again undriven, runs its first level at once",
+	)
+	planner.cancel()
+	planner.driven = true
 
 
 ## Step the walk's levels (Von answers between them), building each group a level stalls on; how
 ## many levels stalled.
-func _walk(t: TestContext, planner: Object, demand: RefCounted) -> int:
+func _walk(t: TestContext, planner: Object, snap: Snapshot) -> int:
 	var stalls := 0
 	var steps := 0
 	while planner.is_pending() and steps < MOST_STEPS:
@@ -100,11 +134,12 @@ func _walk(t: TestContext, planner: Object, demand: RefCounted) -> int:
 		if need.is_empty():
 			continue
 		stalls += 1
+		var demand: RefCounted = snap.get("_demand")
 		t.check(
 			not demand.holds(need["name"], need["id"]),
 			"it stalls on a group not built (%s of %d)" % [need["name"], need["id"]],
 		)
-		_run_steps(demand.steps_of(need["name"], need["id"]))
+		_run_steps(snap.steps_of(need["name"], need["id"]))
 		t.check(demand.holds(need["name"], need["id"]), "its steps build the group it needs")
 	return stalls
 

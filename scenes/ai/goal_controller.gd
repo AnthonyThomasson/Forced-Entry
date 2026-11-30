@@ -267,9 +267,9 @@ func debug_state() -> Dictionary:
 		"forced": _cadence.forced,
 		"decisions": _cadence.decisions,
 		"decision_reason": _cadence.decision_reason,
-		"analysed_targets": _job.last.analysed.duplicate(),
-		"facts": _job.last.facts,
-		"sections": _job.last.sections,
+		"analysed_targets": _job.last.snapshot.analysed().duplicate(),
+		"facts": _job.last.snapshot.facts(),
+		"sections": _job.last.snapshot.sections(),
 	}
 	out["decision"] = _job.planner.debug_state()
 	out["decision"]["pending"] = _job.pending()
@@ -404,7 +404,7 @@ func debug_brain() -> Dictionary:
 				if _cadence.force_reason != ""
 				else INF),
 		"timers": timers,
-		"facts": _job.last.facts,
+		"facts": _job.last.snapshot.facts(),
 	}
 
 

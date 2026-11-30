@@ -123,6 +123,8 @@ func begin(snapshot: Snapshot, continuing: bool = true) -> void:
 	_walk.steps = []
 	_walk.levels = []
 	_walk.confine = false
+	_walk.need = {}
+	snapshot.arm(false)  # Whatever an earlier walk of it noted is not this one's.
 	_entry = &"root"
 	for fact in entry_rules:
 		var start := StringName(entry_rules[fact])
@@ -165,8 +167,9 @@ func step() -> void:
 	var snap := _walk.snap  # A walk begun while the level runs (a `decided` handler) has its own.
 	snap.arm(true)
 	piece.call()
+	_walk.need = snap.missing()
 	snap.arm(false)
-	if not snap.missing().is_empty():
+	if not _walk.need.is_empty():
 		_walk.restore(held)
 		_entry = held_entry
 		_resume = piece
@@ -175,7 +178,7 @@ func step() -> void:
 ## The group (`{ name, id }`) the last level stalled on, `{}` when it did not: built, the level
 ## runs again on the next `step`.
 func stalled() -> Dictionary:
-	return _walk.snap.missing()
+	return _walk.need
 
 
 ## Read-only: the walk in flight (or the last finished one) as structured data — per level, the
@@ -366,7 +369,7 @@ func _fail_walk() -> void:
 ## once bound (e.g. a hostile you can actually do something about).
 func _bind_offers(node: Dictionary) -> Dictionary:
 	var out := {}
-	for opt in _group(node["bind_options"]).get("options", []):
+	for opt in _walk.snap.group(node["bind_options"], _walk.target()).get("options", []):
 		if _leaf_under_binding(_walk.node, opt.get("bind", {}), _walk.confine):
 			out[opt["id"]] = {
 				"kind": "bind",
@@ -390,7 +393,7 @@ func _offers(id: StringName) -> Dictionary:
 			}
 	for group_name in node.get("options", []):
 		for opt in _allowed(
-				_group(group_name).get("options", []),
+				_walk.snap.group(group_name, _walk.target()).get("options", []),
 				_walk.confine,
 				node.get("drop_tags", []),
 		):
@@ -417,7 +420,7 @@ func _available(id: StringName, confine: bool) -> bool:
 		return false
 	confine = confine or (_confines() and node.get("confine", false))
 	if _needs_bind(node):
-		for opt in _group(node["bind_options"]).get("options", []):
+		for opt in _walk.snap.group(node["bind_options"], _walk.target()).get("options", []):
 			if _leaf_under_binding(id, opt.get("bind", {}), confine):
 				return true
 	return _has_leaf(id, confine)
@@ -428,7 +431,7 @@ func _available(id: StringName, confine: bool) -> bool:
 ## offered.
 func _needs_bind(node: Dictionary) -> bool:
 	return node.has("bind") and not _walk.binding.has(String(node["bind"])) \
-		and not _group(node["bind_options"]).get("options", []).is_empty()
+		and not _walk.snap.group(node["bind_options"], _walk.target()).get("options", []).is_empty()
 
 
 ## Whether node `id` holds a leaf once `extra` is added to the bindings (restored afterwards).
@@ -446,7 +449,7 @@ func _has_leaf(id: StringName, confine: bool) -> bool:
 	if _is_leaf_node(node):
 		return true
 	for group_name in node.get("options", []):
-		var options: Array = _group(group_name).get("options", [])
+		var options: Array = _walk.snap.group(group_name, _walk.target()).get("options", [])
 		if not _allowed(options, confine, node.get("drop_tags", [])).is_empty():
 			return true
 	for child in node.get("children", []):
@@ -497,12 +500,6 @@ func _requires_ok(names: Array) -> bool:
 	return true
 
 
-## An option group from the snapshot: the bound target's own group of that name first, else the
-## global one (`Snapshot.group`).
-func _group(group_name: StringName) -> Dictionary:
-	return _walk.snap.group(String(group_name), _walk.target())
-
-
 # --- What Von reads --------------------------------------------------------------------------
 
 
@@ -520,7 +517,7 @@ func _fill(template: String, id: StringName) -> String:
 	var summary := ""
 	var situation := ""
 	if summary_group != &"":
-		var group := _group(summary_group)
+		var group := _walk.snap.group(summary_group, _walk.target())
 		var confinement := _walk.snap.confinement()
 		var confined: bool = (confinement != null
 				and confinement.inside_only

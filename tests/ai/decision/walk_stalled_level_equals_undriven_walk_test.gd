@@ -75,8 +75,8 @@ func run(t: TestContext) -> void:
 	var undriven_snap := _prepared(perception, brain)
 	var driven_snap := _prepared(perception, brain)
 	if not t.require(
-			undriven_snap.get("_demand").facts.get("grenade_ready", false)
-				and driven_snap.get("_demand").facts.get("grenade_ready", false),
+			undriven_snap.facts().get("grenade_ready", false)
+				and driven_snap.facts().get("grenade_ready", false),
 			"set-up: the search finds a throw in both snapshots",
 	):
 		return
@@ -86,7 +86,7 @@ func run(t: TestContext) -> void:
 	var undriven: Array = _levels(planner)
 	planner.driven = true
 	planner.begin(driven_snap, false)
-	var stalls := await _walk(t, planner, driven_snap.get("_demand"))
+	var stalls := await _walk(t, planner, driven_snap)
 	var driven: Array = _levels(planner)
 	t.check(stalls >= 1, "premise: the driven walk stalled (%d stalls)" % stalls)
 	t.check(not undriven.is_empty(), "premise: the walk has levels (%d)" % undriven.size())
@@ -117,7 +117,7 @@ func _levels(planner: Object) -> Array:
 
 
 ## Walk the driven planner to its end, building each group a level stalls on; how many stalled.
-func _walk(t: TestContext, planner: Object, demand: RefCounted) -> int:
+func _walk(t: TestContext, planner: Object, snap: Snapshot) -> int:
 	var stalls := 0
 	var frames := 0
 	while planner.is_pending() and frames < MOST_FRAMES:
@@ -130,7 +130,7 @@ func _walk(t: TestContext, planner: Object, demand: RefCounted) -> int:
 		if need.is_empty():
 			continue
 		stalls += 1
-		_run_steps(demand.steps_of(need["name"], need["id"]))
+		_run_steps(snap.steps_of(need["name"], need["id"]))
 	return stalls
 
 

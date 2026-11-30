@@ -147,7 +147,7 @@ func _compare(
 ) -> void:
 	var goal: String = brain.get("goal")
 	var whole: bool = perception.sense(goal, "", 0).fact("grenade_ready")
-	var full := _full_search_found(perception.sense(goal, "", 0).get("_demand"))
+	var full := _full_search_found(perception.sense(goal, "", 0))
 	t.check(whole == want, "%s: a legal throw %s by G17 (the one-shot search says %s)" % [
 		label, "exists" if want else "does not exist", whole,
 	])
@@ -173,8 +173,7 @@ func _stepped(t: TestContext, perception: Node, size: int, want: bool, label: St
 	var tag := "%s, %d at a time" % [label, size]
 	var snap: Snapshot = perception.sense(goal, "", 0)
 	var older: Snapshot = perception.sense(goal, "", 0)
-	var demand: RefCounted = snap.get("_demand")
-	var search: RefCounted = demand.throw_search(size)
+	var search: RefCounted = snap.throw_search(size)
 	if not t.require(search != null, "%s: a search is begun" % tag):
 		return -1
 	t.check(not snap.facts().has("grenade_ready"), "%s: the fact is not known before" % tag)
@@ -188,15 +187,15 @@ func _stepped(t: TestContext, perception: Node, size: int, want: bool, label: St
 	t.check(guard < 500, "%s: the search ends" % tag)
 	t.expect_eq(search.found, want, "%s: the answer" % tag)
 	t.expect_eq(snap.facts().get("grenade_ready"), want, "%s: the fact the planner finds" % tag)
-	t.expect_eq(_full_search_found(demand), want, "%s: the full groups after it" % tag)
+	t.expect_eq(_full_search_found(snap), want, "%s: the full groups after it" % tag)
 	return kinds.size()
 
 
-## Whether the full throw groups of `demand`'s snapshot hold an option: the shots' group or a
+## Whether the full throw groups of `snap` hold an option: the shots' group or a
 ## target's (what `grenade_ready` was before it was cheap).
-func _full_search_found(demand: RefCounted) -> bool:
-	var found := not (demand.group("grenade_throws")["options"] as Array).is_empty()
-	for id in demand.targets:
-		var group: Dictionary = demand.target_group("grenade_throws", id)
+func _full_search_found(snap: Snapshot) -> bool:
+	var found := not (snap.group("grenade_throws")["options"] as Array).is_empty()
+	for id in snap.analysed():
+		var group: Dictionary = snap.group("grenade_throws", id)
 		found = found or not (group["options"] as Array).is_empty()
 	return found
