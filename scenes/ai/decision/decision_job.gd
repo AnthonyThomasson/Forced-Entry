@@ -169,7 +169,7 @@ func release() -> void:
 
 
 ## Run the job in flight's pieces for as long as the frame's pool allows: the build's start, its
-## hostiles and its finish, the order-refusal step, the throw search, then the walk's levels that
+## hostiles and its finish, the order-refusal step, the prepare steps, then the walk's levels that
 ## Von has answered. Never run inside itself: a transport that answers at once asks for another
 ## round when this one ends.
 func advance() -> void:
