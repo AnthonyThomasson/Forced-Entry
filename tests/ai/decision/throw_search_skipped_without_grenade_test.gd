@@ -38,13 +38,13 @@ func run(t: TestContext) -> void:
 	var perception: Node = brain.get("_perception")
 	var goal: String = brain.get("goal")
 	var bare := _snapshot(perception, goal)
-	t.check(bare["demand"].throw_search(16) == null, "no grenade carried: no throw search")
-	t.check(not bare["demand"].fact("grenade_ready"), "... and grenade_ready is false")
+	t.check(bare.throw_search(16) == null, "no grenade carried: no throw search")
+	t.check(not bare.fact("grenade_ready"), "... and grenade_ready is false")
 	Probe.arm(t.actor(&"d"), 0, 1)
 	var armed := _snapshot(perception, goal)
-	t.check(armed["demand"].throw_search(16) != null, "with a frag in the pack: a throw search")
+	t.check(armed.throw_search(16) != null, "with a frag in the pack: a throw search")
 
 
 ## A snapshot built whole from what the NPC knows now.
-func _snapshot(perception: Node, goal: String) -> Dictionary:
+func _snapshot(perception: Node, goal: String) -> Snapshot:
 	return perception.sense(goal, "", 0)

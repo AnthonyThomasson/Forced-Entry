@@ -72,8 +72,8 @@ func run(t: TestContext) -> void:
 ## was found at built; the sources it went through before are none, as the whole build says.
 func _found(t: TestContext, perception: Node, goal: String) -> void:
 	var engaged: int = t.actor(&"h").get_instance_id()  # an NPC with none analyses one hostile
-	var whole: RefCounted = perception.sense(goal, "", engaged)["demand"]
-	var demand: RefCounted = perception.sense(goal, "", engaged)["demand"]
+	var whole: RefCounted = perception.sense(goal, "", engaged).get("_demand")
+	var demand: RefCounted = perception.sense(goal, "", engaged).get("_demand")
 	t.check(demand.targets.size() >= 2, "found: two hostiles are given full analysis")
 	_search(demand)
 	if not t.require(demand.facts.get("grenade_ready", false), "found: the search finds a throw"):
@@ -109,12 +109,12 @@ func _found(t: TestContext, perception: Node, goal: String) -> void:
 
 ## No throw exists: every group is the empty one, no plan asked, equal to the whole build's.
 func _none(t: TestContext, perception: Node, goal: String) -> void:
-	var whole: RefCounted = perception.sense(goal, "", 0)["demand"]
+	var whole: RefCounted = perception.sense(goal, "", 0).get("_demand")
 	var want := {}
 	for id in whole.targets:
 		want[id] = whole.target_group("grenade_throws", id)
 	var shots_want: Dictionary = whole.group("grenade_throws")
-	var demand: RefCounted = perception.sense(goal, "", 0)["demand"]
+	var demand: RefCounted = perception.sense(goal, "", 0).get("_demand")
 	_search(demand)
 	if not t.require(demand.facts.get("grenade_ready", true) == false, "none: no throw exists"):
 		return

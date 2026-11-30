@@ -4,13 +4,13 @@ extends RefCounted
 ## `leads`, `entries`, `search_rooms`, `explore`, `interactions`, `rooms` and
 ## the grenade throws (`grenade_throws`, the shots' one, and each analysed hostile's); the facts
 ## `leads`, `lead_outside` and `grenade_ready`; and the sections `odds` and `exposure`, which say
-## what the leads and the throws make possible. `AgentSnapshot.build()` hands each snapshot one
-## (`snapshot["demand"]`), filled with what these are built from (the frozen context and knowledge
-## of that decision); the planner asks it for what its snapshot lacks (`group`, `target_group`,
-## `fact`, `section`, `target_section`), and a reader that wants everything (the debug overlay, the
-## spectator card, a test) calls `complete()`. What is built here is stored in the snapshot's own
-## dictionaries, so it is built once and every later reader sees it there. On a world that does not
-## change during the walk the path, every option read and its text are the eager build's.
+## what the leads and the throws make possible. Each `Snapshot` has one of its own, private to it,
+## filled with what these are built from (the frozen context and knowledge of that decision); the
+## snapshot asks it for what it lacks (`group`, `target_group`, `fact`, `section`,
+## `target_section`) and for everything (`complete()`). What is built here is stored in the
+## snapshot's own dictionaries, so it is built once and every later reader sees it there. On a
+## world that does not change during the walk the path, every option read and its text are the
+## eager build's.
 ##
 ## `grenade_ready` is answered by a search that stops at the first throw the NPC could make
 ## (`SnapshotThrows.grenade_possible`); the throw options themselves, with their tags and wording,
@@ -326,7 +326,7 @@ func holds(name: String, id: int) -> bool:
 
 ## Forget the leads built ahead of the walk, and what is made of them: they were made while a stun
 ## could (not) be thrown, so with the entries' rooms left out (or in), and the stack since says
-## otherwise (`AgentSnapshot.reread_claims`). The walk builds them again as it reads them; the
+## otherwise (`Snapshot.reread`). The walk builds them again as it reads them; the
 ## entries do not depend on the stun and stay.
 func forget_leads() -> void:
 	if groups.erase("leads"):
@@ -338,7 +338,7 @@ func forget_leads() -> void:
 
 
 ## Forget the leads and the entries built ahead of the walk that a call or a slot claim came in
-## since (`AgentSnapshot.reread_claims`, the callouts now in `ctx`): the walk builds them again as
+## since (`Snapshot.reread`, the callouts now in `ctx`): the walk builds them again as
 ## it reads them, so two NPCs bound for one doorway take different slots however long the build
 ## took. The leads go too when the entries they leave out the rooms of go and a stun can be thrown.
 func forget_stale_groups() -> void:

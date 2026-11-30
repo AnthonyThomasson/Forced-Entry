@@ -133,7 +133,7 @@ func _confinement(territorial: bool) -> RefCounted:
 
 ## A hand-made decision snapshot: one hostile known, whose fire spots are `spots` and whose throws
 ## are `throws`, with the confinement `c`'s frozen copy.
-func _snapshot(c: RefCounted, spots: Array, throws: Array) -> Dictionary:
+func _snapshot(c: RefCounted, spots: Array, throws: Array) -> Snapshot:
 	var per := {
 		"fire_positions": {
 			"summary": "SUMMARY", "summary_inside": "SUMMARY INSIDE", "options": spots,
@@ -147,7 +147,7 @@ func _snapshot(c: RefCounted, spots: Array, throws: Array) -> Dictionary:
 		"id": "intruder", "label": "Intruder", "desc": "Intruder",
 		"bind": { "target_id": HOSTILE_ID, "target": "Intruder" },
 	}
-	return {
+	return Snapshot.new({
 		"facts": {
 			"threat_known": true, "hostile_known": true, "gun_loaded": true,
 			"grenade_ready": not throws.is_empty(),
@@ -160,7 +160,7 @@ func _snapshot(c: RefCounted, spots: Array, throws: Array) -> Dictionary:
 		},
 		"gun": "pistol",
 		"confinement": c.copy(),
-	}
+	})
 
 
 ## A firing spot option at `p`, its `inside` tag saying whether that is in the house.
@@ -173,7 +173,7 @@ func _spot(id: String, p: Vector2, inside: bool) -> Dictionary:
 
 ## Walks `snap` from COMBAT on a fresh planner under the world, the scripted Von answering by
 ## `rules`: `{ planner, leaf }`, the leaf decided ({} when the walk failed or did not end).
-func _walk(t: TestContext, snap: Dictionary, rules: Array) -> Dictionary:
+func _walk(t: TestContext, snap: Snapshot, rules: Array) -> Dictionary:
 	DecisionStub.rules = rules
 	DecisionStub.requests = []
 	var planner: Node = DecisionPlanner.new()

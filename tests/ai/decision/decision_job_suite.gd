@@ -113,7 +113,7 @@ func test_an_interrupt_cancels_a_job_half_built_and_starts_the_new_one() -> void
 	assert_int(_decided).is_equal(1)
 	assert_dict(_job.last.facts).is_equal({ "build": 1 })
 	var kept_sections: Dictionary = _job.last.sections
-	var kept_demand: RefCounted = _job.last.demand
+	var kept_snapshot: Snapshot = _job.last.snapshot
 	# Then a build spread over frames (a unit per hostile).
 	DecisionPrices.cost_hostile = 1
 	_perception.hostiles = 2
@@ -137,7 +137,7 @@ func test_an_interrupt_cancels_a_job_half_built_and_starts_the_new_one() -> void
 	assert_int(_failed).is_equal(0)
 	assert_dict(_job.last.facts).is_equal({ "build": 1 })
 	assert_dict(_job.last.sections).is_equal(kept_sections)
-	assert_object(_job.last.demand).is_same(kept_demand)
+	assert_object(_job.last.snapshot).is_same(kept_snapshot)
 	# The new build runs on to its end, and only it replaces the last decision.
 	for i in 4:
 		_frame += 1
@@ -237,11 +237,11 @@ func test_the_snapshot_stays_as_built_across_the_jobs_life() -> void:
 		_frame += 1
 		_perception.confinement.label = label
 		_job.advance()
-	var snapshot: Dictionary = _planner.snapshot
+	var snapshot: Snapshot = _planner.snapshot
 	assert_int(_planner.begun).is_equal(1)  # premise: the build is over
-	assert_str(snapshot["confinement"].label).is_equal("the house")  # as at the build's start
+	assert_str(snapshot.confinement().label).is_equal("the house")  # as at the build's start
 	_perception.confinement.label = "the street"  # and after it
-	assert_str(_planner.snapshot["confinement"].label).is_equal("the house")
+	assert_str(_planner.snapshot.confinement().label).is_equal("the house")
 
 
 func test_an_order_it_cannot_carry_out_is_refused_and_replaces_the_confinement_copy() -> void:
@@ -261,9 +261,9 @@ func test_an_order_it_cannot_carry_out_is_refused_and_replaces_the_confinement_c
 	assert_array(_perception.orders.ended).is_equal([[9, "refused"]])
 	assert_bool(_job.last.facts["ordered"]).is_false()
 	assert_int(_planner.begun).is_equal(1)
-	assert_str(_planner.snapshot["confinement"].label).is_equal("the whole house")
+	assert_str(_planner.snapshot.confinement().label).is_equal("the whole house")
 	_perception.confinement.label = "elsewhere"
-	assert_str(_planner.snapshot["confinement"].label).is_equal("the whole house")  # a copy
+	assert_str(_planner.snapshot.confinement().label).is_equal("the whole house")  # a copy
 
 
 func test_a_build_is_stale_when_its_claim_time_entry_differs() -> void:
@@ -333,7 +333,7 @@ func test_a_carried_out_order_leaves_the_snapshot_as_built() -> void:
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()
 	assert_array(_perception.orders.ended).is_empty()
-	assert_str(_planner.snapshot["confinement"].label).is_equal("the ordered room")
+	assert_str(_planner.snapshot.confinement().label).is_equal("the ordered room")
 	assert_bool(_job.last.facts.has("ordered")).is_false()
 
 

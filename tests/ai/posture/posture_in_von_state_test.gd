@@ -72,8 +72,8 @@ func run(t: TestContext) -> void:
 	var goal: String = brain.get("goal")
 	defender.posture.set_stance(&"crouch")
 	t.expect_eq(defender.posture.stance(), &"crouch", "set-up: the defender is crouching")
-	var low: String = perception.sense(goal, "", 0)["sections"]["situation"]
+	var low: String = perception.sense(goal, "", 0).sections()["situation"]
 	t.check(low.contains("You are crouching."), "a crouching defender's situation says so: " + low)
 	defender.posture.set_stance(&"stand")
-	var high: String = perception.sense(goal, "", 0)["sections"]["situation"]
+	var high: String = perception.sense(goal, "", 0).sections()["situation"]
 	t.check(not high.contains("crouch"), "and standing again it does not: " + high)

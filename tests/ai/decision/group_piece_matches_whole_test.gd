@@ -1,5 +1,5 @@
 extends GameTest
-## The group piece's stepped build (`SnapshotDemand.group_steps` / `grenade_steps`: the leads, the
+## The group piece's stepped build (`Snapshot.group_steps` / `grenade_steps`: the leads, the
 ## entries while a stun can be thrown, and the throws at the hostile the throw search found one at,
 ## a lead, a doorway or a grenade kind a step) gives the groups the one-shot build gives, at every
 ## pace: the options, their wording, the summary and the `lead_pos` the controller radios, with an
@@ -101,7 +101,7 @@ func _compare(
 	t: TestContext, brain: Node, perception: Node, label: String, stun: bool
 ) -> void:
 	var goal: String = brain.get("goal")
-	var want := _groups(perception.sense(goal, "", 0)["demand"], false, stun)
+	var want := _groups(perception.sense(goal, "", 0).get("_demand"), false, stun)
 	if not stun:
 		t.check(
 			(want["leads"]["options"] as Array).size() >= 2,
@@ -114,15 +114,15 @@ func _compare(
 	# One count for each group built, whatever the pace (not one a step): on a snapshot of its own,
 	# no older one completed beside it.
 	var counted: Dictionary = SnapshotCounts.built.duplicate()
-	_run(t, perception.sense(goal, "", 0)["demand"].group_steps(), 1, {}, label)
+	_run(t, perception.sense(goal, "", 0).group_steps(), 1, null, label)
 	t.expect_eq(_rise(counted, "leads"), 1, "%s: the leads are counted once" % label)
 	t.expect_eq(_rise(counted, "entries"), 1 if stun else 0, "%s: the entries too" % label)
-	_built_whole_midway(t, perception.sense(goal, "", 0)["demand"], label)
+	_built_whole_midway(t, perception.sense(goal, "", 0).get("_demand"), label)
 	for pace: int in PACES:
 		var tag := "%s, %d at a time" % [label, pace]
-		var snap: Dictionary = perception.sense(goal, "", 0)
-		var older: Dictionary = perception.sense(goal, "", 0)
-		var demand: RefCounted = snap["demand"]
+		var snap: Snapshot = perception.sense(goal, "", 0)
+		var older: Snapshot = perception.sense(goal, "", 0)
+		var demand: RefCounted = snap.get("_demand")
 		var units := _run(t, demand.group_steps(), pace, older, tag)
 		t.check(units >= 2, "%s: the groups took a step each (%d)" % [tag, units])
 		var search: RefCounted = demand.throw_search(16)
@@ -164,11 +164,11 @@ func _rise(before: Dictionary, name: String) -> int:
 
 
 ## The leads built while no stun was in the stack are forgotten when the stack says one is
-## (`AgentSnapshot.reread_claims`): the walk then builds the leads the entries' rooms are left out
+## (`Snapshot.reread`): the walk then builds the leads the entries' rooms are left out
 ## of, as a snapshot that had the stun from the start does.
 func _stun_arrives(t: TestContext, brain: Node, perception: Node) -> void:
 	var goal: String = brain.get("goal")
-	var late: RefCounted = perception.sense(goal, "", 0)["demand"]
+	var late: RefCounted = perception.sense(goal, "", 0).get("_demand")
 	var steps: RefCounted = late.group_steps()
 	while steps.next_kind() != Kind.DONE:
 		steps.step()
@@ -177,14 +177,14 @@ func _stun_arrives(t: TestContext, brain: Node, perception: Node) -> void:
 	late.forget_leads()
 	t.check(not late.groups.has("leads"), "the leads made without the entries are forgotten")
 	t.check(not (late.built as Array).has("leads"), "and are no longer listed as built")
-	var early: RefCounted = perception.sense(goal, "", 0)["demand"]
+	var early: RefCounted = perception.sense(goal, "", 0).get("_demand")
 	early.stun_stack = true
 	t.expect_eq(late.group("leads"), early.group("leads"), "the leads built again are the stun's")
 
 
 ## The steps run `pace` at a time to their end, an older snapshot completed after each batch:
 ## how many units of work they took (0 for no steps).
-func _run(t: TestContext, steps: RefCounted, pace: int, older: Dictionary, tag: String) -> int:
+func _run(t: TestContext, steps: RefCounted, pace: int, older: Snapshot, tag: String) -> int:
 	if steps == null:
 		return 0
 	var units := 0
@@ -196,8 +196,8 @@ func _run(t: TestContext, steps: RefCounted, pace: int, older: Dictionary, tag: 
 				break
 			units += 1 if kind == Kind.UNIT else 0
 			steps.step()
-		if not older.is_empty():
-			older["demand"].complete()
+		if older != null:
+			older.complete()
 		guard += 1
 	t.check(guard < 500, "%s: the steps end" % tag)
 	return units

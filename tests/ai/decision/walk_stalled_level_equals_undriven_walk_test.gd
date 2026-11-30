@@ -75,8 +75,8 @@ func run(t: TestContext) -> void:
 	var undriven_snap := _prepared(perception, brain)
 	var driven_snap := _prepared(perception, brain)
 	if not t.require(
-			undriven_snap["demand"].facts.get("grenade_ready", false)
-				and driven_snap["demand"].facts.get("grenade_ready", false),
+			undriven_snap.get("_demand").facts.get("grenade_ready", false)
+				and driven_snap.get("_demand").facts.get("grenade_ready", false),
 			"set-up: the search finds a throw in both snapshots",
 	):
 		return
@@ -86,7 +86,7 @@ func run(t: TestContext) -> void:
 	var undriven: Array = _levels(planner)
 	planner.driven = true
 	planner.begin(driven_snap, false)
-	var stalls := await _walk(t, planner, driven_snap["demand"])
+	var stalls := await _walk(t, planner, driven_snap.get("_demand"))
 	var driven: Array = _levels(planner)
 	t.check(stalls >= 1, "premise: the driven walk stalled (%d stalls)" % stalls)
 	t.check(not undriven.is_empty(), "premise: the walk has levels (%d)" % undriven.size())
@@ -97,11 +97,10 @@ func run(t: TestContext) -> void:
 
 ## A snapshot of the situation with the groups the job builds ahead of the walk built, and the
 ## grenade piece left out: the groups the walk reads are not built.
-func _prepared(perception: Node, brain: Node) -> Dictionary:
-	var snap: Dictionary = perception.sense(brain.get("goal"), "", 0)
-	var demand: RefCounted = snap["demand"]
-	_run_steps(demand.group_steps())
-	_run_steps(demand.throw_search(1000))
+func _prepared(perception: Node, brain: Node) -> Snapshot:
+	var snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
+	_run_steps(snap.group_steps())
+	_run_steps(snap.throw_search(1000))
 	return snap
 
 

@@ -358,11 +358,10 @@ func observe(rooms: Array) -> void:
 ## BUILD pass — run at the start of each decision. Gather what the NPC currently knows (contacts,
 ## allies' callouts, learned house knowledge, lost hostiles) and hand it, with the goal and the
 ## behaviour's current-activity line, to the snapshot author (agent_snapshot.gd), which turns it
-## into the decision snapshot the planner walks: { facts, sections, sections_per_target, options },
-## with a frozen copy of its `confinement`.
+## into the decision `Snapshot` the planner walks, which carries a frozen copy of its `confinement`.
 ## The author reads this knowledge and the combat geometry only — it writes no memory and holds no
 ## policy. This builds the whole snapshot in one call: `begin_sense` stepped to its end.
-func sense(goal: String, activity: String, engaged_id := 0) -> Dictionary:
+func sense(goal: String, activity: String, engaged_id := 0) -> Snapshot:
 	var staged := begin_sense(goal, activity, engaged_id)
 	var _walks: RefCounted = hold_walks()
 	while not staged.done():
@@ -390,12 +389,6 @@ func begin_sense(goal: String, activity: String, engaged_id := 0) -> RefCounted:
 ## `snapshot-staged.md`).
 func hold_walks() -> RefCounted:
 	return _snapshot.hold_walks()
-
-
-## Read the radio callouts again for the snapshot built some frames ago and make what it made of
-## them again (`AgentSnapshot.reread_claims`).
-func reread_claims(snapshot: Dictionary) -> void:
-	_snapshot.reread_claims(snapshot, hearing.callouts())
 
 
 ## What the NPC knows as a build starts (what the snapshot author reads).

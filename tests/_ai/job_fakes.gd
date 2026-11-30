@@ -64,6 +64,7 @@ class FakePerception:
 	var entry := &"root"
 	var confinement := Builds.FakeConfinement.new()
 	var orders := Builds.FakeOrders.new()
+	var hearing := Builds.FakeHearing.new()
 	var hostiles := 2
 	## The kinds of the pieces of each hostile's analysis (`Builds.FakeBuild.run`).
 	var run: Array = [1]
@@ -71,9 +72,9 @@ class FakePerception:
 	var ambush := 0
 	var order_options: Array = []
 	var builds: Array = []
-	## The throw search the next build's demand hands out (null: none).
+	## The throw search the next build's snapshot hands out (null: none).
 	var search: RefCounted
-	## The group steps (leads, entries) and the throws' the next build's demand hands out (null:
+	## The group steps (leads, entries) and the throws' the next build's snapshot hands out (null:
 	## none).
 	var groups: RefCounted
 	var grenades: RefCounted
@@ -83,9 +84,6 @@ class FakePerception:
 	func hold_walks() -> RefCounted:
 		memos_held += 1
 		return RefCounted.new()
-
-	func reread_claims(_snapshot: Dictionary) -> void:
-		rereads += 1
 
 	func quick_facts() -> Dictionary:
 		return { "entry": entry }
@@ -110,7 +108,7 @@ class FakePlanner:
 	signal piece_ready()
 	var driven := false
 	var levels := 2
-	var snapshot := {}
+	var snapshot: Snapshot
 	var continuing := false
 	var begun := 0
 	var cancelled := 0
@@ -124,7 +122,7 @@ class FakePlanner:
 	var _pending := false
 	var _ready := false
 
-	func begin(snap: Dictionary, ongoing: bool) -> void:
+	func begin(snap: Snapshot, ongoing: bool) -> void:
 		snapshot = snap
 		continuing = ongoing
 		begun += 1

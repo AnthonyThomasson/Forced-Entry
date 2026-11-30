@@ -1,7 +1,7 @@
 class_name CombatKnowledge extends RefCounted
 ## AI PERCEPTION sub-domain — what a decision knows of the fight, as its build started
-## (`decision_knowledge.gd`); the radio's `callouts` alone are read again later
-## (`AgentSnapshot.reread_claims`).
+## (`decision_knowledge.gd`). The radio's calls alone are read again later, into the context's own
+## `callouts`, the one source of them once the build has started (`Snapshot.reread`).
 
 ## The kinds of grenade it holds, the bodies a throw's line goes through and where the civilians a
 ## throw is kept off stand (the last two empty with no grenade).

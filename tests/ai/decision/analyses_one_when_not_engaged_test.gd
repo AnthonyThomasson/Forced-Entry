@@ -51,7 +51,7 @@ func run(t: TestContext) -> void:
 	for i in SPOTS.size():
 		ids.append(t.actor(StringName("h%d" % i)).get_instance_id())
 	var perception: Node = brain.get("_perception")
-	var whole: Dictionary = perception.sense(brain.get("goal"), "", 0)
+	var whole: Snapshot = perception.sense(brain.get("goal"), "", 0)
 	var staged = perception.begin_sense(brain.get("goal"), "", 0)
 	var kinds: Array = []
 	while not staged.done():
@@ -63,10 +63,10 @@ func run(t: TestContext) -> void:
 		"one run of pieces: the nearest hostile's",
 	)
 	for snap in [whole, staged.result()]:
-		var who: Array = (snap["sections_per_target"] as Dictionary).keys()
+		var who: Array = snap.sections_per_target().keys()
 		t.expect_eq(who, [ids[0]], "only the nearest hostile is analysed")
 		var listed: Array = []
-		for o in snap["options"]["hostiles"]["options"]:
+		for o in snap.options()["hostiles"]["options"]:
 			listed.append(o["bind"]["target_id"])
 		t.expect_eq(listed, ids, "all four hostiles are listed, nearest first")
 	_engaged_after_the_start(t, brain, ids)
@@ -84,7 +84,7 @@ func _engaged_after_the_start(t: TestContext, brain: Node, ids: Array) -> void:
 		staged.step()
 	brain.get("_behavior").fight.engage_id = 0
 	t.expect_eq(
-		(staged.result()["sections_per_target"] as Dictionary).keys(), [ids[0]],
+		staged.result().sections_per_target().keys(), [ids[0]],
 		"engaging the farthest hostile after the start leaves the build as it began",
 	)
 
@@ -109,8 +109,8 @@ func _nearest_out_of_sight(t: TestContext, brain: Node, ids: Array) -> void:
 		known.size() == SPOTS.size() and known[0]["id"] == ids[0],
 		"set-up: it is still known, and still the nearest by its last known spot",
 	)
-	var later: Dictionary = perception.sense(brain.get("goal"), "", 0)
+	var later: Snapshot = perception.sense(brain.get("goal"), "", 0)
 	t.expect_eq(
-		(later["sections_per_target"] as Dictionary).keys(), [ids[1]],
+		later.sections_per_target().keys(), [ids[1]],
 		"the nearest hostile in sight is the one analysed, not the nearer remembered one",
 	)

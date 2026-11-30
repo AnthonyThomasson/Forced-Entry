@@ -4,8 +4,8 @@ extends RefCounted
 ## whether it is inside a confined subtree, the path chosen so far, the level's options and its
 ## per-level records. `begin` resets it for each walk; the planner reads and writes it as it steps.
 
-## The perception snapshot the walk in flight decides over.
-var snap := {}
+## The perception snapshot the walk in flight decides over (an empty one before any walk).
+var snap := Snapshot.new()
 ## The node whose level is being decided.
 var node: StringName = &""
 ## Bound values so far (e.g. { "target": "Intruder", "target_id": 123 }).
@@ -22,10 +22,11 @@ var bind_level := false
 var levels: Array = []
 ## When the in-flight question was sent.
 var asked_ms := 0
-## Whether a read of a group not built stalls the level (a driven walk's piece) rather than builds
-## it, and the `{ name, id }` of the group the level stalled on (`DecisionPlanner.stalled`).
-var armed := false
-var need := {}
+
+
+## The bound hostile a read of the snapshot is for (`Snapshot.GLOBAL` with none bound).
+func target() -> int:
+	return binding.get("target_id", Snapshot.GLOBAL)
 
 
 ## What a level changes, kept for the level to run again from the start (a stalled one).

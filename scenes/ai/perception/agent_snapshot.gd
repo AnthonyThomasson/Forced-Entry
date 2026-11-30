@@ -31,7 +31,6 @@ const SnapshotOptions = preload("res://scenes/ai/perception/snapshot/snapshot_op
 const SnapshotThrows = preload("res://scenes/ai/perception/snapshot/snapshot_throws.gd")
 const SnapshotOrders = preload("res://scenes/ai/perception/snapshot/snapshot_orders.gd")
 const SnapshotDemand = preload("res://scenes/ai/perception/snapshot/snapshot_demand.gd")
-const StackClaim = preload("res://scenes/ai/perception/stack/stack_claim.gd")
 
 ## The shared vocabulary and tuning. The perception's apply_config() hands it the NPC's tuning
 ## (`vocab.tuning`), which it reads live; only the perception's geometry modules take copies.
@@ -84,13 +83,12 @@ func bind(character: Node) -> void:
 ## string Von ranks against; `activity` is the behaviour's line for what the NPC is doing now. The
 ## perception hands in the knowledge this reads over (`knowledge`, see the perception's `sense()`):
 ## its `contacts`, the `callouts` heard, learned rooms/objects, interactables, the NPC's post and
-## entry point, and lost hostiles. Returns { facts, sections, sections_per_target, options, gun,
-## demand }: `demand` builds the groups and facts the walk reads rarely (`snapshot_demand.gd`) when
-## it first reads them, so the snapshot holds those only once something has. This runs every piece
-## of a staged build (`begin_build`) in one go.
+## entry point, and lost hostiles. Returns the `Snapshot`, which builds the groups and facts the
+## walk reads rarely when it first reads them, so it holds those only once something has. This runs
+## every piece of a staged build (`begin_build`) in one go.
 func build(
 	rooms: Array, goal: String, activity: String, knowledge: DecisionKnowledge
-) -> Dictionary:
+) -> Snapshot:
 	var staged := begin_build(rooms, goal, activity, func() -> DecisionKnowledge: return knowledge)
 	var _walks: RefCounted = hold_walks()
 	while not staged.done():
@@ -368,7 +366,7 @@ func _rest_piece(staged: SnapshotBuild, t: Dictionary, pin: Dictionary) -> void:
 		"advance_positions": _options.advance_group(ctx, t, a),
 		"melee": _options.melee_group(ctx["self_pos"], t),
 	}
-	parts["per_sections"][t["id"]] = _target_sections(ctx, t, a)
+	parts["per_sections"][t["id"]] = _sections.target_sections(ctx, t, a)
 
 
 ## A copy of contact `t` with its hostile read once: the eye its posture sets and the twin rid to
@@ -381,8 +379,8 @@ func _pinned(t: Dictionary) -> Dictionary:
 	return pin
 
 
-## The FINISH piece: what the whole decision shares, the facts, the option groups, the demand that
-## builds the rest when the walk reads it, and the sections; the snapshot is done.
+## The FINISH piece: what the whole decision shares, the facts, the option groups, the sections and
+## the snapshot that holds them and builds the rest when the walk reads it; the build is done.
 func _finish_build(staged: SnapshotBuild) -> void:
 	var ctx := staged.ctx
 	var parts := staged.parts
@@ -395,75 +393,16 @@ func _finish_build(staged: SnapshotBuild) -> void:
 	demand.texts = _sections
 	demand.throws = _throws
 	demand.targets = parts["targets"]
-	demand.per_sections = parts["per_sections"]
 	demand.ctx = ctx
 	demand.stun_stack = parts["stun_stack"]
-	demand.groups = options
-	demand.facts = facts
 	var sections := _state_sections(ctx, parts, staged.goal, staged.activity)
-	demand.sections = sections
 	ctx["analyses"] = parts["analyses"]
-	var snapshot := {
+	var held := {
 		"facts": facts, "sections": sections, "sections_per_target": parts["per_sections"],
-		"options": options, "gun": vocab.gun_noun(parts["gun"]), "demand": demand,
+		"options": options, "gun": vocab.gun_noun(parts["gun"]),
 	}
-	snapshot.merge(staged.frozen)
-	staged.finish(snapshot)
-
-
-## The radio callouts read again for a snapshot built some frames ago (`callouts`: what the NPC
-## hears now), and what the snapshot made of the ones it was built with made again: who holds each
-## flank side of a hostile (`held_by`, so the flank options, their summary and the allies and
-## flanks sections), the allies on a hostile (the hostile group's wording), whether the stack holds
-## a stun. A teammate's claim that came in while the build was spread over frames is seen, so two
-## NPCs on one target take different sides. The groups, facts and sections built when the walk
-## first reads them read the callouts then, as they always have; the leads and entries the group
-## piece built ahead are forgotten when a call or a slot claim they read came in since
-## (`SnapshotDemand.forget_stale_groups`), and the walk builds them again. Called by the decision
-## job as its grenade piece ends, the last thing before the walk; nothing is made again when the
-## callouts are as the build read them. Holds the walked-route memo while it does
-## (`SnapshotDemand.open`).
-func reread_claims(snapshot: Dictionary, callouts: Array) -> void:
-	var demand: SnapshotDemand = snapshot["demand"]
-	var ctx: Dictionary = demand.ctx
-	var _walks: RefCounted = demand.open()
-	if callouts == ctx["callouts"]:
-		return
-	ctx["callouts"] = callouts
-	DecisionScope.combat_of(ctx).callouts = ctx["callouts"]
-	for id in demand.targets:
-		var target: Dictionary = demand.targets[id]
-		for side: Dictionary in target["a"]["flanks"]:
-			side["held_by"] = _tactics.side_holder(
-				target["t"], target["a"]["front"], side["side"], ctx["allies"], callouts
-			)
-		snapshot["options"]["per_target"][id]["flank_sides"] = _options.flank_group(
-			target["t"], target["a"], DecisionScope.rooms_of(ctx)
-		)
-		var texts := _target_sections(ctx, target["t"], target["a"])
-		for name in texts:
-			demand.per_sections[id][name] = texts[name]
-	snapshot["options"]["hostiles"] = _options.hostile_group(
-		ctx, ctx["hostiles"], ctx["analyses"]
-	)
-	var stun_stack := _stun_stack(ctx)
-	if stun_stack != demand.stun_stack:
-		demand.forget_leads()  # Made with other rooms left out of them than the stack now says.
-	demand.stun_stack = stun_stack
-	demand.forget_stale_groups()
-	snapshot["facts"]["stack_has_stun"] = demand.stun_stack
-	for name in ["allies", "flanks"]:
-		snapshot["sections"][name] = _primary_section(snapshot, ctx, name)
-
-
-## The state section `name` (`allies` or `flanks`) of the snapshot, taken from the nearest hostile
-## with full analysis as `_state_sections` does.
-func _primary_section(snapshot: Dictionary, ctx: Dictionary, name: String) -> String:
-	var per_sections: Dictionary = snapshot["sections_per_target"]
-	var primary := SnapshotSections.primary_id(ctx["hostiles"], per_sections)
-	if primary != SnapshotSections.NO_PRIMARY:
-		return per_sections[primary][name]
-	return _sections.allies_text(ctx, {}, {}) if name == "allies" else ""
+	held.merge(staged.frozen)
+	staged.finish(Snapshot.new(held, demand, _tactics))
 
 
 ## The ids of the hostiles that get full analysis (fire, flank, advance and melee options, and
@@ -493,32 +432,17 @@ func _analysed_ids(ctx: Dictionary) -> Array:
 	return selected
 
 
-## The sections re-framed around hostile `t` (geometry `a`) that need no throw: flanks and allies.
-## Its exposure, which says what grenades it can throw, is `demand`'s.
-func _target_sections(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
-	return {
-		"flanks": _sections.flanks_text(t, a),
-		"allies": _sections.allies_text(ctx, t, a),
-	}
-
-
 ## What the whole decision shares beyond the hostiles: whether the stack has a stun (`stun_stack`),
 ## the gun it fights with (`gun`) and its rounds (`ammo`, -1 without one); the damage taken (`dmg`)
 ## was read by the START.
 ## The doorways to enter by, the leads, the throws and the other groups the walk reads rarely are
 ## `demand`'s.
 func _shared(ctx: Dictionary) -> Dictionary:
-	var stun_stack := _stun_stack(ctx)
+	var stun_stack := SnapshotSections.stun_stack(ctx)
 	# Rounds in the gun it fights with (-1 without one): the AI shoots, reloads and plans around it.
 	var gun: int = _character.inventory.gun_slot()
 	var ammo: int = _character.weapon.ammo.rounds(gun) if gun >= 0 else -1
 	return { "stun_stack": stun_stack, "gun": gun, "ammo": ammo }
-
-
-## Whether the stack has a stun: the NPC carries one, or a call on the radio says an ally does.
-func _stun_stack(ctx: Dictionary) -> bool:
-	return (DecisionScope.combat_of(ctx).carried_grenades.has(&"stun")
-			or ctx["callouts"].any(func(c): return int(StackClaim.decode(c).get("stuns", 0)) > 0))
 
 
 ## The named facts a `requires` or an entry rule gates on, from the context and the `parts` worked

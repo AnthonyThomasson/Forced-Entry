@@ -131,7 +131,7 @@ func _rebake(t: TestContext, brain: Node, perception: Node, views: RefCounted) -
 ## The lead group of a fresh snapshot, and how many walks building it computed:
 ## `{ leads, walks }`.
 func _leads(brain: Node, perception: Node, views: RefCounted) -> Dictionary:
-	var demand = perception.sense(brain.get("goal"), "", 0)["demand"]
+	var demand = perception.sense(brain.get("goal"), "", 0).get("_demand")
 	var before: int = views.walk_queries
 	var leads: Dictionary = demand.group("leads")
 	return { "leads": leads, "walks": views.walk_queries - before }

@@ -67,7 +67,7 @@ var _cursor := Cursor.new()
 ## The doorway views' walked-route memo, held while the job's pieces run together in a frame
 ## (`hold_walks`), never kept between frames, nor into the walk.
 var _walks: RefCounted
-var _snapshot := {}
+var _snapshot: Snapshot
 ## The id of the order the build started with (-1: none): the refusal step judges that one.
 var _order_seen := -1
 ## Whether `advance` is running (`Run`): a synchronous answer from Von must not run it again inside
@@ -153,7 +153,7 @@ func cancel() -> void:
 	_build = null
 	_cursor.take_up(null)
 	_walks = null
-	_snapshot = {}
+	_snapshot = null
 	_stage = Stage.IDLE
 	Roster.leave(get_instance_id())
 
@@ -250,7 +250,7 @@ func _refusal() -> bool:
 	if not _take(Budget.cost_refusal):
 		return false
 	_refuse_order()
-	_cursor.take_up(_snapshot["demand"].group_steps() if _entry == &"root" else null)
+	_cursor.take_up(_snapshot.group_steps() if _entry == &"root" else null)
 	_stage = Stage.GROUP
 	return true
 
@@ -261,7 +261,7 @@ func _refusal() -> bool:
 func _group_piece() -> bool:
 	if not _run_steps(group_cost_of, GroupBuild.Kind.DONE):
 		return false
-	_cursor.take_up(_snapshot["demand"].throw_search(ThrowSpots.block_size))
+	_cursor.take_up(_snapshot.throw_search(ThrowSpots.block_size))
 	_stage = Stage.THROW
 	return true
 
@@ -270,7 +270,7 @@ func _group_piece() -> bool:
 func _throw_piece() -> bool:
 	if not _run_steps(throw_cost_of, ThrowSearch.Kind.DONE):
 		return false
-	_cursor.take_up(_snapshot["demand"].grenade_steps())
+	_cursor.take_up(_snapshot.grenade_steps())
 	_stage = Stage.GRENADE
 	return true
 
@@ -284,7 +284,7 @@ func _grenade_piece() -> bool:
 	if not _run_steps(group_cost_of, GroupBuild.Kind.DONE):
 		return false
 	_cursor.take_up(null)
-	perception.reread_claims(_snapshot)
+	_snapshot.reread(perception.hearing.callouts())
 	planner.begin(_snapshot, bool(ongoing.call()))
 	_stage = Stage.WALK
 	return true
@@ -300,7 +300,7 @@ func _walk_piece() -> bool:
 	planner.step()
 	var need: Dictionary = planner.stalled()
 	if not need.is_empty():
-		_cursor.take_up(_snapshot["demand"].steps_of(need["name"], need["id"]))
+		_cursor.take_up(_snapshot.steps_of(need["name"], need["id"]))
 		if _cursor.steps == null:
 			# A level stalled on a group that is built: no step to take, and the level would stall
 			# again at once. Build it whole, loudly (`push_error` fails every test through the log
@@ -317,11 +317,7 @@ func _walk_piece() -> bool:
 
 ## The group `need` (`{ name, id }`) built whole, for a stall `steps_of` gave no steps for.
 func _build_whole(need: Dictionary) -> void:
-	var demand: RefCounted = _snapshot["demand"]
-	if need["id"] == demand.GLOBAL:
-		demand.group(need["name"])
-	else:
-		demand.target_group(need["name"], need["id"])
+	_snapshot.group(need["name"], need["id"])
 
 
 ## The group the walk's level stalled on, built a priced step at a time; the level runs again as it
@@ -439,25 +435,21 @@ func _steps_next_cost(prices: Callable, done_kind: int) -> int:
 func _complete_build() -> void:
 	_snapshot = _build.result()
 	_build = null
-	last.facts = _snapshot["facts"]
-	last.sections = _snapshot["sections"]
-	last.demand = _snapshot["demand"]
-	last.analysed = _snapshot["sections_per_target"].keys()
+	last.snapshot = _snapshot
 	_stage = Stage.REFUSAL
 
 
 ## The order-refusal step: an order it cannot carry out (a room or doorway it does not know) is said
 ## so and dropped, and the walk is the NPC's own: its confinement holds no order's rules from this
-## tick on, and in the snapshot the walk decides over.
+## tick on, and in the snapshot the walk decides over (`Snapshot.refuse`).
 func _refuse_order() -> void:
 	var held: Dictionary = perception.orders.current()
 	if (held.is_empty()
 			or int(held["id"]) != _order_seen
-			or not (_snapshot["options"]["order"]["options"] as Array).is_empty()):
+			or not (_snapshot.group("order")["options"] as Array).is_empty()):
 		return
 	perception.orders.end(held["id"], "refused")
-	last.facts["ordered"] = false
-	_snapshot["confinement"] = refresh.call().copy()
+	_snapshot.refuse(refresh.call().copy())
 
 
 ## The steps in hand and the kind of their next one as they last said it: asking prepares the step,

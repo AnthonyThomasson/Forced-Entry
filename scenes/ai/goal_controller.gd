@@ -256,7 +256,7 @@ func debug_status() -> String:
 ## `decision_reason`: the force reason, e.g. "task resolved" or "way blocked", or "cadence"; a
 ## decision has landed when `decisions` has grown and `decision.pending` is false), and
 ## where it may act now (`confinement`, the perception's confinement's `view()`). It completes the
-## last decision's snapshot (builds the groups the walk did not read, `SnapshotDemand.complete`),
+## last decision's snapshot (builds the groups the walk did not read, `Snapshot.complete`),
 ## which changes no decision the NPC makes.
 func debug_state() -> Dictionary:
 	_job.last.complete()

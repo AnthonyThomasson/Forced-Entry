@@ -2,7 +2,7 @@ extends GameTest
 ## A teammate's stack slot claimed while the decision job searches for a throw or builds the
 ## throws it found is seen by the entries the walk reads. The group piece builds the entries
 ## (their picks claim a slot from the live ledger, `SnapshotOptions._entry_pick`) before the throw
-## piece, so the callouts read again as the walk begins (`AgentSnapshot.reread_claims`) make the
+## piece, so the callouts read again as the walk begins (`Snapshot.reread`) make the
 ## entries again when a claim came in since: two NPCs bound for one doorway then take different
 ## slots however long the decision takes.
 ##
@@ -112,10 +112,10 @@ func _building(job: RefCounted) -> bool:
 
 
 ## The ENTER options of the snapshot's entries as the walk reads them (built now unless built).
-func _entries(snapshot: Dictionary) -> Array:
-	return snapshot["demand"].group("entries")["options"]
+func _entries(snapshot: Snapshot) -> Array:
+	return snapshot.group("entries")["options"]
 
 
 ## The ids of the lead options of the snapshot's leads as the walk reads them.
-func _leads(snapshot: Dictionary) -> Array:
-	return snapshot["demand"].group("leads")["options"].map(func(o): return o["id"])
+func _leads(snapshot: Snapshot) -> Array:
+	return snapshot.group("leads")["options"].map(func(o): return o["id"])

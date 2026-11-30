@@ -67,8 +67,8 @@ func _throws(t: TestContext) -> void:
 	if not t.require(await t.until(seen, 3.0), "set-up: the invader sees the householder"):
 		return
 	var perception: Node = brain.get("_perception")
-	var fast_demand = perception.sense(brain.get("goal"), "", 0)["demand"]
-	var plain_demand = perception.sense(brain.get("goal"), "", 0)["demand"]
+	var fast_demand = perception.sense(brain.get("goal"), "", 0).get("_demand")
+	var plain_demand = perception.sense(brain.get("goal"), "", 0).get("_demand")
 	(plain_demand.ctx as Dictionary).erase("tactics_cache")
 	var fast_groups := _throw_groups(fast_demand)
 	var plain_groups := _throw_groups(plain_demand)
@@ -87,15 +87,15 @@ func _throws(t: TestContext) -> void:
 func _snaps(t: TestContext) -> void:
 	var brain := t.controller(&"i", &"debug_state")
 	var perception: Node = brain.get("_perception")
-	var fast: Dictionary = perception.sense(brain.get("goal"), "", 0)
-	var plain: Dictionary = perception.sense(brain.get("goal"), "", 0)
-	(plain["demand"].ctx as Dictionary).erase("tactics_cache")
-	fast["demand"].complete()
-	plain["demand"].complete()
-	t.expect_eq(fast["options"], plain["options"], "the full option set equals the plain one")
-	t.expect_eq(fast["facts"], plain["facts"], "the full facts equal the plain ones")
-	t.expect_eq(fast["sections"], plain["sections"], "the full sections equal the plain ones")
-	var hits := _hits(fast["demand"], "snaps")
+	var fast: Snapshot = perception.sense(brain.get("goal"), "", 0)
+	var plain: Snapshot = perception.sense(brain.get("goal"), "", 0)
+	(plain.get("_demand").ctx as Dictionary).erase("tactics_cache")
+	fast.complete()
+	plain.complete()
+	t.expect_eq(fast.options(), plain.options(), "the full option set equals the plain one")
+	t.expect_eq(fast.facts(), plain.facts(), "the full facts equal the plain ones")
+	t.expect_eq(fast.sections(), plain.sections(), "the full sections equal the plain ones")
+	var hits := _hits(fast.get("_demand"), "snaps")
 	t.check(hits > 0, "a point is snapped once a decision (%d asks kept)" % hits)
 
 

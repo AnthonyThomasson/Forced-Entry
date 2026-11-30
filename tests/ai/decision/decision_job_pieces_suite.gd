@@ -1,11 +1,11 @@
 extends UnitSuite
 ## Native unit suite (pure logic): the decision job's group piece, throw piece and grenade piece and
 ## the memo it holds, stepped by `DecisionBudget.frame_source` with no engine frames
-## (`decision_job_suite` holds the rest of the job). A fake build is its own demand and hands the
-## job steps of scripted kinds; the job runs one step per priced unit between the order-refusal
-## step and the walk (the groups, the throw search, the throws it found), the callouts read again
-## as the last of them ends, the last thing before the walk, and the walked-route memo held only
-## while the pieces run together in a frame.
+## (`decision_job_suite` holds the rest of the job). A fake build ends in a fake `Snapshot` that
+## hands the job steps of scripted kinds; the job runs one step per priced unit between the
+## order-refusal step and the walk (the groups, the throw search, the throws it found), the
+## callouts read again as the last of them ends, the last thing before the walk, and the
+## walked-route memo held only while the pieces run together in a frame.
 
 const Job := preload("res://scenes/ai/decision/decision_job.gd")
 const Cadence := preload("res://scenes/ai/npc_cadence.gd")
@@ -122,7 +122,7 @@ func test_an_event_during_a_build_is_not_weighed_by_it_and_does_not_restart_it()
 	# Its start, its two hostiles, the retreat spots and its finish: the three more spotted since
 	# were never weighed.
 	assert_int(_perception.builds[0].steps).is_equal(5)
-	assert_str(_planner.snapshot["confinement"].label).is_equal("the house")
+	assert_str(_planner.snapshot.confinement().label).is_equal("the house")
 
 
 func test_noting_what_the_job_needs_next_does_not_run_the_throw_search_again() -> void:

@@ -149,9 +149,9 @@ func _compare(
 		t: TestContext, brain: Node, perception: Node, label: String, want: bool,
 ) -> Dictionary:
 	var views: RefCounted = perception.views.views
-	var cheap_snap: Dictionary = perception.sense(brain.get("goal"), "", 0)
-	var cheap = cheap_snap["demand"]
-	var full = perception.sense(brain.get("goal"), "", 0)["demand"]
+	var cheap_snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
+	var cheap = cheap_snap.get("_demand")
+	var full = perception.sense(brain.get("goal"), "", 0).get("_demand")
 	if not t.require(
 			full.has_method("target_group") and "targets" in full,
 			"%s: the demand builds a target's throw group on demand" % label,
@@ -171,7 +171,7 @@ func _compare(
 		label, "exists" if want else "does not exist", ready,
 	])
 	t.check(
-		cheap_snap["facts"].has("grenade_ready"),
+		cheap_snap.facts().has("grenade_ready"),
 		"%s: the fact is in the snapshot once asked" % label,
 	)
 	return { "cheap_walks": cheap_walks, "full_walks": full_walks }

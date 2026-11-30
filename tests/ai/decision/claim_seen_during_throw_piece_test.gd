@@ -2,7 +2,7 @@ extends GameTest
 ## A teammate's radio claim that lands while the decision job is searching for a throw (its priced
 ## throw piece spanning frames, between the build and the walk) is in the snapshot the walk begins
 ## with: the callouts are read again as the grenade piece ends, the last thing before the walk
-## (`AgentPerception.reread_claims`), not at the order-refusal step before the search. Two NPCs on
+## (`Snapshot.reread`), not at the order-refusal step before the search. Two NPCs on
 ## one target then take different sides however long a decision takes.
 ##
 ## The scene of `ai/decision/claim_seen_as_the_walk_begins`, with every throw step costing the
@@ -54,7 +54,7 @@ func run(t: TestContext) -> void:
 	if not await Flank.settle(t, brain):
 		return
 	# The target's left as the NPC measures it: in the target's own frame (its front).
-	var targets: Dictionary = job.get("_snapshot")["demand"].targets
+	var targets: Dictionary = job.get("_snapshot").get("_demand").targets
 	if not t.require(targets.has(target_id), "set-up: the NPC analysed the target"):
 		return
 	var front := Vector2.from_angle(targets[target_id]["a"]["front"])
@@ -94,8 +94,8 @@ func _building(job: RefCounted) -> bool:
 
 
 ## The flank option of the target's left side in `snapshot`, or {}.
-func _left(snapshot: Dictionary, target_id: int) -> Dictionary:
-	var group: Dictionary = snapshot["options"]["per_target"][target_id]["flank_sides"]
+func _left(snapshot: Snapshot, target_id: int) -> Dictionary:
+	var group: Dictionary = snapshot.options()["per_target"][target_id]["flank_sides"]
 	for o: Dictionary in group["options"]:
 		if o["id"] == "side_left":
 			return o

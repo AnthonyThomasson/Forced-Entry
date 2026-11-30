@@ -1,7 +1,7 @@
 extends GameTest
 ## A teammate's radio claim that lands while a snapshot is being built is seen when the walk begins:
 ## the decision job reads the callouts again as its grenade piece ends, the last thing before the
-## walk (`AgentPerception.reread_claims`) and the snapshot's flank sides, their summary and the
+## walk (`Snapshot.reread`) and the snapshot's flank sides, their summary and the
 ## allies section are what a snapshot built after the claim holds, so two NPCs going for one target
 ## take different sides even when their decisions are spread over frames. A claim that was heard
 ## before the build began, or none at all, changes nothing.
@@ -49,11 +49,11 @@ func run(t: TestContext) -> void:
 		return
 	t.expect_eq(before["tags"]["held_by"], "", "premise: the side is free as the build ends")
 	# Nothing new heard: reading the callouts again changes nothing.
-	var sides: Dictionary = built["options"]["per_target"][target_id]["flank_sides"]
+	var sides: Dictionary = built.options()["per_target"][target_id]["flank_sides"]
 	var untouched: Dictionary = sides.duplicate(true)
-	perception.reread_claims(built)
+	built.reread(perception.hearing.callouts())
 	t.expect_eq(
-		built["options"]["per_target"][target_id]["flank_sides"], untouched,
+		built.options()["per_target"][target_id]["flank_sides"], untouched,
 		"nothing new on the radio: the sides are as built",
 	)
 	var left := Flank.side_point(TARGET_POS, (NPC_POS - TARGET_POS).normalized(), "left")
@@ -65,7 +65,7 @@ func run(t: TestContext) -> void:
 			target_id,
 		)["tags"]["held_by"], "", "the snapshot built before is still as it was",
 	)
-	perception.reread_claims(built)
+	built.reread(perception.hearing.callouts())
 	var after := _left(built, target_id)
 	t.expect_eq(after["tags"]["held_by"], "radio_ally (radio)", "the left side is the ally's")
 	t.check(
@@ -78,25 +78,25 @@ func run(t: TestContext) -> void:
 ## `built` (its claim read again) is what a snapshot built after the claim is: the flank sides, the
 ## allies and flanks sections, the stack fact.
 func _equals_a_fresh_build(
-	t: TestContext, perception: Node, goal: String, built: Dictionary, target_id: int
+	t: TestContext, perception: Node, goal: String, built: Snapshot, target_id: int
 ) -> void:
 	var fresh := _build(perception, goal)
 	t.expect_eq(
-		built["options"]["per_target"][target_id]["flank_sides"],
-		fresh["options"]["per_target"][target_id]["flank_sides"],
+		built.options()["per_target"][target_id]["flank_sides"],
+		fresh.options()["per_target"][target_id]["flank_sides"],
 		"the flank sides equal a snapshot built after the claim",
 	)
-	t.expect_eq(built["sections"]["allies"], fresh["sections"]["allies"], "the allies section")
-	t.expect_eq(built["sections"]["flanks"], fresh["sections"]["flanks"], "the flanks section")
+	t.expect_eq(built.sections()["allies"], fresh.sections()["allies"], "the allies section")
+	t.expect_eq(built.sections()["flanks"], fresh.sections()["flanks"], "the flanks section")
 	t.expect_eq(
-		built["facts"]["stack_has_stun"],
-		fresh["facts"]["stack_has_stun"],
+		built.facts()["stack_has_stun"],
+		fresh.facts()["stack_has_stun"],
 		"the stack fact",
 	)
 
 
 ## A snapshot built piece by piece, as the decision job builds one.
-func _build(perception: Node, goal: String) -> Dictionary:
+func _build(perception: Node, goal: String) -> Snapshot:
 	var staged = perception.begin_sense(goal, "", 0)
 	while not staged.done():
 		staged.step()
@@ -105,8 +105,8 @@ func _build(perception: Node, goal: String) -> Dictionary:
 
 ## The flank option of the target's left side in `snapshot` (as the planner reads it: `tags`,
 ## `desc`), or {}.
-func _left(snapshot: Dictionary, target_id: int) -> Dictionary:
-	var group: Dictionary = snapshot["options"]["per_target"][target_id]["flank_sides"]
+func _left(snapshot: Snapshot, target_id: int) -> Dictionary:
+	var group: Dictionary = snapshot.options()["per_target"][target_id]["flank_sides"]
 	for o: Dictionary in group["options"]:
 		if o["id"] == "side_left":
 			return o

@@ -87,8 +87,8 @@ func _compare(
 ) -> void:
 	DecisionStub.rules = rules
 	var both := _build_both(t, brain, _engaged)
-	var whole: Dictionary = both["whole"]
-	var stepped: Dictionary = both["stepped"]
+	var whole: Snapshot = both["whole"]
+	var stepped: Snapshot = both["stepped"]
 	var expected: Array = [START]
 	for i in hostiles:
 		# A run of pieces a hostile: its line and the fire rings, its fire spots, a flank for each
@@ -110,12 +110,12 @@ func _compare(
 		t.expect_eq(
 			walked_stepped["levels"], walked_whole["levels"], "%s: every level's options" % label
 		)
-	whole["demand"].complete()
-	stepped["demand"].complete()
+	whole.complete()
+	stepped.complete()
 	for key in ["facts", "sections", "options", "sections_per_target", "gun"]:
-		t.expect_eq(stepped[key], whole[key], "%s: the snapshot's %s" % [label, key])
+		t.expect_eq(stepped.call(key), whole.call(key), "%s: the snapshot's %s" % [label, key])
 	t.expect_eq(
-		stepped["confinement"].view(), whole["confinement"].view(), "%s: the confinement" % label
+		stepped.confinement().view(), whole.confinement().view(), "%s: the confinement" % label
 	)
 
 
@@ -133,14 +133,14 @@ func _build_both(t: TestContext, brain: Node, engaged := 0) -> Dictionary:
 	var olds: Array = []
 	for i in 24:  # more than a build has pieces
 		olds.append(perception.sense(goal, "", engaged))
-		DecisionScope.of(olds[i]["demand"].ctx).rooms = old_rooms
-	var whole: Dictionary = perception.sense(goal, "digging in", engaged)
+		DecisionScope.of(olds[i].get("_demand").ctx).rooms = old_rooms
+	var whole: Snapshot = perception.sense(goal, "digging in", engaged)
 	var staged = perception.begin_sense(goal, "digging in", engaged)
 	var kinds: Array = []
 	while not staged.done():
 		kinds.append(staged.next_piece())
 		staged.step()
-		olds[kinds.size() - 1]["demand"].complete()
+		olds[kinds.size() - 1].complete()
 	return { "whole": whole, "stepped": staged.result(), "kinds": kinds }
 
 
@@ -169,7 +169,7 @@ func _confinement_is_frozen(t: TestContext, perception: Node) -> void:
 		"keep_out": "hall", "confines": true,
 	}
 	t.expect_eq(
-		staged.result()["confinement"].view(), at_start, "the confinement of the build's start"
+		staged.result().confinement().view(), at_start, "the confinement of the build's start"
 	)
 	var imposed = perception.begin_sense(goal, "", 0)
 	imposed.step()
@@ -180,6 +180,6 @@ func _confinement_is_frozen(t: TestContext, perception: Node) -> void:
 	live.inside_only = false
 	live.keep_out = ""
 	t.check(
-		not imposed.result()["confinement"].view()["confines"],
+		not imposed.result().confinement().view()["confines"],
 		"rules imposed after the build began do not reach the snapshot",
 	)

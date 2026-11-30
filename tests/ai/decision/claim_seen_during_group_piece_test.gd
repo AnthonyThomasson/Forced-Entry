@@ -2,7 +2,7 @@ extends GameTest
 ## A teammate's radio claim that lands while the decision job is building the groups the root reads
 ## (its priced group piece, a lead or a doorway a step, spanning frames between the order-refusal
 ## step and the throw search) is in the snapshot the walk begins with: the callouts are read again
-## after the last piece, the last thing before the walk (`AgentPerception.reread_claims`), not at
+## after the last piece, the last thing before the walk (`Snapshot.reread`), not at
 ## the order-refusal step before the groups. Two NPCs on one target then take different sides
 ## however long the groups take.
 ##
@@ -110,8 +110,8 @@ func run(t: TestContext) -> void:
 
 ## The hostiles the job's snapshot analysed, by id.
 func _targets(job: RefCounted) -> Dictionary:
-	var snapshot: Dictionary = job.get("_snapshot")
-	return snapshot["demand"].targets if snapshot.has("demand") else {}
+	var snapshot: Snapshot = job.get("_snapshot")
+	return snapshot.get("_demand").targets if snapshot != null else {}
 
 
 ## Whether the job's snapshot analysed hostile `id`.
@@ -127,8 +127,8 @@ func _building(job: RefCounted) -> bool:
 
 
 ## The flank option of the target's left side in `snapshot`, or {}.
-func _left(snapshot: Dictionary, target_id: int) -> Dictionary:
-	var group: Dictionary = snapshot["options"]["per_target"][target_id]["flank_sides"]
+func _left(snapshot: Snapshot, target_id: int) -> Dictionary:
+	var group: Dictionary = snapshot.options()["per_target"][target_id]["flank_sides"]
 	for o: Dictionary in group["options"]:
 		if o["id"] == "side_left":
 			return o

@@ -69,10 +69,10 @@ func run(t: TestContext) -> void:
 	)
 	if not t.require(seen, "set-up: the invader sees both householders"):
 		return
-	var snap: Dictionary = perception.sense(brain.get("goal"), "", 0)
-	var demand: RefCounted = snap["demand"]
-	_run_steps(demand.group_steps())
-	_run_steps(demand.throw_search(1000))
+	var snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
+	var demand: RefCounted = snap.get("_demand")
+	_run_steps(snap.group_steps())
+	_run_steps(snap.throw_search(1000))
 	if not t.require(demand.facts.get("grenade_ready", false), "set-up: the search finds a throw"):
 		return
 	# The grenade piece is left out: the root's exposure reads the throws at the nearest hostile.

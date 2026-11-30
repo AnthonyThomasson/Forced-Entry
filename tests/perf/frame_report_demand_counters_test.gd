@@ -58,7 +58,7 @@ func run(t: TestContext) -> void:
 		return
 	var id: int = t.actor(&"h").get_instance_id()
 	var perception: Node = brain.get("_perception")
-	var demand: RefCounted = perception.sense(brain.get("goal"), "", id)["demand"]
+	var demand: RefCounted = perception.sense(brain.get("goal"), "", id).get("_demand")
 	if not t.require(
 		(demand.built as Array).is_empty() and demand.targets.has(id),
 		"premise: nothing is built yet and the hostile is analysed",

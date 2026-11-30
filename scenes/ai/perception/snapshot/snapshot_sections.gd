@@ -30,6 +30,13 @@ static func primary_id(hostiles: Array, analysed: Dictionary) -> int:
 	return NO_PRIMARY
 
 
+## Whether the stack of the decision of context `ctx` has a stun: the NPC carries one, or a call
+## on the radio says an ally does.
+static func stun_stack(ctx: Dictionary) -> bool:
+	return (DecisionScope.combat_of(ctx).carried_grenades.has(&"stun")
+			or ctx["callouts"].any(func(c): return int(StackClaim.decode(c).get("stuns", 0)) > 0))
+
+
 ## Capture the collaborators the sections read. Called once by `AgentSnapshot.setup()`.
 func setup(vocab: SnapshotVocab, memory: RefCounted, tactics: RefCounted) -> void:
 	_v = vocab
@@ -282,6 +289,15 @@ func allies_text(ctx: Dictionary, t: Dictionary, a: Dictionary) -> String:
 			("; " + status) if status != "" else "",
 		])
 	return "\n".join(lines)
+
+
+## The sections re-framed around hostile `t` (geometry `a`) that need no throw: flanks and allies.
+## Its exposure, which says what grenades it can throw, is written when it is first read.
+func target_sections(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
+	return {
+		"flanks": flanks_text(t, a),
+		"allies": allies_text(ctx, t, a),
+	}
 
 
 ## A one-line digest of hostile `t`'s flanks: which side the NPC is on and, per other side, whether

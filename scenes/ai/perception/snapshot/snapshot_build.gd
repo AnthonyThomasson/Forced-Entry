@@ -10,9 +10,9 @@ extends RefCounted
 ## of its candidates a piece, so it is not one frame's heavy lump), then RETREAT (only with a threat
 ## to fall back from: the retreat spots, the heaviest of the finish's option groups), then FINISH
 ## (the shared facts,
-## the option groups, the demand set-up and the sections). Piece by piece
+## the option groups, the sections and the snapshot's set-up). Piece by piece
 ## it does exactly the work, in the order, that one `AgentSnapshot.build()` call does; `result()` is
-## the dictionary `build()` returns. `next_piece()` says which kind runs next, for a caller that
+## the `Snapshot` `build()` returns. `next_piece()` says which kind runs next, for a caller that
 ## prices the pieces.
 ##
 ## This is a record of the build in progress: the author holds the logic, this holds the state, so
@@ -61,7 +61,7 @@ var cursor := 0
 var ambush_work := {}
 ## The kind of piece that runs next.
 var piece := Piece.START
-var _result := {}
+var _result: Snapshot
 
 
 ## The kind of piece `step()` runs next (`Piece.DONE` once the build is complete).
@@ -83,12 +83,12 @@ func step() -> void:
 
 
 ## The finished snapshot (only once `done()`).
-func result() -> Dictionary:
+func result() -> Snapshot:
 	assert(done(), "SnapshotBuild.result() before the build is done")
 	return _result
 
 
 ## Hand over the finished snapshot and close the build. Called by the author's FINISH piece.
-func finish(snapshot: Dictionary) -> void:
+func finish(snapshot: Snapshot) -> void:
 	_result = snapshot
 	piece = Piece.DONE
