@@ -37,7 +37,7 @@
 	 `repeats`: asked every beat while wanted, so a waiting bake no longer asked for is dropped); else `{ map, path, end_gap }`: the
 	 avoid map, the route on it and how far (px) its end stops from `to` snapped onto the plain `map`. With no
 	 server path the route is the straight `[from, to]`, so `end_gap` is `to`'s own distance from its snap. The caller judges the gap.
-	 The avoid map is the planning bake plus the holes, re-baked after a planning re-bake (the old mesh answers meanwhile), and freed once nobody has asked for it for `avoid_idle_frames` (1200), by the next ask for another set, and with its world. `Locomotion` walks that map and `AgentDoorViews.walk_route` measures on it.
+	 The avoid map is the planning bake plus the holes, re-baked on the next ask for it after a planning re-bake (the old mesh answers meanwhile), and freed once nobody has asked for it for `avoid_idle_frames` (1200), by the next ask for another set on that same planning map, and with its world. `Locomotion` walks that map and `AgentDoorViews.walk_route` measures on it.
 	 `NavBuilder.body_hole(pos, radius) -> PackedVector2Array`: the hole a body is carved as, a closed ring of
 	 `NavHoles.CIRCLE_SEGMENTS` corners `radius` px (margin included) round `pos`.
    - **A map's end:** `NavBuilder.on_map_gone(map, callable) -> bool` calls `callable` once when `map`'s planning region leaves the
