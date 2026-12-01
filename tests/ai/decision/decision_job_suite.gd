@@ -76,10 +76,10 @@ func _someone_else_spends(units: int) -> bool:
 func test_a_job_builds_walks_and_decides_in_the_frame_it_was_claimed() -> void:
 	assert_bool(_job.pending()).is_false()
 	assert_bool(_job.request(false)).is_true()
-	assert_int(_job.last.facts.size()).is_equal(0)  # premise: nothing built yet
+	assert_int(_job.last.snapshot.facts().size()).is_equal(0)  # premise: nothing built yet
 	_job.advance()
 	# Whole prices: the build ran whole in the claim frame and the walk is asking Von.
-	assert_dict(_job.last.facts).is_equal({ "build": 1 })
+	assert_dict(_job.last.snapshot.facts()).is_equal({ "build": 1 })
 	assert_int(_planner.begun).is_equal(1)
 	assert_bool(_job.pending()).is_true()
 	assert_int(_decided).is_equal(0)
@@ -111,9 +111,9 @@ func test_an_interrupt_cancels_a_job_half_built_and_starts_the_new_one() -> void
 	_job.advance()
 	_planner.answer()
 	assert_int(_decided).is_equal(1)
-	assert_dict(_job.last.facts).is_equal({ "build": 1 })
-	var kept_sections: Dictionary = _job.last.sections
-	var kept_demand: RefCounted = _job.last.demand
+	assert_dict(_job.last.snapshot.facts()).is_equal({ "build": 1 })
+	var kept_sections: Dictionary = _job.last.snapshot.sections()
+	var kept_snapshot: Snapshot = _job.last.snapshot
 	# Then a build spread over frames (a unit per hostile).
 	DecisionPrices.cost_hostile = 1
 	_perception.hostiles = 2
@@ -126,7 +126,8 @@ func test_an_interrupt_cancels_a_job_half_built_and_starts_the_new_one() -> void
 	_frame += 1
 	_job.advance()
 	assert_int(half.steps).is_equal(2)  # one hostile in, one still to go
-	assert_dict(_job.last.facts).is_equal({ "build": 1 })  # the last decision still stands
+	# The last decision still stands.
+	assert_dict(_job.last.snapshot.facts()).is_equal({ "build": 1 })
 	# A forced decision claims the next frame: the half-built job is dropped, silently.
 	_frame += 1
 	assert_bool(_job.request(true)).is_true()
@@ -135,14 +136,14 @@ func test_an_interrupt_cancels_a_job_half_built_and_starts_the_new_one() -> void
 	assert_int(half.steps).is_equal(2)  # never stepped again
 	assert_int(_decided).is_equal(1)  # no walk came of it
 	assert_int(_failed).is_equal(0)
-	assert_dict(_job.last.facts).is_equal({ "build": 1 })
-	assert_dict(_job.last.sections).is_equal(kept_sections)
-	assert_object(_job.last.demand).is_same(kept_demand)
+	assert_dict(_job.last.snapshot.facts()).is_equal({ "build": 1 })
+	assert_dict(_job.last.snapshot.sections()).is_equal(kept_sections)
+	assert_object(_job.last.snapshot).is_same(kept_snapshot)
 	# The new build runs on to its end, and only it replaces the last decision.
 	for i in 4:
 		_frame += 1
 		_job.advance()
-	assert_dict(_job.last.facts).is_equal({ "build": 3 })
+	assert_dict(_job.last.snapshot.facts()).is_equal({ "build": 3 })
 	assert_int(_planner.begun).is_equal(2)
 
 
@@ -237,11 +238,11 @@ func test_the_snapshot_stays_as_built_across_the_jobs_life() -> void:
 		_frame += 1
 		_perception.confinement.label = label
 		_job.advance()
-	var snapshot: Dictionary = _planner.snapshot
+	var snapshot: Snapshot = _planner.snapshot
 	assert_int(_planner.begun).is_equal(1)  # premise: the build is over
-	assert_str(snapshot["confinement"].label).is_equal("the house")  # as at the build's start
+	assert_str(snapshot.confinement().label).is_equal("the house")  # as at the build's start
 	_perception.confinement.label = "the street"  # and after it
-	assert_str(_planner.snapshot["confinement"].label).is_equal("the house")
+	assert_str(_planner.snapshot.confinement().label).is_equal("the house")
 
 
 func test_an_order_it_cannot_carry_out_is_refused_and_replaces_the_confinement_copy() -> void:
@@ -252,18 +253,18 @@ func test_an_order_it_cannot_carry_out_is_refused_and_replaces_the_confinement_c
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()
 	# The build is done; the refusal is a piece of its own and waits for a frame with room.
-	assert_dict(_job.last.facts).is_equal({ "build": 1 })
+	assert_dict(_job.last.snapshot.facts()).is_equal({ "build": 1 })
 	assert_int(_planner.begun).is_equal(0)
 	assert_array(_perception.orders.ended).is_empty()
 	_perception.confinement.label = "the whole house"  # the refresh drops the order's room
 	_frame += 1
 	_job.advance()
 	assert_array(_perception.orders.ended).is_equal([[9, "refused"]])
-	assert_bool(_job.last.facts["ordered"]).is_false()
+	assert_bool(_job.last.snapshot.facts()["ordered"]).is_false()
 	assert_int(_planner.begun).is_equal(1)
-	assert_str(_planner.snapshot["confinement"].label).is_equal("the whole house")
+	assert_str(_planner.snapshot.confinement().label).is_equal("the whole house")
 	_perception.confinement.label = "elsewhere"
-	assert_str(_planner.snapshot["confinement"].label).is_equal("the whole house")  # a copy
+	assert_str(_planner.snapshot.confinement().label).is_equal("the whole house")  # a copy
 
 
 func test_a_build_is_stale_when_its_claim_time_entry_differs() -> void:
@@ -333,8 +334,8 @@ func test_a_carried_out_order_leaves_the_snapshot_as_built() -> void:
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()
 	assert_array(_perception.orders.ended).is_empty()
-	assert_str(_planner.snapshot["confinement"].label).is_equal("the ordered room")
-	assert_bool(_job.last.facts.has("ordered")).is_false()
+	assert_str(_planner.snapshot.confinement().label).is_equal("the ordered room")
+	assert_bool(_job.last.snapshot.facts().has("ordered")).is_false()
 
 
 func test_an_answer_that_comes_at_once_does_not_run_advance_inside_itself() -> void:
@@ -376,24 +377,38 @@ func test_every_piece_kind_has_its_own_price_and_an_unknown_one_has_none() -> vo
 	assert_int(_job.cost_of(build_kinds.FINISH)).is_equal(11)
 	assert_int(_job.cost_of(build_kinds.DONE)).is_equal(-1)  # nothing runs for it
 	assert_int(_job.cost_of(99)).is_equal(-1)  # never taken for a start
-	var throw_kinds: Dictionary = Job.ThrowSearch.Kind
-	assert_int(_job.throw_cost_of(throw_kinds.BLOCK)).is_equal(2)
-	assert_int(_job.throw_cost_of(throw_kinds.RANK)).is_equal(4)
-	assert_int(_job.throw_cost_of(throw_kinds.ROUTE)).is_equal(7)
-	assert_int(_job.throw_cost_of(99)).is_equal(-1)
-	var group_kinds: Dictionary = Job.GroupBuild.Kind
-	assert_int(_job.group_cost_of(group_kinds.UNIT)).is_equal(3)
-	assert_int(_job.group_cost_of(group_kinds.FINISH)).is_equal(0)  # the sort and the cap: free
-	assert_int(_job.group_cost_of(group_kinds.DONE)).is_equal(-1)  # nothing runs for it
-	assert_int(_job.group_cost_of(99)).is_equal(-1)
+	var step_kinds: Dictionary = Job.PrepareSteps.Kind
+	assert_int(_job.step_cost_of(step_kinds.GROUP_UNIT)).is_equal(3)
+	assert_int(_job.step_cost_of(step_kinds.GROUP_FINISH)).is_equal(0)  # the sort and the cap: free
+	assert_int(_job.step_cost_of(step_kinds.THROW_BLOCK)).is_equal(2)
+	assert_int(_job.step_cost_of(step_kinds.THROW_RANK)).is_equal(4)
+	assert_int(_job.step_cost_of(step_kinds.THROW_ROUTE)).is_equal(7)
+	assert_int(_job.step_cost_of(step_kinds.DONE)).is_equal(-1)  # nothing runs for it
+	assert_int(_job.step_cost_of(99)).is_equal(-1)
 	# Every kind of every enum a piece is run by, but the end of each, has a price: a kind added
 	# without one fails here, not as a lump of work that costs a start.
 	for kind_name: String in build_kinds:
 		if kind_name != "DONE":
 			assert_int(_job.cost_of(build_kinds[kind_name])).is_greater_equal(0)
-	for kind_name: String in throw_kinds:
+	for kind_name: String in step_kinds:
 		if kind_name != "DONE":
-			assert_int(_job.throw_cost_of(throw_kinds[kind_name])).is_greater_equal(0)
-	for kind_name: String in group_kinds:
-		if kind_name != "DONE":
-			assert_int(_job.group_cost_of(group_kinds[kind_name])).is_greater_equal(0)
+			assert_int(_job.step_cost_of(step_kinds[kind_name])).is_greater_equal(0)
+	# And every kind a run under the stepper can say is one of the stepper's, priced, its end the
+	# end: a kind added to a search or a group build without one fails here.
+	var stepper := Job.PrepareSteps
+	_assert_priced(stepper.ThrowScan.Kind, stepper.SEARCH_KINDS)
+	_assert_priced(stepper.GroupBuild.Kind, stepper.GROUP_KINDS)
+
+
+## Each of `run_kinds` (a run's own enum) is in `table`, `DONE` as the stepper's end and every
+## other as a step kind with a price.
+func _assert_priced(run_kinds: Dictionary, table: Dictionary) -> void:
+	for kind_name: String in run_kinds:
+		assert_bool(table.has(run_kinds[kind_name])).override_failure_message(
+			"the run kind %s is no kind of the stepper's" % kind_name
+		).is_true()
+		var kind: int = table.get(run_kinds[kind_name], Job.PrepareSteps.UNMAPPED)
+		if kind_name == "DONE":
+			assert_int(kind).is_equal(Job.PrepareSteps.Kind.DONE)
+		else:
+			assert_int(_job.step_cost_of(kind)).is_greater_equal(0)

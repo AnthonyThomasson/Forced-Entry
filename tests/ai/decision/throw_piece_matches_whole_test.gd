@@ -1,5 +1,5 @@
 extends GameTest
-## The throw piece's search for a throw (`SnapshotDemand.throw_search`: the `grenade_ready` fact in
+## The search for a throw among `Snapshot.prepare`'s steps (the `grenade_ready` fact in
 ## steps of a count of raw candidates, then the rank pass, then one route a step) gives the answer
 ## the one-shot search gives, at every step size: the fact the one-shot search answers
 ## (`fact("grenade_ready")`), "the full throw groups hold an option" (what a throw is, by G17 /
@@ -32,9 +32,10 @@ const SHOT_AT := Vector2(875, 100)
 const FAR := Vector2(1500, 190)
 const SHOOTER := Vector2(600, 210)
 const LANDED := Vector2(930, 210)
-## The throw search's kinds of step (`ThrowScan.Kind`): a block of candidates, the rank pass, a
-## route, the end.
-const Kind := preload("res://scenes/ai/perception/throw_scan.gd").Kind
+const ThrowSpots := preload("res://scenes/ai/perception/throw_spots.gd")
+## The prepare steps' kinds, and those of the throw search among them.
+const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
+const THROWS := [Kind.THROW_BLOCK, Kind.THROW_RANK, Kind.THROW_ROUTE]
 ## The step sizes (raw candidates a block step works through): one at a time, an odd size, the
 ## default and more than any search has.
 const SIZES := [1, 7, 16, 1000]
@@ -146,8 +147,8 @@ func _compare(
 		t: TestContext, brain: Node, perception: Node, label: String, want: bool,
 ) -> void:
 	var goal: String = brain.get("goal")
-	var whole: bool = perception.sense(goal, "", 0)["demand"].fact("grenade_ready")
-	var full := _full_search_found(perception.sense(goal, "", 0)["demand"])
+	var whole: bool = perception.sense(goal, "", 0).fact("grenade_ready")
+	var full := _full_search_found(perception.sense(goal, "", 0))
 	t.check(whole == want, "%s: a legal throw %s by G17 (the one-shot search says %s)" % [
 		label, "exists" if want else "does not exist", whole,
 	])
@@ -171,32 +172,50 @@ func _compare(
 func _stepped(t: TestContext, perception: Node, size: int, want: bool, label: String) -> int:
 	var goal: String = t.controller(&"i", &"debug_state").get("goal")
 	var tag := "%s, %d at a time" % [label, size]
-	var snap: Dictionary = perception.sense(goal, "", 0)
-	var older: Dictionary = perception.sense(goal, "", 0)
-	var demand: RefCounted = snap["demand"]
-	var search: RefCounted = demand.throw_search(size)
-	if not t.require(search != null, "%s: a search is begun" % tag):
-		return -1
-	t.check(not snap["facts"].has("grenade_ready"), "%s: the fact is not known before" % tag)
-	var kinds: Array = []
-	var guard := 0
-	while search.next_kind() != Kind.DONE and guard < 500:
-		kinds.append(search.next_kind())
-		search.step()
-		older["demand"].complete()
-		guard += 1
-	t.check(guard < 500, "%s: the search ends" % tag)
-	t.expect_eq(search.found, want, "%s: the answer" % tag)
-	t.expect_eq(snap["facts"].get("grenade_ready"), want, "%s: the fact the planner finds" % tag)
-	t.expect_eq(_full_search_found(demand), want, "%s: the full groups after it" % tag)
-	return kinds.size()
+	var snap: Snapshot = perception.sense(goal, "", 0)
+	var older: Snapshot = perception.sense(goal, "", 0)
+	t.check(not snap.facts().has("grenade_ready"), "%s: the fact is not known before" % tag)
+	var searched := _search_steps(snap, older, size)
+	t.check(searched["ended"], "%s: the search ends" % tag)
+	t.expect_eq(searched["begun"], 1, "%s: a search is begun" % tag)
+	t.expect_eq(snap.facts().get("grenade_ready"), want, "%s: the fact the planner finds" % tag)
+	t.expect_eq(_full_search_found(snap), want, "%s: the full groups after it" % tag)
+	return searched["steps"]
 
 
-## Whether the full throw groups of `demand`'s snapshot hold an option: the shots' group or a
+## The throw search among `snap`'s prepare steps run `size` raw candidates a block, `older`
+## completed between the steps: `{ steps, begun, ended }`, how many steps it took, how many searches
+## they began (the older snapshot's apart) and whether it ended.
+func _search_steps(snap: Snapshot, older: Snapshot, size: int) -> Dictionary:
+	var shipped := ThrowSpots.block_size
+	ThrowSpots.block_size = size
+	var steps: RefCounted = snap.prepare(false)
+	var taken := 0
+	var begun := 0
+	while taken < 500:
+		var before := _searches()
+		var kind: int = steps.next_kind()
+		if kind in THROWS:
+			steps.step()
+		begun += _searches() - before
+		if not kind in THROWS:
+			break
+		taken += 1
+		older.complete()
+	ThrowSpots.block_size = shipped
+	return { "steps": taken, "begun": begun, "ended": taken < 500 }
+
+
+## How many throw searches have been begun (`SnapshotCounts`).
+func _searches() -> int:
+	return int(SnapshotCounts.built.get("grenade_ready", 0))
+
+
+## Whether the full throw groups of `snap` hold an option: the shots' group or a
 ## target's (what `grenade_ready` was before it was cheap).
-func _full_search_found(demand: RefCounted) -> bool:
-	var found := not (demand.group("grenade_throws")["options"] as Array).is_empty()
-	for id in demand.targets:
-		var group: Dictionary = demand.target_group("grenade_throws", id)
+func _full_search_found(snap: Snapshot) -> bool:
+	var found := not (snap.group("grenade_throws")["options"] as Array).is_empty()
+	for id in snap.analysed():
+		var group: Dictionary = snap.group("grenade_throws", id)
 		found = found or not (group["options"] as Array).is_empty()
 	return found

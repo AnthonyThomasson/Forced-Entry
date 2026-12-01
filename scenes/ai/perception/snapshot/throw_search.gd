@@ -6,8 +6,8 @@ extends RefCounted
 ## The search goes through its `plan`, the sources a throw might be at (the shots' origin, each
 ## analysed hostile), each as the queries one throw of a kind carried asks: a lob clear from where
 ## the NPC stands, or a throw spot a short walk away (a `ThrowScan`). It stops at the first throw
-## found. A step is a block of raw candidates, the rank pass or one route of the spot search in
-## hand (`next_kind`), so a caller that prices them (the decision job's throw piece) spreads it
+## found. A step is a block of raw candidates, the rank pass or one route of the spot search in hand
+## (`next_kind`), so a caller that prices them (the decision job, through `PrepareSteps`) spreads it
 ## over frames, and what a step does is the same at every block size: the answer is the one-shot
 ## search's. A search begun by a snapshot's demand writes its answer into the snapshot's facts as it
 ## ends.
@@ -38,8 +38,8 @@ var key: Array = []
 var ids: Array = []
 ## The raw candidates a block step works through.
 var block := 16
-## The snapshot's demand, whose scratch each step takes (`open`) and whose facts take the answer
-## (null: a search made by a plain caller).
+## The snapshot's demand, whose walked-route memo each step holds (`open`) and whose facts take the
+## answer (null: a search made by a plain caller).
 var demand: RefCounted
 var _throws: RefCounted
 var _published := false
@@ -56,7 +56,7 @@ func begin(throws: RefCounted, ctx_: Dictionary, plan_: Array, block_: int) -> v
 ## What the next step is (`Kind`): works through what needs no step first (a lob clear from where
 ## the NPC stands, a spot already worked out, the next source), a few rays at most.
 func next_kind() -> int:
-	var _scope: RefCounted = demand.open() if demand != null else null
+	var _walks: RefCounted = demand.open() if demand != null else null
 	var kind: int = _throws.search_ready(self)
 	if kind == Kind.DONE:
 		_publish()
@@ -70,7 +70,7 @@ func done() -> bool:
 
 ## Run the next step: at most one block of raw candidates, the rank pass or one route.
 func step() -> void:
-	var _scope: RefCounted = demand.open() if demand != null else null
+	var _walks: RefCounted = demand.open() if demand != null else null
 	_throws.search_step(self)
 	if over:
 		_publish()

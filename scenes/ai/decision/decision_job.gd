@@ -1,7 +1,7 @@
 extends RefCounted
 ## AI DECISION sub-domain: ONE decision as a job the controller drives with `request(forced)` and a
 ## per-frame `advance()`: the claim on the budget's pool (`decision_budget.gd`), the snapshot build,
-## the order-refusal step, the group and throw pieces and the planner's walk, each piece priced in
+## the order-refusal step, the snapshot's prepare steps and the planner's walk, each piece priced in
 ## `DecisionBudget` and run only when the frame's pool allows. What is read when, the interrupt
 ## rules (`stale`, `frozen`) and the retry of a refused claim: `decision-job.md`.
 ##
@@ -10,17 +10,15 @@ extends RefCounted
 ## completed build held is its own part, `last`.
 
 ## Where the job is: claimed (its start still to run, paid for by the claim), building, taking its
-## order-refusal step, building the groups the root reads (`GROUP`), searching for a throw (the
-## `grenade_ready` fact), building the throws it found (`GRENADE`), walking, or building a group the
-## walk's level stalled on (`STALL`) before the level runs again.
+## order-refusal step, running the snapshot's prepare steps (`PREPARE`: the groups the root reads,
+## the search for a throw, the throws it found), walking, or building a group the walk's level
+## stalled on (`STALL`) before the level runs again.
 enum Stage {
 	IDLE,
 	CLAIMED,
 	BUILD,
 	REFUSAL,
-	GROUP,
-	THROW,
-	GRENADE,
+	PREPARE,
 	WALK,
 	STALL,
 }
@@ -37,11 +35,10 @@ const Budget := preload("res://scenes/ai/decision/decision_budget.gd")
 ## What the last completed build held (`last`).
 const DecisionRecord := preload("res://scenes/ai/decision/decision_record.gd")
 const Roster := preload("res://scenes/ai/decision/decision_roster.gd")
-## The throw search's step kinds (`ThrowSearch.Kind`), to price them.
-const ThrowSearch := preload("res://scenes/ai/perception/snapshot/throw_search.gd")
+## The kinds of a snapshot's steps (`PrepareSteps.Kind`), to price them.
+const PrepareSteps := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd")
+## The planner's count of work, which a priced step is charged by.
 const ThrowSpots := preload("res://scenes/ai/perception/throw_spots.gd")
-## The group builds' step kinds (`GroupBuild.Kind`), to price them.
-const GroupBuild := preload("res://scenes/ai/perception/snapshot/group_build.gd")
 
 ## The planner that walks the snapshot, driven by this job (`driven`): the controller reads its
 ## config, signals and debug state through here.
@@ -62,12 +59,12 @@ var ongoing: Callable
 var refresh: Callable
 var _stage := Stage.IDLE
 var _build: RefCounted
-## The steps in hand, in the group, throw, grenade or stall stage, and their next one's kind.
+## The steps in hand, in the prepare or stall stage, and their next one's kind.
 var _cursor := Cursor.new()
 ## The doorway views' walked-route memo, held while the job's pieces run together in a frame
 ## (`hold_walks`), never kept between frames, nor into the walk.
 var _walks: RefCounted
-var _snapshot := {}
+var _snapshot: Snapshot
 ## The id of the order the build started with (-1: none): the refusal step judges that one.
 var _order_seen := -1
 ## Whether `advance` is running (`Run`): a synchronous answer from Von must not run it again inside
@@ -103,8 +100,7 @@ func walking() -> bool:
 ## Whether the build's START has run and its walk has not begun: what it knows is frozen, and a
 ## forced decision since has not been weighed in it.
 func frozen() -> bool:
-	return (_stage == Stage.BUILD or _stage == Stage.REFUSAL or _stage == Stage.GROUP
-			or _stage == Stage.THROW or _stage == Stage.GRENADE)
+	return _stage == Stage.BUILD or _stage == Stage.REFUSAL or _stage == Stage.PREPARE
 
 
 ## Whether the job in flight no longer fits a situation that starts at node `entry`: a walk that
@@ -153,7 +149,7 @@ func cancel() -> void:
 	_build = null
 	_cursor.take_up(null)
 	_walks = null
-	_snapshot = {}
+	_snapshot = null
 	_stage = Stage.IDLE
 	Roster.leave(get_instance_id())
 
@@ -173,7 +169,7 @@ func release() -> void:
 
 
 ## Run the job in flight's pieces for as long as the frame's pool allows: the build's start, its
-## hostiles and its finish, the order-refusal step, the throw search, then the walk's levels that
+## hostiles and its finish, the order-refusal step, the prepare steps, then the walk's levels that
 ## Von has answered. Never run inside itself: a transport that answers at once asks for another
 ## round when this one ends.
 func advance() -> void:
@@ -208,12 +204,8 @@ func _run() -> void:
 				go = _build_piece()
 			Stage.REFUSAL:
 				go = _refusal()
-			Stage.GROUP:
-				go = _group_piece()
-			Stage.THROW:
-				go = _throw_piece()
-			Stage.GRENADE:
-				go = _grenade_piece()
+			Stage.PREPARE:
+				go = _prepare_piece()
 			Stage.WALK:
 				go = _walk_piece()
 			Stage.STALL:
@@ -243,48 +235,28 @@ func _build_piece() -> bool:
 	return true
 
 
-## The order-refusal step, when the pool allows; the groups the root reads are made ready after it
-## (only for a decision that starts at the root: a fight or an order starts deeper and never reads
-## them).
+## The order-refusal step, when the pool allows; the snapshot's prepare steps are taken in hand
+## after it (the root's groups only for a decision that starts at the root: a fight or an order
+## starts deeper and never reads them).
 func _refusal() -> bool:
 	if not _take(Budget.cost_refusal):
 		return false
 	_refuse_order()
-	_cursor.take_up(_snapshot["demand"].group_steps() if _entry == &"root" else null)
-	_stage = Stage.GROUP
+	_cursor.take_up(_snapshot.prepare(_entry == &"root"))
+	_stage = Stage.PREPARE
 	return true
 
 
-## The group piece, when the pool allows: the leads (and the entries, while a stun can be thrown)
-## the root reads whatever the situation, built a lead or a doorway a step so the planner finds them
-## in the snapshot, not one frame's heavy lump. The throw search is made ready as it ends.
-func _group_piece() -> bool:
-	if not _run_steps(group_cost_of, GroupBuild.Kind.DONE):
-		return false
-	_cursor.take_up(_snapshot["demand"].throw_search(ThrowSpots.block_size))
-	_stage = Stage.THROW
-	return true
-
-
-## The throw search's steps, when the pool allows; the throws it found are made ready as it ends.
-func _throw_piece() -> bool:
-	if not _run_steps(throw_cost_of, ThrowSearch.Kind.DONE):
-		return false
-	_cursor.take_up(_snapshot["demand"].grenade_steps())
-	_stage = Stage.GRENADE
-	return true
-
-
-## The grenade piece, when the pool allows: the throws at the hostile the search found one at, a
-## kind a step; the walk begins as it ends. What the
-## walk is told is read as it begins, not at the claim, the build and the pieces after it having
-## spread over frames: the radio callouts (a teammate's claim since is seen) and what it marks
-## "(your current plan)".
-func _grenade_piece() -> bool:
-	if not _run_steps(group_cost_of, GroupBuild.Kind.DONE):
+## The prepare steps, as the pool allows (`Snapshot.prepare`: built a lead, a doorway, a block of
+## the search or a grenade kind a step, so the planner finds them in the snapshot, not one frame's
+## heavy lump); the walk begins as they end. What the walk is told is read as it begins, not at the
+## claim, the build and the steps after it having spread over frames: the radio callouts (a
+## teammate's claim since is seen) and what it marks "(your current plan)".
+func _prepare_piece() -> bool:
+	if not _run_steps():
 		return false
 	_cursor.take_up(null)
-	perception.reread_claims(_snapshot)
+	_snapshot.reread(perception.hearing.callouts())
 	planner.begin(_snapshot, bool(ongoing.call()))
 	_stage = Stage.WALK
 	return true
@@ -300,7 +272,7 @@ func _walk_piece() -> bool:
 	planner.step()
 	var need: Dictionary = planner.stalled()
 	if not need.is_empty():
-		_cursor.take_up(_snapshot["demand"].steps_of(need["name"], need["id"]))
+		_cursor.take_up(_snapshot.steps_for(need))
 		if _cursor.steps == null:
 			# A level stalled on a group that is built: no step to take, and the level would stall
 			# again at once. Build it whole, loudly (`push_error` fails every test through the log
@@ -315,19 +287,15 @@ func _walk_piece() -> bool:
 	return true
 
 
-## The group `need` (`{ name, id }`) built whole, for a stall `steps_of` gave no steps for.
+## The group `need` (`{ name, id }`) built whole, for a stall `steps_for` gave no steps for.
 func _build_whole(need: Dictionary) -> void:
-	var demand: RefCounted = _snapshot["demand"]
-	if need["id"] == demand.GLOBAL:
-		demand.group(need["name"])
-	else:
-		demand.target_group(need["name"], need["id"])
+	_snapshot.group(need["name"], need["id"])
 
 
 ## The group the walk's level stalled on, built a priced step at a time; the level runs again as it
 ## is built (what is built is the whole build's: `group_piece_matches_whole`).
 func _stall_piece() -> bool:
-	if not _run_steps(group_cost_of, GroupBuild.Kind.DONE):
+	if not _run_steps():
 		return false
 	_cursor.take_up(null)
 	_stage = Stage.WALK
@@ -352,16 +320,15 @@ func _build_cost() -> int:
 	return cost
 
 
-## The steps in hand, as many as the pool allows, each priced by `prices` (a step's kind to its
-## units, -1 for a kind with no price, a loud error run as free, as `_build_cost`): whether they
-## are over (`done_kind` is the kind they say then).
-func _run_steps(prices: Callable, done_kind: int) -> bool:
+## The steps in hand, as many as the pool allows, each priced by `step_cost_of` (a kind with no
+## price is a loud error run as free, as `_build_cost`): whether they are over.
+func _run_steps() -> bool:
 	while _cursor.steps != null:
 		var kind: int = _cursor.steps.next_kind()
 		_cursor.kind = kind
-		if kind == done_kind:
+		if kind == PrepareSteps.Kind.DONE:
 			return true
-		var cost: int = prices.call(kind)
+		var cost := step_cost_of(kind)
 		if cost < 0:
 			push_error("DecisionJob: a step of kind %d has no price" % kind)
 			cost = 0
@@ -386,26 +353,20 @@ func cost_of(kind: int) -> int:
 	return DecisionPrices.of_piece(kind)
 
 
-## What a group build step of `kind` (`GroupBuild.Kind`) costs, or -1 for an unknown kind: a unit of
-## work (a lead, a doorway, one kind of grenade) or the finish, which sorts and caps and costs
-## nothing.
-func group_cost_of(kind: int) -> int:
+## What a step of `kind` (`PrepareSteps.Kind`) costs, or -1 for an unknown kind: a unit of a group's
+## work (a lead, a doorway, one kind of grenade), its finish, which sorts and caps and costs
+## nothing, or a block, the rank pass or a route of the throw search.
+func step_cost_of(kind: int) -> int:
 	match kind:
-		GroupBuild.Kind.UNIT:
+		PrepareSteps.Kind.GROUP_UNIT:
 			return Budget.cost_group_unit
-		GroupBuild.Kind.FINISH:
+		PrepareSteps.Kind.GROUP_FINISH:
 			return 0
-	return -1
-
-
-## What a throw search step of `kind` (`ThrowSearch.Kind`) costs, or -1 for an unknown kind.
-func throw_cost_of(kind: int) -> int:
-	match kind:
-		ThrowSearch.Kind.BLOCK:
+		PrepareSteps.Kind.THROW_BLOCK:
 			return Budget.cost_throw_block
-		ThrowSearch.Kind.RANK:
+		PrepareSteps.Kind.THROW_RANK:
 			return Budget.cost_throw_rank
-		ThrowSearch.Kind.ROUTE:
+		PrepareSteps.Kind.THROW_ROUTE:
 			return Budget.cost_throw_route
 	return -1
 
@@ -418,10 +379,8 @@ func _next_cost() -> int:
 			return maxi(0, cost_of(_build.next_piece()))
 		Stage.REFUSAL:
 			return Budget.cost_refusal
-		Stage.GROUP, Stage.GRENADE, Stage.STALL:
-			return _steps_next_cost(group_cost_of, GroupBuild.Kind.DONE)
-		Stage.THROW:
-			return _steps_next_cost(throw_cost_of, ThrowSearch.Kind.DONE)
+		Stage.PREPARE, Stage.STALL:
+			return _steps_next_cost()
 		Stage.WALK:
 			return Budget.cost_level if planner.has_piece() else 0
 	return 0
@@ -429,44 +388,40 @@ func _next_cost() -> int:
 
 ## What the steps' next one costs, from the kind they last said (`_cursor.kind`): they are not asked
 ## again outside the pool's budget.
-func _steps_next_cost(prices: Callable, done_kind: int) -> int:
-	if _cursor.steps == null or _cursor.kind == done_kind or _cursor.kind < 0:
+func _steps_next_cost() -> int:
+	if _cursor.steps == null or _cursor.kind < 0:
 		return 0
-	return maxi(0, prices.call(_cursor.kind))
+	return maxi(0, step_cost_of(_cursor.kind))
 
 
 ## The build is over: what it holds is the last decision's, for the observers.
 func _complete_build() -> void:
 	_snapshot = _build.result()
 	_build = null
-	last.facts = _snapshot["facts"]
-	last.sections = _snapshot["sections"]
-	last.demand = _snapshot["demand"]
-	last.analysed = _snapshot["sections_per_target"].keys()
+	last.snapshot = _snapshot
 	_stage = Stage.REFUSAL
 
 
 ## The order-refusal step: an order it cannot carry out (a room or doorway it does not know) is said
 ## so and dropped, and the walk is the NPC's own: its confinement holds no order's rules from this
-## tick on, and in the snapshot the walk decides over.
+## tick on, and in the snapshot the walk decides over (`Snapshot.refuse`).
 func _refuse_order() -> void:
 	var held: Dictionary = perception.orders.current()
 	if (held.is_empty()
 			or int(held["id"]) != _order_seen
-			or not (_snapshot["options"]["order"]["options"] as Array).is_empty()):
+			or not (_snapshot.group("order")["options"] as Array).is_empty()):
 		return
 	perception.orders.end(held["id"], "refused")
-	last.facts["ordered"] = false
-	_snapshot["confinement"] = refresh.call().copy()
+	_snapshot.refuse(refresh.call().copy())
 
 
 ## The steps in hand and the kind of their next one as they last said it: asking prepares the step,
 ## so the job asks once and prices from `kind`.
 class Cursor:
 	extends RefCounted
-	## A `GroupSteps` or a `ThrowSearch` (null: none to run).
+	## A `PrepareSteps` (null: none to run).
 	var steps: RefCounted
-	## Their next step's kind (`GroupBuild.Kind` or `ThrowSearch.Kind`, -1 before they have said).
+	## Their next step's kind (`PrepareSteps.Kind`, -1 before they have said).
 	var kind := -1
 
 

@@ -1,7 +1,7 @@
 extends GameTest
-## The grenade piece builds ahead of the walk what the walk would otherwise build in one frame
-## (`SnapshotDemand.grenade_steps`, G17 with the work-unit budget of `decision-prices.md`): once the
-## throw search has found a throw, the throws at the hostile it found it at are built a unit a
+## The throws a decision found are built ahead of the walk, what it would otherwise build in one
+## frame (`Snapshot.prepare`'s steps; G17 with the work-unit budget of `decision-prices.md`): once
+## the throw search has found a throw, the throws at the hostile it found it at are built a unit a
 ## step; the sources it went through before that are the empty group, with no planner call and equal
 ## to the group built whole, and the others are built when the walk reads them: it stalls on one
 ## and the job builds it (`ai/decision/walk_stalls_on_an_unbuilt_group`). Once it has found
@@ -14,8 +14,8 @@ extends GameTest
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
-const ThrowSearch := preload("res://scenes/ai/perception/snapshot/throw_search.gd")
-const Kind := preload("res://scenes/ai/perception/snapshot/group_build.gd").Kind
+const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const I_AT := Vector2(960, 190)
 const H_JAMB := Vector2(660, 120)
 const H_OTHER := Vector2(700, 160)
@@ -72,18 +72,14 @@ func run(t: TestContext) -> void:
 ## was found at built; the sources it went through before are none, as the whole build says.
 func _found(t: TestContext, perception: Node, goal: String) -> void:
 	var engaged: int = t.actor(&"h").get_instance_id()  # an NPC with none analyses one hostile
-	var whole: RefCounted = perception.sense(goal, "", engaged)["demand"]
-	var demand: RefCounted = perception.sense(goal, "", engaged)["demand"]
+	var whole: RefCounted = Builder.builder_of(perception.sense(goal, "", engaged))
+	var snap: Snapshot = perception.sense(goal, "", engaged)
+	var demand: RefCounted = Builder.builder_of(snap)
 	t.check(demand.targets.size() >= 2, "found: two hostiles are given full analysis")
-	_search(demand)
-	if not t.require(demand.facts.get("grenade_ready", false), "found: the search finds a throw"):
+	var units := _prepare(snap)
+	if not t.require(snap.facts().get("grenade_ready", false), "found: the search finds a throw"):
 		return
-	var steps: RefCounted = demand.grenade_steps()
-	t.check(steps != null, "found: the grenade piece has throws to build")
-	var guard := 0
-	while steps != null and steps.next_kind() != Kind.DONE and guard < 500:
-		steps.step()
-		guard += 1
+	t.check(units > 0, "found: the grenade piece has throws to build")
 	var memo: Dictionary = demand.throws.memo_of(demand.ctx)
 	var source: int = memo["source"]
 	var passed: Array = memo["passed"]
@@ -109,32 +105,39 @@ func _found(t: TestContext, perception: Node, goal: String) -> void:
 
 ## No throw exists: every group is the empty one, no plan asked, equal to the whole build's.
 func _none(t: TestContext, perception: Node, goal: String) -> void:
-	var whole: RefCounted = perception.sense(goal, "", 0)["demand"]
+	var whole: RefCounted = Builder.builder_of(perception.sense(goal, "", 0))
 	var want := {}
 	for id in whole.targets:
 		want[id] = whole.target_group("grenade_throws", id)
 	var shots_want: Dictionary = whole.group("grenade_throws")
-	var demand: RefCounted = perception.sense(goal, "", 0)["demand"]
-	_search(demand)
-	if not t.require(demand.facts.get("grenade_ready", true) == false, "none: no throw exists"):
+	var snap: Snapshot = perception.sense(goal, "", 0)
+	var demand: RefCounted = Builder.builder_of(snap)
+	var units := _prepare(snap)
+	if not t.require(snap.facts().get("grenade_ready", true) == false, "none: no throw exists"):
 		return
-	t.check(demand.grenade_steps() == null, "none: the grenade piece has nothing to build")
+	t.expect_eq(units, 0, "none: the grenade piece has nothing to build")
+	t.expect_eq(demand.built, [], "none: and no group is built ahead of the walk")
 	var plans := GrenadeArc.plans
 	for id in demand.targets:
 		t.expect_eq(
 			demand.target_group("grenade_throws", id), want[id],
 			"none: the throws at hostile %d are the whole build's" % id,
 		)
-	t.expect_eq(demand.group("grenade_throws"), shots_want, "none: the shots' throws too")
+	t.expect_eq(snap.group("grenade_throws"), shots_want, "none: the shots' throws too")
 	t.expect_eq(GrenadeArc.plans, plans, "none: reading them asks the arc planner nothing")
 
 
-func _search(demand: RefCounted) -> void:
-	var search: RefCounted = demand.throw_search(1000)
+## The throw search and the throws it found (a decision below the root), run to the end: how many
+## steps of group work there were, finishes among them.
+func _prepare(snap: Snapshot) -> int:
+	var steps: RefCounted = snap.prepare(false)
+	var units := 0
 	var guard := 0
-	while search != null and search.next_kind() != ThrowSearch.Kind.DONE and guard < 500:
-		search.step()
+	while steps.next_kind() != Kind.DONE and guard < 500:
+		units += 1 if steps.next_kind() in [Kind.GROUP_UNIT, Kind.GROUP_FINISH] else 0
+		steps.step()
 		guard += 1
+	return units
 
 
 func _sees_two(t: TestContext, brain: Node) -> bool:

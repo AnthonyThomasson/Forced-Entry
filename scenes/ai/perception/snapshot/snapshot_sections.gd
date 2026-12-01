@@ -7,6 +7,8 @@ extends RefCounted
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const StackClaim = preload("res://scenes/ai/perception/stack/stack_claim.gd")
+## `primary_id` with no hostile given full analysis.
+const NO_PRIMARY := -1
 
 ## The shared vocabulary and tuning; see snapshot_vocab.gd.
 var _v: SnapshotVocab
@@ -16,6 +18,23 @@ var _memory: RefCounted
 var _tactics: RefCounted
 ## The NPC's body, handed in once by `bind`.
 var _character: Node
+
+
+## The id of the nearest hostile given full analysis: the first of `hostiles` (nearest first) that
+## `analysed` holds by id, `NO_PRIMARY` with none. The sections no hostile is bound for are framed
+## round it.
+static func primary_id(hostiles: Array, analysed: Dictionary) -> int:
+	for h: Dictionary in hostiles:
+		if analysed.has(h["id"]):
+			return h["id"]
+	return NO_PRIMARY
+
+
+## Whether the stack of the decision of context `ctx` has a stun: the NPC carries one, or a call
+## on the radio says an ally does.
+static func stun_stack(ctx: Dictionary) -> bool:
+	return (DecisionScope.combat_of(ctx).carried_grenades.has(&"stun")
+			or ctx["callouts"].any(func(c): return int(StackClaim.decode(c).get("stuns", 0)) > 0))
 
 
 ## Capture the collaborators the sections read. Called once by `AgentSnapshot.setup()`.
@@ -272,6 +291,15 @@ func allies_text(ctx: Dictionary, t: Dictionary, a: Dictionary) -> String:
 	return "\n".join(lines)
 
 
+## The sections re-framed around hostile `t` (geometry `a`) that need no throw: flanks and allies.
+## Its exposure, which says what grenades it can throw, is written when it is first read.
+func target_sections(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
+	return {
+		"flanks": flanks_text(t, a),
+		"allies": allies_text(ctx, t, a),
+	}
+
+
 ## A one-line digest of hostile `t`'s flanks: which side the NPC is on and, per other side, whether
 ## it is open, has a shot and cover, and how long and exposed the route is.
 func flanks_text(t: Dictionary, a: Dictionary) -> String:
@@ -291,7 +319,8 @@ func flanks_text(t: Dictionary, a: Dictionary) -> String:
 
 ## Being shot at or hit (and from where), and gunfire and footsteps heard nearby (only while no
 ## hostile is known — in a fight it is just the fight).
-func awareness_text(self_pos: Vector2, fighting: bool) -> String:
+func awareness_text(ctx: Dictionary, fighting: bool) -> String:
+	var self_pos: Vector2 = ctx["self_pos"]
 	var out: Array = []
 	if _memory.under_fire():
 		var uf: Dictionary = _memory.recall(&"under_fire")
@@ -303,7 +332,7 @@ func awareness_text(self_pos: Vector2, fighting: bool) -> String:
 		if not fighting and rec["age"] <= _v.tuning.context.recency_bands.y:
 			out.append("Gunfire heard to the %s, %s, %s." % [
 				_v.compass(rec["data"]["pos"] - self_pos),
-				_v.place(rec["data"]["pos"]),
+				_v.place(ctx, rec["data"]["pos"]),
 				_v.recency(rec["age"]),
 			])
 			break
@@ -311,7 +340,7 @@ func awareness_text(self_pos: Vector2, fighting: bool) -> String:
 		if not fighting and rec["age"] <= _v.tuning.context.recency_bands.y:
 			out.append("Footsteps heard to the %s, %s, %s." % [
 				_v.compass(rec["data"]["pos"] - self_pos),
-				_v.place(rec["data"]["pos"]),
+				_v.place(ctx, rec["data"]["pos"]),
 				_v.recency(rec["age"]),
 			])
 			break

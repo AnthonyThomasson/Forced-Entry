@@ -4,7 +4,7 @@ extends GameTest
 ## when the planner's walk first reads them (#192 rule 23). Over a fight, an investigation, a
 ## tactical entry and an order, the walk over a snapshot built on demand takes the path an eager
 ## build gives, offering the same options worded the same, and builds only the groups it read; the
-## full-set reader (`demand.complete()`: the debug overlay, the spectator card, a test) gets every
+## full-set reader (`Snapshot.complete()`: the debug overlay, the spectator card, a test) gets every
 ## group, equal to the eager one.
 ##
 ## The eager reference is the same snapshot completed before the walk begins. The expected sets of
@@ -14,6 +14,7 @@ extends GameTest
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Order := preload("res://tests/_ai/order_probe.gd")
 const Walk := preload("res://tests/_ai/snapshot_walk_probe.gd")
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## Where the invader stands: the back garden, outside the kitchen's back door.
 const NPC := Vector2(900, 190)
 ## Where the trespasser waits until the fight (inside, out of the NPC's sight).
@@ -139,11 +140,11 @@ func _compare(
 ) -> Dictionary:
 	var goal: String = brain.get("goal")
 	DecisionStub.rules = rules
-	var lazy_snap: Dictionary = perception.sense(goal, "", 0)
-	var eager_snap: Dictionary = perception.sense(goal, "", 0)
-	var lazy_demand = lazy_snap.get("demand")
+	var lazy_snap: Snapshot = perception.sense(goal, "", 0)
+	var eager_snap: Snapshot = perception.sense(goal, "", 0)
+	var lazy_demand: RefCounted = Builder.builder_of(lazy_snap)
 	if not t.require(
-			lazy_demand != null and eager_snap.get("demand") != null,
+			lazy_demand != null and Builder.builder_of(eager_snap) != null,
 			"%s: a snapshot carries the demand that builds its groups" % label,
 		):
 		return {}
@@ -151,7 +152,7 @@ func _compare(
 		(lazy_demand.built as Array).is_empty(),
 		"%s: nothing is built on demand before the walk reads it" % label,
 	)
-	eager_snap["demand"].complete()
+	eager_snap.complete()
 	var eager := await Walk.walk(t, brain, eager_snap)
 	var lazy := await Walk.walk(t, brain, lazy_snap)
 	if not t.require(not eager.is_empty() and not lazy.is_empty(), "%s: both walks end" % label):
@@ -161,17 +162,17 @@ func _compare(
 	var built: Array = (lazy_demand.built as Array).filter(func(n): return LAZY.has(n))
 	t.expect_eq(lazy["leaf"], eager["leaf"], "%s: the leaf the walk ends at" % label)
 	t.expect_eq(lazy["levels"], eager["levels"], "%s: every level's options and text" % label)
-	lazy_demand.complete()
+	lazy_snap.complete()
 	for name in LAZY:
 		t.check(
-			(lazy_snap["options"] as Dictionary).has(name),
+			lazy_snap.options().has(name),
 			"%s: the full set holds %s" % [label, name],
 		)
 	t.check(
-		lazy_snap["facts"].has("leads") and lazy_snap["facts"].has("lead_outside"),
+		lazy_snap.facts().has("leads") and lazy_snap.facts().has("lead_outside"),
 		"%s: the full set holds the lead facts" % label,
 	)
-	t.expect_eq(lazy_snap["options"], eager_snap["options"], "%s: the full option set" % label)
-	t.expect_eq(lazy_snap["facts"], eager_snap["facts"], "%s: the full facts" % label)
-	t.expect_eq(lazy_snap["sections"], eager_snap["sections"], "%s: the full sections" % label)
+	t.expect_eq(lazy_snap.options(), eager_snap.options(), "%s: the full option set" % label)
+	t.expect_eq(lazy_snap.facts(), eager_snap.facts(), "%s: the full facts" % label)
+	t.expect_eq(lazy_snap.sections(), eager_snap.sections(), "%s: the full sections" % label)
 	return { "built": built, "path": lazy["leaf"].get("path", []) }

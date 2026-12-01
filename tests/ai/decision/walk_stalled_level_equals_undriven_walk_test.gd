@@ -12,8 +12,8 @@ extends GameTest
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
-const ThrowSearch := preload("res://scenes/ai/perception/snapshot/throw_search.gd")
-const GroupBuild := preload("res://scenes/ai/perception/snapshot/group_build.gd")
+const PrepareSteps := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd")
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const I_AT := Vector2(960, 190)
 const H_JAMB := Vector2(660, 120)
 const H_OTHER := Vector2(700, 160)
@@ -75,8 +75,8 @@ func run(t: TestContext) -> void:
 	var undriven_snap := _prepared(perception, brain)
 	var driven_snap := _prepared(perception, brain)
 	if not t.require(
-			undriven_snap["demand"].facts.get("grenade_ready", false)
-				and driven_snap["demand"].facts.get("grenade_ready", false),
+			undriven_snap.facts().get("grenade_ready", false)
+				and driven_snap.facts().get("grenade_ready", false),
 			"set-up: the search finds a throw in both snapshots",
 	):
 		return
@@ -86,7 +86,7 @@ func run(t: TestContext) -> void:
 	var undriven: Array = _levels(planner)
 	planner.driven = true
 	planner.begin(driven_snap, false)
-	var stalls := await _walk(t, planner, driven_snap["demand"])
+	var stalls := await _walk(t, planner, driven_snap)
 	var driven: Array = _levels(planner)
 	t.check(stalls >= 1, "premise: the driven walk stalled (%d stalls)" % stalls)
 	t.check(not undriven.is_empty(), "premise: the walk has levels (%d)" % undriven.size())
@@ -97,11 +97,9 @@ func run(t: TestContext) -> void:
 
 ## A snapshot of the situation with the groups the job builds ahead of the walk built, and the
 ## grenade piece left out: the groups the walk reads are not built.
-func _prepared(perception: Node, brain: Node) -> Dictionary:
-	var snap: Dictionary = perception.sense(brain.get("goal"), "", 0)
-	var demand: RefCounted = snap["demand"]
-	_run_steps(demand.group_steps())
-	_run_steps(demand.throw_search(1000))
+func _prepared(perception: Node, brain: Node) -> Snapshot:
+	var snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
+	_search(snap)
 	return snap
 
 
@@ -118,7 +116,7 @@ func _levels(planner: Object) -> Array:
 
 
 ## Walk the driven planner to its end, building each group a level stalls on; how many stalled.
-func _walk(t: TestContext, planner: Object, demand: RefCounted) -> int:
+func _walk(t: TestContext, planner: Object, snap: Snapshot) -> int:
 	var stalls := 0
 	var frames := 0
 	while planner.is_pending() and frames < MOST_FRAMES:
@@ -131,16 +129,23 @@ func _walk(t: TestContext, planner: Object, demand: RefCounted) -> int:
 		if need.is_empty():
 			continue
 		stalls += 1
-		_run_steps(demand.steps_of(need["name"], need["id"]))
+		_run_steps(snap.steps_for(need))
 	return stalls
 
 
-## Run every step of `steps` (a `GroupSteps` or a `ThrowSearch`; null: none to run).
+## The root's groups and the throw search, the throws it found left out. The builder's own two runs:
+## `prepare`'s steps would begin the grenade group in the step that ends a search with a free lob.
+func _search(snap: Snapshot) -> void:
+	var demand: RefCounted = Builder.builder_of(snap)
+	_run_steps(PrepareSteps.new().only(demand.group_steps()))
+	_run_steps(PrepareSteps.new().only(demand.throw_search(1000)))
+
+
+## Run every step of `steps` (a stall's; null: none to run).
 func _run_steps(steps: RefCounted) -> void:
 	var guard := 0
 	while steps != null and guard < 500:
-		var kind: int = steps.next_kind()
-		if kind == GroupBuild.Kind.DONE or kind == ThrowSearch.Kind.DONE:
+		if steps.next_kind() == PrepareSteps.Kind.DONE:
 			return
 		steps.step()
 		guard += 1

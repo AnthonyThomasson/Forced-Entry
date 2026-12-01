@@ -127,8 +127,7 @@ func post_callout(leaf: Dictionary) -> void:
 	elif str(leaf["path"][0]) == "investigate":
 		# The freshest lead placing a hostile, as the decision weighed it: the squad reads it (the
 		# defenders' ambush rule); allies' perception ignores it.
-		var demand: RefCounted = controller._job.last.demand
-		var leads: Dictionary = demand.group("leads") if demand != null else {}
+		var leads: Dictionary = controller._job.last.snapshot.group("leads")
 		radio["lead_pos"] = leads.get("lead_pos", Vector2.INF)
 	EventBus.post(&"callout", radio)
 

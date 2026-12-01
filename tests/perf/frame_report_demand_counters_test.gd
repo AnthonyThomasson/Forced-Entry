@@ -8,6 +8,7 @@ extends GameTest
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const Grenades := preload("res://tests/_ai/grenade_probe.gd")
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const NPC := Vector2(150, 250)
 const HOSTILE := Vector2(400, 100)
 ## The measured frame the builds are read in, and the one that reads them again.
@@ -58,9 +59,9 @@ func run(t: TestContext) -> void:
 		return
 	var id: int = t.actor(&"h").get_instance_id()
 	var perception: Node = brain.get("_perception")
-	var demand: RefCounted = perception.sense(brain.get("goal"), "", id)["demand"]
+	var snap: Snapshot = perception.sense(brain.get("goal"), "", id)
 	if not t.require(
-		(demand.built as Array).is_empty() and demand.targets.has(id),
+		(Builder.builder_of(snap).built as Array).is_empty() and snap.analysed().has(id),
 		"premise: nothing is built yet and the hostile is analysed",
 	):
 		return
@@ -69,7 +70,7 @@ func run(t: TestContext) -> void:
 	var stats := await Perf.frame_stats(
 		t, 10, func(i: int) -> void:
 			if i == READ_AT or i == AGAIN_AT:
-				_read(demand, id)
+				_read(snap, id)
 	)
 	GameLog.enabled = logging
 	# The NPC's own decisions build groups too (of other snapshots): the frames of the reads here
@@ -87,10 +88,10 @@ func run(t: TestContext) -> void:
 
 
 ## Read the groups and facts the counters name.
-func _read(demand: RefCounted, target: int) -> void:
-	demand.group("leads")
-	demand.group("entries")
-	demand.group("search_rooms")
-	demand.target_group("grenade_throws", target)
-	demand.fact("lead_outside")
-	demand.fact("grenade_ready")
+func _read(snap: Snapshot, target: int) -> void:
+	snap.group("leads")
+	snap.group("entries")
+	snap.group("search_rooms")
+	snap.group("grenade_throws", target)
+	snap.fact("lead_outside")
+	snap.fact("grenade_ready")

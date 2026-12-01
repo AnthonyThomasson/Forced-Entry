@@ -64,6 +64,7 @@ class FakePerception:
 	var entry := &"root"
 	var confinement := Builds.FakeConfinement.new()
 	var orders := Builds.FakeOrders.new()
+	var hearing := Builds.FakeHearing.new()
 	var hostiles := 2
 	## The kinds of the pieces of each hostile's analysis (`Builds.FakeBuild.run`).
 	var run: Array = [1]
@@ -71,21 +72,18 @@ class FakePerception:
 	var ambush := 0
 	var order_options: Array = []
 	var builds: Array = []
-	## The throw search the next build's demand hands out (null: none).
-	var search: RefCounted
-	## The group steps (leads, entries) and the throws' the next build's demand hands out (null:
-	## none).
-	var groups: RefCounted
-	var grenades: RefCounted
+	## The prepare steps the next build's snapshot hands out (null: none), whether each `prepare`
+	## was asked for the root's groups, the steps a stall is given and the groups stalled on.
+	var prepared: RefCounted
+	var roots: Array = []
+	var stalled: RefCounted
+	var needs: Array = []
 	var rereads := 0
 	var memos_held := 0
 
 	func hold_walks() -> RefCounted:
 		memos_held += 1
 		return RefCounted.new()
-
-	func reread_claims(_snapshot: Dictionary) -> void:
-		rereads += 1
 
 	func quick_facts() -> Dictionary:
 		return { "entry": entry }
@@ -110,7 +108,7 @@ class FakePlanner:
 	signal piece_ready()
 	var driven := false
 	var levels := 2
-	var snapshot := {}
+	var snapshot: Snapshot
 	var continuing := false
 	var begun := 0
 	var cancelled := 0
@@ -120,11 +118,14 @@ class FakePlanner:
 	## How deep `step` was ever nested in itself (a job that re-entered would make it 2).
 	var most_nested := 0
 	var _nested := 0
+	## The groups the next levels stall on, one a `step`, before the level runs.
+	var stalls: Array = []
+	var _need := {}
 	var _level := 0
 	var _pending := false
 	var _ready := false
 
-	func begin(snap: Dictionary, ongoing: bool) -> void:
+	func begin(snap: Snapshot, ongoing: bool) -> void:
 		snapshot = snap
 		continuing = ongoing
 		begun += 1
@@ -139,7 +140,7 @@ class FakePlanner:
 		return _pending and _ready
 
 	func stalled() -> Dictionary:
-		return {}
+		return _need
 
 	func current_entry() -> StringName:
 		return &"root"
@@ -155,6 +156,9 @@ class FakePlanner:
 
 	func step() -> void:
 		stepped += 1
+		_need = {} if stalls.is_empty() else stalls.pop_front()
+		if not _need.is_empty():
+			return  # The level is put back, to run again.
 		_nested += 1
 		most_nested = maxi(most_nested, _nested)
 		_ready = false

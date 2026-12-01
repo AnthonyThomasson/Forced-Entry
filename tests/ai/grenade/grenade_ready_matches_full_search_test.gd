@@ -14,6 +14,7 @@ extends GameTest
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## Where the invader stands outside the back door, and the householder in the kitchen it sees
 ## through the doorway off its axis (its lob from the hand clears no jamb: a throw spot is needed).
 const I_AT := Vector2(960, 190)
@@ -149,16 +150,15 @@ func _compare(
 		t: TestContext, brain: Node, perception: Node, label: String, want: bool,
 ) -> Dictionary:
 	var views: RefCounted = perception.views.views
-	var cheap_snap: Dictionary = perception.sense(brain.get("goal"), "", 0)
-	var cheap = cheap_snap["demand"]
-	var full = perception.sense(brain.get("goal"), "", 0)["demand"]
+	var cheap_snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
+	var full = Builder.builder_of(perception.sense(brain.get("goal"), "", 0))
 	if not t.require(
 			full.has_method("target_group") and "targets" in full,
 			"%s: the demand builds a target's throw group on demand" % label,
 		):
 		return { "cheap_walks": -1, "full_walks": -1 }
 	var before: int = views.walk_queries
-	var ready: bool = cheap.fact("grenade_ready")
+	var ready: bool = cheap_snap.fact("grenade_ready")
 	var cheap_walks: int = views.walk_queries - before
 	before = views.walk_queries
 	var found := _full_search_found(full)
@@ -171,7 +171,7 @@ func _compare(
 		label, "exists" if want else "does not exist", ready,
 	])
 	t.check(
-		cheap_snap["facts"].has("grenade_ready"),
+		cheap_snap.facts().has("grenade_ready"),
 		"%s: the fact is in the snapshot once asked" % label,
 	)
 	return { "cheap_walks": cheap_walks, "full_walks": full_walks }

@@ -41,7 +41,7 @@ func run(t: TestContext) -> void:
 		return
 	perception.get("_memory").remember(&"under_fire", { "from": Vector2(700, 250) }, 30.0)
 	t.require(perception.under_fire(), "set-up: the defender is under fire")
-	var unhurt: Dictionary = perception.sense(goal, "", 0)
+	var unhurt: Snapshot = perception.sense(goal, "", 0)
 	var staged = perception.begin_sense(goal, "", 0)
 	var kinds: Array = []
 	staged.step()
@@ -51,8 +51,12 @@ func run(t: TestContext) -> void:
 		staged.step()
 	deformable.damage_total = 0.0
 	t.check(kinds.has(Piece.RETREAT), "set-up: under fire the build runs a RETREAT piece")
-	var stepped: Dictionary = staged.result()
-	unhurt["demand"].complete()
-	stepped["demand"].complete()
+	var stepped: Snapshot = staged.result()
+	unhurt.complete()
+	stepped.complete()
 	for key in ["facts", "sections", "options"]:
-		t.expect_eq(stepped[key], unhurt[key], "hurt after the start: the snapshot's %s" % key)
+		t.expect_eq(
+			stepped.call(key),
+			unhurt.call(key),
+			"hurt after the start: the snapshot's %s" % key,
+		)

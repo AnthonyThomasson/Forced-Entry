@@ -4,9 +4,9 @@ extends RefCounted
 ## puts what the units made into the group (the sort, the cap, the summary). The author
 ## (`SnapshotOptions`, `SnapshotThrows`) makes the units in the order its one-shot build works, so
 ## the rays, routes and random draws are the same and a group built a unit at a time equals the
-## one built whole (`run`), whatever the pace. A caller that prices the steps (the decision job's
-## group piece, `decision-job.md`) spreads the build over frames: `next_kind()` says what the next
-## step is, `step()` runs it.
+## one built whole (`run`), whatever the pace. A caller that prices the steps (the decision job,
+## through `PrepareSteps`, `decision-job.md`) spreads the build over frames: `next_kind()` says what
+## the next step is, `step()` runs it.
 
 ## What the next step is: one unit of work, the finish, or nothing (the group is built).
 enum Kind {

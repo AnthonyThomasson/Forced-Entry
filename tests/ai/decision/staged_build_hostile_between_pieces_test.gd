@@ -56,20 +56,20 @@ func run(t: TestContext) -> void:
 
 ## Ducked between two pieces of the first hostile's analysis: the snapshot a standing one gives.
 func _ducked(t: TestContext, perception: Node, goal: String, before: int) -> void:
-	var standing: Dictionary = perception.sense(goal, "", 0)
+	var standing: Snapshot = perception.sense(goal, "", 0)
 	var staged = perception.begin_sense(goal, "", 0)
 	_step_to_before(t, staged, before)
 	t.puppet(&"h0").set_posture(&"crouch")
 	while not staged.done():
 		staged.step()
-	var ducked: Dictionary = staged.result()
+	var ducked: Snapshot = staged.result()
 	t.expect_eq(
-		ducked["options"],
-		standing["options"],
+		ducked.options(),
+		standing.options(),
 		"ducked before piece %d: the options" % before,
 	)
 	t.expect_eq(
-		ducked["sections_per_target"], standing["sections_per_target"], "... and the sections"
+		ducked.sections_per_target(), standing.sections_per_target(), "... and the sections"
 	)
 
 
@@ -88,7 +88,7 @@ func _freed(t: TestContext, perception: Node, goal: String, before: int) -> void
 		staged.done(),
 		"freed before piece %d: the build ends (%d more pieces)" % [before, pieces],
 	)
-	var analysed: Array = (staged.result()["sections_per_target"] as Dictionary).keys()
+	var analysed: Array = staged.result().sections_per_target().keys()
 	t.check(analysed.has(id), "... the hostile still analysed (%s of %s)" % [id, analysed])
 
 

@@ -2,7 +2,7 @@ extends GameTest
 ## A teammate's radio claim that lands while the decision job is building the groups the root reads
 ## (its priced group piece, a lead or a doorway a step, spanning frames between the order-refusal
 ## step and the throw search) is in the snapshot the walk begins with: the callouts are read again
-## after the last piece, the last thing before the walk (`AgentPerception.reread_claims`), not at
+## after the last piece, the last thing before the walk (`Snapshot.reread`), not at
 ## the order-refusal step before the groups. Two NPCs on one target then take different sides
 ## however long the groups take.
 ##
@@ -17,6 +17,8 @@ const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Job := preload("res://scenes/ai/decision/decision_job.gd")
+const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const NPC_POS := Vector2(960, 190)
 const TARGET_POS := Vector2(660, 120)
 const ALLY_POS := Vector2(1100, 300)
@@ -80,7 +82,7 @@ func run(t: TestContext) -> void:
 		return
 	brain.get("_cadence").wish("probe")
 	var building := await t.until(
-		func(): return job.get("_stage") == Job.Stage.GROUP and _analysed(job, target_id), 10.0
+		func(): return _in_groups(job) and _analysed(job, target_id), 10.0
 	)
 	if not t.require(building, "set-up: a decision is building its groups with the target known"):
 		return
@@ -110,8 +112,8 @@ func run(t: TestContext) -> void:
 
 ## The hostiles the job's snapshot analysed, by id.
 func _targets(job: RefCounted) -> Dictionary:
-	var snapshot: Dictionary = job.get("_snapshot")
-	return snapshot["demand"].targets if snapshot.has("demand") else {}
+	var snapshot: Snapshot = job.get("_snapshot")
+	return Builder.builder_of(snapshot).targets if snapshot != null else {}
 
 
 ## Whether the job's snapshot analysed hostile `id`.
@@ -119,16 +121,24 @@ func _analysed(job: RefCounted, id: int) -> bool:
 	return _targets(job).has(id)
 
 
+## Whether the decision is building the groups the root reads: preparing, its next step a unit of a
+## group's work, its throw search not yet answered (the throws found are group units too).
+func _in_groups(job: RefCounted) -> bool:
+	if job.get("_stage") != Job.Stage.PREPARE or job.get("_cursor").kind != Kind.GROUP_UNIT:
+		return false
+	var snapshot: Snapshot = job.get("_snapshot")
+	return not snapshot.facts().has("grenade_ready")
+
+
 ## Whether the decision's walk has not begun: its groups, its throw search or the throws it found
 ## are being built (the callouts are read again as the last of them ends).
 func _building(job: RefCounted) -> bool:
-	var stage: int = job.get("_stage")
-	return stage == Job.Stage.GROUP or stage == Job.Stage.THROW or stage == Job.Stage.GRENADE
+	return job.get("_stage") == Job.Stage.PREPARE
 
 
 ## The flank option of the target's left side in `snapshot`, or {}.
-func _left(snapshot: Dictionary, target_id: int) -> Dictionary:
-	var group: Dictionary = snapshot["options"]["per_target"][target_id]["flank_sides"]
+func _left(snapshot: Snapshot, target_id: int) -> Dictionary:
+	var group: Dictionary = snapshot.options()["per_target"][target_id]["flank_sides"]
 	for o: Dictionary in group["options"]:
 		if o["id"] == "side_left":
 			return o

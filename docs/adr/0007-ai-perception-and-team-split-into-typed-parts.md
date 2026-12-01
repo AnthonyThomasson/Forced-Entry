@@ -67,8 +67,9 @@ Decisions taken while the parts were built:
   only the map.
 - **Build sites.** `EntrySlots`, `SquadStacks`, `PlayerStackReservation` and `PlayerStackStepUp` are field
   initializers, as the geometry's `vision` and `views` are; nothing reads its owner at construction.
-- **The snapshot modules** get only the wiring they read: `SnapshotThrows` `setup`, `know` and `begin`;
-  `SnapshotOrders` `setup` and `bind`.
+- **The snapshot modules** get only the wiring they read: `SnapshotThrows` `setup`; `SnapshotOrders` `setup` and
+  `bind`. What a decision is built over is not wiring: it rides in the decision's context (`ctx["scope"]`,
+  `DecisionScope`), read as a piece runs, so no module holds anything of a decision (issue #277).
 - **The test doubles.** The `FakePerception` double that `Behavior.setup` reads
   (`tests/ai/combat/engaged_retargets_to_visible_test.gd`) gains a null `views`, the part `Behavior.setup` hands its
   locomotion; the other (`combat_waits_for_facing_test.gd`), which only `Combat.setup` reads, needs none.

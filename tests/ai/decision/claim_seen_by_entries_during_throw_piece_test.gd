@@ -2,7 +2,7 @@ extends GameTest
 ## A teammate's stack slot claimed while the decision job searches for a throw or builds the
 ## throws it found is seen by the entries the walk reads. The group piece builds the entries
 ## (their picks claim a slot from the live ledger, `SnapshotOptions._entry_pick`) before the throw
-## piece, so the callouts read again as the walk begins (`AgentSnapshot.reread_claims`) make the
+## piece, so the callouts read again as the walk begins (`Snapshot.reread`) make the
 ## entries again when a claim came in since: two NPCs bound for one doorway then take different
 ## slots however long the decision takes.
 ##
@@ -18,6 +18,8 @@ const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Entry := preload("res://tests/_ai/entry_probe.gd")
 const Job := preload("res://scenes/ai/decision/decision_job.gd")
+const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
+const THROWS := [Kind.THROW_BLOCK, Kind.THROW_RANK, Kind.THROW_ROUTE]
 const NPC_POS := Vector2(960, 190)
 const TARGET_POS := Vector2(660, 120)
 const ALLY_POS := Vector2(1100, 300)
@@ -67,7 +69,7 @@ func run(t: TestContext) -> void:
 	if not await t.until(func(): return not perception.quick_facts()["engaged"], 5.0):
 		return
 	brain.get("_cadence").wish("probe")
-	var searching := await t.until(func(): return job.get("_stage") == Job.Stage.THROW, 10.0)
+	var searching := await t.until(func(): return _throwing(job), 10.0)
 	if not t.require(searching, "set-up: a decision is searching for a throw"):
 		return
 	var offered := _entries(job.get("_snapshot"))
@@ -105,17 +107,21 @@ func run(t: TestContext) -> void:
 	)
 
 
+## Whether the decision is searching for a throw: preparing, its next step one of the search's.
+func _throwing(job: RefCounted) -> bool:
+	return job.get("_stage") == Job.Stage.PREPARE and job.get("_cursor").kind in THROWS
+
+
 ## Whether the decision's walk has not begun.
 func _building(job: RefCounted) -> bool:
-	var stage: int = job.get("_stage")
-	return stage == Job.Stage.GROUP or stage == Job.Stage.THROW or stage == Job.Stage.GRENADE
+	return job.get("_stage") == Job.Stage.PREPARE
 
 
 ## The ENTER options of the snapshot's entries as the walk reads them (built now unless built).
-func _entries(snapshot: Dictionary) -> Array:
-	return snapshot["demand"].group("entries")["options"]
+func _entries(snapshot: Snapshot) -> Array:
+	return snapshot.group("entries")["options"]
 
 
 ## The ids of the lead options of the snapshot's leads as the walk reads them.
-func _leads(snapshot: Dictionary) -> Array:
-	return snapshot["demand"].group("leads")["options"].map(func(o): return o["id"])
+func _leads(snapshot: Snapshot) -> Array:
+	return snapshot.group("leads")["options"].map(func(o): return o["id"])

@@ -1,7 +1,7 @@
 extends GameTest
-## The group piece's stepped build (`SnapshotDemand.group_steps` / `grenade_steps`: the leads, the
-## entries while a stun can be thrown, and the throws at the hostile the throw search found one at,
-## a lead, a doorway or a grenade kind a step) gives the groups the one-shot build gives, at every
+## The groups built ahead of the walk by `Snapshot.prepare`'s steps (the leads, the entries while a
+## stun can be thrown, and the throws at the hostile the throw search found one at, a lead, a
+## doorway or a grenade kind a step) give the groups the one-shot build gives, at every
 ## pace: the options, their wording, the summary and the `lead_pos` the controller radios, with an
 ## older snapshot completed between the batches of steps (the hazard of a held build,
 ## `snapshot-staged.md`). Over the throw fixtures of `ai/decision/throw_piece_matches_whole` (the
@@ -15,8 +15,8 @@ extends GameTest
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
-const Kind := preload("res://scenes/ai/perception/snapshot/group_build.gd").Kind
-const ThrowSearch := preload("res://scenes/ai/perception/snapshot/throw_search.gd")
+const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## Where the invader stands outside the back door, and the householder in the kitchen it sees
 ## through the doorway off its axis (its lob from the hand clears no jamb: a throw spot is needed).
 const I_AT := Vector2(960, 190)
@@ -101,7 +101,7 @@ func _compare(
 	t: TestContext, brain: Node, perception: Node, label: String, stun: bool
 ) -> void:
 	var goal: String = brain.get("goal")
-	var want := _groups(perception.sense(goal, "", 0)["demand"], false, stun)
+	var want := _groups(Builder.builder_of(perception.sense(goal, "", 0)), false, stun)
 	if not stun:
 		t.check(
 			(want["leads"]["options"] as Array).size() >= 2,
@@ -114,21 +114,17 @@ func _compare(
 	# One count for each group built, whatever the pace (not one a step): on a snapshot of its own,
 	# no older one completed beside it.
 	var counted: Dictionary = SnapshotCounts.built.duplicate()
-	_run(t, perception.sense(goal, "", 0)["demand"].group_steps(), 1, {}, label)
+	_run(t, perception.sense(goal, "", 0), 1, null, label)
 	t.expect_eq(_rise(counted, "leads"), 1, "%s: the leads are counted once" % label)
 	t.expect_eq(_rise(counted, "entries"), 1 if stun else 0, "%s: the entries too" % label)
-	_built_whole_midway(t, perception.sense(goal, "", 0)["demand"], label)
+	_built_whole_midway(t, perception.sense(goal, "", 0), label)
 	for pace: int in PACES:
 		var tag := "%s, %d at a time" % [label, pace]
-		var snap: Dictionary = perception.sense(goal, "", 0)
-		var older: Dictionary = perception.sense(goal, "", 0)
-		var demand: RefCounted = snap["demand"]
-		var units := _run(t, demand.group_steps(), pace, older, tag)
+		var snap: Snapshot = perception.sense(goal, "", 0)
+		var older: Snapshot = perception.sense(goal, "", 0)
+		var demand: RefCounted = Builder.builder_of(snap)
+		var units := _run(t, snap, pace, older, tag)
 		t.check(units >= 2, "%s: the groups took a step each (%d)" % [tag, units])
-		var search: RefCounted = demand.throw_search(16)
-		while search != null and search.next_kind() != ThrowSearch.Kind.DONE:
-			search.step()
-		_run(t, demand.grenade_steps(), pace, older, tag)
 		var got := _groups(demand, true, stun)
 		for name: String in want:
 			t.expect_eq(got[name], want[name], "%s: the %s group" % [tag, name])
@@ -142,10 +138,11 @@ func _compare(
 ## A reader of everything (`complete()`: the debug overlay, the spectator card) building the groups
 ## whole while the steps have one in hand: the steps drop it, and no group is stored (or listed as
 ## built) twice.
-func _built_whole_midway(t: TestContext, demand: RefCounted, label: String) -> void:
-	var steps: RefCounted = demand.group_steps()
+func _built_whole_midway(t: TestContext, snap: Snapshot, label: String) -> void:
+	var demand: RefCounted = Builder.builder_of(snap)
+	var steps: RefCounted = snap.prepare(true)
 	steps.step()
-	demand.complete()
+	snap.complete()
 	var guard := 0
 	while steps.next_kind() != Kind.DONE and guard < 50:
 		steps.step()
@@ -164,12 +161,13 @@ func _rise(before: Dictionary, name: String) -> int:
 
 
 ## The leads built while no stun was in the stack are forgotten when the stack says one is
-## (`AgentSnapshot.reread_claims`): the walk then builds the leads the entries' rooms are left out
+## (`Snapshot.reread`): the walk then builds the leads the entries' rooms are left out
 ## of, as a snapshot that had the stun from the start does.
 func _stun_arrives(t: TestContext, brain: Node, perception: Node) -> void:
 	var goal: String = brain.get("goal")
-	var late: RefCounted = perception.sense(goal, "", 0)["demand"]
-	var steps: RefCounted = late.group_steps()
+	var late_snap: Snapshot = perception.sense(goal, "", 0)
+	var late: RefCounted = Builder.builder_of(late_snap)
+	var steps: RefCounted = late_snap.prepare(true)
 	while steps.next_kind() != Kind.DONE:
 		steps.step()
 	t.check(late.groups.has("leads") and not late.groups.has("entries"), "premise: leads only")
@@ -177,16 +175,16 @@ func _stun_arrives(t: TestContext, brain: Node, perception: Node) -> void:
 	late.forget_leads()
 	t.check(not late.groups.has("leads"), "the leads made without the entries are forgotten")
 	t.check(not (late.built as Array).has("leads"), "and are no longer listed as built")
-	var early: RefCounted = perception.sense(goal, "", 0)["demand"]
+	var early: RefCounted = Builder.builder_of(perception.sense(goal, "", 0))
 	early.stun_stack = true
 	t.expect_eq(late.group("leads"), early.group("leads"), "the leads built again are the stun's")
 
 
-## The steps run `pace` at a time to their end, an older snapshot completed after each batch:
-## how many units of work they took (0 for no steps).
-func _run(t: TestContext, steps: RefCounted, pace: int, older: Dictionary, tag: String) -> int:
-	if steps == null:
-		return 0
+## `snap`'s prepare steps (from the root) run `pace` at a time to their end, an older snapshot
+## completed after each batch: how many units of work the root's groups took, those before the
+## throw search's answer (the throws it found are group units too).
+func _run(t: TestContext, snap: Snapshot, pace: int, older: Snapshot, tag: String) -> int:
+	var steps: RefCounted = snap.prepare(true)
 	var units := 0
 	var guard := 0
 	while steps.next_kind() != Kind.DONE and guard < 500:
@@ -194,10 +192,10 @@ func _run(t: TestContext, steps: RefCounted, pace: int, older: Dictionary, tag: 
 			var kind: int = steps.next_kind()
 			if kind == Kind.DONE:
 				break
-			units += 1 if kind == Kind.UNIT else 0
+			units += 1 if kind == Kind.GROUP_UNIT and not snap.facts().has("grenade_ready") else 0
 			steps.step()
-		if not older.is_empty():
-			older["demand"].complete()
+		if older != null:
+			older.complete()
 		guard += 1
 	t.check(guard < 500, "%s: the steps end" % tag)
 	return units

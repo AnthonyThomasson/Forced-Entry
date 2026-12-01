@@ -4,13 +4,13 @@ extends RefCounted
 ## `leads`, `entries`, `search_rooms`, `explore`, `interactions`, `rooms` and
 ## the grenade throws (`grenade_throws`, the shots' one, and each analysed hostile's); the facts
 ## `leads`, `lead_outside` and `grenade_ready`; and the sections `odds` and `exposure`, which say
-## what the leads and the throws make possible. `AgentSnapshot.build()` hands each snapshot one
-## (`snapshot["demand"]`), filled with what these are built from (the frozen context and knowledge
-## of that decision); the planner asks it for what its snapshot lacks (`group`, `target_group`,
-## `fact`, `section`, `target_section`), and a reader that wants everything (the debug overlay, the
-## spectator card, a test) calls `complete()`. What is built here is stored in the snapshot's own
-## dictionaries, so it is built once and every later reader sees it there. On a world that does not
-## change during the walk the path, every option read and its text are the eager build's.
+## what the leads and the throws make possible. Each `Snapshot` has one of its own, private to it,
+## filled with what these are built from (the frozen context and knowledge of that decision); the
+## snapshot asks it for what it lacks (`group`, `target_group`, `fact`, `section`,
+## `target_section`) and for everything (`complete()`). What is built here is stored in the
+## snapshot's own dictionaries, so it is built once and every later reader sees it there. On a
+## world that does not change during the walk the path, every option read and its text are the
+## eager build's.
 ##
 ## `grenade_ready` is answered by a search that stops at the first throw the NPC could make
 ## (`SnapshotThrows.grenade_possible`); the throw options themselves, with their tags and wording,
@@ -19,10 +19,9 @@ extends RefCounted
 ## What a group reads live (the event memory, the physics space, the navigation map) it reads when
 ## it is built, up to a walk's latency after the decision began: a door turned or a sound heard
 ## meanwhile is in the group, and the walk neither throws nor loses an option
-## (`tests/ai/decision/lazy_groups_read_live_test.gd`). What it reads from `ctx` and `know` is the
-## decision's frozen copy.
+## (`tests/ai/decision/lazy_groups_read_live_test.gd`). What it reads from `ctx`, its scope's rooms
+## and knowledge included, is the decision's frozen copy.
 
-const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
 const SnapshotOptions = preload("res://scenes/ai/perception/snapshot/snapshot_options.gd")
 const SnapshotSections = preload("res://scenes/ai/perception/snapshot/snapshot_sections.gd")
 const SnapshotThrows = preload("res://scenes/ai/perception/snapshot/snapshot_throws.gd")
@@ -57,14 +56,8 @@ var options: SnapshotOptions
 var throws: SnapshotThrows
 ## The state text's author (`snapshot_sections.gd`).
 var texts: SnapshotSections
-## The shared vocabulary: its `rooms` are the decision's.
-var vocab: SnapshotVocab
-## The decision's frozen context (`AgentSnapshot._context`).
+## The decision's frozen context (`AgentSnapshot._context`), its scope (`DecisionScope`) in it.
 var ctx := {}
-## The knowledge the perception handed the decision (`AgentPerception.sense`).
-var know := {}
-## The house's rooms the decision is built over.
-var rooms: Array = []
 ## Whether a stun can be thrown, which hands the leads the rooms the entries lead into.
 var stun_stack := false
 ## The hostiles given full analysis, by id: `{ t, a }`, the contact and its combat geometry.
@@ -98,7 +91,7 @@ func group(name: String) -> Dictionary:
 		return groups[name]
 	if not GROUPS.has(name):
 		return {}
-	var _scope: RefCounted = open()
+	var _walks: RefCounted = open()
 	SnapshotCounts.note(name)
 	reads.note(ctx, name)
 	var out := _none() if name == "grenade_throws" and _searched_none(GLOBAL) else _build(name)
@@ -114,7 +107,7 @@ func target_group(name: String, target_id: int) -> Variant:
 	var per: Dictionary = groups["per_target"][target_id]
 	if per.has(name):
 		return per[name]
-	var _scope: RefCounted = open()
+	var _walks: RefCounted = open()
 	SnapshotCounts.note("target_throws")
 	var target: Dictionary = targets[target_id]
 	if _searched_none(target_id):
@@ -188,20 +181,15 @@ func complete() -> void:
 		section(name)
 
 
-## Hand the author's modules the decision this builds for (they read it from themselves, whatever
-## a decision begun since has left there) and open the walked-route memo of the build: hold the
-## returned token for the whole build.
+## Open the walked-route memo for a build: hold the returned token for the whole build.
 func open() -> RefCounted:
-	options.know = know
-	throws.know = know
-	vocab.rooms = rooms
 	return options.begin_decision()
 
 
 ## Whether the NPC is in a room and a lead lies outside the house.
 func _lead_outside() -> bool:
 	SnapshotCounts.note("lead_outside")
-	if HouseRooms.at(ctx["self_pos"], rooms).is_empty():
+	if HouseRooms.at(ctx["self_pos"], DecisionScope.rooms_of(ctx)).is_empty():
 		return false
 	return (group("leads")["options"] as Array).any(func(o): return not o["tags"]["inside"])
 
@@ -222,12 +210,12 @@ func _grenade_ready() -> bool:
 ## fact is already worked out, or the NPC carries no grenade (the fact is false at once). What is
 ## already built answers from it (a group's options); the rest by the search of each source in the
 ## order of the one-shot's: the shots' origin, then each hostile given full analysis. Its answer
-## goes into the snapshot's facts as it ends. The decision job runs it as the throw piece
-## (`decision-job.md`).
+## goes into the snapshot's facts as it ends. The decision job runs it among the prepare steps
+## (`PrepareSteps`, `decision-job.md`).
 func throw_search(block: int) -> RefCounted:
 	if facts.has("grenade_ready"):
 		return null
-	if (know.get("carried_grenades", []) as Array).is_empty():
+	if DecisionScope.combat_of(ctx).carried_grenades.is_empty():
 		# No grenade in the pack, no throw to make: false, without the scan, the rank and the
 		# routes.
 		facts["grenade_ready"] = false
@@ -256,7 +244,7 @@ func throw_search(block: int) -> RefCounted:
 
 
 ## Note the hostile (`GLOBAL`: the shots' origin, `NO_SOURCE`: none) the throw search found a throw
-## at: the one the grenade piece builds the throws for (`grenade_steps`), and the sources it went
+## at: the one the throws are built for ahead of the walk (`grenade_steps`), and the sources it went
 ## through before it (`passed`), at which it found none.
 func found_at(id: int, passed: Array) -> void:
 	var memo := throws.memo_of(ctx)
@@ -266,7 +254,7 @@ func found_at(id: int, passed: Array) -> void:
 
 ## The leads group, and the entries it needs while a stun can be thrown, in steps (`GroupSteps`),
 ## or null when both are built: what the decision's root reads whatever the situation, so the job
-## builds it ahead of the walk (`decision-job.md`, the group piece).
+## builds it ahead of the walk, first of the prepare steps (`PrepareSteps`, `decision-job.md`).
 func group_steps() -> RefCounted:
 	var jobs: Array = []
 	if stun_stack:
@@ -278,8 +266,8 @@ func group_steps() -> RefCounted:
 ## The throws at the hostile (or the shots' origin) the throw search found one at, in steps, or
 ## null when there is none to build (no throw found by that search, or the group is built). The
 ## throws at another hostile are built when the walk reads them: it stalls on the group
-## (`missing_group`) and the job builds it by `steps_of`, never whole in one frame (120 ms in a
-## grenade match). Those the search went through before the throw it found are none
+## (`missing_group`) and the job builds it by `Snapshot.steps_for`, never whole in one frame (120 ms
+## in a grenade match). Those the search went through before the throw it found are none
 ## (`_searched_none`): no planner call.
 func grenade_steps() -> RefCounted:
 	var source: int = throws.memo_of(ctx).get("source", NO_SOURCE)
@@ -315,9 +303,9 @@ func missing_section(name: String, id: int) -> Dictionary:
 		return missing_group("grenade_throws", id)
 	if sections.has(name):
 		return {}
-	for h: Dictionary in ctx["hostiles"]:
-		if targets.has(h["id"]):
-			return missing_section(name, h["id"])
+	var primary := SnapshotSections.primary_id(ctx["hostiles"], targets)
+	if primary != SnapshotSections.NO_PRIMARY:
+		return missing_section(name, primary)
 	return missing_group("grenade_throws", GLOBAL)
 
 
@@ -338,7 +326,7 @@ func holds(name: String, id: int) -> bool:
 
 ## Forget the leads built ahead of the walk, and what is made of them: they were made while a stun
 ## could (not) be thrown, so with the entries' rooms left out (or in), and the stack since says
-## otherwise (`AgentSnapshot.reread_claims`). The walk builds them again as it reads them; the
+## otherwise (`Snapshot.reread`). The walk builds them again as it reads them; the
 ## entries do not depend on the stun and stay.
 func forget_leads() -> void:
 	if groups.erase("leads"):
@@ -350,7 +338,7 @@ func forget_leads() -> void:
 
 
 ## Forget the leads and the entries built ahead of the walk that a call or a slot claim came in
-## since (`AgentSnapshot.reread_claims`, the callouts now in `ctx`): the walk builds them again as
+## since (`Snapshot.reread`, the callouts now in `ctx`): the walk builds them again as
 ## it reads them, so two NPCs bound for one doorway take different slots however long the build
 ## took. The leads go too when the entries they leave out the rooms of go and a stun can be thrown.
 func forget_stale_groups() -> void:
@@ -377,7 +365,7 @@ func begin_group(name: String, id: int) -> RefCounted:
 		return throws.begin_grenade_group(ctx, targets[id]["t"], targets[id]["a"])
 	match name:
 		"entries":
-			return options.begin_entry_group(ctx, rooms)
+			return options.begin_entry_group(ctx)
 		"leads":
 			return options.begin_lead_group(ctx, ctx["hostiles"], _entered_for_leads())
 		"grenade_throws":
@@ -429,9 +417,9 @@ func _odds() -> String:
 ## The exposure the walk reads at a level with no hostile bound: the nearest hostile given full
 ## analysis, else (shot at by someone unseen) what the throws where the shots came from allow.
 func _exposure() -> String:
-	for h: Dictionary in ctx["hostiles"]:
-		if targets.has(h["id"]):
-			return target_section("exposure", h["id"])
+	var primary := SnapshotSections.primary_id(ctx["hostiles"], targets)
+	if primary != SnapshotSections.NO_PRIMARY:
+		return target_section("exposure", primary)
 	var shots := group("grenade_throws")
 	return texts.unseen_fire_text(usable(shots), shots.get("held_room", ""))
 
@@ -441,17 +429,17 @@ func _build(name: String) -> Dictionary:
 	var out := {}
 	match name:
 		"entries":
-			out = options.entry_group(ctx, rooms)
+			out = options.entry_group(ctx)
 		"leads":
 			out = options.lead_group(ctx, ctx["hostiles"], _entered_for_leads())
 		"search_rooms":
-			out = options.search_group(ctx, know["known_rooms"], rooms, _entered_rooms())
+			out = options.search_group(ctx, _entered_rooms())
 		"explore":
-			out = options.explore_group(ctx, rooms, _entered_rooms())
+			out = options.explore_group(ctx, _entered_rooms())
 		"interactions":
-			out = options.interaction_group(ctx["self_pos"])
+			out = options.interaction_group(ctx)
 		"rooms":
-			out = options.room_group(ctx, know["known_rooms"], rooms)
+			out = options.room_group(ctx)
 		"grenade_throws":
 			out = throws.shots_grenade_group(ctx, ctx["hostiles"])
 	return out

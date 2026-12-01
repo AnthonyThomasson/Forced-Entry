@@ -22,7 +22,7 @@ deaths, shots and sounds (the event log) and nav bakes started, late and landed.
 (`NavTiles.baked_total`), `avoid_starts` / `avoid_rebakes` (`NavBuilder`), `landings` (`NavBake.landed_total`), the cone's `cone_restarts`, whole
 builds by cause `cone_first` / `cone_jump` / `cone_cap` and `cone_units` (engine work stepped, about a ms a unit; `PlayerView.rebuild_causes()`, interface 25),
 `ragdolls` (`Ragdoll.steps_total`: bodies stepped) and `demand:<name>` (`SnapshotCounts.built`: a lazy group or search begun: `leads`, `entries`,
-`grenade_ready` ...; the throw piece's search counts when it begins). No ms for the cone or nav tick: both run in a node's `_physics_process`, and timing
+`grenade_ready` ...; the prepare stage's throw search counts when it begins). No ms for the cone or nav tick: both run in a node's `_physics_process`, and timing
 one needs a hook in game code (or calling the tick from the probe, which moves it in the frame), so a counter stands in (`cone_units`). The pure part is `tests/perf/frame_report_suite.gd`.
 A frame with nothing counted is not a decision and not yet attributed (an escape search, a nav tick or the engine?): attribute it by timing (`perf-gotchas.md`).
 `perf/frame_report_counters` checks the counters on a live world (every count an int, a shot and its sound in its frame, a death's ragdoll steps; nothing counted

@@ -4,9 +4,9 @@ extends RefCounted
 ## holding a room the NPC is outside of (`grenade_group`, per target), and one thrown where the
 ## shots at the NPC came from (`shots_grenade_group`), each from where it stands or from a throw
 ## spot a short walk away. A pure read of the event memory, the tactics geometry, the grenade
-## geometry, the doorway views, the shared vocabulary and the knowledge handed in for the decision
-## (`know`, set by `AgentSnapshot.build()`). `agent_snapshot.gd` holds it (`_throws`) beside the
-## other option groups (`snapshot_options.gd`) and calls it from `build()`.
+## geometry, the doorway views, the shared vocabulary and the rooms and knowledge of the decision
+## whose context it is given (`decision_scope.gd`). `agent_snapshot.gd` holds it (`_throws`) beside
+## the other option groups (`snapshot_options.gd`) and calls it from `build()`.
 
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
@@ -21,8 +21,6 @@ const GroupBuild := preload("res://scenes/ai/perception/snapshot/group_build.gd"
 ## the room): its middle first, then either side of it.
 const SHOT_AIM_SHARES := [0.5, 0.35, 0.65, 0.2, 0.8]
 
-## The knowledge the perception hands in for this decision (see `AgentSnapshot.build()`).
-var know := {}
 ## The shared vocabulary and tuning; see snapshot_vocab.gd.
 var _v: SnapshotVocab
 ## The agent's event memory (read-only here); see agent_memory.gd.
@@ -61,7 +59,7 @@ func grenade_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
 ## `grenade_group` in steps (`GroupBuild`): one unit for each kind carried (its throw,
 ## `_throw_option`, worded), in the one-shot's order; the finish words the group.
 func begin_grenade_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> RefCounted:
-	var kinds: Array = know.get("carried_grenades", [])
+	var kinds := DecisionScope.combat_of(ctx).carried_grenades
 	var held := _held_room(ctx, t["pos"])
 	var hidden: bool = a["line"]["hidden"]
 	if kinds.is_empty() or (not hidden and held.is_empty()):
@@ -99,11 +97,11 @@ func _scanned(
 	var points: Dictionary = memo["points"]
 	if points.has(key) or (memo["spots"] as Dictionary).has(key):
 		return true
-	if _throw.can_lob(ctx["space"], ctx["self_pos"], spot, know["character_rids"], kind):
+	if _throw.can_lob(ctx["space"], ctx["self_pos"], spot, _rids(ctx), kind):
 		return true
 	if not scans.has(key):
 		scans[key] = ThrowScan.new(
-			_tactics, ctx, _throw_aim(ctx, kind, spot, keep_out), know["character_rids"]
+			_tactics, ctx, _throw_aim(ctx, kind, spot, keep_out), _rids(ctx)
 		)
 	var scan: ThrowScan = scans[key]
 	scan.step(ThrowSpots.block_size)
@@ -125,13 +123,13 @@ func _wayed(
 	var key := _throw_key(ctx, kind, spot, keep_out)
 	var spots: Dictionary = memo_of(ctx)["spots"]
 	if (spots.has(key)
-			or _throw.can_lob(ctx["space"], ctx["self_pos"], spot, know["character_rids"], kind)):
+			or _throw.can_lob(ctx["space"], ctx["self_pos"], spot, _rids(ctx), kind)):
 		return true
 	var held: Variant = scans.get(["way", key])
 	var aim := _throw_aim(ctx, kind, spot, keep_out)
 	if held == null:
 		var ranked: Array = _tactics.throws.ranked_spots(
-			_tactics, ctx, aim, know["character_rids"], _candidates(ctx, aim, key)
+			_tactics, ctx, aim, _rids(ctx), _candidates(ctx, aim, key)
 		)
 		held = { "ranked": ranked.slice(0, ThrowSpots.ROUTES), "walkable": [] }
 		scans[["way", key]] = held
@@ -210,7 +208,7 @@ func shots_grenade_group(ctx: Dictionary, hostiles: Array) -> Dictionary:
 ## `shots_grenade_group` in steps (`GroupBuild`): one unit for each kind carried (its aim and throw,
 ## `_shots_aim`), in the one-shot's order; the finish words the group.
 func begin_shots_group(ctx: Dictionary, hostiles: Array) -> RefCounted:
-	var kinds: Array = know.get("carried_grenades", [])
+	var kinds := DecisionScope.combat_of(ctx).carried_grenades
 	if kinds.is_empty() or not hostiles.is_empty() or not _memory.under_fire():
 		return GroupBuild.new().already({ "summary": "", "options": [] })
 	var options: Array = []
@@ -289,10 +287,11 @@ func _run_search(ctx: Dictionary, plan: Array) -> bool:
 ## The room hostile-held spot `spot` lies in when the NPC is outside that room (outdoors, or in
 ## another room), or {}.
 func _held_room(ctx: Dictionary, spot: Vector2) -> Dictionary:
-	var theirs := HouseRooms.at(spot, _v.rooms)
+	var rooms := DecisionScope.rooms_of(ctx)
+	var theirs := HouseRooms.at(spot, rooms)
 	if theirs.is_empty():
 		return {}
-	var here := HouseRooms.at(ctx["self_pos"], _v.rooms)
+	var here := HouseRooms.at(ctx["self_pos"], rooms)
 	return {} if not here.is_empty() and here["key"] == theirs["key"] else theirs
 
 
@@ -302,10 +301,12 @@ func _held_room(ctx: Dictionary, spot: Vector2) -> Dictionary:
 ## outside of, the points nearest the middle of it first (`SHOT_AIM_SHARES`), thrown from where the
 ## NPC stands (`walk` false) before from a throw spot (`walk` true).
 func _shots_aims(ctx: Dictionary) -> Array:
-	var here := HouseRooms.at(ctx["self_pos"], _v.rooms)
+	var rooms := DecisionScope.rooms_of(ctx)
+	var here := HouseRooms.at(ctx["self_pos"], rooms)
 	var aims: Array = []
 	for shot: Dictionary in _memory.recall_all(&"shot_from"):
-		var best := _shot_stretch(AgentSuspicion.shot_line(_v.rooms, shot), shot["at"], here)
+		var line := AgentSuspicion.shot_line(rooms, shot)
+		var best := _shot_stretch(line, shot["at"], here, rooms)
 		if best.is_empty():
 			continue
 		for walk: bool in [false, true]:
@@ -319,13 +320,15 @@ func _shots_aims(ctx: Dictionary) -> Array:
 
 
 ## The stretch of the line back from a shot (`line`, the shot landing at `at`) inside the room it
-## comes into first, nearest `at`, among the rooms but the one the NPC is in (`here`):
+## comes into first, nearest `at`, among `rooms` but the one the NPC is in (`here`):
 ## `{ room, from, to }`, from where it comes into the room to where it leaves; {} when it runs into
 ## none.
-func _shot_stretch(line: PackedVector2Array, at: Vector2, here: Dictionary) -> Dictionary:
+func _shot_stretch(
+	line: PackedVector2Array, at: Vector2, here: Dictionary, rooms: Array
+) -> Dictionary:
 	var best := {}
 	var nearest := INF
-	for room in _v.rooms:
+	for room in rooms:
 		if not here.is_empty() and room["key"] == here["key"]:
 			continue
 		var r: Rect2 = room["rect"]
@@ -359,7 +362,7 @@ func _throw_option(
 ) -> Dictionary:
 	var self_pos: Vector2 = ctx["self_pos"]
 	var space = ctx["space"]
-	var rids: Array = know["character_rids"]
+	var rids := _rids(ctx)
 	var from := self_pos
 	var route := 0.0
 	if not _throw.can_lob(space, self_pos, spot, rids, kind):
@@ -391,9 +394,11 @@ func _throw_option(
 func _throw_tags(ctx: Dictionary, kind: StringName, spot: Vector2, from: Vector2) -> Dictionary:
 	var radius := _throw.radius_of(kind)
 	return {
-		"inside": _v.is_inside(spot),
+		"inside": _v.is_inside(ctx, spot),
 		"ally_in_blast": _ally_in_blast(ctx, kind, radius, spot),
-		"civilian_in_blast": _in_blast(ctx, kind, radius, spot, know.get("civilians", [])),
+		"civilian_in_blast": _in_blast(
+			ctx, kind, radius, spot, DecisionScope.combat_of(ctx).civilians
+		),
 		"no_safe_spot": _cornered(ctx, kind, radius, spot, from),
 	}
 
@@ -408,7 +413,7 @@ func _throw_way(ctx: Dictionary, kind: StringName, spot: Vector2, keep_out: Rect
 	if not spots.has(key):
 		var aim := _throw_aim(ctx, kind, spot, keep_out)
 		spots[key] = _tactics.throws.throw_spot(
-			_tactics, ctx, aim, know["character_rids"], _candidates(ctx, aim, key)
+			_tactics, ctx, aim, _rids(ctx), _candidates(ctx, aim, key)
 		)
 	return spots[key]
 
@@ -417,9 +422,9 @@ func _throw_way(ctx: Dictionary, kind: StringName, spot: Vector2, keep_out: Rect
 ## made it is the only one to read it: `spots` (the throw spot by key, `_throw_way`), `points` (the
 ## candidate points for a key: what the existence search and the full one share), `exists`
 ## (whether a throw spot exists, for the throws asked only whether one is possible) and `source`
-## (the hostile, or the shots' origin, the throw search found a throw at: the one the grenade piece
-## builds the throws for, `SnapshotDemand.found_at`; set only by a search that found one). A context
-## made by hand holds none yet.
+## (the hostile, or the shots' origin, the throw search found a throw at: the one the throws are
+## built for ahead of the walk, `SnapshotDemand.found_at`; set only by a search that found one). A
+## context made by hand holds none yet.
 func memo_of(ctx: Dictionary) -> Dictionary:
 	if not ctx.has("throw_memo"):
 		ctx["throw_memo"] = { "spots": {}, "points": {}, "exists": {} }
@@ -489,7 +494,7 @@ func _expand(search: ThrowSearch, source: Dictionary) -> void:
 ## The throws asked at the shots' origin (`shots_grenade_group`): per kind carried, the aims in
 ## order, none unless under fire with no hostile known.
 func _shots_queries(ctx: Dictionary, hostiles: Array) -> Array:
-	var kinds: Array = know.get("carried_grenades", [])
+	var kinds := DecisionScope.combat_of(ctx).carried_grenades
 	if kinds.is_empty() or not hostiles.is_empty() or not _memory.under_fire():
 		return []
 	var aims := _shots_aims(ctx)
@@ -506,7 +511,7 @@ func _shots_queries(ctx: Dictionary, hostiles: Array) -> Array:
 ## The throws asked at hostile `t` (`grenade_group`): one per kind carried, from a throw spot when
 ## not from where the NPC stands, none against a hostile not hidden in the NPC's own room.
 func _target_queries(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Array:
-	var kinds: Array = know.get("carried_grenades", [])
+	var kinds := DecisionScope.combat_of(ctx).carried_grenades
 	var spot: Vector2 = t["pos"]
 	var held := _held_room(ctx, spot)
 	if kinds.is_empty() or (not a["line"]["hidden"] and held.is_empty()):
@@ -522,9 +527,7 @@ func _target_queries(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Array:
 func _query(search: ThrowSearch, q: Dictionary) -> void:
 	var ctx := search.ctx
 	var kind: StringName = q["kind"]
-	if _throw.can_lob(
-		ctx["space"], ctx["self_pos"], q["spot"], know["character_rids"], kind,
-	):
+	if _throw.can_lob(ctx["space"], ctx["self_pos"], q["spot"], _rids(ctx), kind):
 		search.found = true
 		search.over = true
 		return
@@ -546,9 +549,14 @@ func _query(search: ThrowSearch, q: Dictionary) -> void:
 		_tactics,
 		ctx,
 		_throw_aim(ctx, kind, q["spot"], q["keep_out"]),
-		know["character_rids"],
+		_rids(ctx),
 		(memo["points"] as Dictionary).get(key),
 	)
+
+
+## The bodies the line of a throw of `ctx`'s decision goes through.
+func _rids(ctx: Dictionary) -> Array:
+	return DecisionScope.combat_of(ctx).character_rids
 
 
 ## What a decision's throw spots for one aim are keyed by: where the NPC stands, the burst spot,
@@ -561,7 +569,7 @@ func _throw_key(ctx: Dictionary, kind: StringName, spot: Vector2, keep_out: Rect
 ## of, the lob from a candidate and the walk to it.
 func _throw_aim(ctx: Dictionary, kind: StringName, spot: Vector2, keep_out: Rect2) -> ThrowAim:
 	var space = ctx["space"]
-	var rids: Array = know["character_rids"]
+	var rids := _rids(ctx)
 	var aim := ThrowAim.new()
 	aim.spot = spot
 	aim.reach = _throw.reach_of(kind)
@@ -584,7 +592,7 @@ func _throw_aim(ctx: Dictionary, kind: StringName, spot: Vector2, keep_out: Rect
 func _candidates(ctx: Dictionary, aim: ThrowAim, key: Array) -> Array:
 	var points: Dictionary = memo_of(ctx)["points"]
 	if not points.has(key):
-		var scan := ThrowScan.new(_tactics, ctx, aim, know["character_rids"])
+		var scan := ThrowScan.new(_tactics, ctx, aim, _rids(ctx))
 		while not scan.candidates_done:
 			scan.step(ThrowScan.WHOLE)
 		points[key] = scan.points
@@ -602,7 +610,7 @@ func _cornered(
 	from: Vector2,
 ) -> bool:
 	var space = ctx["space"]
-	var rids: Array = know["character_rids"]
+	var rids := _rids(ctx)
 	var threat := GrenadeThreat.new()
 	threat.kind = kind
 	threat.radius = radius
@@ -630,7 +638,7 @@ func _throw_walk(ctx: Dictionary, p: Vector2) -> Dictionary:
 	if _views.avoid_views:
 		var cleared := func(key: String) -> bool:
 			return _memory.age_of(&"cleared_room", "key", key) <= _v.tuning.memory.search_ttl
-		var held := String(know["keep_out"])
+		var held := DecisionScope.combat_of(ctx).keep_out
 		var ahead: Dictionary = _views.threshold_ahead(way["path"], self_pos, cleared, INF, held)
 		var crossed: bool = not way["doors"] and not (way["views"] as Array).is_empty()
 		detour = not ahead.is_empty() or crossed
@@ -645,7 +653,8 @@ func _throw_from_text(ctx: Dictionary, option: Dictionary) -> String:
 		return ""
 	var from: Vector2 = params["from"]
 	return " — from %s to the %s, %s route" % [
-		_v.place(from).trim_prefix("in "), _v.compass(from - (ctx["self_pos"] as Vector2)),
+		_v.place(ctx, from).trim_prefix("in "),
+		_v.compass(from - (ctx["self_pos"] as Vector2)),
 		_v.route_band(option["route_len"]),
 	]
 

@@ -1,5 +1,5 @@
 extends RefCounted
-## AI PERCEPTION sub-domain — what the leads and the entries a snapshot's group piece builds ahead
+## AI PERCEPTION sub-domain — what the leads and the entries a snapshot's prepare steps build ahead
 ## of the walk read of the radio, kept to see whether it is out of date by the time the walk begins
 ## (`SnapshotDemand.forget_stale_groups`). A group's key is what it read when it began: the allies'
 ## combat calls (by ally, without their ages: time passing is no change) and, for the entries, the

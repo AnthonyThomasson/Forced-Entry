@@ -108,14 +108,13 @@ func entry_for(facts: Dictionary) -> StringName:
 	return &"root"
 
 
-## Start a walk over `snapshot` ({ sections, sections_per_target, facts, options, confinement }: the
-## NPC's confinement frozen as the snapshot was built, which keeps a `confine` subtree in bounds),
-## abandoning any walk in flight. Undriven, its first level is decided at once; driven, it waits
-## for `step`. `continuing` = the last adopted choice is still in progress, so
-## the option that continues it is marked "(your current plan)"; a finished choice (arrived,
-## interaction over) is not — otherwise Von would re-pick a completed tactic. Answers arrive
-## asynchronously; the result is `decided` or `failed`.
-func begin(snapshot: Dictionary, continuing: bool = true) -> void:
+## Start a walk over `snapshot` (it carries the NPC's confinement frozen as it was built, which
+## keeps a `confine` subtree in bounds), abandoning any walk in flight. Undriven, its first level
+## is decided at once; driven, it waits for `step`. `continuing` = the last adopted choice is still
+## in progress, so the option that continues it is marked "(your current plan)"; a finished choice
+## (arrived, interaction over) is not — otherwise Von would re-pick a completed tactic. Answers
+## arrive asynchronously; the result is `decided` or `failed`.
+func begin(snapshot: Snapshot, continuing: bool = true) -> void:
 	cancel()
 	if not continuing:
 		_prev_path = []
@@ -124,6 +123,8 @@ func begin(snapshot: Dictionary, continuing: bool = true) -> void:
 	_walk.steps = []
 	_walk.levels = []
 	_walk.confine = false
+	_walk.need = {}
+	snapshot.arm(false)  # Whatever an earlier walk of it noted is not this one's.
 	_entry = &"root"
 	for fact in entry_rules:
 		var start := StringName(entry_rules[fact])
@@ -150,10 +151,11 @@ func has_piece() -> bool:
 ## Run the waiting piece: one level, from following the pick or entering the first node to the
 ## next question for Von, a lone option taken, or the leaf.
 ##
-## A driven walk's level that reads a group of the demand not built yet (a hostile's throws, the
-## planner's heaviest work) does not build it: it stalls. The level is put back as it was, to run
-## again, and `stalled` says the group, which the decision job builds a priced step at a time
-## (`SnapshotDemand.steps_of`) before it steps again. An undriven walk builds the group whole.
+## A driven walk's level that reads a heavy group not built yet (a hostile's throws, the planner's
+## heaviest work) does not build it: it stalls (the snapshot is armed while the level runs,
+## `Snapshot.arm`). The level is put back as it was, to run again, and `stalled` says the group,
+## which the decision job builds a priced step at a time (`Snapshot.steps_for`) before it steps
+## again. An undriven walk builds the group whole.
 func step() -> void:
 	var piece := _resume
 	_resume = Callable()
@@ -162,10 +164,11 @@ func step() -> void:
 		return
 	var held := _walk.checkpoint()
 	var held_entry := _entry
-	_walk.armed = true
-	_walk.need = {}
+	var snap := _walk.snap  # A walk begun while the level runs (a `decided` handler) has its own.
+	snap.arm(true)
 	piece.call()
-	_walk.armed = false
+	_walk.need = snap.missing()
+	snap.arm(false)
 	if not _walk.need.is_empty():
 		_walk.restore(held)
 		_entry = held_entry
@@ -183,13 +186,14 @@ func stalled() -> Dictionary:
 ## was taken without asking, and how long Von took. Enough to replay any level offline. With it, the
 ## confinement the walk decided over (`confinement`, its `view()`; {} before any walk).
 func debug_state() -> Dictionary:
+	var confinement := _walk.snap.confinement()
 	return {
 		"entry": String(_entry),
 		"pending": _pending,
 		"last_failed": _last_failed,
 		"path": " - ".join(_walk.steps.map(func(s): return s["label"])),
 		"levels": _walk.levels if _pending else _last_levels,
-		"confinement": _confinement().view() if _confinement() != null else {},
+		"confinement": confinement.view() if confinement != null else {},
 	}
 
 
@@ -234,7 +238,7 @@ func _step() -> void:
 		# Nothing worth binding: offer the node's unbound children (e.g. RETREAT).
 		_walk.bind_level = false
 		_walk.offered = _offers(_walk.node)
-	if not _walk.need.is_empty():
+	if not _walk.snap.missing().is_empty():
 		return  # a group it reads is not built: the level is put back and runs again (`step`)
 	if _walk.offered.is_empty():
 		if _walk.node == _entry and _entry != &"root":
@@ -257,7 +261,7 @@ func _step() -> void:
 		_walk.node,
 	)
 	var state := _state_text(node, _walk.bind_level)
-	if not _walk.need.is_empty():
+	if not _walk.snap.missing().is_empty():
 		return
 	_walk.levels.append({
 		"node": String(_walk.node),
@@ -345,6 +349,7 @@ func _finish(node_id: StringName, option: Dictionary) -> void:
 	_last_failed = false
 	_last_levels = _walk.levels
 	_prev_path = leaf["path"]
+	_walk.snap.arm(false)  # The level is over: what a handler reads is built, never left empty.
 	decided.emit(leaf)
 
 
@@ -353,6 +358,7 @@ func _fail_walk() -> void:
 	_pending = false
 	_last_failed = true
 	_last_levels = _walk.levels
+	_walk.snap.arm(false)
 	failed.emit()
 
 
@@ -363,7 +369,7 @@ func _fail_walk() -> void:
 ## once bound (e.g. a hostile you can actually do something about).
 func _bind_offers(node: Dictionary) -> Dictionary:
 	var out := {}
-	for opt in _group(node["bind_options"]).get("options", []):
+	for opt in _walk.snap.group(node["bind_options"], _walk.target()).get("options", []):
 		if _leaf_under_binding(_walk.node, opt.get("bind", {}), _walk.confine):
 			out[opt["id"]] = {
 				"kind": "bind",
@@ -387,7 +393,7 @@ func _offers(id: StringName) -> Dictionary:
 			}
 	for group_name in node.get("options", []):
 		for opt in _allowed(
-				_group(group_name).get("options", []),
+				_walk.snap.group(group_name, _walk.target()).get("options", []),
 				_walk.confine,
 				node.get("drop_tags", []),
 		):
@@ -414,7 +420,7 @@ func _available(id: StringName, confine: bool) -> bool:
 		return false
 	confine = confine or (_confines() and node.get("confine", false))
 	if _needs_bind(node):
-		for opt in _group(node["bind_options"]).get("options", []):
+		for opt in _walk.snap.group(node["bind_options"], _walk.target()).get("options", []):
 			if _leaf_under_binding(id, opt.get("bind", {}), confine):
 				return true
 	return _has_leaf(id, confine)
@@ -425,7 +431,7 @@ func _available(id: StringName, confine: bool) -> bool:
 ## offered.
 func _needs_bind(node: Dictionary) -> bool:
 	return node.has("bind") and not _walk.binding.has(String(node["bind"])) \
-		and not _group(node["bind_options"]).get("options", []).is_empty()
+		and not _walk.snap.group(node["bind_options"], _walk.target()).get("options", []).is_empty()
 
 
 ## Whether node `id` holds a leaf once `extra` is added to the bindings (restored afterwards).
@@ -443,7 +449,7 @@ func _has_leaf(id: StringName, confine: bool) -> bool:
 	if _is_leaf_node(node):
 		return true
 	for group_name in node.get("options", []):
-		var options: Array = _group(group_name).get("options", [])
+		var options: Array = _walk.snap.group(group_name, _walk.target()).get("options", [])
 		if not _allowed(options, confine, node.get("drop_tags", [])).is_empty():
 			return true
 	for child in node.get("children", []):
@@ -460,16 +466,10 @@ func _is_leaf_node(node: Dictionary) -> bool:
 			and node.get("children", []).is_empty())
 
 
-## The NPC's confinement the walk decides over: the snapshot's frozen copy (null in a snapshot
-## without one).
-func _confinement() -> RefCounted:
-	return _walk.snap.get("confinement")
-
-
 ## Whether a `confine` subtree confines this NPC: its confinement has a rule (its territory, the
 ## room it was ordered to defend, its leash, the room its held stack is to enter).
 func _confines() -> bool:
-	var confinement := _confinement()
+	var confinement := _walk.snap.confinement()
 	return confinement != null and confinement.confines()
 
 
@@ -477,7 +477,7 @@ func _confines() -> bool:
 ## confinement does not allow where they act (`allows_option`: `params.from`, else `params.point`;
 ## an option that names no place, a reload or a punch, stays).
 func _allowed(options: Array, confine: bool, drop: Array = []) -> Array:
-	var confinement := _confinement()
+	var confinement := _walk.snap.confinement()
 	return options.filter(func(o):
 		var tags: Dictionary = o.get("tags", {})
 		if confine and not confinement.allows_option(o):
@@ -490,48 +490,14 @@ func _allowed(options: Array, confine: bool, drop: Array = []) -> Array:
 
 ## Whether every named fact holds ("!" negates); a bound name (e.g. "target") counts as true.
 func _requires_ok(names: Array) -> bool:
-	var facts: Dictionary = _walk.snap.get("facts", {})
 	for n in names:
 		var fact := String(n)
 		var negate := fact.begins_with("!")
 		var key := fact.trim_prefix("!")
-		var value: bool = _walk.binding.has(key) or _fact(facts, key)
+		var value: bool = _walk.binding.has(key) or _walk.snap.fact(key)
 		if value == negate:
 			return false
 	return true
-
-
-## Whether fact `key` holds in `facts` (the snapshot's): one the snapshot has not worked out yet is
-## asked of its demand (`snapshot_demand.gd`); a snapshot without one (a hand-made one) holds none
-## it does not list.
-func _fact(facts: Dictionary, key: String) -> bool:
-	if facts.has(key):
-		return bool(facts[key])
-	var demand = _walk.snap.get("demand")
-	return demand != null and demand.fact(key)
-
-
-## An option group from the snapshot: the bound target's own group of that name first, else the
-## global one; one the snapshot has not built yet is built by its demand now
-## (`snapshot_demand.gd`). Each group is { summary, options: [{ id, label, desc, params, tags }] }.
-func _group(group_name: StringName) -> Dictionary:
-	var options: Dictionary = _walk.snap.get("options", {})
-	var demand = _walk.snap.get("demand")
-	if _walk.binding.has("target_id"):
-		var target_id: int = _walk.binding["target_id"]
-		var per: Dictionary = options.get("per_target", {}).get(target_id, {})
-		if per.has(String(group_name)):
-			return per[String(group_name)]
-		if _stalls_on(demand, String(group_name), target_id):
-			return {}
-		var own = demand.target_group(String(group_name), target_id) if demand != null else null
-		if own != null:
-			return own
-	if options.has(String(group_name)):
-		return options[String(group_name)]
-	if _stalls_on(demand, String(group_name), -1):
-		return {}
-	return demand.group(String(group_name)) if demand != null else {}
 
 
 # --- What Von reads --------------------------------------------------------------------------
@@ -551,8 +517,8 @@ func _fill(template: String, id: StringName) -> String:
 	var summary := ""
 	var situation := ""
 	if summary_group != &"":
-		var group := _group(summary_group)
-		var confinement := _confinement()
+		var group := _walk.snap.group(summary_group, _walk.target())
+		var confinement := _walk.snap.confinement()
 		var confined: bool = (confinement != null
 				and confinement.inside_only
 				and (_walk.confine or node.get("confine", false)))
@@ -565,7 +531,7 @@ func _fill(template: String, id: StringName) -> String:
 			"target",
 			"the hostile",
 		), "blinded": _walk.binding.get("blinded", ""),
-		"gun": _walk.snap.get("gun", "gun"), "summary": summary, "situation": situation,
+		"gun": _walk.snap.gun(), "summary": summary, "situation": situation,
 	})
 	return text.trim_suffix(" — ").trim_suffix(" ()").strip_edges()
 
@@ -579,53 +545,13 @@ func _state_text(node: Dictionary, bind_level: bool) -> String:
 			if bind_level
 			else node.get("context", []))
 	for section_name in [&"goal", &"order"] + context:
-		var text := _section(String(section_name))
+		var text := _walk.snap.section(String(section_name), _walk.target())
 		if text != "":
 			lines.append(text)
 	if not _walk.steps.is_empty():
 		var labels: Array = _walk.steps.map(func(s): return s["label"])
 		lines.append("Decided so far: %s." % " → ".join(labels))
 	return "\n".join(lines)
-
-
-## A state section: the bound target's version when it has one, else the global one.
-func _section(section_name: String) -> String:
-	var demand = _walk.snap.get("demand")
-	if _walk.binding.has("target_id"):
-		var target_id: int = _walk.binding["target_id"]
-		var per: Dictionary = _walk.snap.get("sections_per_target", {}).get(target_id, {})
-		if per.has(section_name):
-			return per[section_name]
-		if _stall_for(
-			demand,
-			demand.missing_section(section_name, target_id) if demand != null else {},
-		):
-			return ""
-		var own = demand.target_section(section_name, target_id) if demand != null else null
-		if own != null:
-			return own
-	var sections: Dictionary = _walk.snap.get("sections", {})
-	if sections.has(section_name):
-		return sections[section_name]
-	if _stall_for(demand, demand.missing_section(section_name, -1) if demand != null else {}):
-		return ""
-	return demand.section(section_name) if demand != null else ""
-
-
-## Whether the read of group `group_name` (hostile `id`, -1: the global one) stalls the level: a
-## driven walk's level, and a group the demand has not built (`SnapshotDemand.missing_group`).
-func _stalls_on(demand: Variant, group_name: String, id: int) -> bool:
-	return _stall_for(demand, demand.missing_group(group_name, id) if demand != null else {})
-
-
-## Whether a read that needs `missing` (a `{ name, id }`, `{}`: nothing) stalls the level, noting
-## the first group it needs.
-func _stall_for(demand: Variant, missing: Dictionary) -> bool:
-	if demand == null or not _walk.armed or missing.is_empty():
-		return false
-	if _walk.need.is_empty():
-		_walk.need = missing
-	return true
 
 
 ## Mark the offered option that continues the last adopted plan, so Von can keep a plan rather than

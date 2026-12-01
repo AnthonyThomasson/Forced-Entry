@@ -1,8 +1,12 @@
 extends RefCounted
 ## Test helper: the snapshot build and its pieces the decision job suites (`decision_job_suite`,
-## `decision_job_pieces_suite`) drive, as fakes: a confinement stand-in, the held order, a build of
-## START / HOSTILE / FINISH pieces that is its own demand, and a throw search of scripted steps.
-## `FakePerception` and `FakePlanner` (`job_fakes.gd`) hand them out.
+## `decision_job_pieces_suite`) drive, as fakes: a confinement stand-in, the held order and the
+## radio's calls, a build of START / HOSTILE / FINISH pieces ending in a `FakeSnapshot`
+## (`job_fake_snapshot.gd`), and a stepper of scripted steps. `FakePerception` and `FakePlanner`
+## (`job_fakes.gd`) hand them out.
+
+const FakeSnapshot := preload("res://tests/_ai/job_fake_snapshot.gd")
+const PrepareSteps := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd")
 
 
 ## A confinement stand-in: the live one reads `label`, a copy keeps what it was when copied.
@@ -29,6 +33,14 @@ class FakeOrders:
 		ended.append([id, why])
 
 
+## The radio's calls, as the job reads them again for the walk.
+class FakeHearing:
+	extends RefCounted
+
+	func callouts() -> Array:
+		return []
+
+
 ## A snapshot being built: START, a run of pieces per hostile (`run`: one HOSTILE piece, or the
 ## kinds a real hostile's analysis runs), `ambush` AMBUSH pieces, RETREAT when a hostile is known
 ## (a real build runs it before the finish, whenever there is a threat), FINISH (the kinds of
@@ -48,7 +60,7 @@ class FakeBuild:
 	var _at := 0
 	var _chunks := 0
 	var _confinement: FakeConfinement
-	var _result := {}
+	var _result: Snapshot
 
 	func next_piece() -> int:
 		return run[_at] if piece == 1 else piece
@@ -74,17 +86,17 @@ class FakeBuild:
 			8:
 				piece = 2
 			2:
-				_result = {
+				var parts := {
 					"facts": { "build": number },
 					"sections": { "goal": "build %d" % number },
-					"demand": self,
 					"sections_per_target": { 7: "x" },
 					"options": { "order": { "options": perception.order_options } },
 					"confinement": _confinement,
 				}
+				_result = FakeSnapshot.new(parts, perception)
 				piece = 3
 
-	func result() -> Dictionary:
+	func result() -> Snapshot:
 		return _result
 
 	func _after_hostiles() -> int:
@@ -94,39 +106,19 @@ class FakeBuild:
 	func _before_finish() -> int:
 		return 8 if hostiles > 0 else 2
 
-	## The demand's throw search (this fake is its snapshot's demand): `perception.search` as the
-	## next throw search, once, or none.
-	func throw_search(_block: int) -> RefCounted:
-		var search: RefCounted = perception.search
-		perception.search = null
-		return search
 
-	## The demand's group steps (`perception.groups` once, or none) and the throws' after the throw
-	## search (`perception.grenades`).
-	func group_steps() -> RefCounted:
-		var groups: RefCounted = perception.groups
-		perception.groups = null
-		return groups
-
-	func grenade_steps() -> RefCounted:
-		var grenades: RefCounted = perception.grenades
-		perception.grenades = null
-		return grenades
-
-
-## A throw search of scripted steps: each kind in `kinds` (`ThrowSearch.Kind`) is a step, then done
-## (`done_kind`: 3 for a throw search; `GroupBuild.Kind.DONE`, 2, for group steps).
-class FakeSearch:
+## A snapshot's stepper of scripted steps: each kind in `kinds` (`PrepareSteps.Kind`) is a step,
+## then done.
+class FakeSteps:
 	extends RefCounted
 	var kinds: Array = []
 	var steps := 0
-	var done_kind := 3
-	## How often the job asked for the next step's kind (a real search does its free work then).
+	## How often the job asked for the next step's kind (a real stepper does its free work then).
 	var kind_calls := 0
 
 	func next_kind() -> int:
 		kind_calls += 1
-		return kinds[steps] if steps < kinds.size() else done_kind
+		return kinds[steps] if steps < kinds.size() else PrepareSteps.Kind.DONE
 
 	func step() -> void:
 		steps += 1

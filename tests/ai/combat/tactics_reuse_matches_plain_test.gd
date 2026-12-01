@@ -10,6 +10,7 @@ const AgentTactics := preload("res://scenes/ai/perception/agent_tactics.gd")
 const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## Where the invader stands outside the back door, and the two householders it sees in the kitchen.
 const I_AT := Vector2(960, 190)
 const H1_AT := Vector2(660, 120)
@@ -89,24 +90,24 @@ func _completed_snapshots(t: TestContext) -> void:
 		return
 	var perception: Node = brain.get("_perception")
 	var engaged: int = t.actor(&"h1").get_instance_id()  # an NPC with none analyses one hostile
-	var fast: Dictionary = perception.sense(brain.get("goal"), "", engaged)
-	var plain: Dictionary = perception.sense(brain.get("goal"), "", engaged)
-	(plain["demand"].ctx as Dictionary).erase("tactics_cache")
-	fast["demand"].complete()
-	plain["demand"].complete()
-	var per_target: Dictionary = fast["options"]["per_target"]
+	var fast: Snapshot = perception.sense(brain.get("goal"), "", engaged)
+	var plain: Snapshot = perception.sense(brain.get("goal"), "", engaged)
+	(Builder.builder_of(plain).ctx as Dictionary).erase("tactics_cache")
+	fast.complete()
+	plain.complete()
+	var per_target: Dictionary = fast.options()["per_target"]
 	t.require(per_target.size() == 2, "set-up: two hostiles are analysed (%d)" % per_target.size())
 	t.require(
-		(fast["demand"].ctx as Dictionary).has("tactics_cache")
-			and not (plain["demand"].ctx as Dictionary).has("tactics_cache"),
+		(Builder.builder_of(fast).ctx as Dictionary).has("tactics_cache")
+			and not (Builder.builder_of(plain).ctx as Dictionary).has("tactics_cache"),
 		"set-up: one snapshot reuses geometry and the other does not",
 	)
-	t.expect_eq(fast["options"], plain["options"], "the completed options equal the plain ones")
-	t.expect_eq(fast["facts"], plain["facts"], "the facts equal the plain ones")
-	t.expect_eq(fast["sections"], plain["sections"], "the sections equal the plain ones")
+	t.expect_eq(fast.options(), plain.options(), "the completed options equal the plain ones")
+	t.expect_eq(fast.facts(), plain.facts(), "the facts equal the plain ones")
+	t.expect_eq(fast.sections(), plain.sections(), "the sections equal the plain ones")
 	t.expect_eq(
-		fast["sections_per_target"],
-		plain["sections_per_target"],
+		fast.sections_per_target(),
+		plain.sections_per_target(),
 		"each hostile's sections equal the plain ones",
 	)
 	t.expect_eq(
@@ -117,17 +118,17 @@ func _completed_snapshots(t: TestContext) -> void:
 ## The order of every dictionary of `snap` that holds groups or hostiles: the option groups, each
 ## hostile's, the hostiles of the per-target options and sections (a `Dictionary` compares equal
 ## whatever its key order).
-func _order(snap: Dictionary) -> Dictionary:
+func _order(snap: Snapshot) -> Dictionary:
 	var out := {
-		"options": (snap["options"] as Dictionary).keys(),
-		"per_target": (snap["options"]["per_target"] as Dictionary).keys(),
-		"sections": (snap["sections"] as Dictionary).keys(),
-		"sections_per_target": (snap["sections_per_target"] as Dictionary).keys(),
+		"options": snap.options().keys(),
+		"per_target": (snap.options()["per_target"] as Dictionary).keys(),
+		"sections": snap.sections().keys(),
+		"sections_per_target": snap.sections_per_target().keys(),
 	}
-	for id in snap["options"]["per_target"]:
-		out["groups %s" % id] = (snap["options"]["per_target"][id] as Dictionary).keys()
-	for id in snap["sections_per_target"]:
-		out["sections %s" % id] = (snap["sections_per_target"][id] as Dictionary).keys()
+	for id in snap.options()["per_target"]:
+		out["groups %s" % id] = (snap.options()["per_target"][id] as Dictionary).keys()
+	for id in snap.sections_per_target():
+		out["sections %s" % id] = (snap.sections_per_target()[id] as Dictionary).keys()
 	return out
 
 

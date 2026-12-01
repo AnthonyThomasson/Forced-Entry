@@ -256,7 +256,7 @@ func debug_status() -> String:
 ## `decision_reason`: the force reason, e.g. "task resolved" or "way blocked", or "cadence"; a
 ## decision has landed when `decisions` has grown and `decision.pending` is false), and
 ## where it may act now (`confinement`, the perception's confinement's `view()`). It completes the
-## last decision's snapshot (builds the groups the walk did not read, `SnapshotDemand.complete`),
+## last decision's snapshot (builds the groups the walk did not read, `Snapshot.complete`),
 ## which changes no decision the NPC makes.
 func debug_state() -> Dictionary:
 	_job.last.complete()
@@ -267,9 +267,9 @@ func debug_state() -> Dictionary:
 		"forced": _cadence.forced,
 		"decisions": _cadence.decisions,
 		"decision_reason": _cadence.decision_reason,
-		"analysed_targets": _job.last.analysed.duplicate(),
-		"facts": _job.last.facts,
-		"sections": _job.last.sections,
+		"analysed_targets": _job.last.snapshot.analysed().duplicate(),
+		"facts": _job.last.snapshot.facts(),
+		"sections": _job.last.snapshot.sections(),
 	}
 	out["decision"] = _job.planner.debug_state()
 	out["decision"]["pending"] = _job.pending()
@@ -404,7 +404,7 @@ func debug_brain() -> Dictionary:
 				if _cadence.force_reason != ""
 				else INF),
 		"timers": timers,
-		"facts": _job.last.facts,
+		"facts": _job.last.snapshot.facts(),
 	}
 
 

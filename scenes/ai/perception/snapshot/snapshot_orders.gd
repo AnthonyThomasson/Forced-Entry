@@ -4,7 +4,8 @@ extends RefCounted
 ## defend, an entry, a join, a hold or an ambush, with the primitive it runs and its params. A pure
 ## read of the doorway geometry, the entry claims heard and the shared vocabulary.
 ## `agent_snapshot.gd` holds it (`_orders`) beside the other option groups (`snapshot_options.gd`)
-## and calls it from `build()`.
+## and calls it from `build()`. The order and the rooms are those of the decision whose context it
+## is given (`decision_scope.gd`).
 
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
@@ -49,7 +50,9 @@ func bind(character: Node) -> void:
 ## `_has_place`) is a `hold` where it stands instead, the order kept and refused (`refused` in its
 ## params: the behaviour radios it). Empty with no order, or one this NPC cannot carry out (a room
 ## or doorway it does not know): refused, and dropped.
-func group(ctx: Dictionary, order: Dictionary, rooms: Array) -> Dictionary:
+func group(ctx: Dictionary) -> Dictionary:
+	var order := DecisionScope.combat_of(ctx).order
+	var rooms := DecisionScope.rooms_of(ctx)
 	if order.is_empty():
 		return { "summary": "", "options": [] }
 	var option := {}
@@ -139,7 +142,7 @@ func _join_order_option(ctx: Dictionary, order: Dictionary, into: Dictionary) ->
 			"bang": false, "join": true, "order_id": order["id"],
 			"wait_go": bool(order.get("wait_go", false)), "go": bool(order.get("go", false)),
 		},
-		"tags": { "inside": _v.is_inside(ctx["self_pos"]) },
+		"tags": { "inside": _v.is_inside(ctx, ctx["self_pos"]) },
 	}
 
 
@@ -151,7 +154,7 @@ func _hold_order_option(ctx: Dictionary, order: Dictionary, into: Dictionary) ->
 	return {
 		"id": "hold_%s" % order["opening"], "label": hold, "desc": hold,
 		"primitive": &"hold", "params": { "order_id": order["id"], "refused": true },
-		"tags": { "inside": _v.is_inside(ctx["self_pos"]) },
+		"tags": { "inside": _v.is_inside(ctx, ctx["self_pos"]) },
 	}
 
 
@@ -172,7 +175,7 @@ func _entry_order_option(ctx: Dictionary, order: Dictionary, into: Dictionary) -
 	return {
 		"id": "stack_%s" % order["opening"], "label": label, "desc": label,
 		"primitive": &"entry", "params": params,
-		"tags": { "inside": _v.is_inside(ctx["self_pos"]) },
+		"tags": { "inside": _v.is_inside(ctx, ctx["self_pos"]) },
 	}
 
 
@@ -180,7 +183,9 @@ func _entry_order_option(ctx: Dictionary, order: Dictionary, into: Dictionary) -
 ## (`EntryPosts.ambush_start`), for a build to go through a chunk a piece (`ambush_step`) so the
 ## option finds it kept; {} for any other order, a room or doorway it does not know, or a ranking
 ## worked out already.
-func ambush_work(ctx: Dictionary, order: Dictionary, rooms: Array) -> Dictionary:
+func ambush_work(ctx: Dictionary) -> Dictionary:
+	var order := DecisionScope.combat_of(ctx).order
+	var rooms := DecisionScope.rooms_of(ctx)
 	if String(order.get("kind", "")) != "ambush":
 		return {}
 	var room := HouseRooms.by_key(rooms, String(order.get("room", "")))

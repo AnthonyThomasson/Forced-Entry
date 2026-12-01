@@ -1,8 +1,8 @@
 extends RefCounted
 ## AI PERCEPTION sub-domain — SNAPSHOT VOCABULARY. The shared words and tuning of the decision
 ## snapshot: the compass and flank-side names, the NPC's tuning (`NpcTuning`) its tunables are read
-## from (ranges, bands, thresholds, caps), the house rooms of the decision being built, and the
-## helpers that turn a distance, an age, a route, a bearing or a wound into the band Von reads.
+## from (ranges, bands, thresholds, caps), and the helpers that turn a distance, an age, a point, a
+## route, a bearing or a wound into the words Von reads.
 ## `agent_snapshot.gd` owns one (`vocab`); the sections and option modules read it, so every
 ## tunable is read through one place. Everything is worded for a classifier (see
 ## `agent_snapshot.gd`): bands not numbers, no negations.
@@ -34,8 +34,6 @@ const SUSPECT_PHRASES := {
 ## The NPC's tuning topics (`NpcTuning`), handed in by the perception's apply_config(): the
 ## snapshot's tunables, read live (`tuning.combat.shoot_range`).
 var tuning: NpcTuning
-## The house rooms for the decision being built (set at the top of `AgentSnapshot.build()`).
-var rooms: Array = []
 ## The NPC's body, set once by `AgentSnapshot.bind()`.
 var character: Node
 
@@ -138,16 +136,16 @@ func where(c: Dictionary) -> String:
 	return ("in the %s" % room) if room != "" else "inside the house"
 
 
-## Where a point is, in the words of `where`: "in the kitchen" inside a room, "outside the house"
-## otherwise.
-func place(p: Vector2) -> String:
-	var room := HouseRooms.at(p, rooms)
+## Where a point is, in the words of `where`: "in the kitchen" inside a room (of `ctx`'s decision),
+## "outside the house" otherwise.
+func place(ctx: Dictionary, p: Vector2) -> String:
+	var room := HouseRooms.at(p, DecisionScope.rooms_of(ctx))
 	return ("in the %s" % room_name(room["type"])) if not room.is_empty() else "outside the house"
 
 
-## " (in the kitchen)" for a point inside a room, " (outside)" otherwise.
-func room_suffix(p: Vector2) -> String:
-	var room := HouseRooms.at(p, rooms)
+## " (in the kitchen)" for a point inside a room (of `ctx`'s decision), " (outside)" otherwise.
+func room_suffix(ctx: Dictionary, p: Vector2) -> String:
+	var room := HouseRooms.at(p, DecisionScope.rooms_of(ctx))
 	return (" (in the %s)" % room_name(room["type"])) if not room.is_empty() else " (outside)"
 
 
@@ -209,6 +207,6 @@ func side_status(s: Dictionary) -> String:
 	return ("taken by %s" % s["held_by"]) if s["held_by"] != "" else "free"
 
 
-## Whether a world point lies inside the house (within any room of the decision being built).
-func is_inside(p: Vector2) -> bool:
-	return not HouseRooms.at(p, rooms).is_empty()
+## Whether a world point lies inside the house (within any room of `ctx`'s decision).
+func is_inside(ctx: Dictionary, p: Vector2) -> bool:
+	return not HouseRooms.at(p, DecisionScope.rooms_of(ctx)).is_empty()

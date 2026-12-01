@@ -1,11 +1,10 @@
 extends RefCounted
 ## AI PERCEPTION sub-domain — the option groups of a snapshot's demand, built ahead of the walk in
 ## steps: a run of `GroupBuild`s, each begun when its turn comes and stored in the demand as it ends
-## (`SnapshotDemand.store`), so the planner finds the group built. The decision job's group piece
-## drives it (`decision-job.md`), a priced step at a time: `next_kind()` says what the next step is
-## (`GroupBuild.Kind`: a unit of work, a build's free finish, or the end), `step()` runs it. Each
-## step takes the demand's own scratch first (`open`), as any lazy read does, so a snapshot
-## completed in between never leaves it the wrong decision's.
+## (`SnapshotDemand.store`), so the planner finds the group built. The decision job drives it,
+## within `PrepareSteps` (`decision-job.md`), a priced step at a time: `next_kind()` says what the
+## next step is (`GroupBuild.Kind`: a unit of work, a build's free finish, or the end), `step()`
+## runs it. Each step holds the walked-route memo while it runs (`open`), as any lazy read does.
 
 const GroupBuild := preload("res://scenes/ai/perception/snapshot/group_build.gd")
 ## The kinds of step, as `GroupBuild` says them.
@@ -30,7 +29,7 @@ func begin(demand_: RefCounted, jobs: Array) -> RefCounted:
 ## What the next step is (`Kind`): works through what needs no price first (the next group's begin,
 ## a group the demand holds already, or came to hold while it was in hand), a few reads at most.
 func next_kind() -> int:
-	var _scope: RefCounted = demand.open()
+	var _walks: RefCounted = demand.open()
 	if _build != null and demand.holds(_job["name"], _job["id"]):
 		_build = null  # Built whole meanwhile (a reader of everything): its steps are not wanted.
 	while _build == null and not _jobs.is_empty():
@@ -54,7 +53,7 @@ func done() -> bool:
 func step() -> void:
 	if next_kind() == Kind.DONE:
 		return
-	var _scope: RefCounted = demand.open()
+	var _walks: RefCounted = demand.open()
 	_build.step()
 	if _build.done():
 		_end()

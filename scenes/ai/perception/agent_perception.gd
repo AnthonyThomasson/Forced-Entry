@@ -228,19 +228,13 @@ func under_fire() -> bool:
 
 
 ## The cheap facts the controller needs between decisions (e.g. to see whether a new situation
-## should interrupt the decision in flight), without building the whole snapshot.
+## should interrupt the decision in flight), without building the whole snapshot: its gate facts
+## (`GateFacts`).
 func quick_facts() -> Dictionary:
-	var hostile_known := contacts.known(_character.global_position).any(
+	var hostiles := contacts.known(_character.global_position).filter(
 		func(c): return c["hostile"]
 	)
-	return {
-		"under_fire": under_fire(),
-		"engaged": engaged_fresh(),
-		"hostile_known": hostile_known,
-		"threat_known": hostile_known or under_fire(),
-		"ordered": not orders.current().is_empty(),
-		"follows": follows,
-	}
+	return GateFacts.of(_memory, hostiles, orders.current(), follows)
 
 
 ## The NPC reached investigation lead `lead_id` (its option carried the id in `params.lead`):
@@ -364,11 +358,10 @@ func observe(rooms: Array) -> void:
 ## BUILD pass — run at the start of each decision. Gather what the NPC currently knows (contacts,
 ## allies' callouts, learned house knowledge, lost hostiles) and hand it, with the goal and the
 ## behaviour's current-activity line, to the snapshot author (agent_snapshot.gd), which turns it
-## into the decision snapshot the planner walks: { facts, sections, sections_per_target, options },
-## with a frozen copy of its `confinement`.
+## into the decision `Snapshot` the planner walks, which carries a frozen copy of its `confinement`.
 ## The author reads this knowledge and the combat geometry only — it writes no memory and holds no
 ## policy. This builds the whole snapshot in one call: `begin_sense` stepped to its end.
-func sense(goal: String, activity: String, engaged_id := 0) -> Dictionary:
+func sense(goal: String, activity: String, engaged_id := 0) -> Snapshot:
 	var staged := begin_sense(goal, activity, engaged_id)
 	var _walks: RefCounted = hold_walks()
 	while not staged.done():
@@ -398,41 +391,32 @@ func hold_walks() -> RefCounted:
 	return _snapshot.hold_walks()
 
 
-## Read the radio callouts again for the snapshot built some frames ago and make what it made of
-## them again (`AgentSnapshot.reread_claims`).
-func reread_claims(snapshot: Dictionary) -> void:
-	_snapshot.reread_claims(snapshot, hearing.callouts())
-
-
 ## What the NPC knows as a build starts (what the snapshot author reads).
-func _gather_knowledge(engaged_id: int) -> Dictionary:
+func _gather_knowledge(engaged_id: int) -> DecisionKnowledge:
 	if not tuning.memory.familiar_with_house and not _character.stun.is_blind():
 		house.learn_by_sight(true)
 	var self_pos: Vector2 = _character.global_position
 	var carried := PerceptionGrenades.carried(_character)
-	var knowledge := {
-		"known_rooms": house.known_rooms(),
-		"known_room_keys": house.known_room_keys(),
-		"known_object_ids": house.known_object_ids(),
-		"interactables": house.interactables,
-		"post": house.post,
-		"entry_point": house.entry_point,
-		"entry_enabled": tuning.entry.enabled,
-		"lost": contacts.lost_hostiles(),
-		# The kinds of grenade it holds, the bodies a throw's line goes through and where the
-		# civilians a throw is kept off stand.
-		"carried_grenades": carried,
-		"character_rids": grenades.character_rids() if not carried.is_empty() else [],
-		"civilians": grenades.civilian_positions() if not carried.is_empty() else [],
-		"order": orders.current(),
-		# The room its held stack is to enter (its confinement's, `orders.held_room()`).
-		"keep_out": confinement.keep_out,
-		"follows": follows,
-		# The behaviour's engaged contact, whose full combat analysis always gets a slot.
-		"engaged_id": engaged_id,
-	}
-	knowledge["contacts"] = contacts.known(self_pos)
-	knowledge["callouts"] = hearing.callouts()
+	var knowledge := DecisionKnowledge.new()
+	var world := knowledge.world
+	world.known_rooms = house.known_rooms()
+	world.known_room_keys = house.known_room_keys()
+	world.known_object_ids = house.known_object_ids()
+	world.interactables = house.interactables
+	world.post = house.post
+	world.entry_point = house.entry_point
+	world.entry_enabled = tuning.entry.enabled
+	world.lost = contacts.lost_hostiles()
+	var combat := knowledge.combat
+	combat.carried_grenades = carried
+	combat.character_rids = grenades.character_rids() if not carried.is_empty() else []
+	combat.civilians = grenades.civilian_positions() if not carried.is_empty() else []
+	combat.order = orders.current()
+	combat.keep_out = confinement.keep_out  # The room its held stack is to enter.
+	combat.follows = follows
+	combat.engaged_id = engaged_id
+	combat.contacts = contacts.known(self_pos)
+	combat.callouts = hearing.callouts()
 	return knowledge
 
 
