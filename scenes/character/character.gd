@@ -209,7 +209,7 @@ func take_stun(blind: float, deaf: float) -> void:
 	stun.take(blind, deaf)
 
 
-# --- Hittable contract (struck by projectiles: flesh surface + deformation) -------------
+# --- Hittable contract (struck by projectiles: flesh surface + damage count) -------------
 
 
 ## The character's ballistic surface: low penetration, flesh material and a base color for debris

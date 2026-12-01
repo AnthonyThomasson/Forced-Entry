@@ -7,7 +7,7 @@ class_name ObjectFactory
 ## Definition fields: name, shape ("circle"|"square"|"rect"), size, color (required);
 ##   material, penetration, weight, solid, interactions (all optional);
 ##   anchored (optional, default false: a solid piece that never moves, frozen static; still struck,
-## dented, throwing debris); art (an `ObjectArt` painter id, e.g. "sofa"; omitted = the flat shape)
+## damaged, throwing debris); art (an `ObjectArt` painter id, e.g. "sofa"; omitted = the flat shape)
 ## and art_opts (painter overrides, see the ObjectArt*Config holders) (optional);
 ##   overhang (optional `{ size, reach }`: an overhead part beyond the footprint, a streetlight's
 ##     arm and head, shown by the piece's mesh from its painter with `part: "overhang"`, `size`
