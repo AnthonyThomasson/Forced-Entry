@@ -19,11 +19,13 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
 	s.switch(&"nav.rebake", false)
-	# Roads of three widths, some shared, so the warm covers more than the usual one.
-	var across: Array[float] = [200.0, 260.0, 200.0, 200.0]
-	var down: Array[float] = [200.0, 200.0, 300.0, 260.0]
-	s.set_static(WorldGenDistrictConfig, &"road_widths_across", across)
-	s.set_static(WorldGenDistrictConfig, &"road_widths_down", down)
+	# Registered at their own values so the widths are restored however the test ends.
+	s.set_static(
+		WorldGenDistrictConfig, &"road_widths_across", WorldGenDistrictConfig.road_widths_across
+	)
+	s.set_static(
+		WorldGenDistrictConfig, &"road_widths_down", WorldGenDistrictConfig.road_widths_down
+	)
 
 
 func run(t: TestContext) -> void:
@@ -104,6 +106,8 @@ func _fixed_shared(key: String) -> bool:
 ## Each distinct road width of the config, running across or down, has a crossing and a lane glyph
 ## of its own size among the requests, asked once however many roads share it.
 func _every_road_width_is_warmed(t: TestContext) -> void:
+	WorldGenDistrictConfig.road_widths_across = [200.0, 260.0, 200.0, 200.0]
+	WorldGenDistrictConfig.road_widths_down = [200.0, 200.0, 300.0, 260.0]
 	var requests := DistrictPrewarm.requests()
 	var crossings := _counts_by_size(requests, "crossing_painter")
 	t.check(

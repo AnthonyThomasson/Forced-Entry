@@ -7,8 +7,8 @@ extends GameTest
 ## where a tile is wider than it is long. Read through `DistrictLayout.compute`,
 ## `DistrictWalkways.build` and a built district's street floors (`DistrictReads`). Every crossing
 ## and glyph it lays is of a size `DistrictPrewarm.street_requests` warms, so none is painted cold.
-## An outer road has no walkway crossing or shell parting: only its reported width and the
-## district's growth are checked.
+## The case on an outer road checks only the reported widths and the district's growth, not that
+## road's junctions, tiles, crossings or landings.
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const StreetMesh := preload("res://scenes/objects/art/street_mesh.gd")
