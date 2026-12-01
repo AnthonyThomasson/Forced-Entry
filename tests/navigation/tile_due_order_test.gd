@@ -42,7 +42,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	if not await _stage(t):
 		return
-	var site := NavBuilder.site_of(_region, _district, WorldGen.district_rooms(_district))
+	var site: NavSite = t.world.match_handle.nav.site
 	var furniture := NavBuilder.furniture_holes(_district)
 	# Nothing walking: the grid's order.
 	var still := NavBuilder.character_holes(_district.get_parent())
@@ -68,7 +68,7 @@ func run(t: TestContext) -> void:
 func _stage(t: TestContext) -> bool:
 	await t.seconds(0.5)
 	_district = t.world.get("district") as Node2D
-	_region = t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
+	_region = t.world.match_handle.nav.region
 	_tiles = NavBuilder.steering_regions(_region)
 	var front := WorldGen.district_bounds(_district).position + Vector2(CORNER_IN, CORNER_IN)
 	var stopped: Array[Node2D] = [t.actor(&"a"), t.actor(&"b"), t.actor(&"c")]
@@ -80,7 +80,7 @@ func _stage(t: TestContext) -> bool:
 	t.actor(&"w").global_position = _district.to_global(
 		(below.get_meta(NavTiles.RECT_META) as Rect2).get_center())
 	await t.frames(3)
-	NavRebake.rebake_steering(_region, _district, WorldGen.district_rooms(_district))
+	t.world.match_handle.nav.rebake_now(Callable(), true)
 	for puppet in stopped:
 		puppet.global_position += Vector2(MOVE, 0)
 	await t.frames(3)

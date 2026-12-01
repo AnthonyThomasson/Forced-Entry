@@ -11,7 +11,7 @@
       bool }` by `OverlayRegistry` flag; a flag not named starts off). Side loadouts: `INVADER_LOADOUT` (a stun, a frag, helmet, shirt, plate
       carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Factions: `DEFENDER_FACTION` (`household`), `INVADER_FACTION` (`invader`), `CIVILIAN_FACTION` (AI's `AgentHostility.CIVILIAN_FACTION`: no side, never hostile).
     - **The handle**, a typed `MatchHandle` (read by field, never by string key), 15 fields: `world`; `house` (where the match is
-      fought) with its `rooms` and `openings`; `district` (null for a lone house); `site_rooms` (the site's every room); `nav_debug`;
+      fought) with its `rooms` and `openings`; `district` (null for a lone house); `site_rooms` (the site's every room); `nav` (9);
       `twins` (29); `combatants` (spawn order, the human last); `civilians` (never in `combatants`, armed or squads); `squads` (faction
       -> `Squad`); `player_stack` (17, or null); `leader_overlay`; `view` (the human's `PlayerView`, 25: null with no human or with
       `VisionConfig.enabled` off); `human` (null with none). Also `squad_of(faction)`. It holds no overlay scope.
@@ -19,12 +19,12 @@
       `handle.human`, never the spec's.
     - **Building:** `build(match_spec, world: Node2D) -> MatchHandle` is a coroutine: `stage`, then `populate`; null when the match was torn
       down during the wait.
-      - `stage(match_spec, world) -> MatchHandle` (coroutine) is the world stage: the spec's `house` moved under `world`, or a district
-        generated from its `seed`, `plan` and `entrance` (1); `NavBuilder.build` over the district root with every tower's rooms and
-        `WorldGen.district_bounds` (house: its own), the `nav_debug.gd` overlay, the `nav_updater.gd` re-baker (9; ticks after the wait);
-        it lights nothing (20); `world` is registered with `WorldRng` first (11). With `wait_nav`: two physics frames, then until
-        `NavBuilder.ready` holds on the planning map and its steering map (at most `NAV_SYNC_MS`, else `push_error`). Builds the twin
-        space (29); makes the handle, its world fields (`world` to `twins` above) set; null if `world` is freed in the wait.
+      - `stage(match_spec, world) -> MatchHandle` (coroutine) is the world stage: `world` is registered with `WorldRng` (11), the spec's
+        `house` moved under it, or a district generated from its `seed`, `plan` and `entrance` (1), and the twin space (29) built. Then its
+        nav: one `NavWorld.add` (9) over the district root (or house) with every tower's rooms, the house's as `focus` and
+        `WorldGen.district_bounds` (a house: none), the holes overlay set by the spec's `overlays`, and one `start(wait_nav)` (the wait and
+        the re-baker's timer phase are `NavWorld.start`'s). It lights nothing (20). Makes the handle, its world fields (`world` to `twins`
+        above) set; null if `world` is freed in the wait.
       - `populate(handle, match_spec) -> MatchHandle` fills and returns the staged handle (null for a match torn down): defenders and
         the invader team placed through `match_spawner.gd` from one RNG seeded with `seed` (or at the sides' `at`); the human joined to
         its side (faction, start, reparented just above the district or lone house); civilians on sidewalks outside, none where the
@@ -50,7 +50,7 @@
       - `squads_over(handle, squads_spec, leaders := false)`: the human gets its stack radio (`bind_player`), then `build_squads` and
         the squad-leaders overlay (shown when `leaders`), both under `handle.world`; fills `handle.squads`, `player_stack`,
         `leader_overlay`; returns nothing.
-    - **Overlay routing, once:** `set_overlay(handle, flag, on, scope, extra := [])`: `NAV_HOLES` to `nav_debug.show_holes`, `LEADERS`
+    - **Overlay routing, once:** `set_overlay(handle, flag, on, scope, extra := [])`: `NAV_HOLES` to `nav.show_holes`, `LEADERS`
       to `leader_overlay.show_leaders`, any other non-global flag to the handle's `combatants` plus the caller's `extra` NPCs. `PERF`
       is the caller's own (22). `set_overlay_scope(handle, flags, scope, extra := [])` applies `flags` at once to the same NPCs. Both go
       through the one gate, `apply_overlays(npcs: Array, flags, scope)` (Testing also calls it per spawned actor): `OverlayRegistry.apply`

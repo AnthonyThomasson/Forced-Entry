@@ -1,6 +1,6 @@
 extends Node
 ## Navigation domain: keeps the baked navigation map in step with furniture that has been shoved
-## around. The holes `NavBuilder.build` carves are a snapshot of where the furniture stood at bake
+## around. The holes `NavWorld.add` carves are a snapshot of where the furniture stood at bake
 ## time; as pieces are bulldozed off their spots those holes go stale and paths route around empty
 ## floor. This node re-bakes the map on an interval (`NavRebake.planning`) so the holes follow
 ## the furniture's CURRENT positions and paths route around scattered objects. The living characters
@@ -8,8 +8,12 @@ extends Node
 ## walk, appear and die. It only re-bakes when a piece or a character has actually moved past
 ## `move_threshold`, so an at-rest scene costs a cheap per-tick compare and no bake. The planning
 ## region only re-bakes for furniture. Bulldozing is still the behaviour BETWEEN re-bakes (and
-## for non-solid decor, which is never carved). A script-only node the match builder builds once
-## after the initial bake; imports nothing from other domains — it is handed plain Nodes.
+## for non-solid decor, which is never carved). `rebake_now` re-bakes at once, moved or not. A
+## script-only node `NavWorld` builds once after the initial bake; it imports nothing from other
+## domains.
+
+## A re-bake was applied (a tick's, a landing's or `rebake_now`'s): what shows the holes is stale.
+signal rebaked
 
 ## Whether the periodic re-bake runs at all. Off = the map stays the static bake-time snapshot.
 @export var enabled: bool = true
@@ -20,15 +24,16 @@ extends Node
 ## re-baked, so micro-jitter from settling physics bodies doesn't trigger constant re-bakes.
 @export var move_threshold: float = 4.0
 
-## The baked region to re-bake in place, the house whose furniture is tracked, and the rooms +
-## agent radius the bake needs — all handed in by `setup`.
+## The re-bakes' timer, stopped until `start()`; null before `setup`.
+var timer: Timer:
+	get:
+		return _timer
+## The baked region to re-bake in place, what it is baked from and the house whose furniture is
+## tracked (`site.house`): all handed in by `setup`.
 var _region: NavigationRegion3D
+var _site: NavSite
 var _house: Node2D
-var _rooms: Array = []
-var _agent_radius: float = NavBuilder.AGENT_RADIUS
-## Optional furniture-hole debug overlay (nav_debug.gd), re-snapshotted after each re-bake so it
-## keeps matching the live navmesh. Null when no overlay is wired.
-var _nav_debug: Node = null
+var _timer: Timer = null
 ## The furniture footprints (NavBuilder.furniture_holes) and the character footprints
 ## (NavBuilder.character_holes) as of the last bake of each, compared each tick to detect movement.
 var _baseline: Array = []
@@ -38,6 +43,8 @@ var _character_baseline: Array = []
 ## the bake lands (the baseline is set from what that bake
 ## carved, so it is caught then).
 var _baking := false
+## The planning re-bakes begun: a landing of any but the latest has been superseded.
+var _generation := 0
 ## A district's planning gather in progress, a step a physics frame (`_physics_process`). Null
 ## between gathers.
 var _gather: NavGather = null
@@ -77,13 +84,13 @@ func _physics_process(_delta: float) -> void:
 		_tick = null
 		_baking = false
 	elif _burst.pending():
-		_burst.step(_region, NavBuilder.site_of(_region, _house, _rooms, _agent_radius))
+		_burst.step(_region, _site)
 	if _gather != null and _gather.step():
 		var gathered := _gather
 		_gather = null
 		NavRebake.swap(
 			_region, gathered.site, gathered.job, gathered.ring,
-			_on_landed.bind(gathered.furniture),
+			_on_planned.bind(gathered.furniture, _generation),
 		)
 	if _tick != null and _tick.step():
 		var made := _tick
@@ -108,32 +115,22 @@ func tiles_in_play() -> Array[NavigationRegion3D]:
 	return _burst.tiles_in_play()
 
 
-## Wire the updater to the baked map and start the interval. `region` is NavBuilder.build's result,
-## `house`/`rooms`/`agent_radius` are what a re-bake needs, `nav_debug` is the optional overlay to
-## refresh. Captures the current furniture layout as the baseline and adds a repeating Timer,
-## stopped until `start()`.
-func setup(
-	region: NavigationRegion3D,
-	house: Node2D,
-	rooms: Array,
-	nav_debug: Node = null,
-	agent_radius: float = NavBuilder.AGENT_RADIUS,
-) -> void:
-	_region = region
-	_house = house
-	_rooms = rooms
-	_agent_radius = agent_radius
-	_nav_debug = nav_debug
-	_baseline = NavBuilder.furniture_holes(house)
-	_character_baseline = NavBuilder.character_holes(house.get_parent())
-	var timer := Timer.new()
-	timer.name = "RebakeTimer"
-	timer.wait_time = max(interval, 0.05)
+## Wire the updater to `nav`'s baked maps and site: capture the current furniture and character
+## layout as the baseline and add a repeating Timer, stopped until `start()`.
+func setup(nav: NavWorld) -> void:
+	_region = nav.region
+	_site = nav.site
+	_house = _site.house
+	_baseline = NavBuilder.furniture_holes(_house)
+	_character_baseline = NavBuilder.character_holes(_house.get_parent())
+	_timer = Timer.new()
+	_timer.name = "RebakeTimer"
+	_timer.wait_time = max(interval, 0.05)
 	# Counted in the physics pass, like the sim it re-bakes for, and started by `start`.
-	timer.process_callback = Timer.TIMER_PROCESS_PHYSICS
-	timer.autostart = false
-	timer.timeout.connect(_on_tick)
-	add_child(timer)
+	_timer.process_callback = Timer.TIMER_PROCESS_PHYSICS
+	_timer.autostart = false
+	_timer.timeout.connect(_on_tick)
+	add_child(_timer)
 
 
 ## Start the interval. A timer counts from the step it is added in or the next, by whether it was
@@ -141,13 +138,48 @@ func setup(
 ## earlier or later against the fight by the point of the frame the world was built from (a live Von
 ## test builds it from the launcher's `_process`, a replay from a physics step's signal, a second
 ## run of a test from where gdUnit resumed it), and the re-bake that landed a frame apart gave the
-## same fight a different navmesh. The caller starts it on the frame the world's bodies are placed
-## on, a continuation of a physics step's signal whatever the build began in: `MatchBuilder.stage`
-## with `wait_nav` (a stage without it returns in the phase it began in, and so does the timer).
+## same fight a different navmesh. `NavWorld.start` calls it on the frame the world's bodies are
+## placed on, a continuation of a physics step's signal whatever the build began in (without a wait
+## it returns in the phase it began in, and so does the timer).
 func start() -> void:
-	var timer := get_node_or_null("RebakeTimer") as Timer
-	if timer != null and timer.is_stopped():
-		timer.start()
+	if _timer != null and _timer.is_stopped():
+		_timer.start()
+
+
+## Re-bake now, moved or not (`NavWorld.rebake_now`): the footprints read and both bakes started in
+## this call, whatever a tick has under way dropped (its footprints are older). The planning region
+## and its ring go through the same swap as a tick's (`NavRebake.planning`), `done` called once they
+## have landed; the steering region (or the district's tiles that changed) is baked at once. A
+## planning bake already in flight is superseded (`_on_planned`). `steering_only` starts no planning
+## bake and calls `done` in the call. The baselines and what shows the holes follow as a tick's do.
+## Returns the planning bakes started.
+func rebake_now(done: Callable, steering_only: bool) -> Array[NavBake]:
+	var bakes: Array[NavBake] = []
+	if _region == null or not is_instance_valid(_region) or not is_instance_valid(_house):
+		if done.is_valid():
+			done.call()
+		return bakes
+	_burst.land()
+	_burst.clear()
+	_tick = null
+	var furniture := NavBuilder.furniture_holes(_house)
+	var characters := NavBuilder.character_holes(_house.get_parent())
+	# A house's walls are parsed once for both bakes; a district's bakes parse what they need.
+	var walls := {} if _site.bounds.has_area() else NavSource.walls_of(_house)
+	if not steering_only:
+		if _gather != null:
+			_gather.abandon()
+			_gather = null
+		var generation := _begin_planning()
+		bakes = NavRebake.planning(
+			_region, _site, furniture,
+			_on_forced_landed.bind(furniture, done, generation), walls)
+	NavRebake.steering(_region, _site, furniture, characters, walls)
+	_character_baseline = characters
+	rebaked.emit()
+	if steering_only and done.is_valid():
+		done.call()
+	return bakes
 
 
 ## One interval tick: if furniture has moved since the last bake, re-carve the planning region's
@@ -167,12 +199,11 @@ func start() -> void:
 func _on_tick() -> void:
 	if not enabled or _region == null or not is_instance_valid(_house):
 		return
-	var site := NavBuilder.site_of(_region, _house, _rooms, _agent_radius)
-	if site.bounds.has_area() and _house.is_inside_tree():
+	if _site.bounds.has_area() and _house.is_inside_tree():
 		if _tick == null:
 			_burst.land()  # a burst still open: what it holds is on its tiles before they are read
 			_tick = NavTick.new(
-				_region, _house, site, [_baseline, _character_baseline], move_threshold)
+				_region, _house, _site, [_baseline, _character_baseline], move_threshold)
 			set_physics_process(true)
 		return
 	var furniture := NavBuilder.furniture_holes(_house)
@@ -183,10 +214,10 @@ func _on_tick() -> void:
 	# Both bakes carve the footprints just measured; a house's walls are parsed once for both.
 	var walls := {}
 	if furniture_moved and not _baking:
-		walls = _rebake_planning(site, furniture)
-	NavRebake.steering(_region, site, furniture, characters, walls)
+		walls = _rebake_planning(furniture)
+	NavRebake.steering(_region, _site, furniture, characters, walls)
 	_character_baseline = characters
-	_refresh_overlay()
+	rebaked.emit()
 
 
 ## A district's finished tick (`NavTick`, the frames after the timer): when something moved, the due
@@ -195,15 +226,14 @@ func _on_tick() -> void:
 func _apply(made: NavTick) -> void:
 	if not enabled or not made.moved or not is_instance_valid(_house):
 		return  # disabled meanwhile: a tick made after it starts nothing
-	var site := NavBuilder.site_of(_region, _house, _rooms, _agent_radius)
 	_burst.begin(made.due)
 	_character_baseline = made.characters
-	_refresh_overlay()
+	rebaked.emit()
 	# Against the baseline as it stands: a bake that landed during the tick's frames carved these
 	# very holes, and a gather of them again would be a bake of nothing new.
 	if not _baking and NavTick.moves(_baseline, made.furniture, move_threshold):
-		_baking = true
-		_gather = NavGather.new(_region, site, _baseline, made.furniture)
+		_begin_planning()
+		_gather = NavGather.new(_region, _site, _baseline, made.furniture)
 
 
 ## What a planning bake's landing does: the baseline is what it carved (`furniture`), the next move
@@ -214,16 +244,37 @@ func _apply(made: NavTick) -> void:
 func _on_landed(furniture: Array) -> void:
 	_baking = false
 	_baseline = furniture
-	_refresh_overlay()
+	rebaked.emit()
 
 
-## Gather the planning bake of `site` from the furniture footprints `furniture` and start it on a
+## Note that a planning re-bake is under way, superseding any before it; its number.
+func _begin_planning() -> int:
+	_baking = true
+	_generation += 1
+	return _generation
+
+
+## The planning bake numbered `generation` landed. A superseded one says nothing: the later bake is
+## still in flight, so the re-baker stays busy and the baseline waits for what that one carved.
+func _on_planned(furniture: Array, generation: int) -> void:
+	if generation == _generation:
+		_on_landed(furniture)
+
+
+## `_on_planned` for `rebake_now`'s planning bake, then its caller's `done`, superseded or not.
+func _on_forced_landed(furniture: Array, done: Callable, generation: int) -> void:
+	_on_planned(furniture, generation)
+	if done.is_valid():
+		done.call()
+
+
+## Gather the planning bake of the site from the furniture footprints `furniture` and start it on a
 ## worker thread; the baseline is set from what it carved when it lands. Returns the walls
 ## it parsed, for a house's steering bake to share.
-func _rebake_planning(site: NavSite, furniture: Array) -> Dictionary:
-	var walls := NavTiles.walls_after(_region, site, _baseline, furniture)
-	_baking = true
-	NavRebake.planning(_region, site, furniture, _on_landed.bind(furniture), walls)
+func _rebake_planning(furniture: Array) -> Dictionary:
+	var walls := NavTiles.walls_after(_region, _site, _baseline, furniture)
+	NavRebake.planning(
+		_region, _site, furniture, _on_planned.bind(furniture, _begin_planning()), walls)
 	return walls
 
 
@@ -231,12 +282,3 @@ func _rebake_planning(site: NavSite, furniture: Array) -> Dictionary:
 ## torn down meanwhile).
 func _alive() -> bool:
 	return is_inside_tree() and is_instance_valid(_region) and is_instance_valid(_house)
-
-
-## Re-snapshot the overlay so it matches the re-baked holes.
-func _refresh_overlay() -> void:
-	if (_nav_debug != null
-			and is_instance_valid(_nav_debug)
-			and _nav_debug.has_method("setup")
-			and is_instance_valid(_house)):
-		_nav_debug.setup(_house)

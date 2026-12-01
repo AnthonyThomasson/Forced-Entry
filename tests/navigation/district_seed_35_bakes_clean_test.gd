@@ -27,10 +27,10 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(2.0)
-	var region := t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	var why := Bake.problem(region as NavigationRegion3D)
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
+	var why := Bake.problem(region)
 	t.check(why == "", "the planning polygon has nothing the server rejects: %s" % why)
-	for tile: NavigationRegion3D in NavBuilder.steering_regions(region as NavigationRegion3D):
+	for tile: NavigationRegion3D in NavBuilder.steering_regions(region):
 		var tile_why := Bake.problem(tile)
 		if tile_why != "":
 			t.check(false, "a steering tile has nothing the server rejects: %s" % tile_why)

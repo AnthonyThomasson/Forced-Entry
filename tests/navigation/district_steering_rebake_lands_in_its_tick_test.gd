@@ -42,8 +42,8 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	var district := t.world.get("district") as Node2D
-	var region := t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	var tiles := NavBuilder.steering_regions(region as NavigationRegion3D)
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
+	var tiles := NavBuilder.steering_regions(region)
 	if not t.require(tiles.size() > 2, "premise: the steering map is many tiles"):
 		return
 	var front := WorldGen.district_bounds(district).position + Vector2(CORNER_IN, CORNER_IN)
@@ -52,7 +52,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(2.0)  # the ticks that take it in and land them, and the planning bake after it
 	puppet.global_position = front + Vector2(MOVE, 0)
 	await _lands_together(t, tiles, "the puppet moved")
-	await _shoved_piece(t, region as NavigationRegion3D, tiles)
+	await _shoved_piece(t, region, tiles)
 
 
 ## After a change was made: the tiles it made due landed on one frame, within as many frames as

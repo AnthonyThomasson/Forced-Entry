@@ -125,9 +125,10 @@ func _spots(t: TestContext, f: Dictionary, map: RID) -> Dictionary:
 ## Whether no place of `ROUTE_STARTS` reaches the pocket once a body (a 12-gon of radius `BODY`)
 ## stands on the blocker's spot.
 func _cut_off_by_body(t: TestContext, map: RID, spots: Dictionary) -> bool:
-	var region := NavBuilder.planning_region(map)
-	if not t.require(region != null, "set-up: there is a planning region to carve a body in"):
+	var nav := NavWorld.on(map)
+	if not t.require(nav != null, "set-up: there is a planning region to carve a body in"):
 		return false
+	var region := nav.region
 	var body := PackedVector2Array()
 	for i in 12:
 		body.append(spots["blocker"] + Vector2.RIGHT.rotated(TAU * i / 12.0) * BODY)

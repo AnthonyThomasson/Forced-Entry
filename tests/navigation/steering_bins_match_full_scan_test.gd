@@ -45,9 +45,7 @@ func run(t: TestContext) -> void:
 func _district(t: TestContext) -> Dictionary:
 	await t.seconds(0.5)
 	var district := t.world.get("district") as Node2D
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
 	var tiles := NavBuilder.steering_regions(region)
 	return {
 		"district": district, "tiles": tiles, "reaches": _reaches(tiles),

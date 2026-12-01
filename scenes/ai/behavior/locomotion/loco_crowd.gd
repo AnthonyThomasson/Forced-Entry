@@ -210,9 +210,8 @@ func check_held(from: Vector2, resting: Array, body: Vector2, on_goal: bool, del
 func goes_round(from: Vector2, resting: Array, held_leg := false) -> bool:
 	step_out = Vector2.INF
 	var plan_map: RID = loco._plan_map
-	if (not steering_map.is_valid()
-			or not NavBuilder.ready(steering_map)
-			or not NavBuilder.ready(plan_map)):
+	var nav := NavWorld.on(plan_map)
+	if not steering_map.is_valid() or nav == null or not nav.settled():
 		return false
 	if _round_length(from, from, resting, held_leg) != INF:
 		return true

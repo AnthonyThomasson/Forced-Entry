@@ -8,7 +8,7 @@ extends GameTest
 ## Asked the middle of every few polygons, every ordered pair, with the pass off and then on, the
 ## paths are the same points, on this seed and (`planning_routes_match_edge_connections_other_*`)
 ## on others, and after a shoved piece's re-bake. The maps hold one region each: a test pins it
-## (`NavBuilder.build` puts one planning region on a map).
+## (`NavWorld.add` puts one planning region on a map).
 
 const Seams := preload("res://tests/_navigation/seam_probe.gd")
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
@@ -47,8 +47,8 @@ func _seed() -> int:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	var region := t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	var planning := region as NavigationRegion3D
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
+	var planning := region
 	var map := NavWorld.map_of(planning)
 	var ring := NavRing.region_of(planning)
 	if not t.require(map.is_valid() and NavBuilder.ready(map), "premise: a planning map"):

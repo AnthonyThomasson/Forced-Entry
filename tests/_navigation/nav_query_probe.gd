@@ -18,17 +18,17 @@ const SAME := 0.001
 
 ## Lay `map`'s planning region's polygon on two scratch maps, wait for both, compare, free them.
 static func compare(t: TestContext, label: String, map: RID) -> void:
-	var region := NavBuilder.planning_region(map)
-	if not t.require(region != null, "%s: a planning region stands on the map" % label):
+	var nav := NavWorld.on(map)
+	if not t.require(nav != null, "%s: a planning region stands on the map" % label):
 		return
-	var poly := NavPlan.polygon_of(region)
+	var poly := NavPlan.polygon_of(nav.region)
 	var a := NavigationServer2D.map_create()  # a 2D map, on the 2D server's cell height
 	NavigationServer2D.map_set_cell_size(a, NavSource.CELL_SIZE)
 	NavigationServer2D.map_set_active(a, true)
 	var region_a := NavigationServer2D.region_create()
 	NavigationServer2D.region_set_map(region_a, a)
 	NavigationServer2D.region_set_navigation_polygon(region_a, poly)
-	var b := NavSource.new_map()
+	var b := NavMaps.make()
 	var region_b := NavigationRegion3D.new()
 	region_b.set_navigation_map(b)
 	t.world.add_child(region_b)

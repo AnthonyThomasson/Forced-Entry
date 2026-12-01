@@ -50,12 +50,11 @@ func _plain_map(t: TestContext, routes: GDScript) -> void:
 	t.expect_eq(NavBuilder.route(map, from, to), expected, "the repeated plain route is identical")
 	t.expect_eq(_queries(routes), before, "the repeated plain route does not ask the server again")
 
-	var region := fixture["region"] as NavigationRegion3D
-	var house := fixture["house"] as Node2D
+	var nav := fixture["nav"] as NavWorld
 	(fixture["obstacle"] as Node2D).position = Vector2(400, 100)
 	await t.frames(2)  # its twin follows
 	var held := _iterations(map)
-	NavRebake.rebake(region, house, fixture["rooms"])
+	nav.rebake_now()
 	if not await _moved_on(t, map, held, [0], "the plain re-bake"):
 		return
 	var moved := _plain_route(map, from, to)
@@ -80,7 +79,7 @@ func _ring_fallback(t: TestContext, routes: GDScript) -> void:
 		"premise: the divider makes the local route fall back to the district",
 	):
 		return
-	var region := fixture["region"] as NavigationRegion3D
+	var region := (fixture["nav"] as NavWorld).region
 	fixture["old_district"] = NavPlan.polygon_of(region)
 	fixture["old_ring"] = NavPlan.polygon_of(NavRing.region_of(region))
 	var expected := _plain_route(map, from, to)
@@ -92,7 +91,7 @@ func _ring_fallback(t: TestContext, routes: GDScript) -> void:
 	(fixture["obstacle"] as Node2D).position = Vector2(400, 550)
 	await t.frames(2)
 	var held := _iterations(map)
-	NavRebake.rebake(region, fixture["house"], fixture["rooms"])
+	(fixture["nav"] as NavWorld).rebake_now()
 	if not await _moved_on(t, map, held, [0, 1], "the fallback's re-bake"):
 		return
 	var moved := _plain_route(map, from, to)
@@ -111,12 +110,13 @@ func _put_back_each(
 ) -> void:
 	var map: RID = fixture["map"]
 	var held := _iterations(map)
-	NavPlan.assign((fixture["region"] as NavigationRegion3D), fixture["old_district"])
+	var region := (fixture["nav"] as NavWorld).region
+	NavPlan.assign(region, fixture["old_district"])
 	if not await _moved_on(t, map, held, [0], "the district-only iteration"):
 		return
 	_fresh(t, routes, map, ends, "a district-only iteration")
 	held = _iterations(map)
-	NavPlan.assign(NavRing.region_of(fixture["region"]), fixture["old_ring"])
+	NavPlan.assign(NavRing.region_of(region), fixture["old_ring"])
 	if not await _moved_on(t, map, held, [1], "the ring-only iteration"):
 		return
 	_fresh(t, routes, map, ends, "a ring-only iteration")
@@ -190,17 +190,16 @@ func _fixture(
 	var rooms: Array = [{
 		"key": "room", "type": "room", "rect": Rect2(200, 200, 400, 400),
 	}]
-	var region := NavBuilder.build(house, rooms, root, NavBuilder.AGENT_RADIUS, bounds)
-	if bounds.has_area():
-		NavBuilder.plan_ring(region, house, rooms)
-	var map := region.get_navigation_map()
+	# A lone house (`bounds` with no area) has no ring, whatever its focus.
+	var nav := NavWorld.add(
+		root, { "root": house, "rooms": rooms, "focus": rooms, "bounds": bounds })
+	var map := nav.region.get_navigation_map()
 	t.require(
 		await t.until(func(): return NavBuilder.ready(map), WAIT),
 		"the fixture's maps answer",
 	)
 	return {
-		"viewport": viewport, "house": house, "rooms": rooms, "region": region,
-		"obstacle": obstacle, "map": map,
+		"viewport": viewport, "nav": nav, "obstacle": obstacle, "map": map,
 	}
 
 

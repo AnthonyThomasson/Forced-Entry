@@ -13,6 +13,9 @@ var agent_radius: float = NavBuilder.AGENT_RADIUS
 ## `NavBuilder.BOUNDS_PAD`: a district's streets, out to the shells. An empty Rect2 is "from the
 ## rooms".
 var bounds := Rect2()
+## The rooms of the building the match is fought in (world space): a district's planning ring is
+## round them (`NavRing`). Empty for no ring.
+var focus: Array = []
 
 
 func _init(

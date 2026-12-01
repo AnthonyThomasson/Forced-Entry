@@ -51,6 +51,11 @@ static func route(map: RID, from: Vector2, to: Vector2) -> PackedVector2Array:
 	return answer
 
 
+## Whether any route asked of `map` is still kept: a test's read.
+static func holds(map: RID) -> bool:
+	return _answers.has(map)
+
+
 ## Forget a freed public map's routes. Ring answers live under their public planning map's entry.
 static func forget(map: RID) -> void:
 	_answers.erase(map)

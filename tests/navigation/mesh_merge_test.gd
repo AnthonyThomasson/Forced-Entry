@@ -95,9 +95,7 @@ func _check_spur(t: TestContext) -> void:
 
 
 func _check_district(t: TestContext) -> void:
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
 	var poly := NavPlan.polygon_of(region)
 	var concave := 0
 	var widest := 0

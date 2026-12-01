@@ -27,8 +27,8 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	var district := t.world.get("district") as Node2D
-	var region := t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	var site := NavBuilder.site_of(region, district, WorldGen.district_rooms(district))
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
+	var site: NavSite = t.world.match_handle.nav.site
 	t.actor(&"p").global_position = (
 		WorldGen.district_bounds(district).position + Vector2(100.0, 100.0)
 	)

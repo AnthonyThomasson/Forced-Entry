@@ -40,9 +40,9 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	_region = t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
+	_region = t.world.match_handle.nav.region
 	_district = t.world.district
-	_timer = t.world.get_node("NavUpdater/RebakeTimer") as Timer
+	_timer = t.world.match_handle.nav.updater.timer
 	for body in PlanProbe.pieces_under(_district):
 		var lead := TwinSpace.leader_of(body)
 		if lead != null:  # nothing but the shoves below moves
@@ -52,7 +52,7 @@ func run(t: TestContext) -> void:
 	if not t.require(pieces.size() >= 2, "premise: the district has solid pieces"):
 		return
 	_timer.stop()  # the ticks are driven here
-	var updater := _timer.get_parent()
+	var updater: Node = t.world.match_handle.nav.updater
 	await t.until(
 		func() -> bool: return not updater.busy(),
 		8.0,
@@ -136,8 +136,7 @@ func _check_next_tick(t: TestContext) -> void:
 
 ## The map and the ring equal a whole re-bake of the world as it stands.
 func _check_equals_whole(t: TestContext) -> void:
-	var rooms := WorldGen.district_rooms(_district)
-	var site := NavBuilder.site_of(_region, _district, rooms)
+	var site: NavSite = t.world.match_handle.nav.site
 	var furniture := NavBuilder.furniture_holes(_district)
 	var whole := NavSource.bake(NavSource.job(site, furniture), _district.position)
 	t.check(
@@ -161,7 +160,7 @@ func _check_freed_mid_gather(t: TestContext, piece: Node2D) -> void:
 	_region.queue_free()
 	await t.frames(MOST_FRAMES + 2)
 	t.check(
-		not (t.world.get_node("NavUpdater") as Node).is_physics_processing(),
+		not t.world.match_handle.nav.updater.is_physics_processing(),
 		"the region was freed mid-gather and the updater dropped the gather",
 	)
 

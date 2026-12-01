@@ -25,7 +25,6 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	var district := t.world.district as Node2D
-	var region := t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
 	for door in NavLeaves.doors_of(district):
 		door.call("open_fully", null)
 	await t.seconds(2.0)
@@ -35,7 +34,7 @@ func run(t: TestContext) -> void:
 			carved += 1
 	if not t.require(carved > 0, "premise: open leaves are carved (%d)" % carved):
 		return
-	var site := NavBuilder.site_of(region, district, WorldGen.district_rooms(district))
+	var site: NavSite = t.world.match_handle.nav.site
 	var baked := NavSource.bake(
 		NavSource.job(site, NavBuilder.furniture_holes(district)), district.position)
 	t.check(baked.get_polygon_count() > 0, "the bake made a mesh")

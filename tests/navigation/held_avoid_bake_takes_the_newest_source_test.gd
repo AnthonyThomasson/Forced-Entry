@@ -31,18 +31,23 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	var region := NavBuilder.planning_region(NavWorld.map_of(t.world))
-	if not t.require(region != null, "the planning region is found from the world's map"):
+	var nav := NavWorld.on(NavWorld.map_of(t.world))
+	if not t.require(nav != null, "the planning region is found from the world's map"):
 		return
+	var region := nav.region
 	NavBuilder.avoid_map(region, "first", [])
 	var held := NavBuilder.avoid_map(region, "held", [])
 	t.object(&"chair").global_position = NOW
 	await t.frames(TwinSpace.PARK_SPREAD + 2)
-	NavRebake.rebake(region, t.world.house, t.rooms)
+	var replanned := [false]  # a lambda captures a bool by value
+	nav.rebake_now(func() -> void: replanned[0] = true)
 	if not t.require(
 			await t.until(func(): return NavBuilder.ready(held), 3.0),
 			"the held map lands",
 	):
+		return
+	# The planning bake waits behind the held one: its place is free again before the next ask.
+	if not t.require(await t.until(func(): return replanned[0], 3.0), "the re-bake lands"):
 		return
 	var started := NavBake.started_total
 	NavBuilder.avoid_map(region, "held", [])

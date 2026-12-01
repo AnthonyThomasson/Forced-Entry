@@ -18,7 +18,7 @@ const NEAR := 1
 
 var _district: Node2D
 var _region: NavigationRegion3D
-var _rooms: Array
+var _nav: NavWorld
 var _tiles: Array
 ## How many tiles' polygons the steering re-bake the window made replaced (the independent count).
 var _replaced := 0
@@ -43,8 +43,8 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	_district = t.world.get("district") as Node2D
-	_region = t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	_rooms = WorldGen.district_rooms(_district)
+	_nav = t.world.match_handle.nav
+	_region = _nav.region
 	_tiles = NavBuilder.steering_regions(_region)
 	var logging := GameLog.enabled
 	GameLog.enabled = true
@@ -60,7 +60,7 @@ func _steering_tiles(t: TestContext) -> void:
 	var front := streets.position + Vector2(CORNER_IN, CORNER_IN)
 	var puppet: Node2D = t.actor(&"p")
 	puppet.global_position = front
-	NavRebake.rebake_steering(_region, _district, _rooms)  # takes the character in
+	_nav.rebake_now(Callable(), true)  # takes the character in
 	await t.frames(2)
 	var stats := await Perf.frame_stats(
 		t, 8, func(i: int) -> void:
@@ -90,9 +90,7 @@ func _planning_and_avoid(t: TestContext) -> void:
 				NavBuilder.avoid_map(_region, "counted", [PackedVector2Array(HOLE)])
 			if i == ACT_AT + 2:
 				# The planning bake's source is kept as it starts, so the map made above is older.
-				NavRebake.rebake_async(
-					_region, _district, _rooms, NavBuilder.AGENT_RADIUS, func() -> void: pass,
-				)
+				_nav.rebake_now()
 			if i == again:
 				NavBuilder.avoid_map(_region, "counted", [PackedVector2Array(HOLE)])
 	)
@@ -131,7 +129,7 @@ func _rebake_steering_counting() -> int:
 	var before: Array = _tiles.map(
 		func(tile: NavigationRegion3D) -> NavigationPolygon: return NavPlan.polygon_of(tile),
 	)
-	NavRebake.rebake_steering(_region, _district, _rooms)
+	_nav.rebake_now(Callable(), true)
 	var changed := 0
 	for i in _tiles.size():
 		if NavPlan.polygon_of((_tiles[i] as NavigationRegion3D)) != before[i]:

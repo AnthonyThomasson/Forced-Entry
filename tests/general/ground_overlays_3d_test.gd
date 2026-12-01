@@ -180,7 +180,7 @@ func _overlay_goes_with_its_owner(t: TestContext, world: Node) -> void:
 
 
 func _navigation_holes_are_flat(t: TestContext, built: MatchHandle) -> void:
-	var holes: Node = built.nav_debug
+	var holes: Node = built.nav.overlay
 	if not t.require(holes != null, "the match has the navigation holes overlay"):
 		return
 	t.check(_layer_of(holes) != null, "the navigation holes are on a ground layer")
@@ -214,7 +214,7 @@ func _layer_is_the_cameras_affine(
 	viewport: SubViewport,
 	built: MatchHandle,
 ) -> void:
-	var holes: Node = built.nav_debug
+	var holes: Node = built.nav.overlay
 	if holes == null or _layer_of(holes) == null:
 		return
 	var layer := _layer_of(holes) as CanvasLayer

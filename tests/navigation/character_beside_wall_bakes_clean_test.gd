@@ -35,15 +35,13 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
-	var steering := NavBuilder.steering_region(region)
+	var nav: NavWorld = t.world.match_handle.nav
+	var steering := NavBuilder.steering_region(nav.region)
 	var map := NavBuilder.steering_map(NavWorld.map_of(t.world))
 	var problems := []
 	for spot in SPOTS:
 		t.actor(&"p").global_position = spot
-		NavRebake.rebake_steering(region, t.world.house, t.rooms)
+		nav.rebake_now(Callable(), true)
 		var why := Bake.problem(steering)
 		if why != "":
 			problems.append("%s: %s" % [spot, why])

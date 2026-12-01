@@ -8,7 +8,7 @@ extends GameTest
 func describe() -> Dictionary:
 	return {
 		"name": "A re-bake lands on its fixed frame",
-		"description": "rebake_async leaves the region's polygon alone until the physics frame "
+		"description": "rebake_now leaves the region's polygon alone until the physics frame "
 			+ "house_frames after it started, then assigns it and calls back, three times over.",
 		"tags": ["navigation", "bake", "rebake"],
 		"timeout": 15.0,
@@ -23,17 +23,13 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)  # the first bake is applied a frame or two after the build
-	var region: NavigationRegion3D = t.world.find_children(
-		"*", "NavigationRegion3D", true, false,
-	)[0]
+	var nav: NavWorld = t.world.match_handle.nav
+	var region := nav.region
 	for attempt in 3:
 		var before := NavPlan.polygon_of(region)
 		var started := Engine.get_physics_frames()
 		var landed_at := [-1]  # a lambda captures an int by value
-		NavRebake.rebake_async(
-			region, t.world.house, t.rooms, NavBuilder.AGENT_RADIUS,
-			func() -> void: landed_at[0] = Engine.get_physics_frames(),
-		)
+		nav.rebake_now(func() -> void: landed_at[0] = Engine.get_physics_frames())
 		var early := false
 		for i in NavBakeConfig.house_frames * 2:
 			if landed_at[0] >= 0:

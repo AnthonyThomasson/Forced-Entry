@@ -38,9 +38,10 @@ func run(t: TestContext) -> void:
 			not NavigationServer3D.map_get_use_async_iterations(ring),
 			"the planning ring's map does not sync on a thread",
 		)
-	var region := NavBuilder.planning_region(world_map)
-	if not t.require(region != null, "the planning region is found from the world's map"):
+	var nav := NavWorld.on(world_map)
+	if not t.require(nav != null, "the planning region is found from the world's map"):
 		return
+	var region := nav.region
 	var avoid := NavBuilder.avoid_map(region, "key", [])
 	t.check(
 		not NavigationServer3D.map_get_use_async_iterations(avoid),

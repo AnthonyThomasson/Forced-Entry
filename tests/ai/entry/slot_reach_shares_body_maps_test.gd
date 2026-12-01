@@ -44,7 +44,7 @@ func run(t: TestContext) -> void:
 	var map := NavWorld.map_of(t.world)
 	await t.until(func() -> bool: return NavBuilder.ready(map), 20.0)
 	if not t.require(
-		NavBuilder.planning_region(map) != null, "premise: the map has a planning region to carve",
+		NavWorld.on(map) != null, "premise: the map has a planning region to carve",
 	):
 		return
 	var to := NavBuilder.snap(map, TO)
@@ -108,14 +108,14 @@ func _check_gone_with_the_region(
 	t: TestContext, entry: RefCounted, map: RID, to: Vector2,
 ) -> void:
 	var used: Array = EntryBodyMaps.kept(map).map(func(s: Dictionary) -> String: return s["key"])
-	var region := NavBuilder.planning_region(map)
-	var parent := region.get_parent()
-	region.free()
+	var nav := NavWorld.on(map)
+	var parent := nav.get_parent()
+	nav.region.free()
 	var house: Node2D = t.world.house
-	NavBuilder.build(house, WorldGen.get_rooms(house), parent)
+	NavWorld.add(parent, { "root": house, "rooms": WorldGen.get_rooms(house) })
 	await t.until(func() -> bool: return NavBuilder.ready(map), 20.0)
 	if not t.require(
-		NavBuilder.planning_region(map) != null, "premise: a new region stands on the same map",
+		NavWorld.on(map) != null, "premise: a new region stands on the same map",
 	):
 		return
 	t.expect_eq(EntryBodyMaps.kept(map).size(), 0, "no set is kept past its planning region")

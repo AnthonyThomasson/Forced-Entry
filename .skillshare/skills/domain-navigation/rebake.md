@@ -2,9 +2,9 @@
 
 Side file of `domain-navigation` (`SKILL.md`).
 
-A bake is a snapshot, and furniture is shoved in play. `nav_updater.gd` (built once by `MatchBuilder.stage` right after the bake,
-handed the region, house, rooms and the overlay) recomputes `furniture_holes` and `character_holes` each `interval` (cheap:
-transforms only; `start()` starts its timer) and re-bakes **only** when something moved past `move_threshold`: furniture re-bakes both regions (the planning
+A bake is a snapshot, and furniture is shoved in play. `nav_updater.gd` (`nav.updater`, built once by `NavWorld.add` after the bake
+and handed the nav: its region and site) recomputes `furniture_holes` and `character_holes` each `interval` (cheap:
+transforms only; `NavWorld.start` starts its timer) and re-bakes **only** when something moved past `move_threshold`: furniture re-bakes both regions (the planning
 one gathered and baked off the frame, below; a tick while it is in flight leaves the planning region alone, and
 the baseline is set from what the bake carved when it lands, so a move during a bake is caught by the next tick); a character that
 stopped, set off, appeared or died re-bakes the steering region in place. An at-rest scene costs the compare.
@@ -23,12 +23,13 @@ stopped, set off, appeared or died re-bakes the steering region in place. An at-
   `rebake_waits_for_a_late_thread`, `landings_one_a_frame`, `perf/nav_rebake_lands_in_a_match`). One a frame: a bake due on a taken frame slips to the next, in start order (a planning bake's ring after it). `NavRebake._bake_async` and `NavBuilder._bake_avoid` start the bake on a
   `WorkerThreadPool` task through `NavBake.start`, which takes its result in (assign to the region, `landed`) on the physics
   frame the caller's count says after the thread's start (the ask, unless it waited its turn, below), not when it finishes. A thread not done by then is waited for, which holds that frame (`NavBake.was_late` of that bake, `late_total` of all; the match
-  guards log `PERF <label> nav bakes late N of M, gather fusings late K`); on time costs the frame its assignment only. `NavBake.frames_for(region, avoid, ring)`
+  guards log `PERF <label> nav bakes late N of M, gather fusings late K`); on time costs the frame its assignment only. `NavBake.frames_for(site, avoid, ring)`
   picks the count from `NavBakeConfig`, a district's planning bake `district_frames` 36 (a 120 to 140 ms thread; `perf/ambush_order_stress` sets 50: its frames are 3 ms), its avoid
   maps `avoid_frames` 22 (the AI waits on a chain), the planning ring `ring_frames` 7
   (a 14 ms thread, an `urgent` job: a high-priority task, never queued behind busy threads), a lone house's bakes `house_frames` 3.
   Remeasure when a bake or a frame changes. A region freed meanwhile is left
-  alone and `landed` still called; a game closing finishes every bake in flight.
+  alone and `landed` still called (it is held by a `WeakRef`: a lambda capturing a node freed before it runs logs an engine error,
+  `tests/navigation/rebake_outlives_region_test.gd`); a game closing finishes every bake in flight.
 - **A bake waits its turn** (`nav_turns.gd` (`NavTurns`); `navigation/bakes_wait_their_turn`, `crowded_bakes_are_not_late`,
   `held_bake_nobody_asks_for_is_dropped`, `held_avoid_bake_takes_the_newest_source`, `ring_bake_takes_no_turn`,
   `freed_waiting_bake_never_starts`). Every bake but the urgent ring's holds one of
@@ -52,13 +53,13 @@ stopped, set off, appeared or died re-bakes the steering region in place. An at-
   async sync would show a landed bake on a frame that follows the machine's load, so a match was a different fight run to run whatever the landing frames.
   It costs the main thread within 0.4 ms of the async average.
 - The tick's own re-bakes take the footprints it just measured, so it measures furniture
-  once and parses the walls once. `NavRebake`'s `rebake`,
-  `rebake_async`, `rebake_steering` are **test-facing seams** that measure their own footprints, like `NavUpdater.tiles_in_play`; tests only.
-- `rebake` re-bakes a region's polygon in place with holes re-measured at the furniture's **current** `global_transform`.
-  `rebake_async` gathers the geometry on the main thread and assigns the polygon on the bake's fixed frame, then runs `done`; the
-  landing holds the region by a `WeakRef` (a lambda capturing a node freed before it runs logs an engine error:
-  `tests/navigation/rebake_outlives_region_test.gd`).  The sync `rebake` is for a test that needs the map now.
-- After each re-bake, and again when the planning one lands, it calls the overlay's `setup` so the overlay re-snapshots.
+  once and parses the walls once.
+- **`NavWorld.rebake_now`** (interface 9; tests that moved something) drops what a tick has under way, its footprints being older (an
+  open burst is landed first; a gather is abandoned unless `steering_only`). The planning region and ring go through `NavRebake.swap` (via `NavRebake.planning`; a district
+  tick's swap follows its `NavGather`), so they land on their fixed frame; a planning bake already in flight is superseded (it lands, sets no baseline) and each caller's `done`
+  still runs. A district bakes its changed tiles. A test that needs the new planning map awaits `done`.
+  Tests: `navigation/nav_world_rebake_now`, `nav_world_rebake_now_district`, `nav_world_rebake_superseded`.
+- The updater emits `rebaked` after each re-bake and each planning landing; the overlay re-snapshots on it.
 - **Between re-bakes bulldozing is the behaviour** (and for non-solid decor, never carved): a piece just shoved is run over by the
   character's push physics until the next re-bake routes round its new position.
 

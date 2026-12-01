@@ -32,9 +32,7 @@ func run(t: TestContext) -> void:
 	var rooms := WorldGen.district_rooms(t.world.district)
 	if not t.require(rooms.size() >= 2, "the district has rooms to snap"):
 		return
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
 	var map := region.get_navigation_map()
 	if not t.require(NavBuilder.ready(map), "premise: the planning map answers"):
 		return

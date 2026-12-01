@@ -157,7 +157,7 @@ Each file holds that topic's probes and gotchas.
 
 `s.switch(name, on)` flips a row of `test_switches.gd`'s table, which maps a name to existing knobs: `actor` props on a
 child of every actor (`controller: true` reaches the NPC's controller, a prop an indexed path `tuning:<topic>:<name>`),
-`world` props on a world node, `static` vars, or `[Script, prop, off_value]` for a non-bool knob. The file lists the
+`world` props at a world path, `static` vars, or `[Script, prop, off_value]` for a non-bool knob. The file lists the
 switches; a row's `default` applies when a test names no value (`vision.enabled`: off). Statics are restored after every test (`TestWorld.restore`); a test changes one with `set_static`, never by
 assigning a config holder. To add a switch, add a row; when the behaviour has no knob, add a master `static var` to the
 domain's config holder, guarded at its one spawn point (as `BloodConfig.enabled` gates `BloodWound.record`).

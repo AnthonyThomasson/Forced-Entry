@@ -39,7 +39,7 @@ func run(t: TestContext) -> void:
 	var map := NavWorld.map_of(t.world)
 	await t.until(func() -> bool: return NavBuilder.ready(map), 20.0)
 	if not t.require(
-		NavBuilder.planning_region(map) != null, "premise: the map has a planning region to carve",
+		NavWorld.on(map) != null, "premise: the map has a planning region to carve",
 	):
 		return
 	var to := NavBuilder.snap(map, SLOT)
