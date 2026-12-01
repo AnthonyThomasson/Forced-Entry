@@ -35,7 +35,7 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			"glyphs": piece["glyphs"],
 		}
 		if piece["kind"] == "lot":
-			definition["marks"]["bays"] = _bays(piece, layout["lots"])
+			definition["marks"]["bays"] = _bays(piece, layout["lots"], district_seed)
 		definition["tile_from"] = origin
 		var node := FloorFactory.spawn(
 			rect,
@@ -53,22 +53,19 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 	return out
 
 
-## The bay lines of the lot floor `piece` (`marks.bays`, interface 2): the `lines` of its block's
-## lot (of `lots`) that lie on the floor, each cut to it and shifted into the floor's own frame,
-## and whether the lot's paint is `worn`.
-static func _bays(piece: Dictionary, lots: Array) -> Dictionary:
-	var rect: Rect2 = piece["rect"]
-	var lines: Array[Rect2] = []
-	var worn := false
+## The bay paint of the lot floor `piece` (`marks.bays`, interface 2): its lot's `lines` (of `lots`)
+## whole and the floor's corner in their frame (the floor lays the part on it), whether the lot is
+## `worn` and the lot's own seed, so the lot's floors wear as one lot.
+static func _bays(piece: Dictionary, lots: Array, district_seed: int) -> Dictionary:
 	for lot: Dictionary in lots:
-		if lot["block"] != piece["block"]:
-			continue
-		worn = lot["worn"]
-		for line: Rect2 in lot["lines"]:
-			var cut := line.intersection(rect)
-			if cut.size.x > 0.0 and cut.size.y > 0.0:
-				lines.append(Rect2(cut.position - rect.position, cut.size))
-	return { "lines": lines, "worn": worn }
+		if lot["block"] == piece["block"]:
+			return {
+				"lines": lot["lines"],
+				"worn": lot["worn"],
+				"seed": hash([district_seed, "bays", piece["block"]]),
+				"origin": (piece["rect"] as Rect2).position,
+			}
+	return { "lines": [], "worn": false }
 
 
 ## The street lamps along the four sides of every block's sidewalk (StreetLamps, every other one a

@@ -37,6 +37,8 @@ World space, from the `bays` and `lots` metadata of the district root.
   over the lot, under `Lot Lamps`, drawn from `[seed, "lot_lamps", block]`. Their records are the lot's `lamps` and
   `DistrictReads.get_lot_lamps` (`lot_lamps`), never `streetlights`; their posts join the keepout posts before the clutter. The
   band and the runs lie off every bay, the aisle and the driveway, and a bay stays reachable from the driveway.
-- **Paint:** each lot floor gets `marks.bays` `{ lines, worn }` (`DistrictStreets._bays`): the lot's `lines` cut to the floor, in
-  its own frame, and the lot's `worn`; Objects paints and records them (`laid("bay")`, `objects/street_bay_marks`; a worn lot's
-  are faded, broken and oil-stained). Test: `worldgen/district_lots_paint`.
+- **Paint:** each lot floor gets `marks.bays` `{ lines, worn, seed, origin }` (`DistrictStreets._bays`): the lot's whole `lines` and
+  `worn`, the lot's own `seed` and the floor's corner in the lines' frame. Objects lays the part of each line on the floor
+  (`laid("bay")`), breaks worn paint line by line from the lot's seed and stains the lot 1-3 times, each stain on the floor
+  holding it (`laid("stain")`), so a lot is worn as one however `tile_max` cuts it (`objects/street_bay_marks`,
+  `worldgen/district_lots_paint`).

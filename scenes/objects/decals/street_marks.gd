@@ -11,12 +11,13 @@ extends "res://scenes/objects/decals/decal_layer.gd"
 ## px deep, the end a junction lies at) and `glyphs` (`[{ side, from, length, text }]`: a lane
 ## number and an arrow on the approach to the junction at `side`, `from` px in from that end and
 ## `length` long, in the lane heading for it). A parking lot's asphalt may carry `bays`
-## (`{ lines, worn }`: the rects, in the floor's own frame, of the lines painted between its bays;
-## worn paint is faded, each line broken and shortened, and the bays stained with a few oil drips,
-## all seeded by `seed`). Data only (the 3D render lays the marks, `wear_mesh.gd`; the kerb and the
-## bay lines are the street mesh's own), registers nothing; `laid` says where the crossings, glyphs
-## and bay lines went. Tuning: ObjectArtStreetConfig, ObjectArtCrossingConfig,
-## ObjectArtRoadGlyphConfig, ObjectArtBayConfig.
+## (`{ lines, worn, seed, origin }`: the rects of the lines painted between its bays in the lot's
+## frame, this floor `origin` px into it (none: its own frame); worn paint is faded, each line
+## broken and shortened, and the lot stained with 1-3 oil drips, all seeded by the lot's `seed`
+## (none: the marks' `seed`), so a lot's floors wear as one). Data only (the 3D render lays the
+## marks, `wear_mesh.gd`; the kerb and the bay lines are the street mesh's own), registers nothing;
+## `laid` says where the crossings, glyphs, bay lines and bay stains went. Tuning:
+## ObjectArtStreetConfig, ObjectArtCrossingConfig, ObjectArtRoadGlyphConfig, ObjectArtBayConfig.
 
 const ObjectArt = preload("res://scenes/objects/art/object_art.gd")
 ## Litter gathers within this many px of the curb.
@@ -30,7 +31,7 @@ var _sidewalk := false
 var _edges: Array = []
 ## The litter laid so far, so no two pieces overlap.
 var _litter: Array[Rect2] = []
-## What `laid` answers, by kind (`crossing`, `glyph`, `bay`): rects in this layer's frame.
+## What `laid` answers, by kind (`crossing`, `glyph`, `bay`, `stain`): rects in this layer's frame.
 var _laid: Dictionary = {}
 
 
@@ -240,26 +241,34 @@ func _glyphs(rng: RandomNumberGenerator, entries: Array) -> void:
 		_lay("glyph", texture, rect)
 
 
-## A parking lot's bay lines (`bays`: `{ lines, worn }`): the street mesh paints what is recorded
-## here, so they are no decals. Worn paint is broken up and the bays are stained with oil, from
-## their own stream of the marks' seed, so the road's other marks lie where they would on fresh
-## paint.
+## A parking lot's bay lines (`bays`, see the header): the street mesh paints what is recorded here,
+## so they are no decals. `lines` lie in the lot's frame and this floor lies `origin` px into it,
+## so each line is laid where it crosses the floor, in its frame. Worn paint is broken up line by
+## line, each from its own stream of the lot's `seed` (the marks' seed when it has none), so a line
+## the floors of a lot cut stays as it is wherever it is cut, and the lot is stained as a whole
+## (`_bay_oil`); both streams are apart from the road's, which lies as it would on fresh paint.
 func _bays(marks_seed: int, bays: Dictionary) -> void:
 	var lines: Array = bays.get("lines", [])
-	if not bays.get("worn", false):
-		for line: Rect2 in lines:
-			_record("bay", line)
-		return
+	var lot_seed := int(bays.get("seed", marks_seed))
+	var floor_rect := Rect2(bays.get("origin", Vector2.ZERO), _size)
+	var worn: bool = bays.get("worn", false)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([marks_seed, "bays"])
-	for line: Rect2 in lines:
-		_worn_line(rng, line)
-	_bay_oil(rng, lines)
+	for i in lines.size():
+		var pieces: Array[Rect2] = [lines[i]]
+		if worn:
+			rng.seed = hash([lot_seed, "bay", i])
+			pieces = _worn_line(rng, lines[i])
+		for piece in pieces:
+			var cut := piece.intersection(floor_rect)
+			if cut.size.x > 0.0 and cut.size.y > 0.0:
+				_record("bay", Rect2(cut.position - floor_rect.position, cut.size))
+	if worn:
+		_bay_oil(lot_seed, lines, floor_rect)
 
 
 ## What is left of a worn `line`: pieces along its long side with gaps between, its start frayed
 ## and the odd piece after the first gone.
-func _worn_line(rng: RandomNumberGenerator, line: Rect2) -> void:
+func _worn_line(rng: RandomNumberGenerator, line: Rect2) -> Array[Rect2]:
 	var along := Vector2.RIGHT if line.size.x >= line.size.y else Vector2.DOWN
 	var length := maxf(line.size.x, line.size.y)
 	var width := minf(line.size.x, line.size.y)
@@ -267,32 +276,43 @@ func _worn_line(rng: RandomNumberGenerator, line: Rect2) -> void:
 	var gaps := ObjectArtBayConfig.worn_gap
 	var at := minf(rng.randf_range(0.0, gaps.y), length * 0.2)
 	var first := true
+	var out: Array[Rect2] = []
 	while at < length:
 		var run := minf(rng.randf_range(pieces.x, pieces.y), length - at)
 		if rng.randf() >= ObjectArtBayConfig.worn_missing or first:
 			var size := along * run + along.orthogonal().abs() * width
-			_record("bay", Rect2(line.position + along * at, size))
+			out.append(Rect2(line.position + along * at, size))
 		first = false
 		at += run + rng.randf_range(gaps.x, gaps.y)
+	return out
 
 
-## A few oil stains where cars have stood: within the stretch of the piece the `lines` span.
-func _bay_oil(rng: RandomNumberGenerator, lines: Array) -> void:
+## The oil stains of the lot of `lines`: 1-3 drawn by the lot (each from its own stream of
+## `lot_seed`), within the stretch its lines span. This floor lays those that lie on it (by the
+## stain's middle), kept inside it, as oil decals and as `stain`.
+func _bay_oil(lot_seed: int, lines: Array, floor_rect: Rect2) -> void:
 	if lines.is_empty():
 		return
 	var span: Rect2 = lines[0]
 	for line: Rect2 in lines:
 		span = span.merge(line)
-	var bounds := Rect2(Vector2.ZERO, _size)
-	for _i in rng.randi_range(ObjectArtBayConfig.worn_oil.x, ObjectArtBayConfig.worn_oil.y):
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([lot_seed, "oil"])
+	for i in rng.randi_range(ObjectArtBayConfig.worn_oil.x, ObjectArtBayConfig.worn_oil.y):
+		rng.seed = hash([lot_seed, "stain", i])
 		var at := Vector2(
 			rng.randf_range(span.position.x, span.end.x),
 			rng.randf_range(span.position.y, span.end.y),
 		)
 		var r := _mark_rect(rng, at, _road_mark_size(rng, "oil"))
-		r.position = r.position.clamp(Vector2.ZERO, (_size - r.size).max(Vector2.ZERO))
-		if bounds.encloses(r):
+		if not floor_rect.has_point(r.get_center()):
+			continue
+		r.position = (r.position - floor_rect.position).clamp(
+			Vector2.ZERO, (_size - r.size).max(Vector2.ZERO)
+		)
+		if Rect2(Vector2.ZERO, _size).encloses(r):
 			_mark(rng, "oil", r, ObjectArtStreetConfig.asphalt_color)
+			_record("stain", r)
 
 
 ## How wide the road is across the way to its end at `side`.

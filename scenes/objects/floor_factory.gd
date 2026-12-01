@@ -3,7 +3,7 @@ class_name FloorFactory
 ## World-Gen's catalogue: `art`, `color`, `material`, `art_opts`, and optionally `sound_surface`
 ## (false: registers no SoundSurface, so footsteps on it sound like the open ground: the street),
 ## `marks` (world-placed marks laid over it: the street's `{ seed, lane, edges }`, and a parking
-## lot's `bays` `{ lines, worn }`, the painted line rects in the floor's own frame; see
+## lot's `bays` `{ lines, worn, seed, origin }`, the painted line rects in the lot's frame; see
 ## street_marks.gd) and `tile_from` (a point in `parent`'s space the repeating tile's grid is laid
 ## from, so neighbouring pieces share one grid; default the floor's own corner)) into a runtime
 ## Floor entity. World-Gen never touches the Floor's fields directly.

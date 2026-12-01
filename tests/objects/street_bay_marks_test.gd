@@ -58,6 +58,7 @@ func run(t: TestContext) -> void:
 		t.check(_painted(paint, Vector2(100, 150)), "its line is painted where it lies")
 		t.check(not _painted(paint, Vector2(23, 150)), "and not where the first floor's lie")
 	await _check_worn(t, mirror, fresh)
+	_check_parts(t)
 
 
 ## Worn floors beside the fresh one: faded, broken, stained, seeded; every seed keeps each line.
@@ -95,6 +96,39 @@ func _check_worn(t: TestContext, mirror: MeshCarrier, fresh: Node) -> void:
 	for rect: Rect2 in _oil(worn):
 		t.check(Rect2(Vector2.ZERO, SIZE).encloses(rect), "a stain lies on its floor (%s)" % rect)
 	t.expect_eq(worn.get_child_count(), fresh.get_child_count(), "wear adds nothing solid")
+
+
+## A lot's lines in a frame shared by its floors (`origin`, `seed`): each floor lays the part of
+## them on it in its own frame.
+func _check_parts(t: TestContext) -> void:
+	var lines: Array[Rect2] = [Rect2(20, 100, 6, 200), Rect2(400, 100, 6, 200)]
+	var left := _part(t, Vector2(2000, 1600), lines, false, Vector2.ZERO)
+	var right := _part(t, Vector2(2400, 1600), lines, false, Vector2(SIZE.x, 0.0))
+	t.expect_eq(_laid(left), [lines[0]] as Array, "a floor lays the line on it in its frame")
+	t.expect_eq(_laid(right), [Rect2(40, 100, 6, 200)] as Array, "and none that lies off it")
+	var shifted: Array[Rect2] = [Rect2(SIZE.x + 20.0, 100, 6, 200)]
+	var beyond := _part(t, Vector2(2800, 1600), shifted, false, Vector2(SIZE.x, 0.0))
+	t.expect_eq(_laid(beyond), [Rect2(20, 100, 6, 200)] as Array, "a floor `origin` px in")
+	_check_worn_lot(t)
+
+
+## A worn lot cut in two: stained 1-3 times in all, broken over both floors, the same each time.
+func _check_worn_lot(t: TestContext) -> void:
+	var across: Array[Rect2] = [Rect2(20, 100, 2 * SIZE.x - 40.0, 6)]
+	var worn: Array[Node] = []
+	var again: Array[Node] = []
+	for i in 2:
+		var origin := Vector2(SIZE.x * i, 0.0)
+		worn.append(_part(t, Vector2(3200 + 400 * i, 1600), across, true, origin))
+		again.append(_part(t, Vector2(4000 + 400 * i, 1600), across, true, origin))
+	var stains := 0
+	var covered := 0.0
+	for floor_node in worn:
+		stains += _stains(floor_node).size()
+		covered += _area_of(_laid(floor_node))
+	t.check(stains >= 1 and stains <= 3, "a worn lot is stained 1-3 times in all (%d)" % stains)
+	t.check(covered < across[0].get_area() * 0.92, "and broken over its floors (%.0f)" % covered)
+	t.expect_eq(_laid(again[1]), _laid(worn[1]), "the same lot seed wears alike")
 
 
 ## The worn `segments` lie on the lines, leave something of each and less than `full` px2 in all.
@@ -158,6 +192,29 @@ func _lot(t: TestContext, at: Vector2, lines: Array[Rect2], worn: bool, marks_se
 		"seed": marks_seed, "lane": false, "edges": [], "bays": { "lines": lines, "worn": worn },
 	}
 	return FloorFactory.spawn(Rect2(at, SIZE), definition, "Lot", t.world)
+
+
+## A floor at `at` that lies `origin` px into the lot of `lines` (lot seed 5).
+func _part(t: TestContext, at: Vector2, lines: Array[Rect2], worn: bool, origin: Vector2) -> Node:
+	var definition: Dictionary = GeneralCatalog.STREET["asphalt"].duplicate(true)
+	definition["marks"] = {
+		"seed": at.x, "lane": false, "edges": [],
+		"bays": { "lines": lines, "worn": worn, "seed": 5, "origin": origin },
+	}
+	return FloorFactory.spawn(Rect2(at, SIZE), definition, "Lot", t.world)
+
+
+## The rects `floor_node` laid as bay stains.
+func _stains(floor_node: Node) -> Array:
+	return floor_node.find_child("StreetMarks", true, false).laid("stain")
+
+
+## The area of `rects` (px2).
+func _area_of(rects: Array) -> float:
+	var total := 0.0
+	for rect: Rect2 in rects:
+		total += rect.get_area()
+	return total
 
 
 ## A point on `line` off its diagonals (a face is two triangles).
