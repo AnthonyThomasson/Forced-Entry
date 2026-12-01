@@ -1,9 +1,10 @@
 class_name DistrictSpawner
 ## World Generation domain: builds a downtown district (`DistrictLayout` is its geometry): the
-## street grid (DistrictStreets), a tower in every block, built as a house is (HouseSpawner: walls,
-## doors, furniture, clutter, wear), and the ring of shells (DistrictShells). The centre tower is
-## the house, placed so its front door lands on the entrance; the district hangs off one root Node2D
-## that stays at the origin, so every position it reports is in world space.
+## street grid (DistrictStreets, with the parking lots of `DistrictLots` in it), a tower in every
+## block, built as a house is (HouseSpawner: walls, doors, furniture, clutter, wear), and the ring
+## of shells (DistrictShells). The centre tower is the house, placed so its front door lands on the
+## entrance; the district hangs off one root Node2D that stays at the origin, so every position it
+## reports is in world space.
 
 const HOUSE_BLOCK := DistrictLayout.HOUSE_BLOCK
 
@@ -12,7 +13,8 @@ const HOUSE_BLOCK := DistrictLayout.HOUSE_BLOCK
 ## none) is the centre tower's plan, any house or tower plan. The root carries what was placed as
 ## metadata, read through WorldGen: `house`, `towers`
 ## (`{ block, plan, turn, node, rect, front, wall, podium, awning, sign }`), `rooms`
-## (`WorldGen.district_rooms`), `streets` and `shells`, and `walkways` (`DistrictWalkways.of`).
+## (`WorldGen.district_rooms`), `streets` and `shells`, `walkways` (`DistrictWalkways.of`), and
+## `lots` and `bays` (`DistrictReads`).
 static func spawn(
 	district_seed: int,
 	force_plan: String,
@@ -33,12 +35,27 @@ static func spawn(
 	root.set_meta("house", towers[HOUSE_BLOCK]["node"])
 	root.set_meta("rooms", _rooms(towers))
 	root.set_meta("walkways", DistrictWalkways.build(layout, delta))
+	_park(layout["lots"], delta, root)
 	root.set_meta("shells", DistrictShells.build(layout["shells"], delta, root, district_seed))
 	return root
 
 
+## Set the lots of the district (`DistrictLots.place`), shifted by `delta`, as `lots` on `root`,
+## and every one of their bays as `bays`.
+static func _park(planned: Array, delta: Vector2, root: Node2D) -> void:
+	var lots: Array = []
+	var bays: Array = []
+	for plan: Dictionary in planned:
+		var lot := DistrictLots.shifted(plan, delta)
+		bays.append_array(lot["bays"])
+		lot.erase("bays")
+		lots.append(lot)
+	root.set_meta("lots", lots)
+	root.set_meta("bays", bays)
+
+
 ## The street lamps and the sidewalk clutter of the district, kept clear of the doorways of every
-## tower and of the crossings: set as `streetlights` and `clutter` on `root`.
+## tower, of the crossings and of the lots: set as `streetlights` and `clutter` on `root`.
 static func _street_furniture(
 	layout: Dictionary,
 	delta: Vector2,
@@ -60,6 +77,9 @@ static func _street_furniture(
 		taken.bodies.append((tower["rect"] as Rect2).grow(_body()))
 	for landing: Rect2 in layout["landings"]:
 		taken.landings.append(DistrictLayout.shifted(landing, delta))
+	for lot: Dictionary in layout["lots"]:
+		for key: String in ["rect", "driveway", "mouth"]:
+			taken.lots.append(DistrictLayout.shifted(lot[key], delta))
 	var lamps := DistrictStreets.lamps(pavements, taken, root, district_seed)
 	root.set_meta("streetlights", lamps)
 	for lamp: Dictionary in lamps:

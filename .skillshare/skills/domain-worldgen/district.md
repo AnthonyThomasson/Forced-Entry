@@ -1,15 +1,15 @@
 # The downtown district (`scenes/worldgen/`, interface 1)
 
 `WorldGen.generate_district(seed, force_plan, front_entrance_world, parent)` builds the world a match is fought in: a 3 x 3 grid of
-blocks (a **tower** each), asphalt streets and sidewalks between and round them, and a ring of 16 roofless **shells**. The centre tower
+blocks (a **tower** each; **parking lots**: `lots.md`), asphalt streets and sidewalks between and round them, and a ring of 16 roofless **shells**. The centre tower
 (block 4) is the **house**. Nothing is drawn overhead: no roofs, no upper floors. The root `District` (a `Node2D` at the origin, so every
 position it reports is world space) carries the metas that `WorldGen` and `DistrictReads` read (interface 1).
 
 | File | Role |
 |---|---|
-| `district_layout.gd` (`DistrictLayout.compute(seed, force_plan)`) | Pure data from a seed, built before any node: per block its plan, turn, footprint and tower corner; the street tiles with their marks; the `landings` (each crossing and the sidewalk at both ends); the 16 shell rects; the streets' `extent`. |
+| `district_layout.gd` (`DistrictLayout.compute(seed, force_plan)`) | Pure data from a seed, built before any node: per block its plan, turn, footprint and tower corner; the lots; the street tiles with their marks; the `landings` (each crossing and the sidewalk at both ends); the 16 shell rects; the streets' `extent`. |
 | `district_spawner.gd` (`DistrictSpawner`) | Builds it: streets, a tower per block, the lamps and clutter, the shells. Shifts the layout so the house's front door lands on the entrance. |
-| `district_keepouts.gd` (`DistrictKeepouts`) | What the street furniture keeps clear of (the doorway zones, the crossings' landings, the towers' bodies and the lamp posts) and `clear(rect)`, the one rule for lamps and clutter. |
+| `district_keepouts.gd` (`DistrictKeepouts`) | What the street furniture keeps clear of (the doorway zones, the crossings' landings, the lots, the towers' bodies and the lamp posts) and `clear(rect)`, the one rule for lamps and clutter. |
 | `district_streets.gd` (`DistrictStreets`) | The street floors, the lamps along every block's sidewalks and the sidewalk clutter. |
 | `tower_dressing.gd` (`TowerDressing`) | A tower's street shadow, podium band, door awning and glyph sign. |
 | `district_prewarm.gd` (`DistrictPrewarm`) | The district's shared pixel-art requests for `WorldGen.prewarm` (Objects' `SharedTextures` plus the plans' shadows and uncut podium segments, and the structure's flat 3D tiles: each catalogue floor, the street's two, the wall cap per plan thickness); `furniture_requests` adds the furniture's flat 3D art (catalogue, podium cuts, clutter). |
@@ -48,8 +48,8 @@ is never rotated, so the lobby's words stay upright.
 ## Layout and streets
 
 - Per block `hash([seed, "plan", block])` draws the plan, `[seed, "facing", block]` the turn (so the front faces one of its block's four
-  streets) and `[seed, "tower", block]` the tower's own build seed. Each column is as wide as its widest tower, each row as deep as its
-  deepest; a tower stands against the edge of its block that its front faces, so its front wall sits on that street's sidewalk.
+  streets) and `[seed, "tower", block]` the tower's own build seed. Each column is as wide as the most a block in it needs for its
+  tower and lot, each row as deep; a tower stands against the edge of its block that its front faces, so its front wall sits on that street's sidewalk.
   Streets are `street_width` wide, sidewalks `sidewalk` deep round each block (sidewalk tiles wholly under a tower are left out).
 - Every street floor goes through `FloorFactory` from `GeneralCatalog.STREET` as a lone house's ring does (no sound surface, street
   light layer), cut to `tile_max` on a side so a floor stays within the lighting budget. Each road tile ending at a junction carries that

@@ -35,6 +35,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
+	# Only without parking lots do SIDES sides of this district have a tower close by.
+	s.switch(&"worldgen.lots", false)
 	s.von_down()
 	s.declared_match({
 		"defenders": { "count": 0 }, "invaders": { "count": 0 }, "civilians": COUNT,

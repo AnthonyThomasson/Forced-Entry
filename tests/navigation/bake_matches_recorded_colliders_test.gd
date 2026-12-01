@@ -88,6 +88,8 @@ func configure(s: TestSetup) -> void:
 	# floors, D20): its figures are that world's, and it cannot be re-recorded from the colliders
 	# any more.
 	s.switch(&"worldgen.items", false)
+	# Nor had it parking lots (#295), which grow the district and move its towers.
+	s.switch(&"worldgen.lots", false)
 
 
 func run(t: TestContext) -> void:

@@ -16,6 +16,8 @@ const QUIET := 1.0
 ## The district, with a flight that finds no spot and runs nowhere, and a short quiet spell.
 static func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
+	# BLOCK, DOOR, BY_DOOR and SEALED are places in the district without parking lots.
+	s.switch(&"worldgen.lots", false)
 	s.von_down()
 	s.set_static(CivilianFlightTuning, &"search_radius", 0.0)
 	s.set_static(CivilianFlightTuning, &"straight_run", 0.0)

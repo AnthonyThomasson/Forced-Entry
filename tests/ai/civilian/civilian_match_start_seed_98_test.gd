@@ -11,6 +11,12 @@ func seed_of() -> int:
 	return 98
 
 
+func configure(s: TestSetup) -> void:
+	super.configure(s)
+	# SHUT is a place in the district without parking lots.
+	s.switch(&"worldgen.lots", false)
+
+
 func run(t: TestContext) -> void:
 	var ground: Dictionary = MatchBuilder._walking_ground(t.world.district)
 	if not t.require(Controller.shut_in(ground, SHUT), "premise: %s is shut in" % SHUT):

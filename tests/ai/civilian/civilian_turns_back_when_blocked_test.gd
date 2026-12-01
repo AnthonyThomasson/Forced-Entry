@@ -22,6 +22,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
+	# Edge 0 has a tower hemming it in only in the district without parking lots.
+	s.switch(&"worldgen.lots", false)
 	s.von_down()
 	s.actor(&"civ", &"civilian", Vector2(0, 200))
 	for i in ACROSS.size():

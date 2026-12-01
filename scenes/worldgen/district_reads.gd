@@ -2,7 +2,7 @@ class_name DistrictReads
 ## World Generation domain: the reads of what a generated district (`WorldGen.generate_district`)
 ## placed, as metadata of its root, beside `WorldGen`'s own (`house_of`, `district_rooms`,
 ## `district_bounds`). Test reads, but for the towers and the street floors the match stands its
-## civilians by.
+## civilians by; the parking bays are published for whoever parks vehicles in them.
 
 
 ## The towers of a generated `district`, block 0 to 8 row by row (4 the house), each a dict of
@@ -25,9 +25,34 @@ static func get_shells(district: Node2D) -> Array:
 
 
 ## The street grid of a generated `district` as `{ kind, role, rect, node, block }`: `kind` `street`
-## (asphalt: `role` `road` or `junction`) or `sidewalk` (round the block `block`), `rect` the
-## piece's WORLD rect and `node` the floor that draws it.
+## (asphalt: `role` `road` or `junction`), `sidewalk` (round the block `block`: `role` `block`, or
+## `driveway` where it crosses to a lot) or `lot` (the asphalt of the block's parking lot), `rect`
+## the piece's WORLD rect and `node` the floor that draws it.
 static func get_district_street(district: Node2D) -> Array:
 	if district == null:
 		return []
 	return district.get_meta("streets", [])
+
+
+## The parking lots of a generated `district`, block by block, as `{ block, position, side, street,
+## structure, worn, rect, aisle, driveway, mouth, lines, fence, lamp_edge, lamps }`, rects in WORLD
+## space: `position` `a` (beside the tower along its front street), `b` (beside it, the aisle
+## running into the block) or `c` (behind it), `side` -1 or 1, `street` the unit vector toward the
+## street it borders; `structure` `open`, `lamps` or `fence`, `worn` its paint; `rect` the lot
+## (bays, aisle and the band round them), `driveway` the curb cut across the sidewalk, `mouth` the
+## part of that sidewalk no lamp or clutter stands in; `lines` the bays' painted lines; `fence` a
+## fenced lot's fence runs (else empty), `lamp_edge` the band a lamp-lit lot's posts stand in (else
+## a zero rect) and `lamps` the lot's own lamps (empty).
+static func get_lots(district: Node2D) -> Array:
+	if district == null:
+		return []
+	return district.get_meta("lots", [])
+
+
+## The parking bays of a generated `district` as `{ rect, center, facing, variant, kind, block }`:
+## `rect` and `center` in WORLD space, `facing` the unit vector a parked vehicle's nose points,
+## `variant` `compact`, `standard` or `large`, `kind` `lot` and `block` the lot's block.
+static func get_bays(district: Node2D) -> Array:
+	if district == null:
+		return []
+	return district.get_meta("bays", [])

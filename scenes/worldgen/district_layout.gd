@@ -4,10 +4,11 @@ class_name DistrictLayout
 ## the centre block's tower is the house (the forced plan, else a tower plan), the rest draw tower
 ## plans only. Each tower is turned by the seed so its front door faces one of its block's four
 ## streets, and stands against that edge of its block, so its front wall sits on that street's
-## sidewalk. Each column of blocks is as wide as its widest tower, each row as deep as its deepest;
-## asphalt runs between and round the blocks, with a sidewalk round each block, and one ring of
-## shells stands past the outer street. Every part draws from its own RNG, `hash([seed, part,
-## block])`. Positions are in the layout's own frame (the top-left of the outer street at the
+## sidewalk. A few blocks have a parking lot beside or behind the tower (`DistrictLots`). Each
+## column of blocks is as wide as the widest of its towers and their lots, each row as deep as the
+## deepest; asphalt runs between and round the blocks, with a sidewalk round each block, and one
+## ring of shells stands past the outer street. Every part draws from its own RNG, `hash([seed,
+## part, block])`. Positions are in the layout's own frame (the top-left of the outer street at the
 ## origin); DistrictSpawner shifts them so the house's front door lands on the entrance.
 
 const GRID := 3
@@ -28,32 +29,42 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 
 
 ## The layout of the district of `district_seed` with `force_plan` ("" for none) in the centre:
-## `{ blocks, streets, shells, extent }`.
+## `{ blocks, lots, streets, landings, shells, extent }`.
 ##   blocks:  per block 0 to 8 (row by row) `{ block, plan, turn, outward, tower_seed, size, front,
 ##            area, corner }`: its plan, its quarter turns and the way its front faces, the seed of
 ##            its build, its footprint, the front door from that footprint's top-left, the block's
-##            tower area (the sidewalk is outside it) and the footprint's top-left.
+##            tower area (the sidewalk is outside it) and the footprint's top-left; and `lot`, its
+##            lot's design (`DistrictLots.draw`), if it has one.
+##   lots:    the parking lot of each block that has one (`DistrictLots.place`), block by block.
 ##   streets: `{ kind, role, rect, block, edges, lane, crossings, glyphs }` per floor, none larger
 ##            than `tile_max` on a side: a tile of a block's sidewalk (`kind` `sidewalk`, `block`
-##            its index; those wholly under the tower are left out), of a road segment between two
-##            junctions or a junction (`kind` `street`, `role` `road` or `junction`, `block` -1). A
-##            road tile at a junction carries that arm's `crossings` and lane `glyphs` (the marks
-##            street_marks.gd lays).
+##            its index; those wholly under the tower are left out), of its lot (`kind` and `role`
+##            `lot`) or of that lot's driveway (`kind` `sidewalk`, `role` `driveway`, no curb),
+##            of a road segment between two junctions or a junction (`kind` `street`, `role`
+##            `road` or `junction`, `block` -1). A road tile at a junction carries that arm's
+##            `crossings` and lane `glyphs` (the marks street_marks.gd lays).
 ##   landings: the rects no lamp or clutter may stand in: each crossing and the sidewalk at both
 ##            ends of it.
 ##   shells:  the rect of each of the 16 shells.
 ##   extent:  the rect of the streets (the shells stand past it).
 static func compute(district_seed: int, force_plan: String) -> Dictionary:
 	var blocks: Array = []
+	var parked := DistrictLots.blocks_of(district_seed, GRID * GRID)
 	for block in GRID * GRID:
 		blocks.append(_block(district_seed, force_plan, block))
+		if parked.has(block):
+			blocks[block]["lot"] = DistrictLots.draw(district_seed, block)
 	var across := _axis(_lengths(blocks, true))
 	var down := _axis(_lengths(blocks, false))
+	var lots: Array = []
 	for block: Dictionary in blocks:
 		_place(block, district_seed, across, down)
-	var tiles := _tiles(_streets(across, down), blocks, district_seed)
+		if block.has("lot"):
+			lots.append(DistrictLots.place(block, block["area"]))
+	var tiles := _tiles(_streets(across, down, lots), blocks, district_seed)
 	return {
 		"blocks": blocks,
+		"lots": lots,
 		"streets": tiles,
 		"landings": _landings(tiles),
 		"shells": _shells(across, down),
@@ -99,12 +110,13 @@ static func shifted(rect: Rect2, delta: Vector2) -> Rect2:
 	return Rect2(rect.position + delta, rect.size)
 
 
-## The length of each of the three tracks along x (`across`) or y: the largest footprint in it.
+## The length of each of the three tracks along x (`across`) or y: the most a block in it needs for
+## its tower and its lot.
 static func _lengths(blocks: Array, across: bool) -> Array:
 	var lengths: Array = [0.0, 0.0, 0.0]
 	for block: Dictionary in blocks:
 		var track: int = block["block"] % GRID if across else block["block"] / GRID
-		var size: Vector2 = block["size"]
+		var size := DistrictLots.need(block)
 		lengths[track] = maxf(lengths[track], size.x if across else size.y)
 	return lengths
 
@@ -127,7 +139,7 @@ static func _axis(lengths: Array) -> Dictionary:
 
 
 ## Give `block` its area and its tower's top-left corner: against the edge of the area its front
-## faces, anywhere along the other.
+## faces, anywhere along the other, keeping off its lot if it has one.
 static func _place(
 	block: Dictionary,
 	district_seed: int,
@@ -144,25 +156,27 @@ static func _place(
 		down["lengths"][row],
 	)
 	var size: Vector2 = block["size"]
-	var slack := area.size - size
+	var room := DistrictLots.room_for_tower(block, area)
+	var slack := room.size - size
 	var placing := rng(district_seed, "place", block["block"])
-	var corner := area.position + Vector2(placing.randf() * slack.x, placing.randf() * slack.y)
+	var corner := room.position + Vector2(placing.randf() * slack.x, placing.randf() * slack.y)
 	var out: Vector2 = block["outward"]
 	if out.y > 0.0:
-		corner.y = area.end.y - size.y
+		corner.y = room.end.y - size.y
 	elif out.y < 0.0:
-		corner.y = area.position.y
+		corner.y = room.position.y
 	elif out.x > 0.0:
-		corner.x = area.end.x - size.x
+		corner.x = room.end.x - size.x
 	else:
-		corner.x = area.position.x
+		corner.x = room.position.x
 	block["area"] = area
 	block["corner"] = corner
 
 
-## The street floors: a sidewalk round each block, the sixteen junctions, then the road segments
-## between them (along x, then along y).
-static func _streets(across: Dictionary, down: Dictionary) -> Array:
+## The street floors: a sidewalk round each block (with its lot of `lots` and that lot's driveway
+## cut out of it), the sixteen junctions, then the road segments between them (along x, then along
+## y).
+static func _streets(across: Dictionary, down: Dictionary, lots: Array) -> Array:
 	var side := WorldGenDistrictConfig.sidewalk
 	var road := WorldGenDistrictConfig.street_width
 	var streets: Array = []
@@ -174,7 +188,7 @@ static func _streets(across: Dictionary, down: Dictionary) -> Array:
 				across["lengths"][col] + side * 2.0,
 				down["lengths"][row] + side * 2.0,
 			)
-			streets.append(_piece("sidewalk", "block", rect, row * GRID + col, SIDES))
+			streets.append_array(_block_pieces(rect, row * GRID + col, lots))
 	for j in GRID + 1:
 		for i in GRID + 1:
 			var rect := Rect2(across["roads"][i], down["roads"][j], road, road)
@@ -182,6 +196,49 @@ static func _streets(across: Dictionary, down: Dictionary) -> Array:
 	streets.append_array(_roads(across, down, true))
 	streets.append_array(_roads(down, across, false))
 	return streets
+
+
+## The pieces of block `block`'s `pavement`: its sidewalk, and where it has a lot of `lots`, the
+## sidewalk round the lot and its driveway, the driveway (sidewalk with no curb) and the lot.
+static func _block_pieces(pavement: Rect2, block: int, lots: Array) -> Array:
+	var mine := lots.filter(func(one: Dictionary) -> bool: return one["block"] == block)
+	if mine.is_empty():
+		return [_piece("sidewalk", "block", pavement, block, SIDES)]
+	var lot: Rect2 = mine[0]["rect"]
+	var driveway: Rect2 = mine[0]["driveway"]
+	var pieces: Array = []
+	for rest: Rect2 in _without(pavement, lot):
+		for rect: Rect2 in _without(rest, driveway):
+			var curbs := SIDES.filter(
+				func(side: Vector2) -> bool: return _reaches(rect, pavement, side),
+			)
+			pieces.append(_piece("sidewalk", "block", rect, block, curbs))
+	pieces.append(_piece("sidewalk", "driveway", driveway, block, []))
+	pieces.append(_piece("lot", "lot", lot, block, []))
+	return pieces
+
+
+## `rect` less `hole`: up to four rects, above, below, left and right of it, none a mere sliver.
+static func _without(rect: Rect2, hole: Rect2) -> Array:
+	if not rect.intersects(hole):
+		return [rect]
+	var cut := rect.intersection(hole)
+	var parts := [
+		Rect2(rect.position, Vector2(rect.size.x, cut.position.y - rect.position.y)),
+		Rect2(rect.position.x, cut.end.y, rect.size.x, rect.end.y - cut.end.y),
+		Rect2(rect.position.x, cut.position.y, cut.position.x - rect.position.x, cut.size.y),
+		Rect2(cut.end.x, cut.position.y, rect.end.x - cut.end.x, cut.size.y),
+	]
+	return parts.filter(
+		func(part: Rect2) -> bool: return part.size.x > 0.5 and part.size.y > 0.5,
+	)
+
+
+## Whether `rect`, part of `whole`, reaches `whole`'s edge on `side`.
+static func _reaches(rect: Rect2, whole: Rect2, side: Vector2) -> bool:
+	if side.x + side.y > 0.0:
+		return absf((whole.end - rect.end).dot(side)) < 0.5
+	return absf((whole.position - rect.position).dot(side)) < 0.5
 
 
 ## The road segments lying along an axis: along `along` (one per block pavement of it) on each of
