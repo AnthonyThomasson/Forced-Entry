@@ -59,7 +59,7 @@ static func plan_segment_lengths(rooms: Array, openings: Array = []) -> Array[fl
 	for run: Dictionary in exterior_runs(rooms):
 		for span in _free(Vector2(run["from"], run["to"]), _door_cuts(run, openings)):
 			for part in _parts(span):
-				var length := part.y - part.x
+				var length := _length(part)
 				if not lengths.has(length):
 					lengths.append(length)
 	return lengths
@@ -137,6 +137,13 @@ static func _door_cuts(run: Dictionary, openings: Array) -> Array[Vector2]:
 	return cuts
 
 
+## The length of `part` to a thousandth of a px: the same wherever the tower stands, though its
+## two ends are far from the origin and the difference of two such floats is not (the art of a
+## segment is cached by its size, so a hair of noise would be a texture the pre-warm lacks).
+static func _length(part: Vector2) -> float:
+	return snappedf(part.y - part.x, 0.001)
+
+
 ## `span` cut into equal parts at most `podium_segment` long.
 static func _parts(span: Vector2) -> Array[Vector2]:
 	var count := ceili((span.y - span.x) / WorldGenTowerConfig.podium_segment)
@@ -160,7 +167,7 @@ static func _segment(
 	var depth: float = WorldGenTowerConfig.podium_depth
 	var out: Vector2 = run["out"]
 	var axis := _axis(out)
-	var length := part.y - part.x
+	var length := _length(part)
 	var size := axis * length + out.abs() * depth
 	var centre := axis * (part.x + length * 0.5) + out * (float(run["line"]) + half + depth * 0.5)
 	var area := Rect2(centre - size * 0.5, size)
