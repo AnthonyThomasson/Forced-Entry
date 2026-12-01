@@ -134,20 +134,34 @@ static func _clutter_requests() -> Array:
 		var art: String = definition.get("art", "")
 		if art == "":
 			continue
-		var base: Vector2 = definition["size"]
-		var sizes: Array = []
-		var scale := WorldGenDressConfig.clutter_scale
-		for step in 101:
-			var factor := lerpf(scale.x, scale.y, step / 100.0)
-			var size := ((base * factor / 2.0).round() * 2.0)
-			for turned in [size, Vector2(size.y, size.x)]:
-				if not sizes.has(turned):
-					sizes.append(turned)
+		var sizes := _clutter_sizes(definition["size"])
 		for variant in 6:
 			var opts: Dictionary = definition.get("art_opts", {}).merged({ "v": variant }, true)
 			opts = opts.merged({ "material": definition.get("material", "") })
 			out.append_array(FurnitureArt.requests(art, sizes, [definition["color"]], opts))
 	return out
+
+
+## Every size (`RoomDresser`: `base` times a factor of `clutter_scale`, each side rounded to an even
+## px) a piece of `base` size can take, either way round. A side rounds to a new value where the
+## factor crosses an odd px over it, so the sizes are those at the middle of each stretch of factors
+## between two such crossings (sampling the factor at a fixed step would miss a narrow stretch).
+static func _clutter_sizes(base: Vector2) -> Array:
+	var scale := WorldGenDressConfig.clutter_scale
+	var factors: Array[float] = [scale.x, scale.y]
+	for side: float in [base.x, base.y]:
+		for odd in range(1, int(side * scale.y) + 2, 2):
+			var at: float = odd / side
+			if at > scale.x and at < scale.y:
+				factors.append(at)
+	factors.sort()
+	var sizes: Array = []
+	for i in factors.size() - 1:
+		var size := ((base * (factors[i] + factors[i + 1]) * 0.5 / 2.0).round() * 2.0)
+		for turned in [size, Vector2(size.y, size.x)]:
+			if not sizes.has(turned):
+				sizes.append(turned)
+	return sizes
 
 
 ## The requests (`PixelArt.warm`'s, flat) of the district's shared art: the street's decals and the

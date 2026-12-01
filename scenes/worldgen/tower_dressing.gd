@@ -58,10 +58,9 @@ static func plan_segment_lengths(rooms: Array, openings: Array = []) -> Array[fl
 	var lengths: Array[float] = []
 	for run: Dictionary in exterior_runs(rooms):
 		for span in _free(Vector2(run["from"], run["to"]), _door_cuts(run, openings)):
-			for part in _parts(span):
-				var length := _length(part)
-				if not lengths.has(length):
-					lengths.append(length)
+			var length := _step(span)
+			if not lengths.has(length):
+				lengths.append(length)
 	return lengths
 
 
@@ -137,29 +136,30 @@ static func _door_cuts(run: Dictionary, openings: Array) -> Array[Vector2]:
 	return cuts
 
 
-## The length of `part` to a thousandth of a px: the same wherever the tower stands, though its
-## two ends are far from the origin and the difference of two such floats is not (the art of a
-## segment is cached by its size, so a hair of noise would be a texture the pre-warm lacks).
-static func _length(part: Vector2) -> float:
-	return snappedf(part.y - part.x, 0.001)
+## The length of each of the equal parts `span` is cut into (`_parts`): at most `podium_segment`.
+## A segment is this long, not the difference of its two ends: the art of a segment is cached by
+## its size, so it must not carry the rounding of where the tower stands (the pre-warm asks for the
+## plan's own lengths, `plan_segment_lengths`).
+static func _step(span: Vector2) -> float:
+	return (span.y - span.x) / float(ceili((span.y - span.x) / WorldGenTowerConfig.podium_segment))
 
 
-## `span` cut into equal parts at most `podium_segment` long.
-static func _parts(span: Vector2) -> Array[Vector2]:
+## `span` cut into equal parts, each `(from, to, length)`, the length `_step`.
+static func _parts(span: Vector2) -> Array[Vector3]:
 	var count := ceili((span.y - span.x) / WorldGenTowerConfig.podium_segment)
-	var step := (span.y - span.x) / float(count)
-	var parts: Array[Vector2] = []
+	var step := _step(span)
+	var parts: Array[Vector3] = []
 	for i in count:
-		parts.append(Vector2(span.x + step * i, span.x + step * (i + 1)))
+		parts.append(Vector3(span.x + step * i, span.x + step * (i + 1), step))
 	return parts
 
 
-## One podium segment over `part` of `run`, outside the wall; null where it would stand in another
-## room's wall (a narrow notch).
+## One podium segment over `part` (`_parts`) of `run`, outside the wall; null where it would stand
+## in another room's wall (a narrow notch).
 static func _segment(
 	holder: Node2D,
 	run: Dictionary,
-	part: Vector2,
+	part: Vector3,
 	rooms: Array,
 	half: float,
 ) -> Node:
@@ -167,9 +167,9 @@ static func _segment(
 	var depth: float = WorldGenTowerConfig.podium_depth
 	var out: Vector2 = run["out"]
 	var axis := _axis(out)
-	var length := _length(part)
-	var size := axis * length + out.abs() * depth
-	var centre := axis * (part.x + length * 0.5) + out * (float(run["line"]) + half + depth * 0.5)
+	var size := axis * part.z + out.abs() * depth
+	var along := part.x + (part.y - part.x) * 0.5
+	var centre := axis * along + out * (float(run["line"]) + half + depth * 0.5)
 	var area := Rect2(centre - size * 0.5, size)
 	for room: Dictionary in rooms:
 		if area.intersects((room["rect"] as Rect2).grow(half)):
