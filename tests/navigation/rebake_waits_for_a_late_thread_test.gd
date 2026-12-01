@@ -29,6 +29,7 @@ func run(t: TestContext) -> void:
 	var nav: NavWorld = t.world.match_handle.nav
 	var region := nav.region
 	var before := NavPlan.polygon_of(region)
+	nav.rebake_now(Callable(), true)  # the tiles up to date: no steering bake inside the window
 	var started := Engine.get_physics_frames()
 	var landed_at := [-1]  # a lambda captures an int by value
 	var bakes := nav.rebake_now(func() -> void: landed_at[0] = Engine.get_physics_frames())

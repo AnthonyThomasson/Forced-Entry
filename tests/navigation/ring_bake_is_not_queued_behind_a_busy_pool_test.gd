@@ -36,6 +36,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	var nav: NavWorld = t.world.match_handle.nav
+	nav.rebake_now(Callable(), true)  # the tiles up to date: no steering bake inside the window
 	var sleepers: Array[int] = []
 	for _i in SLEEPERS:
 		sleepers.append(WorkerThreadPool.add_task(func() -> void: OS.delay_msec(SLEEP_MS)))
