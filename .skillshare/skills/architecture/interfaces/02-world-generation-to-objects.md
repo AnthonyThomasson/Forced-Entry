@@ -30,7 +30,8 @@
 	 the rooms laid before.
    - `FloorFactory.spawn(rect: Rect2, definition: Dictionary, name, parent) -> Node` — a room's floor or a piece of the street (no
 	 collider). Definition: `art`, `color`, `material`, `art_opts`, optionally `sound_surface` (false: registers no `SoundSurface`, the
-	 street), `marks` (`{ seed, lane, edges, crossings, glyphs }`: the street's world-placed curb and gutter litter, laid by Objects; a road's
+	 street), `marks` (`{ seed, lane, edges, crossings, glyphs, along_x }`: the street's world-placed curb and gutter litter, laid by Objects;
+	 `along_x`: runs along x (default: longer side); a road's
 	 `crossings` `[{ side, reach }]` are a worn zebra crossing with its stop line at the road's end `side`, `reach` px deep, and its
 	 `glyphs` `[{ side, from, length, text }]` a lane number and an arrow on the approach to the junction at `side`, `from` px in from
 	 that end; a tests' read: the floor's `StreetMarks` child, whose `laid(kind)` lists where each kind went), `tile_from` (the
