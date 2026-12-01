@@ -53,7 +53,7 @@ _Avoid_: city, map (the navigation map), level
 
 **Block**:
 One cell of the district's grid: a tower and the sidewalks round it. The streets run between blocks.
-_Avoid_: lot, plot, cell
+_Avoid_: plot, cell (a lot is a parking lot, below)
 
 **Tower**:
 An enterable building of a district whose ground floor is built: the walls, doors, furniture and lit rooms of a floor
@@ -72,6 +72,36 @@ _Avoid_: ruin, building (a tower)
 Where someone on foot goes in a district: waypoints at the corners of every block's sidewalk and straight walks between
 them, along the sidewalks and over the crossings of the inner roads. It enters no tower.
 _Avoid_: sidewalk graph, path network, nav map (the navigation map)
+
+**Parking lot**:
+A stretch of asphalt inside a block, beside or behind its tower, where cars park: painted bays, an aisle and a driveway
+across the sidewalk to the street it borders. The seed gives 2 or 3 blocks of a district one (`docs/parking.md`). Not a
+block, and not sidewalk: no civilian starts in it.
+_Avoid_: lot (alone, a block), car park, garage
+
+**Bay**:
+One painted parking space of a lot, nose-in, in one of three bay variants. Published by `DistrictReads.get_bays` with the
+way a parked nose points.
+_Avoid_: stall, space, slot (a squad's)
+
+**Bay variant**:
+A bay's size class: **compact** (a car, tight), **standard** (a car, room to open both front doors whatever is parked
+beside) or **large** (a van, room to open its front-left door). Every lot has one of each.
+_Avoid_: bay type, bay size
+
+**Aisle**:
+The strip of a lot that cars drive along to reach its bays, at least a van's width and a margin.
+_Avoid_: lane (a road's), road
+
+**Driveway**:
+The curb cut where a lot's aisle meets the street: sidewalk paving with no curb on its road side, so walkers on it stay
+on the sidewalk. Its mouth is kept clear of lamps and clutter.
+_Avoid_: entrance, ramp
+
+**Lot finish**:
+What a lot is dressed with, drawn per lot: a structure (**open**, **lamps** or **low fence**) and, apart, worn or fresh
+paint.
+_Avoid_: lot style, lot decor
 
 **Steering tile**:
 One 512 px region of a district's steering map (`NavTiles`), re-baked only when what reaches it changed. A tick that finds several due tiles starts their bakes a physics frame each on worker threads, never two on a frame (the tiles holding a walker, a living character moving at `REST_SPEED` or more, first, nearest first, then the grid's order), and lands them all together `NavBakeConfig.tile_frames` after the last: the steering map synchronises once a tick, not once a tile (its edge-connection pass is off: ~0.3 ms, it was ~12 ms). A tile's polygon edges along a border are split at the vertices its neighbour has there (the **seam weld**, `NavSeams`), so both sides hold the same edges to the server; the tiles lie on the bake's 4 px cells (`NavTiles.on_cells`).

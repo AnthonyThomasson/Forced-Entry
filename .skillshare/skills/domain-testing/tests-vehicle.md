@@ -17,5 +17,9 @@ Helpers in `tests/_vehicle/` (not tests; everything goes through the drivable co
 - `vehicle_ride_probe.gd` (`const VehicleRide`): placing (`place`, `move_vehicle`), the ride (`exit`, `board_by`) and
   driving (`reach_speed`, `hold_speed`, `hold`).
 
+- `bay_probe.gd` (`const Bays`): a row of parking bays laid from `WorldGenLotConfig.bay_sizes` (`row`, `inside_lines`) and what a parked
+  vehicle takes of one (`overshoot`, `box`, `hull`, by the vehicle's `outline()`); `vehicle/bay_fit` and `vehicle/bay_doors_open`
+  use it (`docs/parking.md` P5, P6).
+
 `board_animation_is_continuous` checks the door's and the fold's measured ease against `DOOR_OPEN_TIME` and `FOLD_TIME`,
 within 0.4× to 2×.

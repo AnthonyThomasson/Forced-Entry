@@ -1,7 +1,8 @@
 # Parking lots (`DistrictLots`, `WorldGenLotConfig`; interface 1)
 
 `district_lots.gd` (`DistrictLots`) is the lots of a district as pure data (which blocks, each lot's design, the room it needs and
-where it lies), tuned by `world_gen_lot_config.gd`. `DistrictLayout` lays them into its blocks and streets.
+where it lies), tuned by `world_gen_lot_config.gd`. `DistrictLayout` lays them into its blocks and streets. The rules (P1 to P12) and their tests:
+`docs/parking.md`.
 
 - **Which and what** (all draws their own, so a lot shifts no other): `[seed, "lots"]` picks 2 or 3 blocks; per lot block
   `[seed, "lot", block]` draws the position, side and bays, and `[seed, "lot_finish", block]` the structure (`open`, `lamps`,
