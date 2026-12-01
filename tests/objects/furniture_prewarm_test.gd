@@ -6,7 +6,6 @@ extends GameTest
 
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 const ObjectArt := preload("res://scenes/objects/art/object_art.gd")
-const SharedTextures := preload("res://scenes/objects/shared_textures.gd")
 
 
 func describe() -> Dictionary:
@@ -77,7 +76,7 @@ func _district_paints_no_flat_art(t: TestContext) -> void:
 ## (`WorldGen.prewarm(true)`; a no-op headless).
 func _two_d_boot_warms_no_furniture(t: TestContext) -> void:
 	var structure := DistrictPrewarm.structure_requests()
-	var shared := SharedTextures.requests()
+	var shared := DistrictPrewarm.street_requests()
 	var flat := DistrictPrewarm.requests().filter(
 		func(request: Dictionary) -> bool:
 			return (

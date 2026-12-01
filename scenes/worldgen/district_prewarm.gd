@@ -138,9 +138,23 @@ static func _clutter_requests() -> Array:
 ## The requests (`PixelArt.warm`'s, flat) of the district's shared art: the street's decals and the
 ## structure's tiles.
 static func requests() -> Array:
-	var out := SharedTextures.requests()
+	var out := street_requests()
 	out.append_array(structure_requests())
 	return out
+
+
+## `SharedTextures`' requests for the district's streets: its decals at each distinct road width of
+## `WorldGenDistrictConfig`, with its crossing and glyph lengths.
+static func street_requests() -> Array:
+	var widths: Array = []
+	for width: float in (
+		WorldGenDistrictConfig.road_widths_across + WorldGenDistrictConfig.road_widths_down
+	):
+		if not widths.has(width):
+			widths.append(width)
+	return SharedTextures.requests(
+		widths, WorldGenDistrictConfig.crossing_reach, WorldGenDistrictConfig.glyph_length
+	)
 
 
 ## The flat tile requests of the structure's 3D meshes (`StructureSkin`): each catalogue floor and

@@ -48,6 +48,7 @@ func run(t: TestContext) -> void:
 			"request %d has the synchronous paint's pixels" % i,
 		)
 	_district_asks_only_warm_keys(t)
+	_every_road_width_is_warmed(t)
 
 
 ## Paint every request synchronously, retain its pixels and remove exactly its cache key.
@@ -93,3 +94,34 @@ func _district_asks_only_warm_keys(t: TestContext) -> void:
 func _fixed_shared(key: String) -> bool:
 	return (key.contains("crossing_painter") or key.contains("shell_decor_painter")
 			or (key.contains("awning_painter") and key.contains("overhang")))
+
+
+## Each distinct road width of the config, running across or down, has a crossing and a lane glyph
+## of its own size among the requests, asked once however many roads share it.
+func _every_road_width_is_warmed(t: TestContext) -> void:
+	var across := WorldGenDistrictConfig.road_widths_across
+	var down := WorldGenDistrictConfig.road_widths_down
+	WorldGenDistrictConfig.road_widths_across = [200.0, 260.0, 200.0, 200.0]
+	WorldGenDistrictConfig.road_widths_down = [200.0, 200.0, 300.0, 260.0]
+	var requests := DistrictPrewarm.requests()
+	WorldGenDistrictConfig.road_widths_across = across
+	WorldGenDistrictConfig.road_widths_down = down
+	var crossings := _counts_by_size(requests, "crossing_painter")
+	t.check(
+		crossings == { Vector2(200, 58): 32, Vector2(260, 58): 32, Vector2(300, 58): 32 },
+		"one set of crossings per road width: %s" % crossings,
+	)
+	var glyphs := _counts_by_size(requests, "road_glyph_painter").keys()
+	t.check(
+		glyphs == [Vector2(80, 124), Vector2(110, 124), Vector2(130, 124)],
+		"a lane glyph per road width: %s" % [glyphs],
+	)
+
+
+## How many of `requests` the painter file `painter` paints at each size.
+func _counts_by_size(requests: Array, painter: String) -> Dictionary:
+	var out := {}
+	for request: Dictionary in requests:
+		if (request["painter"] as Script).resource_path.get_file() == painter + ".gd":
+			out[request["size"]] = int(out.get(request["size"], 0)) + 1
+	return out

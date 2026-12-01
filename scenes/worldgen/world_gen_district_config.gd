@@ -10,6 +10,11 @@ class_name WorldGenDistrictConfig
 ## pavement in front of its door).
 static var street_width: float = 200.0
 static var sidewalk: float = 80.0
+## The asphalt of each road (px across it). `road_widths_across`: the four met going across the
+## district, west to east, each running north-south. `road_widths_down`: the four met going down it,
+## north to south, each running west-east.
+static var road_widths_across: Array[float] = [200.0, 200.0, 200.0, 200.0]
+static var road_widths_down: Array[float] = [200.0, 200.0, 200.0, 200.0]
 ## A street floor is no larger than this on a side (px): a floor is lit as one item, and Godot
 ## lights an item with at most 15 point lights, so a floor the lamps of a whole block reach would
 ## drop some.

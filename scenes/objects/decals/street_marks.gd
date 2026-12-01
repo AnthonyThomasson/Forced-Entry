@@ -62,6 +62,12 @@ func setup_marks(
 	return self
 
 
+## How wide a lane glyph is on a road `across` px wide: one lane less its margin
+## (`SharedTextures` warms the glyph at this width).
+static func lane_width(across: float) -> float:
+	return across * 0.5 - ObjectArtStreetConfig.glyph_lane_margin
+
+
 ## The rects of the `kind` (`crossing` or `glyph`) marks laid on this piece, in its frame.
 func laid(kind: String) -> Array:
 	return _laid.get(kind, [])
@@ -220,7 +226,7 @@ func _glyphs(rng: RandomNumberGenerator, entries: Array) -> void:
 	for entry: Dictionary in entries:
 		var side: Vector2 = entry["side"]
 		var across := _across(side)
-		var lane_w := across * 0.5 - ObjectArtStreetConfig.glyph_lane_margin
+		var lane_w := lane_width(across)
 		var axis := Vector2.RIGHT if side.x == 0.0 else Vector2.DOWN
 		var centre := across * 0.5 + side.rotated(PI * 0.5).dot(axis) * across * 0.25
 		var rect := _along_rect(
