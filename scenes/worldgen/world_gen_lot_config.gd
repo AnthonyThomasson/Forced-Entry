@@ -40,5 +40,3 @@ static var line_width: float = 4.0
 static var structure_weights := [["open", 1.0], ["lamps", 1.0], ["fence", 1.0]]
 ## How often a lot's paint is worn.
 static var worn_chance: float = 0.5
-## How deep (px) a fence run is.
-static var fence_depth: float = 8.0

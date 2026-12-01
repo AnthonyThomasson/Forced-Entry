@@ -9,6 +9,8 @@ extends GameTest
 ## lots off. Read through `DistrictReads` (`get_lots`, `get_bays`, `get_towers`,
 ## `get_district_street`) and `WorldGen.get_streetlights` / `get_clutter`.
 
+## How deep (px) a fence run is: the `lot_fence` piece's depth.
+const FENCE_DEEP := 10.0
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const Lots := preload("res://tests/_worldgen/lot_probe.gd")
 const SEEDS := 24
@@ -156,7 +158,8 @@ func _check_noses(t: TestContext, label: String, lot: Dictionary, bays: Array) -
 		t.check(noses.keys() == [-street], "%s: its row noses %s" % [at, noses.keys()])
 
 
-## A fenced lot has two runs, along its sides that face neither its street nor its tower.
+## A fenced lot has two runs, `FENCE_DEEP` deep, along its sides that face neither its street nor
+## its tower.
 func _check_fence_sides(t: TestContext, at: String, lot: Dictionary) -> void:
 	if lot["structure"] != "fence":
 		return
@@ -168,6 +171,8 @@ func _check_fence_sides(t: TestContext, at: String, lot: Dictionary) -> void:
 	for run_rect: Rect2 in lot["fence"]:
 		var off := run_rect.get_center() - middle
 		var upright := run_rect.size.x < run_rect.size.y
+		var deep := minf(run_rect.size.x, run_rect.size.y)
+		t.check(absf(deep - FENCE_DEEP) < 0.1, "%s: its fence run is %.1f px deep" % [at, deep])
 		sides[Vector2(signf(off.x), 0.0) if upright else Vector2(0.0, signf(off.y))] = true
 	t.check(
 		sides.size() == 2 and not sides.has(street) and not sides.has(to_tower),
