@@ -6,7 +6,7 @@
   `_physics_process` runs one step a frame: the pieces' footprints (`NavPieces.reader`: a cursor of its own, a `holes` read between steps leaves it alone; `NavTick.SCAN` 500 pieces read and
   `CUTS` 32 cut a step, so the cold first tick, where every piece is cut afresh, spreads too), the characters' footprints and the
   move checks, then the due tiles (`NavDue`: `OUTLINES` 400 binned by the tiles' reaches and `TILES` 16 checked a step). The counts are
-  work, not time. Run to its end it finds what a tick made at once finds (`tick_sliced_equals_whole`).
+  work, not time. `NavWorld.rebake_now` drops a tick under way (`rebake.md`). Run to its end it finds what a tick made at once finds (`tick_sliced_equals_whole`).
 - **WHEN moves.** The pieces are read over the steps, so a later slice reads its pieces a frame later; the baselines, the burst's start
   (`_apply`) and the planning gather come about nine frames after the timer fires (a cold tick, 857 pieces all cut: 27 or more). A tick found
   still running when the timer fires again is skipped (`busy()`, `ticking()` are the test seams). Measured on the 10v10 opening's window
@@ -25,5 +25,5 @@
   (`steering-edge-connections.md`). Order: tiles holding a **moving walker** first (a living character moving at `REST_SPEED` or more),
   by squared distance from the nearest walker to the tile's rect (0 inside it), then the rest, ties and a still scene in the grid's order, fixed at the tick.
   The tick starts the first (`prepare` gathers its source on the main thread), `_physics_process` one more a `GameClock` frame (none on a frame that started one), and the frame `NavBakeConfig.tile_frames` (3) after the last started `land`s them all, on a frame no bake landed on, slipping up to `MOST_SLIP` (3) then whatever (`NavTiles.late_total` counts a thread not done): k tiles land k-1+`tile_frames` frames after the tick's own; a walker sees a body that stopped up to that many frames later (accepted). A tile on its thread keeps its last mesh: no gap, still ready (`nav_ready_follows_the_tiles`). The walls are
-  parsed once per burst. A lone house's region is baked whole in its tick, as are `rebake_steering` and `build`'s first.
+  parsed once per burst. A lone house's region is baked whole in its tick, as are the steering regions of `rebake_now` and `add`'s first (a district's too: no burst).
   `tile_due_order` pins the order; a tick lands an open burst before reading what is due.

@@ -80,10 +80,9 @@ which save the choice and route it live. Seeding, the scope per mode and the rou
 
 The API is interface 23; these are the reasons behind it.
 
-- **Wait for the nav maps.** `stage` (a generated district: the nav bake covers its streets) steps two physics frames (the walls' twins go live on a step), then waits until
-  `NavBuilder.ready` holds on the planning map and the steering map (at most `NAV_SYNC_MS`, then `push_error`), so no NPC is
-  placed while a map still shows another navmesh. A world freed during the wait returns null. Main's match and every test world
-  keep `wait_nav` on.
+- **Wait for the nav maps.** `stage` makes one `NavWorld.add` (a district's covers its streets) and one `start` (interface 9) and
+  knows no bake order: the ring, overlay, re-baker, the wait and its time-out are the node's. With `wait_nav` no NPC is placed
+  while a map still shows another navmesh; a world freed during the wait returns null. Main's match and every test world keep it on.
 - **One house in a district.** A match generates a district (interface 1) unless the spec names a `house`: the NPCs get only the centre
   tower's `rooms` / `openings` (the handle's), so a neighbour tower counts as outside; only the nav bake and the lighting take every tower.
 - **Lights are the 3D view's.** `MatchBuilder.stage` builds no lights; Main's 3D view builds `WorldLighting3D` (interface 20,

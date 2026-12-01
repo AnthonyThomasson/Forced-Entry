@@ -26,7 +26,7 @@ Side file of `domain-testing` (`SKILL.md`).
   `own_process` (`runner-flags.md`) is the last resort for one such test; a long fight of NPCs is `live_only`.
 - **A test that ends mid-wait** leaves its coroutine parked: Godot may report "ObjectDB instances leaked" at exit, harmless.
 - **An NPC thinks on its first tick, so the world must be live before actors enter:** `MatchBuilder.stage` waits two
-  physics frames, then until `NavBuilder.ready` holds on the planning and steering maps (a map's iteration is built on a
+  physics frames, then until `NavWorld.settled` (the planning and steering maps; a map's iteration is built on a
   worker thread; under load an NPC snapped onto the empty map walked to the origin). The wait is real time, so the test
   clock is stopped while the world builds (`_building` in the session).
 - **The defender preset is `tuning.hostility.on_trespass`, and an arena counts as its house:** turn

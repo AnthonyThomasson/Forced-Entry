@@ -4,12 +4,14 @@ Side file of `domain-testing` (`SKILL.md`), with `runner-flags.md` ("Von tests")
 
 **Where the world is built differs.** A live or recording run builds the world from the launcher's `_process`, a replay from a
 `physics_frame` signal, and the next run of a process from wherever gdUnit resumed. Anything that counts frames from the build must
-start where the bodies are placed (the continuation after `MatchBuilder.stage`'s nav wait), never in `setup`. The nav updater's
-`RebakeTimer` did not: it kept or lost its first frame by that point, every tick and re-bake fell a frame apart against the same fight,
+start where the bodies are placed (the continuation after `MatchBuilder.stage`'s nav wait), never in `setup`. The nav re-baker's
+timer did not: it kept or lost its first frame by that point, every tick and re-bake fell a frame apart against the same fight,
 an NPC re-pathed on a mesh whose corner was 0.14 px off, and a fresh recording failed its own replay on a differently worded option (a fire
 spot "behind the wall in the kitchen" vs "from an ambush behind cover"; an ally "in sight standing still" vs "last seen just now"). It
-is `NavUpdater.start()` now, called by `stage` after its nav wait (so with `wait_nav`, the default; without it the ticks keep the phase the stage began in); `navigation/updater_tick_phase` begins a stage from four frame phases and compares the
-ticks.
+is `NavWorld.start` now (interface 9), which starts it after its wait (so with `wait_nav`, the default; without it the ticks keep the
+phase the stage began in); `navigation/updater_tick_phase` begins a stage from four frame phases and compares the ticks. A test
+reaches the re-baker as `t.world.match_handle.nav.updater` (its `timer`), the path the switch `nav.rebake` takes
+(`match_handle:nav:updater`).
 
 **Probe a replay that misses.** In `DecisionStub.decide` write each ask's frame and state text to a file, in the recording run and in
 the replay; the first ask whose text differs names the fact. Then dump the NPC's path and the map's iteration per frame and the

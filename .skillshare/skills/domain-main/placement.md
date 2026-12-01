@@ -6,8 +6,8 @@ Side file of `domain-main` (`SKILL.md`).
 
 `populate` builds one per match, over its `MatchHandle`, and records every NPC it places in `combatants` (spawn order).
 
-- **Clear** (`is_clear`): at least `spawn_clearance` from every solid furniture footprint (`NavBuilder.furniture_holes`, read
-  off shapes, right on the frame the house is built) and twice that from every placed combatant. `clear_spot` tries the room's
+- **Clear** (`is_clear`): at least `spawn_clearance` from every solid furniture footprint (`handle.nav.clear_of_furniture`,
+  interface 9: read off shapes, right on the frame the house is built) and twice that from every placed combatant. `clear_spot` tries the room's
   centre, then `SPAWN_TRIES` random points; nothing clear logs and falls back to the centre. A body spawned inside a piece is
   ejected with the piece's momentum and flung.
 - **Invader team** (`spawn_invader_team`, `docs/leadership.md` LD27), one group packed round a point:
