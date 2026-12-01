@@ -1,8 +1,7 @@
 extends GameTest
 ## V6 (ticket #54): bullets hit a vehicle like furniture: get_surface() reports metal with high
-## a high resistance to being shot through, and take_hit dents it (a Deformable records
-## the impact) and throws debris. There is no vehicle destruction: after more rounds it is still
-## there.
+## a high resistance to being shot through, and take_hit dents it (`hit_marks()` keeps the mark) and
+## throws debris. There is no vehicle destruction: after more rounds it is still there.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 ## A round aimed this low (px) meets a chair, a lamp or a car; a level one at the muzzle flies over.
@@ -13,7 +12,7 @@ func describe() -> Dictionary:
 	return {
 		"name": "A bullet dents a vehicle",
 		"description": "A pistol puppet shoots the car: the hit names the car, its surface is "
-			+ "metal (penetration 80+), its Deformable records the impact, debris "
+			+ "metal (penetration 80+), it keeps a mark where the round struck, debris "
 			+ "flies, and six more rounds leave it standing.",
 		"tags": ["vehicle", "car", "hittable", "deformation", "pistol"],
 		"timeout": 15.0,
@@ -42,7 +41,7 @@ func run(t: TestContext) -> void:
 	if not Probe.ready(t, &"car"):
 		return
 	var car := t.vehicle(&"car") as Node2D
-	if not Probe.has_reads(t, car, [&"take_hit"], "the car"):
+	if not Probe.has_reads(t, car, [&"take_hit", &"hit_marks"], "the car"):
 		return
 	var surface: Dictionary = car.get_surface()
 	t.expect_eq(surface.get("material"), "metal", "the car's surface is metal")
@@ -64,12 +63,7 @@ func run(t: TestContext) -> void:
 	):
 		return
 	await t.frames(2)
-	var deformable: Deformable = null
-	for child in car.get_children():
-		if child is Deformable:
-			deformable = child
-	if t.require(deformable != null, "the car composes a Deformable"):
-		t.check(deformable.impacts.size() > 0, "the car keeps a dent where the round struck")
+	t.check(car.hit_marks().size() > 0, "the car keeps a dent where the round struck")
 	t.check(not _debris(t).is_empty(), "debris flies off the car")
 
 	for i in 6:
@@ -80,5 +74,4 @@ func run(t: TestContext) -> void:
 		is_instance_valid(car) and car.is_inside_tree(),
 		"after six more rounds the car is still there",
 	)
-	if deformable != null:
-		t.check(deformable.impacts.size() > 1, "with more dents (%d)" % deformable.impacts.size())
+	t.check(car.hit_marks().size() > 1, "with more dents (%d)" % car.hit_marks().size())

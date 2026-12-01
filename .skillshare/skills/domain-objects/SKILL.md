@@ -31,12 +31,12 @@ the 3D meshes (`art/`, `meshes.md`) read them through the carrier. A wall's outl
 ## The contracts
 
 - **Hittable (3):** every piece and wall implements it. The striker decides the ballistic outcome and hands over a `HitInfo`; the
-  object decides what the hit *does to it* (shove, deform, debris). A melee punch or kick shoves through the pushable contract and does
+  object decides what the hit *does to it* (shove, a wall's dent or a piece's damage tint, debris). A melee punch or kick shoves through the pushable contract and does
   **not** deform.
 - **Pushable (5):** furniture is a plan handle with `apply_impulse(v, at)` (a no-op) and `get_mass()`; a pusher calls `Knockback.push`, which shoves the free 3D body that leads it. A
   character's shoves pass the contact offset as `at`, so a piece pushed near one end turns about the far end (the body's own
   torque, `PhysicsImpactConfig.body_angular_damp`). An **anchored** piece (`anchored: true`, the streetlight's post) has a static twin:
-  every shove is ignored and its `take_hit` skips `Knockback.push`, but it is still found by queries, struck, dented, throws
+  every shove is ignored and its `take_hit` skips `Knockback.push`, but it is still found by queries, struck, darkened, throws
   debris and is carved into the nav map (`tests/objects/anchored_piece_test.gd`, `tests/navigation/anchored_hole_test.gd`).
 - **Door (24):** a `Door` is hittable (a full-height wall in the twin space, its material's `penetration`) and pushable (a shut one never moves; an ajar one turns about its hinge): `doors.md`. A door's `transparent` is fixed at spawn: Vision caches it for the door's life (interface 3).
 - **Interactable (8):** `get_interactions()` returns the `interactions` field of the definition; interaction is catalogue data.
@@ -44,21 +44,23 @@ the 3D meshes (`art/`, `meshes.md`) read them through the carrier. A wall's outl
 ## Physics parts
 
 `object_physics.gd` (`compose()`, `add_smear()`, `soak()`, `release()`) adds the Physics components as child nodes and holds them
-(`physics.deformable`) and the silhouette its dents leave. A piece has no collider: its body is its twin, and non-solid decor (a rug) has none. A non-solid piece of cloth (`material`
-`fabric`: rug, mat, cardboard) registers a porous `BloodSurface` rect; other walk-over decor registers none. `BloodSmear` goes on
-solid pieces only, re-fed the footprint polygon when the silhouette is rebuilt.
+(`physics.deformable`, the piece's damage count). A piece has no collider: its body is its twin, and non-solid decor (a rug) has none.
+A non-solid piece of cloth (`material` `fabric`: rug, mat, cardboard) registers a porous `BloodSurface` rect; other walk-over decor
+registers none. `BloodSmear` goes on solid pieces only, fed the footprint `Deformation.base_ring` (a tipped piece: the hull of its
+3D body, until `restore_footprint`).
 
-## Rebuilding a hit piece
+## Dents and damage
 
-- A piece's dents are its `Deformable`'s records; the 3D mesh follows them (a piece through its signal `reshaped`, which has the carrier build the mesh again; a wall segment's mesh
-  `Segment<i>` alone), and so does the smear's footprint; a piece's twin keeps the outline it was built with.
-- A hit queues one deferred rebuild however many hits land first (a piece: `_rebuild_queued`, it lays the smear's footprint and says
-  `reshaped`; a wall: one per struck segment, `_rebuild_queued`, its twin cut again). A blast dents a room's worth of wall segments in one
-  frame and cutting a dented outline into convex pieces is the costly part, so a wall hit that queues a rebuild also queues its cut in
-  `ColliderCuts` (`queue(make)`; `make` runs on the main thread, copies the dents, returns a pure job: `Deformation.cut_wall`). The first
-  rebuild's `take()` starts every other waiting cut on a worker thread; later `take()`s wait for theirs and use it only if its polygon is
-  still the silhouette (else cut there). A cut whose wall leaves the tree is dropped (`cancel()`, in `_exit_tree`; a running one is waited
-  for). Tests: `tests/objects/blast_reshapes_dented_pieces_test.gd`, `wall_dents_share_a_rebuild_test.gd`.
+- **A piece shows no dent.** A hit adds to its `Deformable`'s `damage_total`; the furniture rig hears `changed` and darkens the mesh.
+  Its mesh, footprint and twin stay as built.
+- **A wall is dented** (`wall.gd`, one impact list per segment): its twin is cut again and `segment_rebuilt` has the 3D mesh replace
+  `Segment<i>` alone.
+- A wall hit queues one deferred rebuild per struck segment however many hits land first (`_rebuild_queued`). A blast dents a room's
+  worth of segments in one frame and cutting a dented outline into convex pieces is the costly part, so a hit that queues a rebuild also
+  queues its cut in `ColliderCuts` (`queue(make)`; `make` runs on the main thread, copies the dents, returns a pure job:
+  `Deformation.cut_wall`). The first rebuild's `take()` starts every other waiting cut on a worker thread; later `take()`s wait for theirs
+  and use it only if its polygon is still the silhouette (else cut there). A cut whose wall leaves the tree is dropped (`cancel()`, in
+  `_exit_tree`; a running one is waited for). Test: `tests/objects/wall_dents_share_a_rebuild_test.gd`.
 
 ## The overhang (interface 2)
 

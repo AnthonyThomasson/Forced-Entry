@@ -155,8 +155,8 @@ Tests: `objects/door_nudges` (a puppet in the arc, the opener and a chair; a pup
 
 Each door has its material's HP. A round or a fragment, a punch, a kick and a blast count against it, each by its material's
 factor for that kind of hit (`round_factor`, `melee_factor`, `kick_factor`, `blast_factor`); a kick is the foot's melee strike, a punch the hand's: the strike
-names its kind (`take_blow(kind, amount, impulse)`), however hard it shoves. The leaf shows its dents and bullet holes (a `Deformable`
-on it; its collider is kept) and throws debris of its material. A glass-panel door's first round or blast shatters its panes: it is drawn
+names its kind (`take_blow(kind, amount, impulse)`), however hard it shoves. The leaf shows no dents or bullet holes; a hit
+throws debris of its material. A glass-panel door's first round or blast shatters its panes: it is drawn
 without its glass, its hits sound as wood from then on, and the frame stays, standing, with its remaining HP.
 
 | Material | HP | penetration | round | melee | kick | blast |

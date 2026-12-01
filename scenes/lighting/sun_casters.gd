@@ -176,7 +176,7 @@ func _follow(body: RigidBody3D, id: int) -> void:
 
 
 ## Judge again the meshes of every body that woke or fell asleep, dropping those no longer held (a
-## dented body's mesh is built again); a freed body is forgotten.
+## body's mesh may have been built again); a freed body is forgotten.
 func _wake() -> void:
 	var at := _bodies.size() - 1
 	while at >= 0:

@@ -2,7 +2,7 @@ class_name CharacterAnatomy extends RefCounted
 ## The body's animate parts as the character steps them (`character.gd`'s `anatomy`): the living
 ## motion (`pose`) and what drives it, the standing rig solved once a physics frame (`rig()`), the
 ## `Hands` child (hand geometry and the punch), the legs against walls, the leg kick, the footfalls,
-## the flesh's dents and its bleeding, and the fall once dead (`ragdoll`)
+## the damage taken and its bleeding, and the fall once dead (`ragdoll`)
 ## with the bleeding out once it has settled. The character adds the parts that are nodes from its
 ## `_ready` (`attach`), steps the body each physics frame on foot or once dead (`step`), holds it
 ## still in an interaction or a ride (`hold`), and lays it down on death (`die`, `fall`).
@@ -31,8 +31,8 @@ var kick := CharacterKick.new()
 var footsteps := CharacterFootsteps.new()
 ## The falling body once dead (null while alive): stepped here, shown by the 3D body mesh.
 var ragdoll: CharacterRagdoll
-## Damage dents/chunks recorded when the character is shot; read by the visuals and the
-## collider rebuild. The character is flesh — a hittable surface like furniture.
+## The damage rounds have dealt the body (`damage_total`: `character.damage_taken()`). The
+## character is flesh — a hittable surface like furniture.
 var deformable: Deformable
 ## Splatter and dripping from this character's wounds (Physics domain component).
 var wound: BloodWound
@@ -58,17 +58,11 @@ func _init(host: Node2D) -> void:
 
 
 ## Find the Hands child and add the parts that are nodes as children of the character (from its
-## `_ready`): the flesh's dents, the wound's bleeding, the bloody footprints and the shadow.
+## `_ready`): the damage count, the wound's bleeding, the bloody footprints and the shadow.
 func attach() -> void:
 	hands = character.get_node(^"Hands")
 	hands.sweep = sweep
-	# Compose the flesh deformation component; its impacts dent the drawn silhouette (visual
-	# only — the body keeps its circular hitbox). No carved chunks, since a chunk's reach
-	# would span this small body and fold it.
 	deformable = Deformable.new()
-	deformable.max_depth = CharacterHitConfig.flesh_deform_max_depth
-	deformable.allow_chunks = CharacterHitConfig.flesh_allow_chunks
-	deformable.max_impacts = CharacterHitConfig.flesh_deform_max_impacts
 	character.add_child(deformable)
 
 	wound = BloodWound.new()
@@ -163,10 +157,9 @@ func _refresh_sweep() -> void:
 	sweep.refresh(maxf(CharacterLegs.NEAR, hands.near_radius()))
 
 
-## Record a wound: the dent (relative to the shoulders, so it turns with them), the blood debris and
-## the bleeding.
+## Record a wound: the damage, the blood debris and the bleeding.
 func wound_by(hit: HitInfo) -> void:
-	deformable.record(hit, pose.torso_angle)
+	deformable.record(hit)
 	Physics.spawn_debris(character.get_parent(), hit, character.get_surface())
 	wound.record(hit)
 

@@ -1,20 +1,17 @@
 4. **Objects/Character/Vehicles → Physics** (they compose it; Physics is a leaf domain but for Art's mesh kit, 3D only)
    - `Knockback` (statics, no node): `push(body, impulse, at = Vector2.ZERO, height = -1.0)`, the shove of the pushable contract (5),
 	 and `mass_of(weight) -> float`, a mass floored at 0.5 (a piece's and its `PieceBody`'s, the character's).
-   - `Deformable` (Node child): `record(hit, turn = 0.0)` (`turn`: the body's drawn turn beyond its node rotation; the character
-	 passes its facing), `impacts`, `damage_total`, signal `changed`, and three per-body knobs its owner sets: `max_depth` (deepest
-	 dent, px; default `PhysicsDeformConfig.max_depth`), `allow_chunks` (a hard hit carves a missing piece), `max_impacts` (dents
-	 remembered), each defaulting to `PhysicsDeformConfig`'s (the character sets softer flesh values from `CharacterHitConfig`). A vehicle composes one with chunks off
-	 and does not rebuild anything from the dents.
-   - `Deformation` (static): silhouette/collider polygons and the damage darkening (`darken(damage_total)`).
-	 - Polygons: `base_ring(shape, size)`, `shape_polygon(shape, size, impacts)` (cached), `wall_polygon(a, b, thickness, impacts)`,
-	   `is_valid_polygon(poly)` (skip a self-touching one that frame), `convex_pieces(polygon)`, `cut_wall(a, b, thickness, impacts)` -> `[polygon, pieces]`
-	   (uncached and pure: safe on a worker thread).
-	 - Impacts: built by `new_impact(pos, inward, damage, blood, dent: DentLimits)` (`physics/dent_limits.gd`: `max_depth`,
-	   `allow_chunks`, `rng`: the world's `WorldRng.of`, the dent's seed) and kept by `push_impact(list, impact, max_impacts)` (oldest dropped); `Deformable.record` and Objects' wall (one
-	   list per segment) both build through them.
+   - `Deformable` (Node child of a piece or a character; neither shows a dent): `Deformable.record(hit)` adds the hit's damage
+	 to `damage_total` and emits `changed`.
+   - `Deformation` (static): the dents of walls and vehicles, a piece's footprint ring and the damage darkening.
+	 - Polygons: `base_ring(shape, size)` (a piece's footprint, which its blood smear takes), `wall_polygon(a, b, thickness, impacts)`
+	   (cached), `is_valid_polygon(poly)` (skip a self-touching one that frame), `convex_pieces(polygon)`,
+	   `cut_wall(a, b, thickness, impacts)` -> `[polygon, pieces]` (uncached and pure: safe on a worker thread).
+	 - Impacts: built by `new_impact(pos, inward, damage, blood, dent: DentLimits)` (`physics/dent_limits.gd`: `max_depth`
+	   (default `PhysicsDeformConfig.max_depth`), `allow_chunks`, `rng`: the world's `WorldRng.of`, the dent's seed) and kept by
+	   `push_impact(list, impact, max_impacts)` (oldest dropped). Objects' wall (one list per segment) and a vehicle (one list, chunks off) record through them.
 	 - `darken(damage_total) -> float`: `Color.darkened`'s weight for a shape with that damage (a textured shape is white darkened by it),
-	   for a caller drawing a textured polygon its own way (the character's kept meshes, `domain-character` (`body.md`)).
+	   read by Objects' furniture rig.
    - `DebrisSpawner.spawn(position, direction, parent, surface, height := -1)`: chips fly in the twin 3D space (`SmallFlight`, General, 29) from the hit's `height`, land on the floor or a piece's top, bounce off real faces; `DebrisLayer.lay` keeps each with its `height`.
    - `Physics.impact_impulse(hit) -> Vector2`, `Physics.spawn_debris(world, hit, surface)`: objects, the character and a vehicle. `HitParticles.spawn(hit, surface, kind, strength) -> Dictionary` makes a particle burst as plain data, told to the 3D render (`PhysicsFxHook.burst_made`); nothing is drawn by Physics itself.
    - Blood (a character on a hit, a dead body, a footfall, a slid puddle):
@@ -25,7 +22,7 @@
 	 - `BloodDecals.layer(parent)`: the batched decal layer under a world node.
 	 - `BloodFootprints` (Node child, character): `step(foot, fall: Footfall)` on each footfall prints a sole if the foot carries wet blood
 	   (`Footfall`, `physics/blood/footfall.gd`: `at`, `direction`, `length`, `width`, `inner`, `speed`).
-	 - `BloodSmear` (Node child, objects): `set_footprint(polygon)`, then drags blood out of a puddle as ribbons while the body slides.
+	 - `BloodSmear` (Node child, objects): `set_footprint(polygon)`, then drags blood out of a puddle as ribbons while the body slides; `footprint()` returns a copy of that polygon (a test read).
 	 - `BloodSurface` (static): `register(rect, groove: Callable(world, half_width) -> 0..1, porous) -> id` / `unregister(id)`.
 	   Objects' `Floor` registers its room so a bleed-out flow runs along grout/seams; rugs register porous (blood
 	   sinks in).
@@ -46,8 +43,8 @@
 	 flash, a fireball (frag only: a stun's white flash is the Lighting domain's flash light, interface 20) and smoke (`PhysicsFxHook.blast_made`), and
 	 marks a frag's scorch in the world's `ScorchDecals` layer (capped by `Despawner.max_scene_objects`). Looks and timings:
 	 `PhysicsExplosionConfig.looks`; `PhysicsExplosionConfig.fx_enabled` off does none of it.
-   - Tuning read across the boundary: `PhysicsDeformConfig` (`depth_per_damage`, `max_depth`, `chunk_damage`, `max_impacts`,
-	 `update_collider`; Objects reads it when recording damage; `circle_points`, the round silhouette's ring size; holders: `tuning-holders.md`).
+   - Tuning read across the boundary: `PhysicsDeformConfig` (`max_impacts` and `update_collider`, which Objects' wall reads when a
+	 hit dents it; holders: `tuning-holders.md`).
 
    Physics imports nothing from other domains but General's infrastructure: `Despawner` (debris, the mark layers),
    `PhysicsLayers`, `ViewLayers`, `SeenArea`; and, for the 3D render (27), Art's mesh kit (12).

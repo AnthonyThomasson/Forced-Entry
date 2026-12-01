@@ -287,7 +287,7 @@ func _rebuilt_segment_keeps_its_fade(t: TestContext) -> void:
 	settle(0.6, 0.0, [Vector2.ZERO])
 
 
-## A piece built again (a dent) while faded starts at the fade it had, not whole.
+## A piece built again while faded starts at the fade it had, not whole.
 func _piece_built_again_keeps_its_fade(t: TestContext) -> void:
 	var before := shown(_tall.get_child(0))
 	t.expect_near(before, _faded_level(), 0.07, "premise: the tall piece is faded")

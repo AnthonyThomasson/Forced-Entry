@@ -484,7 +484,7 @@ func _check_stencil(t: TestContext) -> void:
 	holder.free()
 
 
-## A dent tints the solids as the 2D piece darkens, written only when the damage changes.
+## Damage tints the solids as the 2D piece darkens, written only when the damage changes.
 func _check_dent_tint(t: TestContext, mirror: MeshCarrier) -> void:
 	var piece := t.object(&"lockers")
 	var rig := _rig_of(mirror, piece)

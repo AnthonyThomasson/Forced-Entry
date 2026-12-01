@@ -15,7 +15,7 @@ Animate: `character_pose.gd` (+ parts `pose_springs`, `pose_arms`, `pose_gait`, 
 
 ## The anatomy (`character_anatomy.gd`)
 
-`CharacterAnatomy`, built once with the character as `anatomy`, holds the animate parts (`pose`, `hands`, `legs`, `kick`, `footsteps`, `ragdoll` (null while alive), `deformable`, `wound`) and steps them. `attach()` (from `_ready`) finds the hands and adds the node parts. On foot `step(delta)` runs the kick, then, on the frames `cadence` has due, the pose (its `PoseDrive` refilled by `_pose_drive`), the legs and the footsteps; dead, it steps the ragdoll and bleeds out once settled. `hold(...)` is the frame a ride or interaction holds the body. `die()` / `fall(momentum, direction)` are death (`SKILL.md`).
+`CharacterAnatomy`, built once with the character as `anatomy`, holds the animate parts (`pose`, `hands`, `legs`, `kick`, `footsteps`, `ragdoll` (null while alive), `deformable` (the damage count, `damage_taken()`), `wound`) and steps them. `attach()` (from `_ready`) finds the hands and adds the node parts. On foot `step(delta)` runs the kick, then, on the frames `cadence` has due, the pose (its `PoseDrive` refilled by `_pose_drive`), the legs and the footsteps; dead, it steps the ragdoll and bleeds out once settled. `hold(...)` is the frame a ride or interaction holds the body. `die()` / `fall(momentum, direction)` are death (`SKILL.md`).
 
 **Order matters:** the pose is stepped right after `move_and_slide()` and before the `Hands` child's `_physics_process`, so hands build on this frame's pose. Pose, aim, shots and punches stay on `facing`; the pose is visual only.
 
@@ -32,4 +32,3 @@ civilians. Every other character poses and sweeps every frame (`docs/hearing.md`
 
 - **The pose is visual only** and the 3D body reads it (`body-mesh.md`); a test that wants a joint reads `anatomy.rig()` (solved once a physics frame and shared by every reader), not a node.
 - **A body wholly outside the player's view** is hidden by the 3D mirror and the mask (`docs/player-vision.md`), not skipped: pose, hands, aim, footsteps and the ragdoll run in the animate layer, which gameplay reads, so a bullet hits the same zone with or without a view. Visibility bits: a living character is on `ViewLayers.MOVING` (`character.gd` `_ready`), a dead one is on `MOVING` until its ragdoll is settled and on `WORLD` after (`CharacterAnatomy.step`). Test: `vision/unseen_keeps_running`.
-- **Wounds turn with the shoulders.** `take_hit` records impacts relative to `pose.torso_angle` (`Deformable.record(hit, torso_angle)`), so a dent stays on the shoulder or hand that was hit. Limbs are not dented (shots hit the body circle).

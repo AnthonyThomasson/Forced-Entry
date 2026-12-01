@@ -1,7 +1,7 @@
 class_name StreetCatalog
 ## World Generation domain: the catalogue of a district's streets, grimy steel (DistrictStreets).
 ## The sidewalk clutter: a vending machine and a street bench (solid, anchored: never shoved, but
-## struck and dented), a bin (solid, pushable) and a drain grate and litter (walk-over decor, no
+## struck and damaged), a bin (solid, pushable) and a drain grate and litter (walk-over decor, no
 ## collider); Objects' `street_prop` painter draws them all. Also the decor of a shell
 ## (DistrictShells): rebar, rubble, scaffold, cement bags and wall stains, walk-over decor drawn
 ## by the shell decor painter (a stain starts on the wall it faces away from and runs out over the

@@ -7,7 +7,7 @@ extends GameTest
 ## same
 ## operations on the same numbers), to a persistent cone rebuilt whole, over
 ## - a grid of eyes and facings in generated houses (a few floorplans and seeds);
-## - rooms whose walls and pieces are dented again and again (the colliders re-cut into slivers);
+## - rooms whose walls and pieces are hit again and again (the walls dent, re-cut into slivers);
 ## - an arena with hundreds of tall blockers in reach, so a job runs over many slices.
 ## While a job is in flight nothing a reader sees (`cone`, `bubble`, `eye`, `corner_rays`,
 ## `corners_read`) changes: they are swapped in together when it completes.
@@ -124,7 +124,8 @@ func _compare_rooms(world: Node2D) -> void:
 					_compare(at, Vector2.RIGHT.rotated(deg_to_rad(degrees)))
 
 
-## Walls and pieces struck again and again, the cones compared after each volley.
+## Walls and pieces struck again and again (only the walls dent; a piece is shoved and keeps its
+## shape), the cones compared after each volley.
 func _compare_dents(t: TestContext) -> void:
 	var setup := TestSetup.new()
 	setup.layout(Probe.ROOMS, [Probe.DOOR])

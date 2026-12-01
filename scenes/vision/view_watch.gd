@@ -9,12 +9,14 @@ extends RefCounted
 ## - every solid that blocks sight (a top above the viewer's eye height; a low piece is looked
 ##   over, it is in no ray, so it needs no watching) within the viewer's reach (`view_distance`
 ##   from the eye, and the solid's own extent, measured from its twin when the twin is reshaped and
-##   not on the frames it moves in): its transform and standing each frame, and by signal its
-##   twin reshaped (`segment_rebuilt` of a wall a dent re-cut: its extent is measured again), a
-##   piece's `reshaped` (a dent in its look; its twin is not cut, so only a rebuild is marked),
-## its leaving the tree and a door's `changed`; a new solid in the tree is read on the next check.
-## One
-##   wholly outside the reach before and after a move, a change or a leave is in no ray, so it
+##   not on the frames it moves in): its pose and standing each frame, and by signal its
+##   twin reshaped (`segment_rebuilt` of a wall a dent re-cut: its extent is measured again),
+##   its leaving the tree and a door's `changed`; a new solid in the tree is read on the next check.
+##   The pose of a solid a free 3D body leads (`TwinSpace.leader_of`: a piece, a fallen door, a
+##   vehicle) is that body's, not the plan handle's: a piece or a fallen door tips about its foot,
+##   so what stands at the eye's height travels while the handle's place hardly does (a vehicle is
+##   locked upright). Any other's is the handle's transform.
+##   One wholly outside the reach before and after a move, a change or a leave is in no ray, so it
 ##   forces no rebuild; one that moves into or out of the reach does;
 ## - no character: a body is looked over whatever the eye's height (`SightRay.top_of`), so it never
 ##   blocks the cone and its moving costs no rebuild;
@@ -32,22 +34,27 @@ const Reach := preload("res://scenes/vision/view_reach.gd")
 const SOLID := 1
 ## What a plan handle stands as while it lies flat (a fallen door): a marker of its own.
 const LYING := 2
+## A quarter turn about x, which lays a shape's height out on the floor plan.
+const TIPPED := Transform3D(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0), Vector3.ZERO)
 ## The fields of `_key`.
 const KEY_SIZE := 11
 ## A blocker that moved no more than this (px) from where the job's snapshot has it is where it was:
-## the move of its origin plus its extent's turn. Settling bodies creep 0.0005 to 0.003 px a frame
-## for dozens of frames, and each creep restarted the job (the third restart in a row a whole
-## build, 8 to 10 ms). The move is measured from the snapshot (`built`), not from the last frame,
-## so creeps add up and a held pose lags the job's snapshot by at most this (the job reads the
-## live space each slice, so the snapshot is the bound's yardstick, not "the live world"). The
-## engine's own hit noise is 0.02 px.
+## the move of its origin plus its extent's turn (in all three axes for a free 3D body). Settling
+## bodies creep 0.0005 to 0.003 px a frame for dozens of frames, and each creep restarted the job
+## (the third restart in a row a whole build, 8 to 10 ms). The move is measured from the snapshot
+## (`built`), not from the last frame, so creeps add up and a held pose lags the job's snapshot by
+## at most this (the job reads the live space each slice, so the snapshot is the bound's yardstick,
+## not "the live world"). The engine's own hit noise is 0.02 px.
 const STILL_PX := 0.05
 
 ## Whether the cone must be rebuilt now: set by anything that signals a change, cleared by the
 ## rebuild.
 var _dirty := true
-## The solids that block sight: instance id -> `[node, transform, standing, extent, footprint]`, the
-## extent being how far (px) its twin's shapes lie from its origin, as the twin stands in its frame.
+## The solids that block sight: instance id -> `[node, pose, standing, extent, footprint, posed]`,
+## `posed` the node whose `global_transform` says where the solid stands (the free 3D body that
+## leads it, else the handle itself), `pose` what that was in the snapshot, and the extent how far
+## (px) its twin's shapes lie from its origin, as the twin stands in its frame (on the floor plan;
+## in 3D for a free 3D body, which may turn any way).
 var _blockers := {}
 ## Every collider classified (blocker, low or character), by instance id, with its top (px), which
 ## does not change in play: a new eye height sorts them again from it, with no read of the world.
@@ -189,8 +196,7 @@ func built(eye: Vector2, facing: Vector2, sight: Dictionary) -> void:
 	_moved_then = false
 	for id in _blockers:
 		var entry: Array = _blockers[id]
-		var body: Node2D = entry[0]
-		var now := body.global_transform
+		var now: Variant = entry[5].global_transform
 		# Where it was and standing as it was: nothing to take.
 		if now == entry[1] and (entry[4] == null or _layer_of(entry) == entry[2]):
 			continue
@@ -287,17 +293,26 @@ func _classify(body: Node2D) -> void:
 ## Watch `body`, whose top is above the viewer's eye, as a blocker.
 func _add_blocker(body: Node2D) -> void:
 	var id := body.get_instance_id()
-	# [node, transform, standing, extent, a handle's footprint part or null]
-	var entry: Array = [body, body.global_transform, SOLID, _measure(body), body.get(&"footprint")]
+	var posed: Node = _leader(body)
+	if posed == null:
+		posed = body
+	# [node, pose, standing, extent, a handle's footprint part or null, the node posed by]
+	var entry: Array = [
+		body, posed.get(&"global_transform"), SOLID, _measure(body), body.get(&"footprint"), posed,
+	]
 	entry[2] = _layer_of(entry)
 	_blockers[id] = entry
 	if body.has_signal(&"changed"):
 		_connect(body, &"changed", _mark_near.bind(body))
-	if body.has_signal(&"reshaped"):  # a piece's dent: its twin keeps its shape
-		_connect(body, &"reshaped", _mark_near.bind(body))
 	if body.has_signal(&"segment_rebuilt"):  # a wall re-cut by a dent
 		_connect(body, &"segment_rebuilt", _changed_shape.bind(body))
 	_mark_near(body)
+
+
+## The free 3D body that leads `body`, or null. Only a watch that hears the twin space asks: it is
+## told when a body's twin is replaced, and so never holds one that was freed.
+func _leader(body: Node2D) -> RigidBody3D:
+	return TwinSpace.leader_of(body) if is_instance_valid(_twins) else null
 
 
 ## The twin space twinned a body: the untwinned are asked again at the next check.
@@ -356,7 +371,7 @@ func _changed_shape(_changed: Variant, body: Node2D) -> void:
 	var id := body.get_instance_id()
 	if _blockers.has(id):
 		var entry: Array = _blockers[id]
-		var was_near := _within_reach(entry, body.global_transform)
+		var was_near := _within_reach(entry, entry[5].global_transform)
 		entry[3] = _measure(body)
 		if was_near:
 			_dirty = true
@@ -371,7 +386,7 @@ func _mark() -> void:
 ## A signal says the blocker `body` changed: it is a rebuild when `body` is within reach.
 func _mark_near(body: Node2D) -> void:
 	var id := body.get_instance_id()
-	if _blockers.has(id) and _within_reach(_blockers[id], body.global_transform):
+	if _blockers.has(id) and _within_reach(_blockers[id], _blockers[id][5].global_transform):
 		_dirty = true
 
 
@@ -381,9 +396,8 @@ func _left(id: int) -> void:
 	_known.erase(id)
 	if _blockers.has(id):
 		var entry: Array = _blockers[id]
-		var body: Node2D = entry[0]
 		_blockers.erase(id)
-		if _moved_within_reach(entry, body.global_transform):
+		if _moved_within_reach(entry, entry[5].global_transform):
 			_mark()
 
 
@@ -392,11 +406,9 @@ func _left(id: int) -> void:
 func _blockers_moved(bound: float) -> bool:
 	for id in _blockers:
 		var entry: Array = _blockers[id]
-		var body: Node2D = entry[0]
-		var now: Transform2D = body.global_transform
-		var then: Transform2D = entry[1]
-		# The common frame, where nothing moved: no call but the body's own transform.
-		if now == then and (entry[4] == null or _layer_of(entry) == entry[2]):
+		var now: Variant = entry[5].global_transform
+		# The common frame, where nothing moved: no call but the posing node's own transform.
+		if now == entry[1] and (entry[4] == null or _layer_of(entry) == entry[2]):
 			continue
 		if _stood(entry, now, bound) and _layer_of(entry) == entry[2]:
 			continue
@@ -407,25 +419,40 @@ func _blockers_moved(bound: float) -> bool:
 
 ## Whether the blocker `entry` is, as `now`, where the job's snapshot has it, to `bound` px
 ## (`STILL_PX`, or `settle_px` for a settling job).
-func _stood(entry: Array, now: Transform2D, bound: float) -> bool:
+func _stood(entry: Array, now: Variant, bound: float) -> bool:
 	return _lag_of(entry, now) <= bound
 
 
 ## How far (px) the blocker `entry` as `now` is from the snapshot: its origin's move and the move of
-## the farthest point of it by the turn of its axes; unbounded while its extent is. The turn is
-## `max(|dx|, |dy|)` of the axes' change, which is exact for a rigid rotation only (both axes move
-## by the same chord); a body that scaled or sheared would need `|dx| + |dy|`. No plan handle does:
-## a twin's plan transform is an origin and a heading (`TwinSpace.plan_transform`), a door turns on
-## its hinge and a wall is cut, not scaled.
-func _lag_of(entry: Array, now: Transform2D) -> float:
-	var then: Transform2D = entry[1]
-	if now == then:
+## the farthest point of it by the turn of its axes; unbounded while its extent is. On the plan the
+## turn is `max(|dx|, |dy|)` of the axes' change, which is exact for a rigid rotation only (both
+## axes move by the same chord); a body that scaled or sheared would need `|dx| + |dy|`. No plan
+## handle does: a twin's plan transform is an origin and a heading (`TwinSpace.plan_transform`), a
+## door turns on its hinge and a wall is cut, not scaled. A free 3D body's is `_lag_3d`.
+func _lag_of(entry: Array, now: Variant) -> float:
+	if now == entry[1]:
 		return 0.0
 	var extent: float = entry[3]
 	if extent == INF:
 		return INF
+	if now is Transform3D:
+		return _lag_3d(entry[1], now, extent)
+	var then: Transform2D = entry[1]
 	var turn := maxf((now.x - then.x).length(), (now.y - then.y).length())
 	return (now.origin - then.origin).length() + extent * turn
+
+
+## `_lag_of` a free 3D body that stood at `then` and stands at `now`, its farthest point `extent` px
+## from its origin: the origin's move (px) plus the chord that point turns through. The three axes
+## of a rigid rotation change by chords whose squares sum to twice the greatest chord's square.
+static func _lag_3d(then: Transform3D, now: Transform3D, extent: float) -> float:
+	var turned := (
+		(now.basis.x - then.basis.x).length_squared()
+		+ (now.basis.y - then.basis.y).length_squared()
+		+ (now.basis.z - then.basis.z).length_squared()
+	)
+	var moved := (now.origin - then.origin).length() / RenderConfig.unit
+	return moved + extent * sqrt(turned * 0.5)
 
 
 ## The most any watched blocker, in reach or not, lags the snapshot (a test's read of the bound).
@@ -433,7 +460,7 @@ func lag() -> float:
 	var worst := 0.0
 	for id in _blockers:
 		var entry: Array = _blockers[id]
-		worst = maxf(worst, _lag_of(entry, (entry[0] as Node2D).global_transform))
+		worst = maxf(worst, _lag_of(entry, entry[5].global_transform))
 	return worst
 
 
@@ -455,7 +482,7 @@ func _count_creeping(in_reach_only: bool) -> int:
 	var count := 0
 	for id in _blockers:
 		var entry: Array = _blockers[id]
-		var now: Transform2D = (entry[0] as Node2D).global_transform
+		var now: Variant = entry[5].global_transform
 		if now != entry[1] and _stood(entry, now, _reach.still):
 			count += int(not in_reach_only or _moved_within_reach(entry, now))
 	return count
@@ -467,11 +494,10 @@ func hears_twins() -> bool:
 	return _twins != null and is_instance_valid(_twins)
 
 
-## Whether the blocker `entry`, moved from the transform it has to `now`, was within reach before
-## the move or is after it.
-func _moved_within_reach(entry: Array, now: Transform2D) -> bool:
-	var then: Transform2D = entry[1]
-	return _within_reach(entry, then) or _within_reach(entry, now)
+## Whether the blocker `entry`, moved from the pose it has to `now`, was within reach before the
+## move or is after it.
+func _moved_within_reach(entry: Array, now: Variant) -> bool:
+	return _within_reach(entry, entry[1]) or _within_reach(entry, now)
 
 
 ## How many times a blocker's extent has been measured.
@@ -479,35 +505,41 @@ func measured() -> int:
 	return _measured
 
 
-## Whether the blocker `entry`, its body placed as `placed` (its origin then), has a part
+## Whether the blocker `entry`, posed as `placed` (its origin then), has a part
 ## where a ray can pass: the rays are `view_distance` long and lie in the cone's sector and the
 ## bubble round the eye, so a solid wholly beyond the reach, or outside both (`ViewSector`), is in
 ## none of them.
-func _within_reach(entry: Array, placed: Transform2D) -> bool:
-	var body: Node2D = entry[0]
+func _within_reach(entry: Array, placed: Variant) -> bool:
 	var extent: float = entry[3]
 	if extent == INF:
 		# A shape that was not set when it came may be set since: measured again until it is.
-		extent = _measure(body)
+		extent = _measure(entry[0])
 		entry[3] = extent
 		if extent == INF:
 			return true
-	return _reach.now.touches(placed.origin, extent)
+	var at: Vector2 = PlanSpace.plan_of(placed.origin) if placed is Transform3D else placed.origin
+	return _reach.now.touches(at, extent)
 
 
-## How far (px) any part of `body` lies from its origin: its twin's shapes' farthest
-## corner, as the twin stands in the body's frame; unbounded with no twin (it is measured again once
-## it has one).
+## How far (px) any part of `body` lies from its origin: its twin's shapes' farthest corner, as the
+## twin stands in its frame, on the floor plan; for a body a free 3D body leads, in 3D (an upper
+## bound: the plan's reach and the height's together). Unbounded with no twin (it is measured again
+## once it has one).
 func _measure(body: Node2D) -> float:
 	_measured += 1
 	var twin := TwinSpace.twin_for(body) as CollisionObject3D
 	if twin == null:
 		return INF
+	var free := _leader(body) != null
 	var far := 0.0
+	var high := 0.0
 	for child in twin.get_children():
 		var holder := child as CollisionShape3D
 		if holder == null or holder.shape == null:
 			continue
 		for point in TwinShapes.footprint_of(holder.shape, holder.transform):
 			far = maxf(far, point.length())
-	return far
+		if free:  # tipped a quarter about x, the floor it casts on shows the heights
+			for point in TwinShapes.footprint_of(holder.shape, TIPPED * holder.transform):
+				high = maxf(high, absf(point.y))
+	return Vector2(far, high).length()

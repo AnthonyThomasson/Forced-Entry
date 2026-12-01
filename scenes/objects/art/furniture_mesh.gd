@@ -27,6 +27,6 @@ static func fetch_glow(id: String, spec: FurnitureSpec, tuning: Dictionary, make
 
 
 ## The node that shows `mesh` for `piece`: a rig with the mesh as its body, tinted by the damage the
-## piece has taken and following its dents.
+## piece has taken.
 static func show(piece: Node2D, mesh: Mesh) -> FurnitureRig:
 	return FurnitureRig.new().with_body(piece, mesh)

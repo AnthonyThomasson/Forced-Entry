@@ -83,6 +83,12 @@ the upper floors will go. It holds no furniture and has one interior doorway and
 is an ordinary room to the AI.
 _Avoid_: lobby (a tower's front room), elevator
 
+**Dent**:
+A hit's shown mark on a wall segment or a vehicle: a wall's is cut into its outline and twin, a vehicle's is a patch
+on its mesh. Furniture pieces and characters show none and only count damage (`damage_total`); a door only loses hit
+points.
+_Avoid_: deformation (the Physics math behind it), wear (the decay a building is dressed with)
+
 ### Height and cover
 
 **Top height**:

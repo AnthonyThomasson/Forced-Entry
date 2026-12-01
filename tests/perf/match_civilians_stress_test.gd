@@ -9,7 +9,7 @@ extends GameTest
 ## listens to `shot`). Some civilians walking in every frame and some running in the window are
 ## checked. The fight fingerprint records the civilians after the combatants.
 ## Headless measures CPU only; rendering is not in these numbers.
-## The window plays the same every run (walking 7 to 41, running up to 31 and in all 300 of the
+## The window plays the same every run (walking 4 to 41, running up to 31 and in all 300 of the
 ## frames, 3 shots posted).
 ## Each civilian is a whole character, about 0.19 ms a frame headless: with 100 the window was red
 ## (avg about 26, p95 about 30 ms) until their bodies were made cheaper (NPC sight skips them, they

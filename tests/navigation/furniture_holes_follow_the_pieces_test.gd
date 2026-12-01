@@ -3,8 +3,8 @@ extends GameTest
 ## collision shape's global transform and its size, radius or points) and makes it again only when
 ## that changes, and finds the pieces with `find_children` where it once walked every node itself.
 ## This pins it to a fresh measurement: the same holes, in the same order, over a generated house as
-## it stands, after pieces are moved and turned, and after a piece is shot up (its collider rebuilt
-## in convex pieces), and a moved piece's hole moves with it.
+## it stands, after pieces are moved and turned, and after a piece is shot up (and so shoved), and a
+## moved piece's hole moves with it.
 
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 const SEED := 7
@@ -15,7 +15,7 @@ func describe() -> Dictionary:
 	return {
 		"name": "Furniture holes follow the pieces",
 		"description": "furniture_holes gives what a fresh measurement of every piece gives (the "
-			+ "same holes in the same order) as pieces stand, move, turn and are dented.",
+			+ "same holes in the same order) as pieces stand, move, turn and are shot.",
 		"tags": ["bake", "furniture", "holes"],
 		"timeout": 20.0,
 	}
@@ -65,8 +65,7 @@ func run(t: TestContext) -> void:
 	await _check_shot_up(t, house, moved)
 
 
-## Shoot `moved` up: once its collider is rebuilt from the dents, the holes are still a fresh
-## measurement's.
+## Shoot `moved` up: shoved by the shots, the holes are still a fresh measurement's.
 func _check_shot_up(t: TestContext, house: Node2D, moved: Node2D) -> void:
 	var hit := HitInfo.new()
 	hit.position = moved.global_position + Vector2(12.0, 0.0)
@@ -77,7 +76,7 @@ func _check_shot_up(t: TestContext, house: Node2D, moved: Node2D) -> void:
 	for k in 4:
 		hit.position = moved.global_position + Vector2.from_angle(k * 1.3) * 12.0
 		moved.take_hit(hit)
-	await t.frames(3)  # the collider is rebuilt from the dents a frame later
+	await t.frames(3)  # the shove moves the piece, and its twin follows
 	var dented := NavBuilder.furniture_holes(house)
 	t.check(
 		dented == _fresh(house),

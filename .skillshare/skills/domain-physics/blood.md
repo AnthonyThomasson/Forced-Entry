@@ -2,7 +2,7 @@
 
 Wound spray and drips, splats, a dead body's bleed-out pool and its floor-steered flow, and carried blood (wetness, footprints,
 smears). Separate from debris and deformation: the rest of `physics/` reaches it only through
-`Physics.spawn_debris` (a hit with `HitInfo.blood`; the bloody mark on an object is the core's `PhysicsDeformLookConfig.blood_mark_*`) and
+`Physics.spawn_debris` (a hit with `HitInfo.blood`; its flesh chips are `PhysicsDeformLookConfig.blood_mark_color`) and
 `Physics.bleed_out`; every other domain meets it through interface 4's classes. It imports only General (`Despawner`, `SeenArea`). Tests: `tests/physics/` (`blood_*`, `footprints_*`, `object_smear*`,
 `smear_ribbon_shape`, `wound_*`, `death_*`). 3D: `meshes.md`.
 
@@ -13,7 +13,7 @@ smears). Separate from debris and deformation: the rest of `physics/` reaches it
 | `blood_wound.gd` (`BloodWound`) | Node the character composes like `Deformable`; its `take_hit` calls `record(hit)`. Spray and drips. |
 | `blood_spawner.gd`, `blood_throw.gd` | Spawns each splat and pool with a readable name (`BloodSplat`, `BloodSplat2`, …, `BloodPool`); `BloodThrow` carries a splat's throw (and the `surface` it lands on). |
 | `blood_splat.gd`, `blood_pool.gd`, `blood_pool_field.gd`, `blood_flow.gd`, `blood_surface.gd` | A splat (outlines and wet highlight as data); a bleed-out pool, its fill field (`BloodPoolField`: the blurred bytes the 3D pool shows), its flood-fill and the floor that steers it. |
-| `blood_field.gd`, `blood_decals.gd`, `blood_footprints.gd`, `footfall.gd`, `blood_smear.gd` | Wetness queries, the batched print layer, a walker's prints, a body's smear. |
+| `blood_field.gd`, `blood_decals.gd`, `blood_footprints.gd`, `footfall.gd`, `blood_smear.gd` | Wetness queries, the batched print layer, a walker's prints, a body's smear (`footprint()`). |
 | `BloodConfig` plus `Blood{Drip,Spray,Splat,Pool,Surface,Print,Smear,SmearLook,Trail}Config` | Tuning. `BloodConfig` holds the master switch, colours, the decal layer's cap and drying. |
 
 Master switches: `BloodConfig.enabled` (off: `BloodWound.record` spawns nothing and `Physics.bleed_out` returns null), and

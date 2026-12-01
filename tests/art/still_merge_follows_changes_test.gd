@@ -1,9 +1,9 @@
 extends GameTest
 ## The still world's merged chunks (`StillMerge`, interface 27) let go of a mesh the moment it is
 ## not what they copied, before the next picture: the wall fade's write, a hidden piece, a hit's
-## darkening and dent, a shove and a piece destroyed; a mesh whose look is the copied one again
-## goes back to its chunk; one that moved draws itself for good, as does anything offered after the
-## build. A mesh with a light's glow is never merged.
+## darkening, a shove, a mesh built again and a piece destroyed; a mesh whose look is the copied one
+## again goes back to its chunk; one that moved draws itself for good, as does anything offered
+## after the build. A mesh with a light's glow is never merged.
 
 const IDS: Array[StringName] = [&"a", &"b", &"c", &"d", &"e"]
 const LAMPS: Array[StringName] = [&"lamp", &"lamp2", &"lamp3"]
@@ -14,8 +14,9 @@ var _mirror: MeshCarrier
 func describe() -> Dictionary:
 	return {
 		"name": "A merged mesh draws itself as soon as it changes",
-		"description": "A fade, a hide, a hit, a shove and a destroyed piece take a mesh out of "
-			+ "its merged chunk before the next picture; one restored goes back; glows stay out.",
+		"description": "A fade, a hide, a hit, a shove, a rebuilt mesh and a destroyed piece take "
+			+ "a mesh out of its merged chunk before the next picture; one restored goes back; "
+			+ "glows stay out.",
 		"tags": ["mirror", "3d", "render"],
 		"timeout": 30.0,
 	}
@@ -58,6 +59,7 @@ func run(t: TestContext) -> void:
 	await _glows(t, merge)
 	await _shoved(t, merge, t.object(IDS[2]), pieces[2])
 	await _hit(t, merge, t.object(IDS[3]), pieces[3])
+	await _built_again(t, merge, t.object(IDS[0]), pieces[0])
 	await _destroyed(t, merge, t.object(IDS[4]))
 	_released(t, merge)
 	_offered_twice(t, merge)
@@ -138,9 +140,11 @@ func _shoved(t: TestContext, merge: StillMerge, body: Node2D, mesh: MeshInstance
 	t.check(not merge.shows(mesh), "a shoved piece draws itself")
 
 
-## A hit dents the piece and its mesh is built again: the old one is held by no chunk.
+## A hit darkens the piece: it draws itself, with the mesh it had.
 func _hit(t: TestContext, merge: StillMerge, body: Node, mesh: MeshInstance3D) -> void:
-	var held := merge.held()
+	if not t.require(merge.shows(mesh), "premise: a chunk draws the table to hit"):
+		return
+	var rig := _mirror.mesh_of(body) as FurnitureRig
 	var hit := HitInfo.new()
 	hit.position = (body as Node2D).global_position
 	hit.normal = Vector2.DOWN
@@ -149,7 +153,23 @@ func _hit(t: TestContext, merge: StillMerge, body: Node, mesh: MeshInstance3D) -
 	hit.speed_factor = 1.0
 	body.take_hit(hit)
 	await t.frames(4)
-	if not t.require(not is_instance_valid(mesh), "premise: the dent built the mesh again"):
+	if not t.require(
+		_mirror.mesh_of(body) == rig and is_instance_valid(mesh) and rig.body == mesh,
+		"the hit table keeps its mesh",
+	):
+		return
+	t.check(rig.tint().r < 1.0, "the hit darkens the table")
+	t.check(not merge.shows(mesh), "a hit piece draws itself")
+
+
+## A mesh built again (`remirror`): the old one is held by no chunk.
+func _built_again(t: TestContext, merge: StillMerge, body: Node2D, mesh: MeshInstance3D) -> void:
+	if not t.require(merge.shows(mesh), "premise: a chunk draws the table to build again"):
+		return
+	var held := merge.held()
+	_mirror.remirror(body)
+	await t.frames(4)
+	if not t.require(not is_instance_valid(mesh), "premise: the mesh was built again"):
 		return
 	t.check(merge.held() < held, "the old mesh is held no more")
 

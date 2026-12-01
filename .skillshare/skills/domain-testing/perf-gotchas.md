@@ -15,4 +15,4 @@ Side file of `perf.md` (split out to keep it under the 8192-byte cap).
 - A district holds hundreds of pieces, so a script callback on each is a cost of every frame (it lengthens every process group a match sorts and walks): a piece and its blood smear run none while it rests (`physics/object_smear_sleeps_at_rest`).
 - A speed-up must not change what the game does: where a fast path replaces a plain algorithm, a test pins its output to
   the plain one (`navigation/furniture_union_fast_path`, `physics/blood_splat_merge_fast_path`,
-  `physics/convex_pieces_match_plain_scan`, `physics/shape_polygon_cache`).
+  `physics/convex_pieces_match_plain_scan`).

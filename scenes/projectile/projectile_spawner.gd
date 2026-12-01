@@ -22,6 +22,7 @@ static func spawn(position: Vector2, direction: Vector2, parent: Node, shot: Sho
 	proj.rise = shot.rise
 	proj.ignore = shot.shooter
 	proj.strikes_shooter = shot.strikes_shooter
+	proj.look_through(shot.passes)
 	if shot.max_range > 0.0:
 		proj.max_distance = shot.max_range
 	proj.muzzle_speed = (shot.muzzle_speed

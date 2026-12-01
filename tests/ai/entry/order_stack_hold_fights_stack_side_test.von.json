@@ -100,11 +100,11 @@
 			],
 			"pick": "fall_cover",
 			"probabilities": {
-				"fall_ally_b": 0.4734,
-				"fall_cover": 0.5266
+				"fall_ally_b": 0.4705,
+				"fall_cover": 0.5295
 			},
 			"question": "Where should you fall back to? Prefer a spot out of every hostile's sight, with cover, toward allies, and close by.",
-			"state": "You are breaking into this house. Search it and shoot everyone you find with your pistol.\nYour leader ordered you to go into the kitchen by its doorway quietly when they give the go.\nYou are outside the house, holding a Pistol. You are unhurt.\nYou are being shot at by someone you cannot see, from the south-west; you are exposed to their fire.\nNobody else is in sight or known.\nb (ally) — in sight — north of you, outside the house — moving south-west — looks hurt.\nlead (ally) — last seen just now — south-east of you, outside the house — was standing still.\nb (radio, just now): COMBAT - d - ADVANCE - halfway to them; hurt.\nYou are under fire: shots are landing near you, from the south-west!\nGunfire heard to the south-west, in the kitchen, recently.\nFootsteps heard to the south-west, in the kitchen, recently.\nDecided so far: COMBAT → RETREAT."
+			"state": "You are breaking into this house. Search it and shoot everyone you find with your pistol.\nYour leader ordered you to go into the kitchen by its doorway quietly when they give the go.\nYou are outside the house, holding a Pistol. You are unhurt.\nYou are being shot at by someone you cannot see, from the south-west; you are exposed to their fire.\nNobody else is in sight or known.\nb (ally) — in sight — north of you, outside the house — moving south-west — looks hurt.\nlead (ally) — last seen just now — south-east of you, outside the house — was standing still.\nb (radio, just now): COMBAT - d - ADVANCE - halfway to them; hurt.\nYou are under fire: shots are landing near you, from the south-west!\nGunfire heard to the south-west, in the hallway, recently.\nFootsteps heard to the south-west, in the kitchen, recently.\nDecided so far: COMBAT → RETREAT."
 		},
 		{
 			"options": [

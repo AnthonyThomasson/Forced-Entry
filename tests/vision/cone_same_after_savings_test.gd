@@ -42,8 +42,9 @@ const SHOVE_STEPS := 6
 const SHOVE_STEP := Vector2(55.0, 20.0)
 const HINGE := Vector2(700.0, 200.0)
 const DOOR_LENGTH := 90.0
-## The dents: this many volleys, each this many hits at random along the walls and pieces (the
-## colliders are rebuilt from the dented polygons: convex pieces, slivers among them).
+## The dents: this many volleys, each this many hits at random along a wall or on a piece (a wall's
+## twin is cut again from its dented polygons: convex pieces, slivers among them; a piece keeps its
+## shape).
 const HITS_PER_VOLLEY := 50
 const SCATTERED := 300
 const NEAR := 220.0
@@ -208,9 +209,10 @@ func _anchored(key: String) -> Dictionary:
 	return definition
 
 
-## Walls and pieces struck again and again: each hit dents the shape and, a frame later, replaces
-## its collider with the convex pieces of the dented polygon, with no move of the body. One
-## persistent cone and one reference rebuild the same grid of eyes after each volley.
+## Walls and pieces struck again and again: a hit on a wall dents it and, a frame later, replaces
+## its twin's shapes with the convex pieces of the dented polygon, with no move of the body; a
+## struck piece is shoved and keeps its shape. One persistent cone and one reference rebuild the
+## same grid of eyes after each volley.
 func _compare_dents(t: TestContext) -> void:
 	var setup := TestSetup.new()
 	setup.layout(Probe.ROOMS, [Probe.DOOR])
@@ -274,8 +276,8 @@ func _dent_rounds(t: TestContext, world: Node2D, targets: Array[Node2D]) -> void
 	_compare_rooms(world, cone, plain)
 	_compare_scattered(world, cone, plain, rng, Vector2.ZERO)
 	for volley in Probe.VOLLEYS:
-		# One piece or wall a volley, all hits within a few tens of px of one place: the dents
-		# pile up there and the collider is cut into slivers.
+		# One piece or wall a volley, all hits within a few tens of px of one place: on a wall the
+		# dents pile up there and it is cut into slivers.
 		var target := targets[volley % targets.size()]
 		var place := rng.randf()
 		var struck := Vector2.ZERO
@@ -344,8 +346,9 @@ func _strike(target: Node2D, rng: RandomNumberGenerator, place: float) -> Vector
 	return at
 
 
-## A walking, turning eye passes a piece that moves and is then dented and re-cut. The reuse and
-## memo counters must advance here, while every frame's polygons remain the plain rebuild's.
+## A walking, turning eye passes an anchored piece that is moved, shot (which changes no shape) and
+## moved again. The reuse and memo counters must advance here, while every frame's polygons remain
+## the plain rebuild's.
 func _compare_walk(t: TestContext, world: Node2D, cone: Cone, plain: Reference) -> void:
 	var cover: Node2D = world.objects[&"walk_cover"]
 	var rng := RandomNumberGenerator.new()

@@ -273,7 +273,7 @@ func tipped() -> bool:
 ## A piece that was handed to the twin space now moves: its footprint follows (the twin space calls
 ## this after it has written the 2D body from this one): while tipped, one convex polygon, the hull
 ## of every shape's corners projected onto the floor in the 2D body's frame; upright again, the
-## piece's own collider as its dents have left it.
+## piece's own collider.
 func twin_update(footprint: Node2D) -> void:
 	_hand_over()
 	var now := tipped()

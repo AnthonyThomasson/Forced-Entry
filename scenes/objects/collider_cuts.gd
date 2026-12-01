@@ -4,7 +4,7 @@ extends RefCounted
 ## side by side on worker threads. Cutting a dented outline into convex pieces
 ## (`Deformation.cut_wall`) is the costly part of a rebuild, and a blast dents a room's worth of
 ## wall segments at once, each queueing its rebuild deferred (a twin's shapes cannot change
-## mid-physics). (A piece has no collider to cut: its dents change its mesh and its smear.) When
+## mid-physics). (A piece shows no dents and has no collider to cut.) When
 ## the first of those rebuilds runs, the dents are final (no hit lands between deferred calls): it
 ## starts every other waiting cut on a worker thread, each from a copy of its dents as they stand
 ## then, and cuts its own meanwhile; each later rebuild takes its finished cut. The same pieces,

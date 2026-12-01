@@ -209,7 +209,7 @@ func take_stun(blind: float, deaf: float) -> void:
 	stun.take(blind, deaf)
 
 
-# --- Hittable contract (struck by projectiles: flesh surface + deformation) -------------
+# --- Hittable contract (struck by projectiles: flesh surface + damage count) -------------
 
 
 ## The character's ballistic surface: low penetration, flesh material and a base color for debris
@@ -275,8 +275,8 @@ func _hit_side(direction: Vector2) -> StringName:
 ## through it (`penetrated` false: stopped or glanced off) deals only the armour's `blunt` share: no
 ## wound, no blood, its debris the armour's; one that got through deals all but the armour's
 ## `reduction`. A hit with no height (a frag's blast) strikes the whole body, cut by the torso
-## armour's `blast`. A wound records the deformation relative to the shoulders (it dents the drawn
-## body and hands and turns with them), sprays blood debris and starts the bleeding (BloodWound).
+## armour's `blast`. A wound counts the damage taken (`damage_taken`), sprays blood debris and
+## starts the bleeding (BloodWound).
 func take_hit(hit: HitInfo) -> void:
 	apply_impulse(Physics.impact_impulse(hit))
 	var side := _hit_side(hit.direction)
@@ -302,8 +302,8 @@ func take_hit(hit: HitInfo) -> void:
 	_apply_damage(damage * float(armour["blunt"]), hit.direction)
 
 
-## A hit that wounds: the dent, the blood debris and the bleeding (`anatomy.wound_by`), and `damage`
-## off health.
+## A hit that wounds: the damage count, the blood debris and the bleeding (`anatomy.wound_by`), and
+## `damage` off health.
 func _wound_by(hit: HitInfo, damage: float) -> void:
 	anatomy.wound_by(hit)
 	_apply_damage(damage, hit.direction)
@@ -360,9 +360,8 @@ func blood_origin() -> Vector2:
 	return global_position + Vector2(mid.x, mid.y)
 
 
-## Total accumulated hit damage this character has taken, read from its deformation record. Lets a
-## controller sense how hurt the character is (0 when unscathed, or before `_ready` builds the
-## record).
+## Total accumulated hit damage this character has taken, read from its `Deformable`. Lets a
+## controller sense how hurt the character is (0 when unscathed, or before `_ready` builds it).
 func damage_taken() -> float:
 	return anatomy.deformable.damage_total if anatomy.deformable else 0.0
 

@@ -31,7 +31,7 @@ The three verbs (control, animate, draw) live in separate files wired through th
 | `weapon` | `character_weapon.gd` | using the held item: firing (and the pull kept during a rise), melee, the raise, recoil, muzzle and aim, each hand's stance |
 | `weapon.ammo` | `character_ammo.gd` | magazines carried, the reload |
 | `stun` | `character_stun.gd` | a grenade's flash and bang on the body |
-| `anatomy` | `body/character_anatomy.gd` | the animate parts (pose, rig, hands, legs, kick, footsteps, ragdoll, dents, wound, shadow): `body.md` |
+| `anatomy` | `body/character_anatomy.gd` | the animate parts (pose, rig, hands, legs, kick, footsteps, ragdoll, damage count, wound, shadow): `body.md` |
 | `wardrobe` | `character_wardrobe.gd` | a `Node` child (`Wardrobe` of `character_base.tscn`, found in `_enter_tree` before any child's `_ready`): style, look seed, rank and the `Outfit` worn; it steps nothing |
 
 **`NavAnchor`** (`ai/npc.tscn`): a `Node3D` child of an NPC, no collider, never mirrored (nothing of the twin space or the render follows it), owned by the AI's `Locomotion` (`loco_agent.gd`), which keeps it at (x, 0, y) of the character's plan position every physics frame it is asked; it is the parent a `NavigationAgent3D` needs for its position (interface 9). The character itself holds no nav.

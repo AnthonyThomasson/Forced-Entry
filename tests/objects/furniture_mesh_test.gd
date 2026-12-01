@@ -7,7 +7,7 @@ extends GameTest
 ## covers most of it, at the
 ## height the how-to's table gives its class, in the colour the painter draws; pieces of one look
 ## share the one `Mesh`; a piece with state that changes its look writes only on change (a lamp's
-## glow, a bed's blanket, a dent's tint); at `RenderConfig.unit = 0.5` every length halves.
+## glow, a bed's blanket, a damage tint); at `RenderConfig.unit = 0.5` every length halves.
 ## Expected numbers are the spec's (`domain-art/meshes.md`), not read back from the holders.
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
@@ -241,7 +241,7 @@ func _check_lamp(t: TestContext, mirror: MeshCarrier) -> void:
 	await t.frames(1)
 
 
-## A dent tints the solids as the 2D piece darkens, written only when the damage changes.
+## Damage tints the solids, darkened by it, written only when the damage changes.
 func _check_dent_tint(t: TestContext, mirror: MeshCarrier) -> void:
 	var piece := t.object(&"sofa")
 	var rig := _rig_of(mirror, piece)

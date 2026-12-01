@@ -18,13 +18,13 @@ Character / Vehicles → Physics; `PhysicsMeshes`), 12 and 27 (the 3D meshes), 5
 | `physics.gd` (`Physics`) | The entry points `impact_impulse`, `spawn_debris`, `bleed_out`, `spawn_explosion`. |
 | `hit_info.gd` (`HitInfo`) | The one packet a striker fills in. |
 | `knockback.gd` (`Knockback`) | Statics only. `push(body, impulse, at, height)` is the one way a pusher shoves a pushable (5): through the free 3D body that leads it (`TwinSpace.leader_of`, interface 29) at its real height, else `apply_impulse`. `mass_of(weight)` floors a mass at 0.5. |
-| `deformable.gd`, `deformation.gd`, `dent_limits.gd` | Dents: records, polygon math and the damage darkening. |
+| `deformable.gd`, `deformation.gd`, `dent_limits.gd` | A body's damage count (`Deformable`); wall and vehicle dents, the footprint ring and the damage darkening (`Deformation`, `DentLimits`). |
 | `debris_spawner.gd`, `debris.gd`, `debris_layer.gd`, `mark_layer.gd` | Chips (a flying one is a plain node, a landed one a record) and the capped mark store. |
 | `hit_particles.gd` (`HitParticles`) | Entry, exit and impact bursts, made as plain data. |
 | `ragdoll.gd`, `hinge_limits.gd` | The generic 3D ragdoll solver. |
 | `explosion_fx.gd`, `scorch_decals.gd` | A grenade burst's look: the blast told to the 3D render and the scorch mark. |
 | `mesh/` (`PhysicsMeshes`, `FxLayer`, `PhysicsFxHook`, `*_fx.gd`) | The 3D render of the chips, hit particles, blood and explosions: `meshes.md`. |
-| `physics_config.gd`, `physics_impact_config.gd`, `physics_deform_config.gd`, `physics_deform_look_config.gd`, `physics_ragdoll_config.gd`, `physics_explosion_config.gd`, `physics_debris_config.gd` | Tuning. `PhysicsConfig`: `debris_enabled`, `hit_particles_enabled`, `hit_particles_scale`, `hit_particles_max`, `twin_mask` (the twin layers the ragdoll, chips and blood's flight meet). `PhysicsImpactConfig`: a hit's shove and the furniture body's damping; `PhysicsDeformConfig`: the dents' shape; `PhysicsDeformLookConfig`: how they are drawn; `PhysicsRagdollConfig`: the solver; `PhysicsDebrisConfig`: a chip's flight; `PhysicsExplosionConfig`: a burst's look. |
+| `physics_config.gd`, `physics_impact_config.gd`, `physics_deform_config.gd`, `physics_deform_look_config.gd`, `physics_ragdoll_config.gd`, `physics_explosion_config.gd`, `physics_debris_config.gd` | Tuning. `PhysicsConfig`: `debris_enabled`, `hit_particles_enabled`, `hit_particles_scale`, `hit_particles_max`, `twin_mask` (the twin layers the ragdoll, chips and blood's flight meet). `PhysicsImpactConfig`: a hit's shove and the furniture body's damping; `PhysicsDeformConfig`: the dents' shape and the footprint ring's resolution; `PhysicsDeformLookConfig`: the damage darkening and the flesh chips' colour; `PhysicsRagdollConfig`: the solver; `PhysicsDebrisConfig`: a chip's flight; `PhysicsExplosionConfig`: a burst's look. |
 
 ## HitInfo, Knockback
 
@@ -37,24 +37,17 @@ Character / Vehicles → Physics; `PhysicsMeshes`), 12 and 27 (the 3D meshes), 5
 
 ## Deformation
 
-- `Deformable` records impacts (dents, carved "missing pieces") and emits `changed`; the owner shows it and lays what it has
-  from the same deformed polygon (a piece: its smear's footprint and its mesh; a wall: its twin's cut). `record(hit, turn)` stores the impact un-turned by `turn`, for a body shown turned beyond its
-  node rotation (a character facing its aim); the owner turns it back when reading it. A vehicle composes one with `allow_chunks` off
-  and its own `max_depth` / `max_impacts`, does not listen to `changed` (it leaves its collider alone), and its meshes read the dents (`hit_marks()`). A house door's leaf composes one the same way (a child of the door, so impacts are
-  stored in the leaf's frame; `max_depth` `DoorConfig.dent_depth`, `max_impacts` `DoorConfig.dents`), and its debris is `Physics.spawn_debris`.
-- `Deformation` owns the impact schema (`new_impact`, `push_impact`); `Deformable.record` and Objects' wall segments both record
-  through them. `deform` keeps each ring point inside the outline and at most `NEIGHBOUR_REACH` of the way to either ring
-  neighbour, so a corner dented from one face cannot fold the ring (`tests/physics/deformation_outline_suite.gd`).
-- Caches: `shape_polygon` and `wall_polygon` keep up to 256 dented silhouettes (cleared when full), keyed by everything they are
-  made from; one hit asks three times (collider, shadow, mesh) and a wounded character's mesh asks again
-  (`tests/physics/shape_polygon_cache_test.gd`).
+- Walls and vehicles show dents; pieces and characters only count damage (`Deformable`: `damage_total`, `changed`), and a house door does
+  neither.
+- `Deformation` owns the impact schema (`new_impact`, `push_impact`); Objects' wall segments and a vehicle each keep their own list
+  through them. `deform` keeps each ring point inside the outline and at most `NEIGHBOUR_REACH` of the way to either ring neighbour, so a
+  corner dented from one face cannot fold the ring (`tests/physics/deformation_outline_suite.gd`).
+- `wall_polygon` keeps up to `POLYGON_CACHE_SIZE` dented segments (cleared when full), keyed by everything they are made from.
 - `convex_pieces` cuts a silhouette into convex collider pieces (Hertel-Mehlhorn); `tests/physics/convex_pieces_match_plain_scan_test.gd`
-  pins its pruned scan to the plain every-pair scan. `cut_wall` is pure (no caches, a circle's unit ring made
-  afresh) because Objects' `ColliderCuts` runs it on worker threads.
-- The damage darkening (`Deformation.darken`, `PhysicsDeformLookConfig.darken_max` / `darken_full`) is read by the furniture
-  rig and the character's meshes. A bloody hit (`HitInfo.blood > 0`) stores `"blood"` in the impact; the red blot a mesh shows
-  under the hole is `PhysicsDeformLookConfig.blood_mark_color`; `hit_marks()` on an `EnvironmentObject`,
-  `Wall` or vehicle returns the marks.
+  pins its pruned scan to the plain every-pair scan. `cut_wall` is pure (no caches) because Objects' `ColliderCuts` runs it on worker
+  threads.
+- The damage darkening (`Deformation.darken`, `PhysicsDeformLookConfig.darken_max` / `darken_full`) is read by the furniture rig.
+  `hit_marks()` on a `Wall` or a vehicle returns its impacts.
 
 ## Debris
 

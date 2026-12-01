@@ -4,7 +4,7 @@ A door is neither furniture nor a wall: `Door` (`door/door.gd`, a plain `Node2D`
 moved kinematically by code (`docs/adr/0010-doors-are-driven-bodies-left-out-of-the-nav-bake.md`). Its surface (state, the Space toggle, hits, pushes)
 is interface 24; `DoorFactory.spawn(opening, definition, parent)` builds it from World-Gen's `DoorCatalog` definition (interface 2).
 
-Tuning: `DoorConfig` (swing time, `step_degrees`, burst, nudge, the leaf's size, the latch gap `latch_gap`, dents), `DoorPushConfig` (a
+Tuning: `DoorConfig` (swing time, `step_degrees`, burst, nudge, the leaf's size, the latch gap `latch_gap`), `DoorPushConfig` (a
 walker's push: resistance, friction, rest speed), `DoorMaterialConfig.materials` (per `hollow` / `solid` / `steel` / `glass`: hit
 points, penetration, latch, the factor of each kind of hit, the surface material it sounds as, `weight`) and `ObjectArtDoorConfig`
 (fittings, glass). Wood is the sound of every wooden door and of steel too (no metal ring); steel's `debris` is `metal`, the material
@@ -30,8 +30,7 @@ its chips and sparks are styled as.
   walker's push toward shut stops at it: `door.push.walker_shuts_open_leaf` (the leaf at `open_angle`, spin toward shut, no `_hurt` within a
   frame; a kick's shove and its `take_blow` land together, so a kick still turns it). Reaching shut it posts `shut` and is rigid again (`tests/objects/door_push_open_test.gd`, `door_push_stops_test.gd`, `door_push_open_limit_test.gd`, `door_open_stop_ignores_walkers_test.gd`). A hand's `_turn_to` and a `_burst` cancel it.
   A melee strike names its kind: `take_blow(kind, amount, impulse, height := -1)` (`height`: where it struck; a kick lands at the lock) (`&"kick"` or `&"punch"`, `MeleeBlow.kind`); `take_damage` is a punch.
-- **Damage.** `take_hit` (a round, or a blast: `speed_factor` 0, no height) dents the leaf (`door.deformable`, a child of the door in the leaf's frame, the collider
-  kept), throws debris (`Physics.spawn_debris` with the door's surface, `_debris_surface`), shatters a glass-panel door's panes at the
+- **Damage.** The leaf shows no dent or bullet hole. `take_hit` (a round, or a blast: `speed_factor` 0, no height) throws debris (`Physics.spawn_debris` with the door's surface, `_debris_surface`), shatters a glass-panel door's panes at the
   first hit (the frame stays; the surface becomes the frame's wood) and takes the material's factor of the hit off the hit points;
   `take_damage` is a punch. A kick or blast from the push side bursts an ajar door fully open at once, whatever its material
   (`_hurt`); on a shut door it wears `door.damage.latch` by the strike's damage (a kick only where the material has `kicks_latch`), and a

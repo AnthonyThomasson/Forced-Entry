@@ -14,7 +14,7 @@
    - `ObjectFactory.spawn(definition: Dictionary, position, parent, opts) -> Node` — `opts`: `name`, `rotated`, `color`, `facing`, `neon`
 	 (`"cyan"` / `"magenta"` / `""`: the piece's neon trim or screen; omitted, Objects picks per piece for a share of the light-giving
 	 pieces, from where it stands). Two definition fields shape a piece beyond its look: `anchored` (true: a solid piece frozen static, no
-	 push, kick, round or blast shoves or turns it; it is still struck, dented and throws debris) and `overhang` (`{ size, reach }`: an
+	 push, kick, round or blast shoves or turns it; it is still struck, darkened and throws debris) and `overhang` (`{ size, reach }`: an
 	 overhead part beyond the footprint, shown by the piece's 3D mesh from its painter with `part: "overhang"`, no collider; kept as a plain field of the piece's look,
 	 `piece.look.overhang`, with `overhang_rect() -> Rect2` its area in the piece's frame (empty for none), which the 3D mesh and the street
 	 lamp's light read; with `fade_under: true` the 3D render fades it while a character stands under it: the door awning and glyph sign).

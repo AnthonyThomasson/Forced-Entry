@@ -34,6 +34,8 @@ var _noise := FastNoiseLite.new()
 ## then its plan handle, and it is that body's speed and sleep that decide whether the piece
 ## smears.
 var _lead: RigidBody3D = null
+## The footprint the fingers were last laid across.
+var _footprint := PackedVector2Array()
 
 
 func _init() -> void:
@@ -86,6 +88,7 @@ func _rest() -> void:
 
 ## Lay the fingers out across `polygon` (the body's footprint, local space). Resets their blood.
 func set_footprint(polygon: PackedVector2Array) -> void:
+	_footprint = polygon.duplicate()
 	_fingers.clear()
 	if polygon.size() < 3:
 		return
@@ -113,6 +116,11 @@ func set_footprint(polygon: PackedVector2Array) -> void:
 				})
 			x += _spacing
 		y += _spacing
+
+
+## The footprint the smear is laid across (the body's local space), a copy (a test read).
+func footprint() -> PackedVector2Array:
+	return _footprint.duplicate()
 
 
 ## Move finger `f` to world `pos`: soak what is under it, then extend (or start, or end) its ribbon.
