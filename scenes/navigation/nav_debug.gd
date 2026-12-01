@@ -28,8 +28,8 @@ extends Node2D
 
 ## The carved holes, each a closed world-space polygon, snapshotted once at bake time.
 var _holes: Array = []
-## The holes the characters at rest carve in the steering map (the node's parent is the world they
-## stand in).
+## The holes the characters at rest carve in the steering map (those of the characters in the world
+## the house stands in, its parent).
 var _character_holes: Array = []
 ## The house `setup` was given, whose holes the overlay snapshots.
 var _house: Node2D = null

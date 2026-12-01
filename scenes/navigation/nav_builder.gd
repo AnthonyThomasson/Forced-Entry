@@ -210,21 +210,18 @@ static func furniture_holes(house: Node2D) -> Array:
 	return NavHoles.furniture(house)
 
 
-## The footprint holes of the living characters AT REST under `root` (the node the nav region lives
-## under, which is also the house's parent), each a closed WORLD-space polygon, like
-## `furniture_holes`. A character is a plan handle in the group `characters` that is alive (a corpse
-## is
-## walked over) that moves slower than `REST_SPEED`. Only the ones at rest: a
-## hole sits where a body stands in the way until it moves, and one that walks leaves none, because
-## every character is inside its own hole and a walker's would seal or split the passage around
-## itself (the hall, a doorway) and lead its own path the long way round. A character that stands
-## still is carved, and so is one pushing against a wall or another body without getting anywhere;
-## when it sets off its hole goes at the next re-bake. Every body at rest outside the group
-## `UNCARVED` is carved, seen or not:
-## which of them a walk accounts for is up to the walker (the AI's `Locomotion` goes round by this
-## map only for a body it knows of). Re-measured on every call from the character's twin pose, so
-## the steering re-bakes `nav_updater.gd` drives follow the characters as they stop, set off, appear
-## and die.
+## The footprint holes of the living characters AT REST under `root` (the world the characters stand
+## in: the house's parent), each a closed WORLD-space polygon, like `furniture_holes`. A character
+## is a plan handle in the group `characters` that is alive (a corpse is walked over) that moves
+## slower than `REST_SPEED`. Only the ones at rest: a hole sits where a body stands in the way until
+## it moves, and one that walks leaves none, because every character is inside its own hole and a
+## walker's would seal or split the passage around itself (the hall, a doorway) and lead its own
+## path the long way round. A character that stands still is carved, and so is one pushing against a
+## wall or another body without getting anywhere; when it sets off its hole goes at the next
+## re-bake. Every body at rest outside the group `UNCARVED` is carved, seen or not: which of them a
+## walk accounts for is up to the walker (the AI's `Locomotion` goes round by this map only for a
+## body it knows of). Re-measured on every call from the character's twin pose, so the steering
+## re-bakes `nav_updater.gd` drives follow the characters as they stop, set off, appear and die.
 static func character_holes(root: Node) -> Array:
 	var out: Array = []
 	if root == null:
