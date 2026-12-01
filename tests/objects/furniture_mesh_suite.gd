@@ -86,6 +86,7 @@ const LOOKS := [
 	["street_prop", Vector2(26, 26), { "kind": "bin" }, Vector2.DOWN],
 	["street_prop", Vector2(40, 18), { "kind": "grate" }, Vector2.DOWN],
 	["street_prop", Vector2(44, 30), { "kind": "litter" }, Vector2.DOWN],
+	["street_prop", Vector2(144, 10), { "kind": "fence" }, Vector2.DOWN],
 	["podium", Vector2(144, 20), {}, Vector2.DOWN],
 	["shell_decor", Vector2(104, 20), { "kind": "rebar" }, Vector2.DOWN],
 	["shell_decor", Vector2(70, 48), { "kind": "rubble" }, Vector2.DOWN],

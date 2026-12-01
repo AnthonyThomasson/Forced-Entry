@@ -37,6 +37,7 @@ static func furniture_requests() -> Array:
 				art, [size, Vector2(size.y, size.x)], colors, opts, part
 			))
 	out.append_array(_podium_requests())
+	out.append_array(_fence_requests())
 	out.append_array(_clutter_requests())
 	out.append_array(_carried_requests())
 	return out
@@ -72,6 +73,20 @@ static func _podium_requests() -> Array:
 		{ "material": definition.get("material", "") }
 	)
 	return FurnitureArt.requests(definition["art"], lengths, [definition["color"]], opts)
+
+
+## The lot fence segments' flat art: every length a run is cut into (`LotFence`), at the
+## catalogue's depth.
+static func _fence_requests() -> Array:
+	var definition := ObjectDefinitions.get_definition("lot_fence")
+	var depth: float = (definition["size"] as Vector2).y
+	var sizes := LotFence.lengths().map(
+		func(length: float) -> Vector2: return Vector2(length, depth)
+	)
+	var opts: Dictionary = definition.get("art_opts", {}).merged(
+		{ "material": definition.get("material", "") }
+	)
+	return FurnitureArt.requests(definition["art"], sizes, [definition["color"]], opts)
 
 
 ## The flat art of the items the emptied pieces carry (`PieceCarries`: a loose crate of a stack is

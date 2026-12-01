@@ -7,7 +7,8 @@ class_name StreetCatalog
 ## by the shell decor painter (a stain starts on the wall it faces away from and runs out over the
 ## floor). `street_bench` is the steel variant of GeneralCatalog's `bench`, bolted down; `podium`
 ## is a segment of the band along a tower's exterior wall (TowerDressing sets its length), a solid
-## anchored slab of concrete with pillars along its street edge.
+## anchored slab of concrete with pillars along its street edge. `lot_fence` is a run of a parking
+## lot's low fence (LotFence sets its length): a solid anchored kerb wall of concrete.
 
 const OBJECTS := {
 	"vending_machine": {
@@ -78,6 +79,18 @@ const OBJECTS := {
 		"art": "podium",
 		"anchored": true,
 		"weight": 400,
+		"penetration": 90,
+	},
+	"lot_fence": {
+		"name": "Lot fence",
+		"shape": "rect",
+		"size": Vector2(144, 10),
+		"color": Color(0.47, 0.46, 0.42),
+		"material": "stone",
+		"art": "street_prop",
+		"art_opts": { "kind": "fence" },
+		"anchored": true,
+		"weight": 300,
 		"penetration": 90,
 	},
 	"rebar": {

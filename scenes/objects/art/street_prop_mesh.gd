@@ -5,11 +5,12 @@ extends RefCounted
 ## a lighter face with grooves and the lit window of drinks toward the street (a glow node of the
 ## rig, no real light); `bench` two steel end frames with wooden slats between, at seat height;
 ## `bin` a round bin with a lid, its dark mouth and a trim ring; `grate` a drain grate, its frame,
-## bars and the dark pit; `litter` flat scraps lying about, a fixed scatter per look.
+## bars and the dark pit; `litter` flat scraps lying about, a fixed scatter per look; `fence` a
+## parking lot's low kerb wall, a coping proud of joints cut across it.
 
 const OPTIONS := [
 	"kind", "top_color", "accent_color", "glass_color", "wood_color", "products", "slats",
-	"grate_step", "scraps", "height",
+	"grate_step", "scraps", "fence_joint", "height",
 ]
 ## How far a feature stands proud of the face it is laid on.
 const PROUD := 0.6
@@ -57,16 +58,14 @@ static func height_of(spec: FurnitureSpec) -> float:
 	var own: Variant = spec.opts.get("height")
 	if own is float or own is int:
 		return float(own)
-	match _kind(spec):
-		"bench":
-			return ObjectMeshStreetConfig.bench_seat
-		"bin":
-			return ObjectMeshStreetConfig.bin_height + ObjectMeshStreetConfig.bin_lid
-		"grate":
-			return ObjectMeshStreetConfig.grate_height
-		"litter":
-			return ObjectMeshStreetConfig.litter_height
-	return ObjectMeshStreetConfig.vending_height
+	var by_kind := {
+		"bench": ObjectMeshStreetConfig.bench_seat,
+		"bin": ObjectMeshStreetConfig.bin_height + ObjectMeshStreetConfig.bin_lid,
+		"grate": ObjectMeshStreetConfig.grate_height,
+		"litter": ObjectMeshStreetConfig.litter_height,
+		"fence": ObjectMeshStreetConfig.fence_height,
+	}
+	return by_kind.get(_kind(spec), ObjectMeshStreetConfig.vending_height)
 
 
 ## Every value the shape reads, so a retuned one is another mesh.
@@ -79,6 +78,7 @@ static func _tuning(spec: FurnitureSpec) -> Dictionary:
 		"slats": spec.opts.get("slats", ObjectArtStreetPropConfig.prop_slats),
 		"step": spec.opts.get("grate_step", ObjectArtStreetPropConfig.prop_grate_step),
 		"scraps": spec.opts.get("scraps", ObjectArtStreetPropConfig.prop_scraps),
+		"joint": spec.opts.get("fence_joint", ObjectArtStreetPropConfig.prop_fence_joint),
 	}
 	for name in ["top_color", "accent_color", "glass_color", "wood_color"]:
 		out[name] = _colour(spec, name)
@@ -97,6 +97,8 @@ static func _mesh(spec: FurnitureSpec) -> Mesh:
 			_grate(spec, kit)
 		"litter":
 			_litter(spec, kit)
+		"fence":
+			_fence(spec, kit)
 		_:
 			_vending(spec, kit)
 	return kit.build()
@@ -205,6 +207,26 @@ static func _grate(spec: FurnitureSpec, kit: MeshKit) -> void:
 	var step := maxi(2, int(spec.opts.get("grate_step", ObjectArtStreetPropConfig.prop_grate_step)))
 	for x in range(4, int(w) - 4, step):
 		kit.box(MeshKit.volume(spec.area(x, 3, 2, d - 6.0), 0.0, height), top)
+
+
+## The kerb wall: the concrete body and the lighter coping over it, in lengths between the joints.
+static func _fence(spec: FurnitureSpec, kit: MeshKit) -> void:
+	var w := spec.size.x
+	var d := spec.size.y
+	var height := height_of(spec)
+	var coping := minf(3.0, height * 0.25)
+	kit.box(MeshKit.volume(spec.area(0, 0, w, d), 0.0, height - coping), spec.color)
+	var joint := maxi(
+		2, int(spec.opts.get("fence_joint", ObjectArtStreetPropConfig.prop_fence_joint))
+	)
+	for x in range(0, int(w), joint):
+		kit.box(
+			MeshKit.volume(
+				spec.area(x, 0, minf(joint - 1.0, w - x), d), height - coping, coping
+			),
+			spec.color,
+			spec.color.lightened(0.12),
+		)
 
 
 ## Scraps of paper, cans and cloth, a fixed scatter: flat boxes and a few round ones.
