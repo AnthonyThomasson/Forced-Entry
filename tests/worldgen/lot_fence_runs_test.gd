@@ -32,6 +32,12 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
+	t.expect_near(
+		(ObjectDefinitions.get_definition("lot_fence")["size"] as Vector2).y,
+		WorldGenLotConfig.fence_depth,
+		0.01,
+		"the catalogue's fence is as deep as the layout draws a run",
+	)
 	PixelArt.warm(DistrictPrewarm.furniture_requests())
 	PixelArt.finish_warming()
 	var before := PixelArt._cache.keys()

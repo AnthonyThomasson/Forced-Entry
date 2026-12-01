@@ -4,8 +4,13 @@ extends GameTest
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
-const START := Vector2(-200, -800)
+## Where the civilian is put, before it is moved clear of the district's parking lots (a lot's
+## fence and lamps stand in it), and the gunman.
+const START_AT := Vector2(-200, -800)
 const GUNMAN := Vector2(250, -800)
+## How far (px) a place is kept off a lot, and the steps it is moved by.
+const OFF_LOT := 30.0
+const STEP := 10.0
 const QUIET := 6.0
 ## The second shot comes this long (s) after the first.
 const LATER := 4.0
@@ -23,17 +28,26 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
-	# START and the gunman's place are of the district without parking lots (a lot's fence stands by
-	# some).
-	s.switch(&"worldgen.lots", false)
 	s.von_down()
 	s.set_static(CivilianFlightTuning, &"quiet_time", QUIET)
-	s.actor(&"civ", &"civilian", START)
+	s.actor(&"civ", &"civilian", START_AT)
 	s.actor(&"gunman", &"puppet", GUNMAN, { "start_slot": 3 })
+
+
+## `at` moved along x by steps of `way` px to the first place `OFF_LOT` clear of every lot.
+func _off_lots(t: TestContext, at: Vector2, way: float) -> Vector2:
+	var lots := DistrictReads.get_lots(t.world.district)
+	while lots.any(
+		func(lot: Dictionary) -> bool: return (lot["rect"] as Rect2).grow(OFF_LOT).has_point(at),
+	):
+		at.x += way * STEP
+	return at
 
 
 func run(t: TestContext) -> void:
 	var civ := t.actor(&"civ") as Node2D
+	var start := _off_lots(t, START_AT, -1.0)
+	civ.global_position = start
 	await t.frames(5)
 	var first := t.time
 	var source: Vector2 = await Flight.shot(t, &"gunman", GUNMAN + Vector2(300, 0))

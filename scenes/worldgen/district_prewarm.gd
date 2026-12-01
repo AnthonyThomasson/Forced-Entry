@@ -75,11 +75,11 @@ static func _podium_requests() -> Array:
 	return FurnitureArt.requests(definition["art"], lengths, [definition["color"]], opts)
 
 
-## The lot fence segments' flat art: every length a run is cut into (`LotFence`), at the
-## catalogue's depth.
+## The lot fence segments' flat art: every length a run is cut into (`LotFence`), at the depth
+## the layout draws a run (`WorldGenLotConfig.fence_depth`).
 static func _fence_requests() -> Array:
 	var definition := ObjectDefinitions.get_definition("lot_fence")
-	var depth: float = (definition["size"] as Vector2).y
+	var depth := WorldGenLotConfig.fence_depth
 	var sizes := LotFence.lengths().map(
 		func(length: float) -> Vector2: return Vector2(length, depth)
 	)

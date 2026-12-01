@@ -29,20 +29,22 @@ static func spawn(
 	root.name = "District"
 	parent.add_child(root)
 	root.set_meta("streets", DistrictStreets.build(layout, delta, root, district_seed))
+	root.set_meta("lots", _lots(layout, delta))  # Whole, until `_park` has finished them.
 	var towers := _towers(blocks, delta, root)
 	var lot_lamps := _street_furniture(layout, delta, root, towers, district_seed)
 	root.set_meta("towers", towers)
 	root.set_meta("house", towers[HOUSE_BLOCK]["node"])
 	root.set_meta("rooms", _rooms(towers))
 	root.set_meta("walkways", DistrictWalkways.build(layout, delta))
-	_park(_lots(layout, delta), lot_lamps, root)
+	_park(lot_lamps, root)
 	root.set_meta("shells", DistrictShells.build(layout["shells"], delta, root, district_seed))
 	return root
 
 
-## Set the lots (`DistrictLots.shifted`) as `lots` on `root`, with their lamps (`lot_lamps`) and the
-## fence of each fenced one stood (`LotFence`), and every one of their bays as `bays`.
-static func _park(planned: Array, lot_lamps: Array, root: Node2D) -> void:
+## Finish the lots `root` holds as `lots` (`_lots`): their lamps (`lot_lamps`) set, the fence of
+## each fenced one stood (`LotFence`), and every one of their bays set as `bays`.
+static func _park(lot_lamps: Array, root: Node2D) -> void:
+	var planned: Array = root.get_meta("lots")
 	var lots: Array = []
 	var bays: Array = []
 	var fences: Node2D = null
@@ -116,15 +118,16 @@ static func _street_furniture(
 		taken.bodies.append((tower["rect"] as Rect2).grow(_body()))
 	for landing: Rect2 in layout["landings"]:
 		taken.landings.append(DistrictLayout.shifted(landing, delta))
-	for lot: Dictionary in layout["lots"]:
+	var lots: Array = root.get_meta("lots")
+	for lot: Dictionary in lots:
 		for key: String in ["rect", "driveway", "mouth"]:
-			taken.lots.append(DistrictLayout.shifted(lot[key], delta))
+			taken.lots.append(lot[key])
 	var lamps := DistrictStreets.lamps(pavements, taken, root, district_seed)
 	root.set_meta("streetlights", lamps)
 	for lamp: Dictionary in lamps:
 		var size: Vector2 = lamp["size"]
 		taken.posts.append(Rect2((lamp["pos"] as Vector2) - size * 0.5, size))
-	var lot_lamps := _lot_lamps(_lots(layout, delta), root, district_seed)
+	var lot_lamps := _lot_lamps(lots, root, district_seed)
 	root.set_meta("lot_lamps", lot_lamps)
 	for lamp: Dictionary in lot_lamps:
 		var size: Vector2 = lamp["size"]

@@ -69,8 +69,10 @@ edge, off bays, aisle and driveway) or **low fence** (a solid anchored `lot_fenc
 and the tower; the street side stays open); and independently **worn** or fresh paint (worn: faded, broken lines and oil-stain
 decals, nothing solid).
 Tests: `worldgen/district_lots` (every structure and worn or fresh over the sweep; the fence and lamp data off the bays and aisle),
-`objects/street_bay_marks` (worn lots fade the bay lines);
-TODO(lot finish): the lot-finish tests (fence runs and lot lamps spawned, never in a bay, aisle or driveway, the lot still reachable, `lot_fence` twin).
+`objects/street_bay_marks` (worn lots fade the bay lines), `worldgen/district_lots_finish` (a fenced lot's `lot_fence` runs and a
+lit lot's one or two lamp posts stand, apart from the street lamps, off every bay, aisle, driveway and mouth), `objects/lot_fence`
+(solid, anchored, a twin 17 to 30 px high, carved on the nav map, stops a walker), `worldgen/lot_fence_runs` (runs stood end to end,
+pre-warmed art), `worldgen/district_lots_reach` and `district_lots_reach_a` (fence and lamps carved, every bay reachable).
 
 **P9. Keep clear.** Nothing solid (street lamp, clutter, podium, fence, lot lamp) stands in a lot's bays, aisle or driveway; no
 lamp or clutter in a driveway's mouth (the driveway's width plus `mouth_margin`, across the whole sidewalk).

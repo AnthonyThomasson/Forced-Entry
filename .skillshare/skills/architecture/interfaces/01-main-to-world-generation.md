@@ -9,7 +9,7 @@
 	 streets, and a ring of 16 roofless **shells**. The centre tower is the **house**: `force_plan` (any house or tower plan, else a
 	 tower plan by the seed), its front door on `front_entrance_world`. One seed reproduces the whole district. The root (a `Node2D`
 	 `District` at the origin, so every position is world space) carries the metas `house`, `towers`, `rooms`, `streets`, `shells`,
-	 `streetlights`, `clutter`, `walkways`, `lots` and `bays`. `MatchBuilder.stage` generates one when the spec names no `house`.
+	 `streetlights`, `clutter`, `walkways`, `lots`, `bays` and `lot_lamps`. `MatchBuilder.stage` generates one when the spec names no `house`.
    - District reads: `WorldGen.house_of(district) -> Node2D` (the house node, on which `get_rooms`, `get_openings`, `get_doors` and
 	 `get_lobbies` read as for a lone house; null for no district), `district_rooms(district) -> Array` (every tower's rooms in world
 	 space, the house's keys plain and a neighbour's `<block>:<key>`, block 0 to 8, so no two clash) and `district_bounds(district) ->
@@ -18,8 +18,8 @@
 	 `get_shells(district)`: `{ rect, node, holder }`; `get_district_street(district)`: `{ kind, role, rect, node, block }` per street
 	 floor, `kind` `street` (asphalt), `sidewalk` or `lot`) and `WorldGen.get_streetlights` / `get_clutter` on the district root (the
 	 lamps of every sidewalk, the sidewalk clutter).
-   - Parking reads: `DistrictReads.get_bays(district)` / `DistrictReads.get_lots(district)`, a record per bay / lot, in world space,
-	 empty for no district or with lots off. Their records: `domain-worldgen` (`lots.md`).
+   - Parking reads: `DistrictReads.get_bays` / `get_lots` / `get_lot_lamps` (the lit lots' posts, apart from `streetlights`), a record each, in world
+	 space, empty for no district or with lots off. Their records: `domain-worldgen` (`lots.md`).
    - `DistrictWalkways.of(district) -> Dictionary` — a district's walkway graph, for walking (a copy):
 	 `{ nodes, neighbours, blocks }`, `nodes` a `PackedVector2Array` of world-space waypoints, `neighbours` an `Array` parallel to it
 	 of `PackedInt32Array`s, the nodes a straight walk away (listed from both ends), `blocks` each node's block. Corner nodes mid-sidewalk round every block,

@@ -1,7 +1,7 @@
 12. **Objects / Character / Items / Vehicles / World Generation → Art** (leaf: the pixel-art engine; each domain owns its painters)
     - `PixelArt.warm(requests) -> void` + `finish_warming() -> void` — paint complete flat request dictionaries (`{ painter, size, color, opts, facing? }`) on one worker,
 	  under the cache mutex, and file their Images as textures on the main thread. A build never waits for it: a `render_flat` files the
-	  image the worker already painted for its key, else paints it synchronously, and the worker skips a key already cached. WorldGen supplies Objects' shared-district requests at boot; headless skips the call.
+	  image the worker painted for its key, else paints it synchronously, and the worker skips a key already cached. WorldGen supplies the district requests (lot fence lengths too) at boot; headless skips.
     - `PixelArt.render_flat(painter, size, color, opts := {}, facing := Vector2.DOWN) -> Texture2D` + `PixelArt.emissive_flat(...)` — a painter's ALBEDO for the 3D render:
 	  painted with no light (no bevel, cast shadow or glare), canonical (no facing, no angle step: one texture per piece and look), under the
 	  `|flat` cache key; a `warm` request prewarms it; `facing` (a decal's) turns the picture in quarter turns. Details: the flat-paint side file of `domain-art`.
