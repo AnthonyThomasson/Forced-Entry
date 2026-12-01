@@ -99,23 +99,27 @@ static func plan_ring(
 	focus: Array,
 	agent_radius: float = AGENT_RADIUS,
 ) -> void:
-	var site := site_of(region, house, [], agent_radius)
-	site.focus = focus
-	NavRing.add(region, site)
+	var held := NavWorld.site_holding(region)
+	if held != null:
+		held.focus = focus
+		NavRing.add(region, site_of(region, house, [], agent_radius))
 
 
-## A site over `house` and its `rooms` with the walkable footprint of the `NavWorld` that holds
-## `region` (the planning region `build` returned), so a district's re-bake covers its streets as
-## its first bake did.
+## A site over `house` and its `rooms` with the walkable footprint and the focus of the `NavWorld`
+## that holds `region` (the planning region `build` returned), so a district's re-bake covers its
+## streets as its first bake did.
 static func site_of(
 	region: NavigationRegion3D,
 	house: Node2D,
 	rooms: Array,
 	agent_radius: float = AGENT_RADIUS,
 ) -> NavSite:
-	var nav := region.get_parent() as NavWorld
-	var bounds := nav.site.bounds if nav != null else Rect2()
-	return NavSite.new(house, rooms, agent_radius, bounds)
+	var held := NavWorld.site_holding(region)
+	var made := NavSite.new(
+		house, rooms, agent_radius, Rect2() if held == null else held.bounds)
+	if held != null:
+		made.focus = held.focus
+	return made
 
 
 ## The steering region of `region` (the planning region `build` returned): the same house with the
@@ -460,7 +464,7 @@ static func _bake_avoid(
 		job,
 		origin,
 		func() -> void: entry["baking"] = false,
-		NavBake.frames_for((region.get_parent() as NavWorld).site, true),
+		NavBake.frames_for(NavWorld.site_holding(region), true),
 	)
 
 

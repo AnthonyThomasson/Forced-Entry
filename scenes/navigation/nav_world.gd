@@ -24,7 +24,7 @@ const NAV_SYNC_MS := 5000
 ## the `World2D`'s instance id, what `map_in` answers for a reader that holds the world and no node.
 ## An entry whose world is gone is dropped the next time one is added, and never answered.
 static var _bare: Dictionary = {}
-## The nav on each map (planning map RID -> instance id), for `on`.
+## The navs on each map (planning map RID -> their instance ids, the last added last), for `on`.
 static var _on_maps: Dictionary = {}
 
 ## The planning region, on the world's own navigation map; null with nothing baked (no rooms) or
@@ -41,7 +41,12 @@ var site: NavSite:
 var updater: NAV_UPDATER:
 	get:
 		return _updater
-## What `region`, `site` and `updater` read, and the holes overlay.
+## The holes overlay (`nav_debug.gd`): what it draws is read by its `furniture_holes` and
+## `character_holes`, and it is shown by `show_holes`.
+var overlay: NAV_DEBUG:
+	get:
+		return _debug
+## What `region`, `site`, `updater` and `overlay` read.
 var _region: NavigationRegion3D = null
 var _site: NavSite = null
 var _debug: NAV_DEBUG = null
@@ -76,13 +81,21 @@ static func add(parent: Node, of_site: Dictionary) -> NavWorld:
 	return nav
 
 
-## The nav whose planning region stands on the navigation map `map`, the last added when two share
-## it; null when none does (or its region has left the tree).
+## The site of the nav that holds the planning region `held`; null when none does.
+static func site_holding(held: Node) -> NavSite:
+	var nav := held.get_parent() as NavWorld
+	return null if nav == null else nav.site
+
+
+## The nav whose planning region stands on the navigation map `map`, the last added of those that
+## share it; null when none does (or its region has left the tree).
 static func on(map: RID) -> NavWorld:
-	var nav := instance_from_id(_on_maps.get(map, 0)) as NavWorld
-	if nav == null or nav.region == null or not nav.region.is_inside_tree():
-		return null
-	return nav
+	var ids: Array = _on_maps.get(map, [])
+	for i in range(ids.size() - 1, -1, -1):
+		var nav := instance_from_id(ids[i]) as NavWorld
+		if nav != null and nav.region != null and nav.region.is_inside_tree():
+			return nav
+	return null
 
 
 ## The planning map of the world `node` stands in; invalid for a node outside the tree.
@@ -128,10 +141,12 @@ static func _remember_bare(world: World2D, world3d: World3D) -> void:
 	_bare[world.get_instance_id()] = [weakref(world), weakref(world3d)]
 
 
-## The planning region of the nav `id` left the tree: the map has no nav (unless a later one took
-## it) and the routes remembered on it are dropped.
+## The planning region of the nav `id` left the tree: the nav is no longer one of the map's, and the
+## routes remembered on the map are dropped.
 static func _on_region_gone(map: RID, id: int) -> void:
-	if _on_maps.get(map, 0) == id:
+	var ids: Array = _on_maps.get(map, [])
+	ids.erase(id)
+	if ids.is_empty():
 		_on_maps.erase(map)
 	NavRoutes.forget(map)
 
@@ -205,7 +220,8 @@ func rebake_now(done := Callable(), steering_only := false) -> Array[NavBake]:
 
 ## Whether `point` (world space) keeps `margin` px from every hole carved for a solid piece (or an
 ## open door's leaf) under the site's root. The holes are read once a physics frame, so a caller
-## trying many points pays for one read.
+## trying many points pays for one read, and a piece moved after the first ask of a frame is seen
+## only from the next.
 func clear_of_furniture(point: Vector2, margin: float) -> bool:
 	if Engine.get_physics_frames() != _holes_frame:
 		_holes_frame = Engine.get_physics_frames()
@@ -256,7 +272,7 @@ func _bake_maps() -> void:
 	NavSource.remember(_region, job)
 	_region.set_navigation_map(planning)  # before it enters the tree, or it takes the viewport's
 	add_child(_region)
-	_on_maps[planning] = get_instance_id()
+	(_on_maps.get_or_add(planning, []) as Array).append(get_instance_id())
 	_region.tree_exited.connect(
 		NavWorld._on_region_gone.bind(planning, get_instance_id()), CONNECT_ONE_SHOT)
 	# NavBuilder's own, with the steering maps' lifecycle.

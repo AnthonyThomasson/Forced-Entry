@@ -60,6 +60,17 @@ func setup(house: Node2D) -> void:
 		queue_redraw()
 
 
+## The furniture holes drawn, each a closed world-space polygon, as of the last snapshot (none was
+## taken while `show_holes` stayed off).
+func furniture_holes() -> Array:
+	return _holes.duplicate()
+
+
+## The holes of the characters at rest drawn, as `furniture_holes` is.
+func character_holes() -> Array:
+	return _character_holes.duplicate()
+
+
 ## Take the holes of the house `setup` was given as they stand now.
 func _snapshot() -> void:
 	if _house == null or not is_instance_valid(_house):

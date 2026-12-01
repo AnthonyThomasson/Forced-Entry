@@ -43,6 +43,8 @@ var _character_baseline: Array = []
 ## the bake lands (the baseline is set from what that bake
 ## carved, so it is caught then).
 var _baking := false
+## The planning re-bakes begun: a landing of any but the latest has been superseded.
+var _generation := 0
 ## A district's planning gather in progress, a step a physics frame (`_physics_process`). Null
 ## between gathers.
 var _gather: NavGather = null
@@ -88,7 +90,7 @@ func _physics_process(_delta: float) -> void:
 		_gather = null
 		NavRebake.swap(
 			_region, gathered.site, gathered.job, gathered.ring,
-			_on_landed.bind(gathered.furniture),
+			_on_planned.bind(gathered.furniture, _generation),
 		)
 	if _tick != null and _tick.step():
 		var made := _tick
@@ -147,9 +149,10 @@ func start() -> void:
 ## Re-bake now, moved or not (`NavWorld.rebake_now`): the footprints read and both bakes started in
 ## this call, whatever a tick has under way dropped (its footprints are older). The planning region
 ## and its ring go through the same swap as a tick's (`NavRebake.planning`), `done` called once they
-## have landed; the steering region (or the district's tiles that changed) is baked at once.
-## `steering_only` starts no planning bake and calls `done` in the call. The baselines and what
-## shows the holes follow as a tick's do. Returns the planning bakes started.
+## have landed; the steering region (or the district's tiles that changed) is baked at once. A
+## planning bake already in flight is superseded (`_on_planned`). `steering_only` starts no planning
+## bake and calls `done` in the call. The baselines and what shows the holes follow as a tick's do.
+## Returns the planning bakes started.
 func rebake_now(done: Callable, steering_only: bool) -> Array[NavBake]:
 	var bakes: Array[NavBake] = []
 	if _region == null or not is_instance_valid(_region) or not is_instance_valid(_house):
@@ -167,9 +170,10 @@ func rebake_now(done: Callable, steering_only: bool) -> Array[NavBake]:
 		if _gather != null:
 			_gather.abandon()
 			_gather = null
-		_baking = true
+		var generation := _begin_planning()
 		bakes = NavRebake.planning(
-			_region, _site, furniture, _on_forced_landed.bind(furniture, done), walls)
+			_region, _site, furniture,
+			_on_forced_landed.bind(furniture, done, generation), walls)
 	NavRebake.steering(_region, _site, furniture, characters, walls)
 	_character_baseline = characters
 	rebaked.emit()
@@ -228,7 +232,7 @@ func _apply(made: NavTick) -> void:
 	# Against the baseline as it stands: a bake that landed during the tick's frames carved these
 	# very holes, and a gather of them again would be a bake of nothing new.
 	if not _baking and NavTick.moves(_baseline, made.furniture, move_threshold):
-		_baking = true
+		_begin_planning()
 		_gather = NavGather.new(_region, _site, _baseline, made.furniture)
 
 
@@ -243,9 +247,23 @@ func _on_landed(furniture: Array) -> void:
 	rebaked.emit()
 
 
-## `_on_landed` for `rebake_now`'s planning bake, then its caller's `done`.
-func _on_forced_landed(furniture: Array, done: Callable) -> void:
-	_on_landed(furniture)
+## Note that a planning re-bake is under way, superseding any before it; its number.
+func _begin_planning() -> int:
+	_baking = true
+	_generation += 1
+	return _generation
+
+
+## The planning bake numbered `generation` landed. A superseded one says nothing: the later bake is
+## still in flight, so the re-baker stays busy and the baseline waits for what that one carved.
+func _on_planned(furniture: Array, generation: int) -> void:
+	if generation == _generation:
+		_on_landed(furniture)
+
+
+## `_on_planned` for `rebake_now`'s planning bake, then its caller's `done`, superseded or not.
+func _on_forced_landed(furniture: Array, done: Callable, generation: int) -> void:
+	_on_planned(furniture, generation)
 	if done.is_valid():
 		done.call()
 
@@ -255,8 +273,8 @@ func _on_forced_landed(furniture: Array, done: Callable) -> void:
 ## it parsed, for a house's steering bake to share.
 func _rebake_planning(furniture: Array) -> Dictionary:
 	var walls := NavTiles.walls_after(_region, _site, _baseline, furniture)
-	_baking = true
-	NavRebake.planning(_region, _site, furniture, _on_landed.bind(furniture), walls)
+	NavRebake.planning(
+		_region, _site, furniture, _on_planned.bind(furniture, _begin_planning()), walls)
 	return walls
 
 

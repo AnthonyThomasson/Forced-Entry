@@ -3,8 +3,6 @@ extends GameTest
 ## holes and the orange holes of the characters at rest. A standing puppet is one, a walking puppet
 ## is none until it stops, and a puppet that dies drops out; the overlay follows each re-bake.
 
-const Lookup := preload("res://tests/_general/overlay_lookup_probe.gd")
-
 
 func describe() -> Dictionary:
 	return {
@@ -27,7 +25,7 @@ func configure(s: TestSetup) -> void:
 
 ## The overlay's character holes, as the polygons it will draw.
 func _characters(dbg: Node) -> Array:
-	return dbg.get("_character_holes")
+	return dbg.character_holes()
 
 
 ## Where a hole is: the mean of its points.
@@ -39,7 +37,7 @@ func _centre(hole: PackedVector2Array) -> Vector2:
 
 
 func run(t: TestContext) -> void:
-	var dbg: Node = Lookup.named(t.world.match_handle.nav, "NavDebug")
+	var dbg: Node = t.world.match_handle.nav.overlay
 	t.check(dbg.get("show_holes"), "the overlay is on")
 	t.puppet(&"walker").walk(Vector2.RIGHT)
 
@@ -56,7 +54,7 @@ func run(t: TestContext) -> void:
 		2.0,
 		"and it is where the standing character is",
 	)
-	t.expect_eq((dbg.get("_holes") as Array).size(), 1, "the shelf is the one furniture hole")
+	t.expect_eq(dbg.furniture_holes().size(), 1, "the shelf is the one furniture hole")
 
 	var two_holes := func(): return _characters(dbg).size() == 2
 	t.check(
@@ -69,4 +67,4 @@ func run(t: TestContext) -> void:
 		await t.until(one_hole, 5.0),
 		"a character that dies drops out of the overlay (%d)" % _characters(dbg).size(),
 	)
-	t.expect_eq((dbg.get("_holes") as Array).size(), 1, "the furniture hole stays")
+	t.expect_eq(dbg.furniture_holes().size(), 1, "the furniture hole stays")

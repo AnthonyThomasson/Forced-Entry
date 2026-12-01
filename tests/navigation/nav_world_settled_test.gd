@@ -2,10 +2,11 @@ extends GameTest
 ## Interface 9: `NavWorld`, one world's nav, and its one ready rule, `settled()`. `add` bakes in the
 ## call, but a map takes a region in a frame or more later, so the nav is not settled when `add`
 ## returns; `start()` waits until it is and starts the re-baker's ticks. A second nav in the same
-## world is the map's (`NavWorld.on`: the last one wins) and the map is unsettled again until it has
-## taken the new house in. `start(false)` waits for nothing, and a world freed while `start` waits
-## still hands its caller back. Each house is built in a world of its own (`MainProbe.viewport`), as
-## a match's is.
+## world is the map's (`NavWorld.on`: the last one wins, until it leaves and the earlier one answers
+## again) and the map is unsettled again until it has taken the new house in. A nav whose planning
+## map answers and whose steering map does not is not settled. `start(false)` waits for nothing, and
+## a world freed while `start` waits still hands its caller back. Each house is built in a world of
+## its own (`MainProbe.viewport`), as a match's is.
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 ## Far from the first house: nothing of the first mesh is near the second.
@@ -32,6 +33,7 @@ func run(t: TestContext) -> void:
 	viewport.add_child(world)
 	await _check_start(t, world)
 	await _check_second(t, world)
+	await _check_steering_lags(t)
 	await _check_freed(t)
 
 
@@ -49,8 +51,9 @@ func _check_start(t: TestContext, world: Node2D) -> void:
 	t.check(steering.is_valid() and NavBuilder.ready(steering), "the steering map answers too")
 
 
-## A second house into the same world, started without a wait.
+## A second house into the same world, started without a wait, then taken out again.
 func _check_second(t: TestContext, world: Node2D) -> void:
+	var first := NavWorld.on(NavWorld.map_of(world))
 	var nav := _add(world, 6, FAR)
 	var map := NavWorld.map_of(world)
 	t.check(NavWorld.on(map) == nav, "the second nav on the map is the map's")
@@ -70,6 +73,32 @@ func _check_second(t: TestContext, world: Node2D) -> void:
 	t.check(
 		NavBuilder.snap(map, centre).distance_to(centre) < NEAR,
 		"and a snap at the second house lands on it",
+	)
+	nav.queue_free()
+	await t.frames(2)
+	t.check(NavWorld.on(map) == first, "the first is the map's again once the second has left")
+
+
+## The planning map answers while the steering map does not: it is held back on the server, as a
+## map is that has not synchronized yet.
+func _check_steering_lags(t: TestContext) -> void:
+	var viewport := MainProbe.viewport(t)
+	var world := Node2D.new()
+	viewport.add_child(world)
+	var nav := _add(world, 5, Vector2.ZERO)
+	var map := NavWorld.map_of(world)
+	var steering := NavBuilder.steering_map(map)
+	NavigationServer3D.map_set_active(steering, false)
+	if not t.require(
+		await t.until(func() -> bool: return NavBuilder.ready(map), 5.0),
+		"premise: the planning map answers",
+	):
+		return
+	t.check(not nav.settled(), "not settled while the steering map does not answer")
+	NavigationServer3D.map_set_active(steering, true)
+	t.check(
+		await t.until(func() -> bool: return nav.settled(), 5.0),
+		"settled once it does",
 	)
 
 

@@ -140,10 +140,10 @@ func _note_target(watch: Dictionary, npc: Node, agent: NavigationAgent3D) -> voi
 	watch["targets"][npc.name] = { "point": point, "off": off }
 
 
-## How the maps of `viewport`'s world stand on the frame `npc` enters: `{ npc, settled,
-## planning_house, steering_house
-## }` (`settled`: the world's nav is, with a steering map to wait for; `*_house `: the map's closest
-## point to a room's centre belongs to the house's own region).
+## How the maps of `viewport`'s world stand on the frame `npc` enters:
+## `{ npc, settled, planning_house, steering_house }`. `settled`: the world's nav is, with a
+## steering map to wait for. The `*_house` pair: whether that map's closest point to a room's centre
+## belongs to the house's own region.
 func _maps_now(viewport: SubViewport, npc: Node) -> Dictionary:
 	var map: RID = NavWorld.map_of(viewport)
 	var steering := NavBuilder.steering_map(map)

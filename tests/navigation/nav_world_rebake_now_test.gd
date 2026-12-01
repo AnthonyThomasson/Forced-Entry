@@ -5,7 +5,6 @@ extends GameTest
 ## re-baked in the call, where `done` is called too. A forced re-bake is taken in as a tick's is:
 ## the overlay follows it, and the re-baker's next ticks find nothing left to do.
 
-const Lookup := preload("res://tests/_general/overlay_lookup_probe.gd")
 ## Where the shelf stands, and where it is shoved to: out of the way of the line across the arena.
 const SHELF := Vector2(300, 150)
 const ASIDE := Vector2(300, 80)
@@ -85,8 +84,7 @@ func _check_taken_in_as_a_tick(t: TestContext, nav: NavWorld) -> void:
 	var landed := [false]
 	nav.rebake_now(func() -> void: landed[0] = true)
 	nav.updater.enabled = true
-	var overlay := Lookup.named(nav, "NavDebug")
-	var holes: Array = overlay.get("_holes")
+	var holes: Array = nav.overlay.furniture_holes()
 	t.expect_eq(holes.size(), 1, "premise: the shelf is the one hole")
 	t.check(
 		_centre(holes[0]).distance_to(ASIDE) < 5.0,

@@ -430,7 +430,7 @@ func _apply_child_props(character: Node, a: Dictionary) -> void:
 
 
 ## Apply the switch rows that target a node of the built world, each found by its `path`: the
-## properties read in turn from this world.
+## properties read in turn from this world. A path that names nothing is an error.
 func _apply_world_switches(switches: Dictionary) -> void:
 	for switch_name in switches:
 		var row: Dictionary = TestSwitches.row(switch_name).get("world", {})
@@ -439,6 +439,9 @@ func _apply_world_switches(switches: Dictionary) -> void:
 		var target: Object = self
 		for step: String in String(row["path"]).split(":"):
 			target = null if target == null else target.get(step)
-		if target != null:
-			for prop in row["props"]:
-				target.set(prop, switches[switch_name])
+		if target == null:
+			push_error(
+				"TestWorld: switch '%s' names nothing at '%s'" % [switch_name, row["path"]])
+			continue
+		for prop in row["props"]:
+			target.set(prop, switches[switch_name])

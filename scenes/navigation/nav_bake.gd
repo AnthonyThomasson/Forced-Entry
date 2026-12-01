@@ -61,10 +61,10 @@ var _job: Dictionary
 ## The game frames a bake lands after its start, for `site` (what its maps are baked from) and the
 ## kind of bake: a district (its site has the outline's bounds) lands its planning bake after
 ## `NavBakeConfig.district_frames` and an avoid map's (`avoid`) after `NavBakeConfig.avoid_frames`;
-## a lone house, either, after `NavBakeConfig.house_frames`. `ring` is the planning ring's bake
-## (`NavBakeConfig.ring_frames`).
+## a lone house, either, after `NavBakeConfig.house_frames`, as does no site (null). `ring` is the
+## planning ring's bake (`NavBakeConfig.ring_frames`).
 static func frames_for(site: NavSite, avoid := false, ring := false) -> int:
-	if not site.bounds.has_area():
+	if site == null or not site.bounds.has_area():
 		return NavBakeConfig.house_frames
 	if ring:
 		return NavBakeConfig.ring_frames
