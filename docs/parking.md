@@ -14,9 +14,12 @@ aisle, driveway, lot finish).
 their own (`[seed, "lots"]`, per block `[seed, "lot", block]` and `[seed, "lot_finish", block]`), so no other draw shifts. A seed
 reproduces its lots exactly. `WorldGenLotConfig.enabled` (test switch `worldgen.lots`) turns lots off: a district is then built
 exactly as before. The worlds pinned to a layout run with lots off.
-Tests: `worldgen/district_lots` (2 or 3 lots over a sweep of seeds, one per block, the same twice), `navigation/bake_matches_recorded_colliders`,
-`navigation/steering_seams_welded_seed_5` and the civilian pocket tests (`ai/civilian/civilian_leaves_a_sealed_pocket`, `civilian_match_start_seed_98` and the
-rest that name `worldgen.lots`: lots off, their pinned worlds unchanged).
+Tests: `worldgen/district_lots` (2 or 3 lots over a sweep of seeds, one per block, the same twice),
+`navigation/bake_matches_recorded_colliders`, `navigation/steering_seams_welded_seed_5`,
+`ai/civilian/civilian_hides_in_a_tower`, `ai/civilian/civilian_flees_away_from_a_shot`,
+`ai/civilian/civilian_match_start_seed_98`, `ai/civilian/civilian_never_runs_past_the_shooter`,
+`ai/civilian/civilian_leaves_a_sealed_pocket`, `ai/civilian/civilian_turns_from_a_shot_ahead`,
+`lighting/light_3d_dusk_and_sky` (the last nine run with lots off: their pinned worlds are as before).
 
 **P2. Where.** Per lot the seed picks one position: **a** beside the tower, on either side, aisle parallel to the front street with
 one row of nose-in bays behind it; **b** beside the tower, aisle running from the front street into the block with a row of
@@ -34,19 +37,23 @@ Tests: `worldgen/district_lots` (the blocks without a lot as in the district bui
 
 **P4. Three bay variants.** **Compact** (a car only, tight), **standard** (a car that opens both front doors whatever is parked in the
 neighbouring bays) and **large** (a van that opens its front-left door likewise), sizes in `WorldGenLotConfig.bay_sizes` (World
-Generation; it names no vehicle); depths fit a car (220) or van (260) lengthwise. Every lot has at least one bay of each
-variant, the rest drawn by weights. Bays are painted as white lines on the lot's asphalt.
+Generation; it names no vehicle); depths fit a car (220) or van (260) lengthwise. A neighbour may stand against the line the two
+bays share, over its paint to the far edge (half `line_width` past the line's centre), so the widths are at least a car's 110
++ 2 x 54.06 (its door's reach) + `line_width` 4 = **222.1** (standard; 226) and a van's 125 + 2 x 51.26 + 4 = **231.5** (large; 236).
+Every lot has at least one bay of each variant, the rest drawn by weights. Bays are painted as white lines on the lot's asphalt,
+worn paint faded and broken.
 Tests: `worldgen/district_lots` (a bay of each variant per lot, each at least as big as what it holds, the standard and large
-ones at least self-contained widths 218.1 and 227.5, compact tight).
+ones at least the widths above, compact tight), `objects/street_bay_marks` (the lines laid, worn ones faded),
+`worldgen/district_lots_paint` (the lots' lines painted on their floors).
 
 **P5. A bay takes its vehicle.** A real car parked nose-in in the middle of a compact and of a standard bay, and a real van in a
 large bay, lies wholly inside the bay's lines (the lines centred on its sides and back) and within its depth.
 Tests: `vehicle/bay_fit` (bays laid from `WorldGenLotConfig` in an arena).
 
-**P6. Doors open beside neighbours.** With cars in both neighbouring bays, compact ones (the narrowest) pushed to the lines they
-share with the bay and one forward, one back, a car in a standard bay boards by both front doors and a van in a large bay by its
-front-left door (V1, `docs/vehicles.md`), each time opening only that door. The width is self-contained: no variant
-rule between neighbours. A neighbour 10 px nearer than its lines let it blocks the door (the test's control).
+**P6. Doors open beside neighbours.** With cars in both neighbouring bays, compact ones (the narrowest) standing against the lines they
+share with the bay, a car in a standard bay boards by both front doors and a van in a large bay by its front-left door (V1,
+`docs/vehicles.md`), each time opening only that door. The width is self-contained: no rule between neighbours' variants.
+Controls: a neighbour 4 px nearer blocks the car's front-left, the car's front-right and the van's front-left door.
 Tests: `vehicle/bay_doors_open`.
 
 ## The ways and the finish
@@ -61,8 +68,8 @@ Tests: `worldgen/district_lots_clear` (widths, the driveway the sidewalk's depth
 edge, off bays, aisle and driveway) or **low fence** (a solid anchored `lot_fence` piece along the sides away from the street
 and the tower; the street side stays open); and independently **worn** or fresh paint (worn: faded, broken lines and oil-stain
 decals, nothing solid).
-Tests: `worldgen/district_lots` (every structure and worn or fresh over the sweep; the fence and lamp data off the bays and aisle);
-TODO(bay paint): `objects/street_bay_marks` (the bay lines laid, worn lots fade them);
+Tests: `worldgen/district_lots` (every structure and worn or fresh over the sweep; the fence and lamp data off the bays and aisle),
+`objects/street_bay_marks` (worn lots fade the bay lines);
 TODO(lot finish): the lot-finish tests (fence runs and lot lamps spawned, never in a bay, aisle or driveway, the lot still reachable, `lot_fence` twin).
 
 **P9. Keep clear.** Nothing solid (street lamp, clutter, podium, fence, lot lamp) stands in a lot's bays, aisle or driveway; no

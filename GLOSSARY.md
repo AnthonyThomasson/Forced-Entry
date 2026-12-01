@@ -53,7 +53,7 @@ _Avoid_: city, map (the navigation map), level
 
 **Block**:
 One cell of the district's grid: a tower and the sidewalks round it. The streets run between blocks.
-_Avoid_: plot, cell (a lot is a parking lot, below)
+_Avoid_: lot (a parking lot is the lot, below), plot, cell
 
 **Tower**:
 An enterable building of a district whose ground floor is built: the walls, doors, furniture and lit rooms of a floor
@@ -76,8 +76,8 @@ _Avoid_: sidewalk graph, path network, nav map (the navigation map)
 **Parking lot**:
 A stretch of asphalt inside a block, beside or behind its tower, where cars park: painted bays, an aisle and a driveway
 across the sidewalk to the street it borders. The seed gives 2 or 3 blocks of a district one (`docs/parking.md`). Not a
-block, and not sidewalk: no civilian starts in it.
-_Avoid_: lot (alone, a block), car park, garage
+block, and not sidewalk: no civilian starts in it. Called a **lot** for short (the code does: `get_lots`).
+_Avoid_: car park, garage
 
 **Bay**:
 One painted parking space of a lot, nose-in, in one of three bay variants. Published by `DistrictReads.get_bays` with the

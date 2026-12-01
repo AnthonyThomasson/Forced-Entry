@@ -10,9 +10,10 @@ static var count_min: int = 2
 static var count_max: int = 3
 ## A bay of each variant, px: across (x) and nose to tail (y). A compact bay takes a car (220 x
 ## 110) with a few px to spare. A standard bay is wide enough for a car to open both its front
-## doors (54.06 px out) with its neighbour parked anywhere inside its own lines, so it is at least
-## 218.1 across; a large one likewise for a van's (260 x 125) front-left door (51.26 px), at least
-## 227.5. No size depends on the neighbour's variant.
+## doors (54.06 px out) with its neighbour parked anywhere against the line they share, up to
+## the paint's far edge, so it is at least 110 + 2 x 54.06 + `line_width` = 222.1 across; a large
+## one likewise for a van's (260 x 125) front-left door (51.26 px), at least 125 + 2 x 51.26 +
+## `line_width` = 231.5. No size depends on the neighbour's variant.
 static var bay_sizes := {
 	"compact": Vector2(126.0, 240.0),
 	"standard": Vector2(226.0, 240.0),

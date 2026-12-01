@@ -17,11 +17,12 @@ const AGAIN := 6
 const VARIANTS := ["compact", "standard", "large"]
 ## The least width and depth of a bay (px), from the vehicles' own sizes (a car 220 x 110, a van
 ## 260 x 125) and, for the standard and large ones, the room a front door swings in whatever is
-## parked beside (a car's reaches 54.06 px out, a van's front-left 51.26).
+## parked beside, a neighbour touching the line's paint (a car's reaches 54.06 px out, a van's
+## front-left 51.26, the line 4 px wide: 110 + 2 x 54.06 + 4, 125 + 2 x 51.26 + 4).
 const LEAST := {
 	"compact": Vector2(110.0, 220.0),
-	"standard": Vector2(218.1, 220.0),
-	"large": Vector2(227.5, 260.0),
+	"standard": Vector2(222.1, 220.0),
+	"large": Vector2(231.5, 260.0),
 }
 ## A compact bay is tight: no room for both a car's doors (px).
 const COMPACT_MOST := 160.0
