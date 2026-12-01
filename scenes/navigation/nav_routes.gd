@@ -51,7 +51,7 @@ static func route(map: RID, from: Vector2, to: Vector2) -> PackedVector2Array:
 	return answer
 
 
-## Whether any route asked of `map` is still kept.
+## Whether any route asked of `map` is still kept: a test's read.
 static func holds(map: RID) -> bool:
 	return _answers.has(map)
 

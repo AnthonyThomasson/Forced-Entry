@@ -2,8 +2,8 @@ extends GameTest
 ## A map the navigation domain made and released keeps nothing learned of it (#280): a district's
 ## steering map, an avoid map and its planning ring map are each asked a snap and a route while they
 ## stand, then the planning region is freed, which releases all three. A freed map's id is never
-## used again and a query of it is an engine error, so what is asserted is that the caches no longer
-## hold it.
+## used again and a query of it is an engine error, so what is asserted is that the server no longer
+## lists it and the caches no longer hold it.
 
 const SEED := 7
 ## How long (sim s) a map may take to answer: it is baked and taken in on the server's threads.
@@ -62,6 +62,14 @@ func run(t: TestContext) -> void:
 	if not t.require(not is_instance_valid(region), "premise: the planning region is freed"):
 		return
 	for kind: String in maps:
+		var made: RID = maps[kind]
+		t.check(
+			await t.until(
+				func() -> bool: return not NavigationServer3D.get_maps().has(made),
+				WAIT,
+			),
+			"the released %s map is freed" % kind,
+		)
 		t.check(not NavSnaps.holds(maps[kind]), "no snap of the released %s map is kept" % kind)
 		t.check(not NavRoutes.holds(maps[kind]), "no route of the released %s map is kept" % kind)
 

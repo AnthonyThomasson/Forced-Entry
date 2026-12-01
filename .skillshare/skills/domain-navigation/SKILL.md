@@ -22,7 +22,7 @@ A leaf: it builds the maps; all else pathfinds. Takes a plain `rooms` array and 
 | `nav_bake.gd` (`NavBake`), `nav_turns.gd`, `nav_bake_config.gd` | `NavBake`: one planning bake's thread and landing on a fixed `GameClock` frame (not `Engine.get_physics_frames()`: it runs through a pause). `NavTurns`: 3 bake at once, the rest wait. `NavBakeConfig`: the frames per kind of bake. |
 | `nav_tiles.gd` (`NavTiles`), `nav_tile_bake.gd`, `nav_tile_burst.gd`, `nav_seams.gd`, `nav_settle.gd` | A district's steering tiles (each baked on a worker thread), the wall cache. `NavTileBake`: a bake in flight. `NavTileBurst`: a tick's tiles started a frame each, landed together. `NavSeams`: border welds. `NavSettle`: settling under 0.1 px is no change. |
 | `nav_ring.gd` (`NavRing`) | A district's planning ring: a small map of the match building. |
-| `nav_ready.gd`, `nav_snaps.gd`, `nav_plan.gd`, `nav_world.gd`, `nav_maps.gd` | `NavReady`: does a map answer yet. `NavSnaps`: what `snap` learned. `NavPlan`: queries. `NavWorld`: a node's map. `NavMaps`: make/free. |
+| `nav_ready.gd`, `nav_snaps.gd`, `nav_plan.gd`, `nav_world.gd`, `nav_maps.gd` | `NavReady`: does a map answer. `NavSnaps`: what `snap` learned. `NavPlan`: queries. `NavWorld`: a node's map. `NavMaps`: make/release. |
 | `nav_routes.gd` (`NavRoutes`) | The exact route answers remembered between planning-map re-bakes, and `iterations(map)`. |
 | `nav_union.gd` (`NavUnion`) | Fuses overlapping footprints. |
 | `nav_merge.gd` (`NavMerge`) | Merges the baker's polygons where their union is convex (`baker.md`). |
