@@ -7,6 +7,8 @@ extends GameTest
 ## where a tile is wider than it is long. Read through `DistrictLayout.compute`,
 ## `DistrictWalkways.build` and a built district's street floors (`DistrictReads`). Every crossing
 ## and glyph it lays is of a size `DistrictPrewarm.street_requests` warms, so none is painted cold.
+## An outer road has no walkway crossing or shell parting: only its reported width and the
+## district's growth are checked.
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const StreetMesh := preload("res://scenes/objects/art/street_mesh.gd")
@@ -23,6 +25,8 @@ const SHELL_PART := 20.0
 ## `[the roads are along y, which of the four, its width]`: an inner road each way. 340 is wider
 ## than some of this seed's road tiles are long; 260 than none.
 const CASES := [[true, 1, 340.0], [false, 2, 260.0]]
+## The last road along x, on the district's far edge.
+const OUTER_CASE := [false, 3, 320.0]
 ## A lane dash and its paint lie this near (px) the road's middle line.
 const MIDDLE := 6.0
 
@@ -61,6 +65,9 @@ func run(t: TestContext) -> void:
 		district.queue_free()
 		_set_widths(_widths(), _widths())
 		await t.frames(2)
+	var outer := _widen(t, OUTER_CASE)
+	_check_moved(t, outer, plain, DistrictLayout.compute(SEED, ""))
+	_set_widths(_widths(), _widths())
 
 
 ## Widen the road of `case` alone, and check the layout reports it so.

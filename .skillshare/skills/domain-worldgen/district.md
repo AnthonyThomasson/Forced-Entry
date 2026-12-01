@@ -7,7 +7,7 @@ position it reports is world space) carries the metas that `WorldGen` and `Distr
 
 | File | Role |
 |---|---|
-| `district_layout.gd` (`DistrictLayout.compute(seed, force_plan)`) | Pure data from a seed, built before any node: per block its plan, turn, footprint and tower corner; the street tiles with their marks; the `landings` (each crossing and the sidewalk at both ends); the 16 shell rects; the streets' `extent`. |
+| `district_layout.gd` (`DistrictLayout.compute(seed, force_plan)`) | Pure data from a seed, before any node: per block its plan, turn, footprint and tower corner; marked street tiles; `landings` (each crossing and its end sidewalks); 16 shell rects; street `extent`; `roads` widths (`{across, down}`). |
 | `district_spawner.gd` (`DistrictSpawner`) | Builds it: streets, a tower per block, the lamps and clutter, the shells. Shifts the layout so the house's front door lands on the entrance. |
 | `district_keepouts.gd` (`DistrictKeepouts`) | What the street furniture keeps clear of (the doorway zones, the crossings' landings, the towers' bodies and the lamp posts) and `clear(rect)`, the one rule for lamps and clutter. |
 | `district_streets.gd` (`DistrictStreets`) | The street floors, the lamps along every block's sidewalks and the sidewalk clutter. |
@@ -20,7 +20,7 @@ position it reports is world space) carries the metas that `WorldGen` and `Distr
 | `street_lamps.gd` (`StreetLamps`) | Lamp runs and the door rule, shared with a lone house's street. |
 | `world_gen_district_config.gd`, `world_gen_tower_config.gd`, `world_gen_shell_config.gd` | Tuning: the grid's streets, sidewalks, shell ring, crossings, lamps and clutter; a tower's podium, shadow and body; a shell's decor. |
 
-Tests share `tests/_worldgen/district_probe.gd` (`District`: the spec's grid, `covered` / `piece_at` over street pieces, `digest` of a built district).
+Tests share `tests/_worldgen/district_probe.gd` (`District`: the spec's grid, `covered` / `piece_at` over street pieces, a built district's `digest`).
 
 ## Plans and room types
 
@@ -50,7 +50,7 @@ is never rotated, so the lobby's words stay upright.
 - Per block `hash([seed, "plan", block])` draws the plan, `[seed, "facing", block]` the turn (so the front faces one of its block's four
   streets) and `[seed, "tower", block]` the tower's own build seed. Each column is as wide as its widest tower, each row as deep as its
   deepest; a tower stands against the edge of its block that its front faces, so its front wall sits on that street's sidewalk.
-  Sidewalks are `sidewalk` deep round each block (those wholly under a tower are left out).
+  Sidewalks are `sidewalk` deep round each block (sidewalk tiles wholly under a tower are left out).
 - **Road widths:** one per road (`road_widths_across` / `_down`, all 200); all built from it follows. Wider than `tile_max`, it
   is cut across. A road tile's direction is `along_x` (in `marks`), never its shape.
 - Every street floor goes through `FloorFactory` from `GeneralCatalog.STREET` as a lone house's ring does (no sound surface, street
