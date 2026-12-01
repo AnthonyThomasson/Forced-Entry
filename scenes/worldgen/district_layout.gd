@@ -28,7 +28,7 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 
 
 ## The layout of the district of `district_seed` with `force_plan` ("" for none) in the centre:
-## `{ blocks, streets, shells, extent }`.
+## `{ blocks, streets, landings, shells, extent, roads }`.
 ##   blocks:  per block 0 to 8 (row by row) `{ block, plan, turn, outward, tower_seed, size, front,
 ##            area, corner }`: its plan, its quarter turns and the way its front faces, the seed of
 ##            its build, its footprint, the front door from that footprint's top-left, the block's
@@ -38,17 +38,20 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##            its index; those wholly under the tower are left out), of a road segment between two
 ##            junctions or a junction (`kind` `street`, `role` `road` or `junction`, `block` -1). A
 ##            road tile at a junction carries that arm's `crossings` and lane `glyphs` (the marks
-##            street_marks.gd lays).
+##            street_marks.gd lays). A road tile also carries `along_x`, whether its road runs along
+##            x: a wide road's tile may be wider than long, so its shape does not say.
 ##   landings: the rects no lamp or clutter may stand in: each crossing and the sidewalk at both
 ##            ends of it.
 ##   shells:  the rect of each of the 16 shells.
 ##   extent:  the rect of the streets (the shells stand past it).
+##   roads:   `{ across, down }`, the width of each of the eight roads: the four along y left to
+##            right, the four along x top to bottom (copies of `WorldGenDistrictConfig`'s).
 static func compute(district_seed: int, force_plan: String) -> Dictionary:
 	var blocks: Array = []
 	for block in GRID * GRID:
 		blocks.append(_block(district_seed, force_plan, block))
-	var across := _axis(_lengths(blocks, true))
-	var down := _axis(_lengths(blocks, false))
+	var across := _axis(_lengths(blocks, true), WorldGenDistrictConfig.road_widths_across)
+	var down := _axis(_lengths(blocks, false), WorldGenDistrictConfig.road_widths_down)
 	for block: Dictionary in blocks:
 		_place(block, district_seed, across, down)
 	var tiles := _tiles(_streets(across, down), blocks, district_seed)
@@ -58,6 +61,7 @@ static func compute(district_seed: int, force_plan: String) -> Dictionary:
 		"landings": _landings(tiles),
 		"shells": _shells(across, down),
 		"extent": Rect2(0.0, 0.0, across["length"], down["length"]),
+		"roads": { "across": across["widths"], "down": down["widths"] },
 	}
 
 
@@ -109,21 +113,27 @@ static func _lengths(blocks: Array, across: bool) -> Array:
 	return lengths
 
 
-## One axis of the grid: the start of each of its four roads and three block pavements, and its
-## total length. A road is `street_width` across, a pavement its track plus a sidewalk each side.
-static func _axis(lengths: Array) -> Dictionary:
-	var road := WorldGenDistrictConfig.street_width
+## One axis of the grid: the start and width of each of its four roads, the start of each of its
+## three block pavements, and its total length. A road is its own of `widths` across, a pavement its
+## track plus a sidewalk each side.
+static func _axis(lengths: Array, widths: Array[float]) -> Dictionary:
 	var side := WorldGenDistrictConfig.sidewalk
 	var roads: Array = []
 	var pavements: Array = []
 	var at := 0.0
 	for track in GRID:
 		roads.append(at)
-		at += road
+		at += widths[track]
 		pavements.append(at)
 		at += lengths[track] + side * 2.0
 	roads.append(at)
-	return { "roads": roads, "pavements": pavements, "lengths": lengths, "length": at + road }
+	return {
+		"roads": roads,
+		"widths": widths.duplicate(),
+		"pavements": pavements,
+		"lengths": lengths,
+		"length": at + widths[GRID],
+	}
 
 
 ## Give `block` its area and its tower's top-left corner: against the edge of the area its front
@@ -164,7 +174,6 @@ static func _place(
 ## between them (along x, then along y).
 static func _streets(across: Dictionary, down: Dictionary) -> Array:
 	var side := WorldGenDistrictConfig.sidewalk
-	var road := WorldGenDistrictConfig.street_width
 	var streets: Array = []
 	for row in GRID:
 		for col in GRID:
@@ -177,7 +186,12 @@ static func _streets(across: Dictionary, down: Dictionary) -> Array:
 			streets.append(_piece("sidewalk", "block", rect, row * GRID + col, SIDES))
 	for j in GRID + 1:
 		for i in GRID + 1:
-			var rect := Rect2(across["roads"][i], down["roads"][j], road, road)
+			var rect := Rect2(
+				across["roads"][i],
+				down["roads"][j],
+				across["widths"][i],
+				down["widths"][j],
+			)
 			streets.append(_piece("street", "junction", rect, -1, []))
 	streets.append_array(_roads(across, down, true))
 	streets.append_array(_roads(down, across, false))
@@ -188,19 +202,21 @@ static func _streets(across: Dictionary, down: Dictionary) -> Array:
 ## the four roads of `other`, a gutter on each side a sidewalk lies. `horizontal`: along x.
 static func _roads(along: Dictionary, other: Dictionary, horizontal: bool) -> Array:
 	var side := WorldGenDistrictConfig.sidewalk
-	var road := WorldGenDistrictConfig.street_width
 	var before := Vector2.UP if horizontal else Vector2.LEFT
 	var roads: Array = []
 	for k in GRID + 1:
 		for n in GRID:
 			var start: float = along["pavements"][n]
 			var length: float = along["lengths"][n] + side * 2.0
+			var road: float = other["widths"][k]
 			var rect := (
 				Rect2(start, other["roads"][k], length, road)
 				if horizontal
 				else Rect2(other["roads"][k], start, road, length)
 			)
-			roads.append(_piece("street", "road", rect, -1, _gutters(k, GRID, before, -before)))
+			var piece := _piece("street", "road", rect, -1, _gutters(k, GRID, before, -before))
+			piece["along_x"] = horizontal
+			roads.append(piece)
 	return roads
 
 
@@ -277,9 +293,8 @@ static func _mark(
 ) -> void:
 	if tile["role"] != "road":
 		return
-	var rect: Rect2 = tile["rect"]
 	var sides: Array[Vector2] = []
-	if rect.size.x > rect.size.y:
+	if tile["along_x"]:
 		if at.x == 0:
 			sides.append(Vector2.LEFT)
 		if at.x == counts.x - 1:
@@ -365,12 +380,11 @@ static func _shells(across: Dictionary, down: Dictionary) -> Array:
 ## The six cuts of an axis into the cells of the shell ring: the outer ends `depth` past the
 ## streets, the streets' ends and the centres of the two roads between blocks.
 static func _cuts(axis: Dictionary, depth: float) -> Array:
-	var road := WorldGenDistrictConfig.street_width
 	return [
 		-depth,
 		0.0,
-		axis["roads"][1] + road * 0.5,
-		axis["roads"][2] + road * 0.5,
+		axis["roads"][1] + axis["widths"][1] * 0.5,
+		axis["roads"][2] + axis["widths"][2] * 0.5,
 		axis["length"],
 		axis["length"] + depth,
 	]

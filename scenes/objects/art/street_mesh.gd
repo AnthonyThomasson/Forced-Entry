@@ -51,6 +51,7 @@ static func _paint_layer(
 	var key_opts := _tuning()
 	key_opts["sidewalk"] = sidewalk
 	key_opts["lane"] = bool(marks.get("lane", false))
+	key_opts["along_x"] = _runs_along_x(size, marks)
 	key_opts["crossings"] = var_to_str(marks.get("crossings", []))
 	key_opts["edges"] = var_to_str(marks.get("edges", []))
 	var paint: Mesh = MeshCache.fetch(
@@ -62,6 +63,11 @@ static func _paint_layer(
 	var layer := MeshNodes.instance(paint, Color.WHITE, false)
 	layer.name = "Paint"
 	return layer
+
+
+## Whether a piece `size` px with `marks` runs along x: the marks' `along_x`, else its longer side.
+static func _runs_along_x(size: Vector2, marks: Dictionary) -> bool:
+	return marks.get("along_x", size.x >= size.y)
 
 
 ## The hue of paint `paint` laid over `ground` at the paint's own opacity (the painters draw it
@@ -175,22 +181,23 @@ static func _paint(size: Vector2, sidewalk: bool, colour: Color, marks: Dictiona
 		for mark in crossing_rects(size, side, reach):
 			_flat(kit, mark, top, paint)
 	if marks.get("lane", false):
-		_lane(kit, size, top, over(
+		var paint := over(
 			colour, ObjectArtStreetConfig.lane_color, ObjectArtStreetConfig.lane_color.a
-		), arms)
+		)
+		_lane(kit, size, _runs_along_x(size, marks), paint, arms)
 	return kit.build()
 
 
-## The lane's dashes down the middle of a road `size` px along its long side at height `top`,
-## `paint` coloured, none over a junction arm in `arms`.
+## The lane's dashes down the middle of a road `size` px, along x or y (`along_x`), `paint`
+## coloured, none over a junction arm in `arms`.
 static func _lane(
 	kit: MeshKit,
 	size: Vector2,
-	top: float,
+	along_x: bool,
 	paint: Color,
 	arms: Array[Rect2],
 ) -> void:
-	var along_x := size.x >= size.y
+	var top := -ObjectStreetMeshConfig.kerb
 	var length := size.x if along_x else size.y
 	var middle := (size.y if along_x else size.x) * 0.5
 	var width := ObjectStreetMeshConfig.lane_width

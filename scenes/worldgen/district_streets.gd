@@ -33,6 +33,8 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			"crossings": piece["crossings"],
 			"glyphs": piece["glyphs"],
 		}
+		if piece.has("along_x"):
+			definition["marks"]["along_x"] = piece["along_x"]
 		definition["tile_from"] = origin
 		var node := FloorFactory.spawn(
 			rect,

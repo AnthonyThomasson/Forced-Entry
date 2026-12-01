@@ -10,7 +10,8 @@ extends "res://scenes/objects/decals/decal_layer.gd"
 ## (`[{ side, reach }]`: a worn zebra crossing with its stop line at the road's end `side`, `reach`
 ## px deep, the end a junction lies at) and `glyphs` (`[{ side, from, length, text }]`: a lane
 ## number and an arrow on the approach to the junction at `side`, `from` px in from that end and
-## `length` long, in the lane heading for it). Data only (the 3D render lays the marks,
+## `length` long, in the lane heading for it). `along_x` says whether the piece's road runs along x;
+## a piece without it runs along its longer side. Data only (the 3D render lays the marks,
 ## `wear_mesh.gd`;
 ## its kerb is the street mesh's own), registers nothing; `laid` says where the
 ## crossings and glyphs went. Tuning: ObjectArtStreetConfig, ObjectArtCrossingConfig,
@@ -24,6 +25,8 @@ const GUTTER := 14.0
 var _size: Vector2
 ## A sidewalk (else a road).
 var _sidewalk := false
+## Whether the piece's length runs along x (the marks' `along_x`, else its longer side).
+var _along_x := true
 ## The sides (Vector2.UP …) the curb or gutter runs along.
 var _edges: Array = []
 ## The litter laid so far, so no two pieces overlap.
@@ -46,6 +49,7 @@ func setup_marks(
 	_size = size
 	_sidewalk = String(art_opts.get("kind", "asphalt")) == "sidewalk"
 	_edges = marks.get("edges", [])
+	_along_x = marks.get("along_x", size.x >= size.y)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(marks.get("seed", 0))
 	if _sidewalk:
@@ -60,6 +64,12 @@ func setup_marks(
 		_strew(rng)
 	floor_node.add_child(self)
 	return self
+
+
+## How wide a lane glyph is on a road `across` px wide: one lane less its margin
+## (`SharedTextures` warms the glyph at this width).
+static func lane_width(across: float) -> float:
+	return across * 0.5 - ObjectArtStreetConfig.glyph_lane_margin
 
 
 ## The rects of the `kind` (`crossing` or `glyph`) marks laid on this piece, in its frame.
@@ -79,15 +89,15 @@ func _edge_band(side: Vector2, inset: float, width: float) -> Rect2:
 	return Rect2(_size.x - inset - width, 0, width, _size.y)
 
 
-## The piece's length along its long side.
+## The piece's length, the way it runs.
 func _length() -> float:
-	return maxf(_size.x, _size.y)
+	return _size.x if _along_x else _size.y
 
 
 ## A random point near the middle line of the piece, along its length.
 func _along(rng: RandomNumberGenerator, spread: float) -> Vector2:
 	var t := rng.randf() * _length()
-	var mid := Vector2(t, _size.y * 0.5) if _size.x >= _size.y else Vector2(_size.x * 0.5, t)
+	var mid := Vector2(t, _size.y * 0.5) if _along_x else Vector2(_size.x * 0.5, t)
 	return mid + Vector2(rng.randf_range(-spread, spread), rng.randf_range(-spread, spread))
 
 
@@ -180,8 +190,7 @@ func _walk_wear(rng: RandomNumberGenerator) -> void:
 
 ## The lane line down the road's middle: every dash its own length, gap and wear, the odd one gone.
 func _lane(rng: RandomNumberGenerator) -> void:
-	var along_x := _size.x >= _size.y
-	var mid := (_size.y if along_x else _size.x) * 0.5
+	var mid := (_size.y if _along_x else _size.x) * 0.5
 	var t := rng.randf_range(4.0, 30.0)
 	while t < _length() - 34.0:
 		var length := float(rng.randi_range(22, 30))
@@ -191,7 +200,7 @@ func _lane(rng: RandomNumberGenerator) -> void:
 			var across := mid - 2.0 + float(rng.randi_range(-1, 0))
 			var width := float(rng.randi_range(3, 4))
 			var r := (Rect2(Vector2(t, across), Vector2(length, width))
-					if along_x
+					if _along_x
 					else Rect2(Vector2(across, t), Vector2(width, length)))
 			_mark(rng, "dash", r.abs(), ObjectArtStreetConfig.lane_color, { "fade": fade })
 		t += length + rng.randf_range(24.0, 32.0)
@@ -220,7 +229,7 @@ func _glyphs(rng: RandomNumberGenerator, entries: Array) -> void:
 	for entry: Dictionary in entries:
 		var side: Vector2 = entry["side"]
 		var across := _across(side)
-		var lane_w := across * 0.5 - ObjectArtStreetConfig.glyph_lane_margin
+		var lane_w := lane_width(across)
 		var axis := Vector2.RIGHT if side.x == 0.0 else Vector2.DOWN
 		var centre := across * 0.5 + side.rotated(PI * 0.5).dot(axis) * across * 0.25
 		var rect := _along_rect(
