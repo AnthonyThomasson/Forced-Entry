@@ -45,7 +45,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	var district := t.world.get("district") as Node2D
 	var region := t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	var updater := t.world.get_node("NavUpdater")
+	var updater: Node = t.world.match_handle.nav.updater
 	_tiles = NavBuilder.steering_regions(region as NavigationRegion3D)
 	var front := WorldGen.district_bounds(district).position + Vector2(CORNER_IN, CORNER_IN)
 	var stopped: Array[Node2D] = [t.actor(&"a"), t.actor(&"b"), t.actor(&"c")]

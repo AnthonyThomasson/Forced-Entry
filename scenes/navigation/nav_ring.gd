@@ -7,7 +7,7 @@ class_name NavRing extends RefCounted
 ## outdoor ring (`NavBuilder.BOUNDS_PAD`) round them, baked from the same walls and furniture as
 ## the district map. `NavBuilder` answers a query whose points all lie well inside it from this
 ## map (`map_for`), else from the district's, which stays the map the AI is handed. Walking,
-## steering and the streets stay on the district's maps. `NavBuilder.plan_ring` builds the region,
+## steering and the streets stay on the district's maps. `NavWorld.add` builds the region (`add`),
 ## `NavBuilder`'s re-bakes hand each tick's footprints to `job`.
 
 ## The ring region's name: a child of the planning region, on a map of its own.
@@ -25,30 +25,24 @@ const MARGIN := 32.0
 static var _rings: Dictionary = {}
 
 
-## Give the planning `region` of a district over `house` its ring round `focus` (the match
-## building's rooms, world space), as `NavBuilder.plan_ring`: a region on a map of its own, baked
-## from the walls and the furniture that reach the building and its outdoor ring, freed with the
-## region. Nothing when the region covers no explicit footprint or `focus` has no area.
-static func add(
-	region: NavigationRegion3D,
-	house: Node2D,
-	focus: Array,
-	agent_radius: float,
-) -> void:
-	var bounds: Rect2 = region.get_meta(NavBuilder.BOUNDS_META, Rect2())
-	var rect := rect_of(focus, bounds)
+## Give the planning `region` of a district's `site` its ring round the site's `focus` (the match
+## building's rooms, world space): a region on a map of its own, baked from the walls and the
+## furniture that reach the building and its outdoor ring, freed with the region. Nothing when the
+## site has no explicit footprint (a lone house) or its focus has no area.
+static func add(region: NavigationRegion3D, site: NavSite) -> void:
+	var focus := site.focus
+	var rect := rect_of(focus, site.bounds)
 	if not rect.has_area():
 		return
 	region.set_meta(META, { "rooms": focus, "rect": rect })
-	var site := NavSite.new(house, [], agent_radius, bounds)
-	var baked := job(region, site, NavBuilder.furniture_holes(house), {})
+	var baked := job(region, site, NavBuilder.furniture_holes(site.house), {})
 	if baked.is_empty():
 		region.remove_meta(META)  # no ring: a re-bake must not look for its region
 		return
 	var map := NavMaps.make()
 	var ring := NavigationRegion3D.new()
 	ring.name = NAME
-	NavPlan.assign(ring, NavSource.bake(baked, house.position))
+	NavPlan.assign(ring, NavSource.bake(baked, site.house.position))
 	ring.set_navigation_map(map)
 	region.add_child(ring)
 	var planning_map := NavWorld.map_of(region)

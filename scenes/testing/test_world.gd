@@ -67,12 +67,11 @@ func twin_space() -> TwinSpace:
 
 
 ## Build everything `setup` declares. Statics and switches are applied before anything spawns, so
-## spawning already sees them. The world stage (nav map, its overlay and re-baker, then the wait
-## for the navigation maps; it lights nothing) is Main's own, `MatchBuilder.stage`, over the
-## house, layout or arena built here with its objects in place, so the bake carves them; it steps
-## two physics frames (the walls' twins go live on a step) and waits until both maps answer with
-## this world's navmesh before any actor enters: an NPC thinking on its first tick would otherwise
-## see through the walls and plan on an empty map.
+## spawning already sees them. The world stage (the nav, then the wait for its maps; it lights
+## nothing) is Main's own, `MatchBuilder.stage`, over the house, layout or arena built here with its
+## objects in place, so the bake carves them; it steps two physics frames (the walls' twins go live
+## on a step) and waits until both maps answer with this world's navmesh before any actor enters: an
+## NPC thinking on its first tick would otherwise see through the walls and plan on an empty map.
 func build(setup: TestSetup) -> void:
 	for switch_name in setup.switches:
 		if not TestSwitches.has(switch_name):
@@ -430,13 +429,16 @@ func _apply_child_props(character: Node, a: Dictionary) -> void:
 			child.set_indexed(NodePath(String(prop)), children[child_path][prop])
 
 
-## Apply the switch rows that target a node of the built world.
+## Apply the switch rows that target a node of the built world, each found by its `path`: the
+## properties read in turn from this world.
 func _apply_world_switches(switches: Dictionary) -> void:
 	for switch_name in switches:
 		var row: Dictionary = TestSwitches.row(switch_name).get("world", {})
 		if row.is_empty():
 			continue
-		var node := get_node_or_null(row["node"])
-		if node != null:
+		var target: Object = self
+		for step: String in String(row["path"]).split(":"):
+			target = null if target == null else target.get(step)
+		if target != null:
 			for prop in row["props"]:
-				node.set(prop, switches[switch_name])
+				target.set(prop, switches[switch_name])

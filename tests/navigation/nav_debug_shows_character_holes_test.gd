@@ -3,6 +3,8 @@ extends GameTest
 ## holes and the orange holes of the characters at rest. A standing puppet is one, a walking puppet
 ## is none until it stops, and a puppet that dies drops out; the overlay follows each re-bake.
 
+const Lookup := preload("res://tests/_general/overlay_lookup_probe.gd")
+
 
 func describe() -> Dictionary:
 	return {
@@ -37,7 +39,7 @@ func _centre(hole: PackedVector2Array) -> Vector2:
 
 
 func run(t: TestContext) -> void:
-	var dbg := t.world.get_node("NavDebug")
+	var dbg: Node = Lookup.named(t.world.match_handle.nav, "NavDebug")
 	t.check(dbg.get("show_holes"), "the overlay is on")
 	t.puppet(&"walker").walk(Vector2.RIGHT)
 

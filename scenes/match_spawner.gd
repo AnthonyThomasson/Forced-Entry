@@ -6,8 +6,8 @@ extends RefCounted
 ## recorded in `combatants` (the spectator camera, the match HUD and the overlays observe that
 ## list). Civilians stand on the sidewalks outside (`spawn_civilians`), recorded in
 ## `civilians` apart from them. It knows the NPC scenes, the district's and street's reads and the
-## Navigation domain's `furniture_holes`; the placement rules live here so the builder only wires
-## domains.
+## match's nav (`NavWorld.clear_of_furniture`); the placement rules live here so the builder only
+## wires domains.
 
 ## The house defender, dropped into one of the generated rooms.
 const DEFENDER_SCENE := preload("res://scenes/ai/npc_defender.tscn")
@@ -61,43 +61,34 @@ func spawn_defender(rooms: Array, rng: RandomNumberGenerator, index: int) -> voi
 
 ## Where a character can be dropped in room `rect`: its centre when clear, else the first clear
 ## point of SPAWN_TRIES drawn from `rng` (inset from the walls). Clear = at least `spawn_clearance`
-## from every solid furniture footprint (Navigation's `furniture_holes`, read off the shapes, so it
+## from every solid furniture footprint (`NavWorld.clear_of_furniture`, read off the shapes, so it
 ## is right on the frame the house is built) and twice that from every combatant already placed. The
 ## centre when nothing is clear.
 func clear_spot(rect: Rect2, rng: RandomNumberGenerator) -> Vector2:
-	var holes := NavBuilder.furniture_holes(handle.world)
 	var taken: Array = []
 	for c in combatants:
 		if is_instance_valid(c):
 			taken.append((c as Node2D).global_position)
 	var centre := rect.get_center()
-	if is_clear(centre, holes, taken):
+	if is_clear(centre, taken):
 		return centre
 	var inner := rect.grow(-spawn_clearance * 2.0)
 	if inner.size.x > 0.0 and inner.size.y > 0.0:
 		for i in SPAWN_TRIES:
 			var p := inner.position + Vector2(rng.randf(), rng.randf()) * inner.size
-			if is_clear(p, holes, taken):
+			if is_clear(p, taken):
 				return p
 	GameLog.say("No clear spawn spot in the room at %s; using its centre" % centre)
 	return centre
 
 
-## Whether `p` keeps `spawn_clearance` from every footprint in `holes` and twice that from every
+## Whether `p` keeps `spawn_clearance` from every solid piece of furniture and twice that from every
 ## point in `taken`.
-func is_clear(p: Vector2, holes: Array, taken: Array) -> bool:
+func is_clear(p: Vector2, taken: Array) -> bool:
 	for q in taken:
 		if p.distance_to(q) < spawn_clearance * 2.0:
 			return false
-	for poly: PackedVector2Array in holes:
-		if Geometry2D.is_point_in_polygon(p, poly):
-			return false
-		for i in poly.size():
-			var edge_end: Vector2 = poly[(i + 1) % poly.size()]
-			var closest := Geometry2D.get_closest_point_to_segment(p, poly[i], edge_end)
-			if closest.distance_to(p) < spawn_clearance:
-				return false
-	return true
+	return handle.nav.clear_of_furniture(p, spawn_clearance)
 
 
 ## Drop an invader team of `count` in one group outside the house, so the squad starts together:
@@ -126,7 +117,6 @@ func spawn_invader_team(
 			centre = _beside_front_door(door, rng, bounds)
 	if centre == Vector2.INF:
 		centre = perimeter_point(bounds.grow(invader_margin), rng.randf())
-	var holes := NavBuilder.furniture_holes(handle.world)
 	var outside := func(p: Vector2) -> bool:
 		return _outdoors(p, rooms, bounds) and not _in_strip(p, door)
 	for i in count:
@@ -139,7 +129,7 @@ func spawn_invader_team(
 		add_npc(
 			INVADER_SCENE,
 			npc_name("Invader", i),
-			_group_spot(centre, holes, taken, outside),
+			_group_spot(centre, taken, outside),
 		)
 
 
@@ -161,7 +151,6 @@ func spawn_civilians(
 		GameLog.say("No ground outside for civilians; none placed")
 		return
 	var bodies := _building_bodies(site)
-	var holes := NavBuilder.furniture_holes(handle.world)
 	var stood: Array = taken.duplicate()
 	for c in combatants:
 		if is_instance_valid(c):
@@ -170,7 +159,7 @@ func spawn_civilians(
 		var at := Vector2.INF
 		for attempt in CIVILIAN_TRIES:
 			var p := _civilian_candidate(ground, bodies, rng)
-			var free := p != Vector2.INF and not _in_strip(p, door) and is_clear(p, holes, stood)
+			var free := p != Vector2.INF and not _in_strip(p, door) and is_clear(p, stood)
 			if free and not (shut_in.is_valid() and shut_in.call(p)):
 				at = p
 				break
@@ -256,15 +245,15 @@ func _beside_front_door(door: Dictionary, rng: RandomNumberGenerator, bounds: Re
 ## The spot nearest `centre` for one more member of a group: `centre` itself, then the points of
 ## rings twice `spawn_clearance` apart round it (about one per twice `spawn_clearance` along each
 ## ring), the first that is `outside` (the team's rule: `_outdoors`, and, given a front entrance,
-## out of its straight strip, `_in_strip`) and clear of `holes` and `taken` (`is_clear`). `centre`
+## out of its straight strip, `_in_strip`) and clear of furniture and `taken` (`is_clear`). `centre`
 ## when none is.
-func _group_spot(centre: Vector2, holes: Array, taken: Array, outside: Callable) -> Vector2:
+func _group_spot(centre: Vector2, taken: Array, outside: Callable) -> Vector2:
 	var step := spawn_clearance * 2.0
 	for ring in GROUP_RINGS + 1:
 		var slots := maxi(1, floori(TAU * ring))
 		for k in slots:
 			var p := centre + Vector2.from_angle(TAU * k / slots) * step * ring
-			if outside.call(p) and is_clear(p, holes, taken):
+			if outside.call(p) and is_clear(p, taken):
 				return p
 	GameLog.say("No clear spawn spot round %s; using it" % centre)
 	return centre

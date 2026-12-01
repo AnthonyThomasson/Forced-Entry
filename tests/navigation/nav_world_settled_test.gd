@@ -1,0 +1,99 @@
+extends GameTest
+## Interface 9: `NavWorld`, one world's nav, and its one ready rule, `settled()`. `add` bakes in the
+## call, but a map takes a region in a frame or more later, so the nav is not settled when `add`
+## returns; `start()` waits until it is and starts the re-baker's ticks. A second nav in the same
+## world is the map's (`NavWorld.on`: the last one wins) and the map is unsettled again until it has
+## taken the new house in. `start(false)` waits for nothing, and a world freed while `start` waits
+## still hands its caller back. Each house is built in a world of its own (`MainProbe.viewport`), as
+## a match's is.
+
+const MainProbe := preload("res://tests/_main/main_probe.gd")
+## Far from the first house: nothing of the first mesh is near the second.
+const FAR := Vector2(3000, 0)
+## How far (px) a room's centre may lie from the floor a settled map snaps it to (a centre under a
+## piece of furniture).
+const NEAR := 200.0
+
+
+func describe() -> Dictionary:
+	return {
+		"name": "A world's nav is settled only once its maps answer with it",
+		"description": "Not settled when add returns; settled once start returns, with the ticks "
+			+ "running; the last nav on a map is the map's; start(false) does not wait; a world "
+			+ "freed during the wait hands the caller back.",
+		"tags": ["navigation", "bake", "setup"],
+		"timeout": 20.0,
+	}
+
+
+func run(t: TestContext) -> void:
+	var viewport := MainProbe.viewport(t)
+	var world := Node2D.new()
+	viewport.add_child(world)
+	await _check_start(t, world)
+	await _check_second(t, world)
+	await _check_freed(t)
+
+
+## `add`, then `start`.
+func _check_start(t: TestContext, world: Node2D) -> void:
+	var nav := _add(world, 5, Vector2.ZERO)
+	var map := NavWorld.map_of(world)
+	t.check(NavWorld.on(map) == nav, "the nav is the map's")
+	t.check(not nav.settled(), "not settled as add returns")
+	t.check(nav.updater.timer.is_stopped(), "and nothing ticks yet")
+	await nav.start()
+	t.check(nav.settled(), "settled once start returns")
+	t.check(not nav.updater.timer.is_stopped(), "with the re-baker's ticks running")
+	var steering := NavBuilder.steering_map(map)
+	t.check(steering.is_valid() and NavBuilder.ready(steering), "the steering map answers too")
+
+
+## A second house into the same world, started without a wait.
+func _check_second(t: TestContext, world: Node2D) -> void:
+	var nav := _add(world, 6, FAR)
+	var map := NavWorld.map_of(world)
+	t.check(NavWorld.on(map) == nav, "the second nav on the map is the map's")
+	t.check(not nav.settled(), "not settled while the map shows only the first house")
+	var returned := { "done": false }
+	var start := func() -> void:
+		await nav.start(false)
+		returned["done"] = true
+	start.call()
+	t.check(returned["done"], "start(false) returns in the call")
+	t.check(not nav.updater.timer.is_stopped(), "with the ticks running")
+	t.check(
+		await t.until(func() -> bool: return nav.settled(), 5.0),
+		"settled once the map has taken the second house in",
+	)
+	var centre: Vector2 = (nav.site.rooms[0]["rect"] as Rect2).get_center()
+	t.check(
+		NavBuilder.snap(map, centre).distance_to(centre) < NEAR,
+		"and a snap at the second house lands on it",
+	)
+
+
+## A world freed while `start` waits.
+func _check_freed(t: TestContext) -> void:
+	var viewport := MainProbe.viewport(t)
+	var world := Node2D.new()
+	viewport.add_child(world)
+	var nav := _add(world, 5, Vector2.ZERO)
+	var returned := { "done": false }
+	var start := func() -> void:
+		await nav.start()
+		returned["done"] = true
+	start.call()
+	if not t.require(not returned["done"], "premise: start waits for the maps"):
+		return
+	world.queue_free()
+	t.check(
+		await t.until(func() -> bool: return returned["done"], 8.0),
+		"the caller is handed back when the world goes during the wait",
+	)
+
+
+## The nav of a generated house `house_seed` at `entrance`, under `world`.
+func _add(world: Node2D, house_seed: int, entrance: Vector2) -> NavWorld:
+	var house := WorldGen.generate(house_seed, "", entrance, world)
+	return NavWorld.add(world, { "root": house, "rooms": WorldGen.get_rooms(house) })

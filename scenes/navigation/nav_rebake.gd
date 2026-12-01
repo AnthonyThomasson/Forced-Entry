@@ -112,11 +112,11 @@ static func swap(
 		if waiting[0] == 0 and done.is_valid():
 			done.call()
 	bakes.append(_bake_async(
-		region, job, site.house.position, landed, NavBake.frames_for(region)))
+		region, job, site.house.position, landed, NavBake.frames_for(site)))
 	if not ring.is_empty():
 		bakes.append(_bake_async(
 			NavRing.region_of(region), ring, site.house.position, landed,
-			NavBake.frames_for(region, false, true),
+			NavBake.frames_for(site, false, true),
 		))
 	return bakes
 

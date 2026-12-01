@@ -39,9 +39,6 @@ const STEERING_NAME := "NavSteering"
 ## geometry (see `NavSource.remember`).
 const AVOID_NAME := "NavAvoid"
 const SOURCE_META := "nav_source"
-## The meta on the planning region that keeps the explicit walkable footprint `build` was given, so
-## every re-bake of the region bakes the same map (see `site_of`).
-const BOUNDS_META := "nav_bounds"
 ## The agent radius (px, the character body's) every bake erodes the map by unless handed another:
 ## the first bake (`build`) and the re-bakes (`nav_updater.gd`, `NavSite`) share it.
 const AGENT_RADIUS := 14.0
@@ -54,9 +51,6 @@ const SNAP_REACHED := 2.0
 ## how many steering regions stand on it. The map is freed with its last region.
 static var _steering_maps: Dictionary = {}
 static var _steering_regions: Dictionary = {}
-## The planning region `build` put on each world map (planning map RID -> region), for
-## `planning_region`.
-static var _planning_regions: Dictionary = {}
 ## The avoid maps made for each world navigation map (planning map RID -> key -> entry), see
 ## `avoid_map`. An entry is `{ map: RID, region: NavigationRegion3D, version: int, baking: bool,
 ## asked_frame: int }`.
@@ -73,16 +67,11 @@ static var avoid_starts := 0
 static var avoid_rebakes := 0
 
 
-## Build and add a NavigationRegion3D under `parent`, covering `rooms` (each `{ key, type, rect }`
-## with a world-space `rect`, from WorldGen.get_rooms) minus `house`'s walls (their twins).
-## `agent_radius` is the pathing clearance (character body radius). Returns the region, or null if
-## there are no rooms. `bounds` (world space; empty = from the rooms) is the walkable footprint when
-## it is more than the rooms and a ring of `BOUNDS_PAD` round them: a district's streets out to its
-## shells. The furniture holes baked in here are not permanent: `nav_updater.gd` re-carves them at
-## the furniture's live positions when a piece has moved (`NavRebake`) so paths follow scattered
-## pieces. The returned region is the PLANNING one, on the world's own navigation map; its child
-## (`steering_region`) is baked with the living characters at rest too and sits on the steering
-## map.
+## `NavWorld.add` under `parent` for `house` and its `rooms`, answering its planning region; null,
+## with nothing left under `parent`, when there are no rooms. `agent_radius` is the pathing
+## clearance (character body radius), `bounds` (world space; empty = from the rooms) the walkable
+## footprint when it is more than the rooms and a ring of `BOUNDS_PAD` round them. A district gets
+## no planning ring here (`plan_ring`).
 static func build(
 	house: Node2D,
 	rooms: Array,
@@ -90,42 +79,13 @@ static func build(
 	agent_radius: float = AGENT_RADIUS,
 	bounds := Rect2(),
 ) -> NavigationRegion3D:
-	var job := NavSource.job(
-		NavSite.new(house, rooms, agent_radius, bounds),
-		furniture_holes(house),
+	var nav := NavWorld.add(
+		parent,
+		{ "root": house, "rooms": rooms, "bounds": bounds, "agent_radius": agent_radius },
 	)
-	if job.is_empty():
-		return null
-	var planning := NavWorld.map_of(parent)
-	if not planning.is_valid():
-		push_error("NavBuilder.build: %s is not in the tree, so it has no navigation map" % parent)
-		return null
-	NavSource.tune_map(planning)
-	var nav_poly := NavSource.bake(job, house.position)
-	var region := NavigationRegion3D.new()
-	region.name = "NavRegion"
-	region.position = NavPlan.lift(house.position)
-	NavPlan.assign(region, nav_poly)
-	region.set_meta(BOUNDS_META, bounds)
-	NavSource.remember(region, job)
-	region.set_navigation_map(planning)  # before it enters the tree, or it takes the viewport's
-	parent.add_child(region)
-	if region.is_inside_tree():
-		var planning_map := region.get_navigation_map()
-		_planning_regions[planning_map] = region
-		region.tree_exited.connect(
-			func() -> void:
-				_planning_regions.erase(planning_map)
-				NavRoutes.forget(planning_map),
-			CONNECT_ONE_SHOT,
-		)
-		_add_steering_region(region, NavSite.new(house, rooms, agent_radius, bounds), nav_poly)
-		var probe: Vector2 = (rooms[0]["rect"] as Rect2).get_center()
-		NavReady.await_region(NavWorld.map_of(region), region, probe)
-		for steering in steering_regions(region):
-			var at: Vector2 = NavTiles.probe_of(steering, probe)
-			if at != Vector2.INF:
-				NavReady.await_region(steering.get_navigation_map(), steering, at)
+	var region := nav.region
+	if region == null:
+		nav.queue_free()
 	return region
 
 
@@ -139,19 +99,23 @@ static func plan_ring(
 	focus: Array,
 	agent_radius: float = AGENT_RADIUS,
 ) -> void:
-	NavRing.add(region, house, focus, agent_radius)
+	var site := site_of(region, house, [], agent_radius)
+	site.focus = focus
+	NavRing.add(region, site)
 
 
-## What a re-bake of `region` (the planning region `build` returned) over `house` and its `rooms` is
-## made from: the footprint `build` was given, so a district's re-bake covers its streets as its
-## first bake did.
+## A site over `house` and its `rooms` with the walkable footprint of the `NavWorld` that holds
+## `region` (the planning region `build` returned), so a district's re-bake covers its streets as
+## its first bake did.
 static func site_of(
 	region: NavigationRegion3D,
 	house: Node2D,
 	rooms: Array,
 	agent_radius: float = AGENT_RADIUS,
 ) -> NavSite:
-	return NavSite.new(house, rooms, agent_radius, region.get_meta(BOUNDS_META, Rect2()))
+	var nav := region.get_parent() as NavWorld
+	var bounds := nav.site.bounds if nav != null else Rect2()
+	return NavSite.new(house, rooms, agent_radius, bounds)
 
 
 ## The steering region of `region` (the planning region `build` returned): the same house with the
@@ -175,7 +139,7 @@ static func steering_regions(region: NavigationRegion3D) -> Array[NavigationRegi
 ## characters at rest. Invalid (keep the planning map) when no steering region is on it, so an agent
 ## in a world that never baked one walks the plain map. Named from the moment `build` has added the
 ## steering region, before the map has synchronized (whether it answers yet is `ready`, which
-## `MatchBuilder.stage` waits on).
+## `NavWorld.start` waits on).
 static func steering_map(planning_map: RID) -> RID:
 	if int(_steering_regions.get(planning_map, 0)) > 0:
 		return _steering_maps.get(planning_map, RID())
@@ -384,10 +348,8 @@ static func on_map_gone(map: RID, callable: Callable) -> bool:
 ## it has left the tree). A step of `avoid_route` and `on_map_gone`: Testing calls it, the AI does
 ## not.
 static func planning_region(planning_map: RID) -> NavigationRegion3D:
-	var region := _planning_regions.get(planning_map) as NavigationRegion3D
-	if region == null or not is_instance_valid(region) or not region.is_inside_tree():
-		return null
-	return region
+	var nav := NavWorld.on(planning_map)
+	return null if nav == null else nav.region
 
 
 ## A map of its own that holds the planning bake (the furniture) and the extra `holes` too, each a
@@ -498,7 +460,7 @@ static func _bake_avoid(
 		job,
 		origin,
 		func() -> void: entry["baking"] = false,
-		NavBake.frames_for(region, true),
+		NavBake.frames_for((region.get_parent() as NavWorld).site, true),
 	)
 
 

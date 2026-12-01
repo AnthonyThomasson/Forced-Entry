@@ -317,7 +317,7 @@ static func remember(region: NavigationRegion3D, baked: Dictionary) -> void:
 ## landing with it and 1.1 ms without, the same routes either way
 ## (`navigation/planning_routes_match_edge_connections`). A map of the world's own (a twin space's,
 ## a viewport's) is made with the project's `3d/default_*` settings, which agree with these, but a
-## map is only as the constants say once it is told, so `NavBuilder.build` tells each planning map
+## map is only as the constants say once it is told, so `NavWorld.add` tells each planning map
 ## it adds a region to.
 static func tune_map(map: RID) -> void:
 	NavigationServer3D.map_set_cell_size(map, CELL_SIZE)

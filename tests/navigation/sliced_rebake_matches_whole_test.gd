@@ -42,7 +42,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	_region = t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
 	_district = t.world.district
-	_timer = t.world.get_node("NavUpdater/RebakeTimer") as Timer
+	_timer = t.world.match_handle.nav.updater.timer
 	for body in PlanProbe.pieces_under(_district):
 		var lead := TwinSpace.leader_of(body)
 		if lead != null:  # nothing but the shoves below moves
@@ -161,7 +161,7 @@ func _check_freed_mid_gather(t: TestContext, piece: Node2D) -> void:
 	_region.queue_free()
 	await t.frames(MOST_FRAMES + 2)
 	t.check(
-		not (t.world.get_node("NavUpdater") as Node).is_physics_processing(),
+		not t.world.match_handle.nav.updater.is_physics_processing(),
 		"the region was freed mid-gather and the updater dropped the gather",
 	)
 

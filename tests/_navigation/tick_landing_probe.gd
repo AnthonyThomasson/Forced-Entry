@@ -20,7 +20,7 @@ func watch(world: Node, regions: Array[NavigationRegion3D]) -> void:
 	_before = regions.map(
 		func(region: NavigationRegion3D) -> NavigationPolygon: return NavPlan.polygon_of(region),
 	)
-	var timer := world.get_node("NavUpdater/RebakeTimer") as Timer
+	var timer: Timer = world.get(&"match_handle").nav.updater.timer
 	timer.timeout.connect(_on_tick)
 
 

@@ -58,14 +58,13 @@ var _tree: SceneTree
 var _job: Dictionary
 
 
-## The game frames a bake lands after its start, for `region` (the planning region) and the kind
-## of bake: a district (its region keeps the outline's bounds) lands its planning bake after
+## The game frames a bake lands after its start, for `site` (what its maps are baked from) and the
+## kind of bake: a district (its site has the outline's bounds) lands its planning bake after
 ## `NavBakeConfig.district_frames` and an avoid map's (`avoid`) after `NavBakeConfig.avoid_frames`;
 ## a lone house, either, after `NavBakeConfig.house_frames`. `ring` is the planning ring's bake
 ## (`NavBakeConfig.ring_frames`).
-static func frames_for(region: NavigationRegion3D, avoid := false, ring := false) -> int:
-	var bounds: Rect2 = region.get_meta(NavBuilder.BOUNDS_META, Rect2())
-	if not bounds.has_area():
+static func frames_for(site: NavSite, avoid := false, ring := false) -> int:
+	if not site.bounds.has_area():
 		return NavBakeConfig.house_frames
 	if ring:
 		return NavBakeConfig.ring_frames
