@@ -23,8 +23,8 @@ const StreetMarks = preload("res://scenes/objects/decals/street_marks.gd")
 @export var art_opts: Dictionary = {}
 ## Registers with SoundSurface (off: footsteps on it sound like the open ground).
 @export var sound_surface: bool = true
-## World-placed marks over the floor (the street's: `{ seed, lane, edges }`; a `StreetMarks` child
-## holds them, see street_marks.gd); empty = none.
+## World-placed marks over the floor (the street's: `{ seed, lane, edges, … }`; a `StreetMarks`
+## child holds them, see street_marks.gd); empty = none.
 @export var marks: Dictionary = {}
 ## How far (px) into the repeating tile the floor's corner falls: 0 starts the tile at the corner (a
 ## room's floor); the street's pieces share one grid, so their slab joints meet.

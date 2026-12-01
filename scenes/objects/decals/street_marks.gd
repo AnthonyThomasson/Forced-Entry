@@ -10,11 +10,13 @@ extends "res://scenes/objects/decals/decal_layer.gd"
 ## (`[{ side, reach }]`: a worn zebra crossing with its stop line at the road's end `side`, `reach`
 ## px deep, the end a junction lies at) and `glyphs` (`[{ side, from, length, text }]`: a lane
 ## number and an arrow on the approach to the junction at `side`, `from` px in from that end and
-## `length` long, in the lane heading for it). Data only (the 3D render lays the marks,
-## `wear_mesh.gd`;
-## its kerb is the street mesh's own), registers nothing; `laid` says where the
-## crossings and glyphs went. Tuning: ObjectArtStreetConfig, ObjectArtCrossingConfig,
-## ObjectArtRoadGlyphConfig.
+## `length` long, in the lane heading for it). A parking lot's asphalt may carry `bays`
+## (`{ lines, worn }`: the rects, in the floor's own frame, of the lines painted between its bays;
+## worn paint is faded, each line broken and shortened, and the bays stained with a few oil drips,
+## all seeded by `seed`). Data only (the 3D render lays the marks, `wear_mesh.gd`; the kerb and the
+## bay lines are the street mesh's own), registers nothing; `laid` says where the crossings, glyphs
+## and bay lines went. Tuning: ObjectArtStreetConfig, ObjectArtCrossingConfig,
+## ObjectArtRoadGlyphConfig, ObjectArtBayConfig.
 
 const ObjectArt = preload("res://scenes/objects/art/object_art.gd")
 ## Litter gathers within this many px of the curb.
@@ -28,7 +30,7 @@ var _sidewalk := false
 var _edges: Array = []
 ## The litter laid so far, so no two pieces overlap.
 var _litter: Array[Rect2] = []
-## The crossings and glyphs laid, by kind (`crossing`, `glyph`): their rects in this layer's frame.
+## What `laid` answers, by kind (`crossing`, `glyph`, `bay`): rects in this layer's frame.
 var _laid: Dictionary = {}
 
 
@@ -58,11 +60,13 @@ func setup_marks(
 		_glyphs(rng, marks.get("glyphs", []))
 		_road_wear(rng)
 		_strew(rng)
+		_bays(int(marks.get("seed", 0)), marks.get("bays", {}))
 	floor_node.add_child(self)
 	return self
 
 
-## The rects of the `kind` (`crossing` or `glyph`) marks laid on this piece, in its frame.
+## The rects of the `kind` (`crossing`, `glyph` or `bay`: the painted bay lines, the pieces left
+## of them when worn) marks laid on this piece, in its frame.
 func laid(kind: String) -> Array:
 	return _laid.get(kind, [])
 
@@ -236,6 +240,61 @@ func _glyphs(rng: RandomNumberGenerator, entries: Array) -> void:
 		_lay("glyph", texture, rect)
 
 
+## A parking lot's bay lines (`bays`: `{ lines, worn }`): the street mesh paints what is recorded
+## here, so they are no decals. Worn paint is broken up and the bays are stained with oil, from
+## their own stream of the marks' seed, so the road's other marks lie where they would on fresh
+## paint.
+func _bays(marks_seed: int, bays: Dictionary) -> void:
+	var lines: Array = bays.get("lines", [])
+	if not bays.get("worn", false):
+		for line: Rect2 in lines:
+			_record("bay", line)
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([marks_seed, "bays"])
+	for line: Rect2 in lines:
+		_worn_line(rng, line)
+	_bay_oil(rng, lines)
+
+
+## What is left of a worn `line`: pieces along its long side with gaps between, its start frayed
+## and the odd piece after the first gone.
+func _worn_line(rng: RandomNumberGenerator, line: Rect2) -> void:
+	var along := Vector2.RIGHT if line.size.x >= line.size.y else Vector2.DOWN
+	var length := maxf(line.size.x, line.size.y)
+	var width := minf(line.size.x, line.size.y)
+	var pieces := ObjectArtBayConfig.worn_piece
+	var gaps := ObjectArtBayConfig.worn_gap
+	var at := minf(rng.randf_range(0.0, gaps.y), length * 0.2)
+	var first := true
+	while at < length:
+		var run := minf(rng.randf_range(pieces.x, pieces.y), length - at)
+		if rng.randf() >= ObjectArtBayConfig.worn_missing or first:
+			var size := along * run + along.orthogonal().abs() * width
+			_record("bay", Rect2(line.position + along * at, size))
+		first = false
+		at += run + rng.randf_range(gaps.x, gaps.y)
+
+
+## A few oil stains where cars have stood: within the stretch of the piece the `lines` span.
+func _bay_oil(rng: RandomNumberGenerator, lines: Array) -> void:
+	if lines.is_empty():
+		return
+	var span: Rect2 = lines[0]
+	for line: Rect2 in lines:
+		span = span.merge(line)
+	var bounds := Rect2(Vector2.ZERO, _size)
+	for _i in rng.randi_range(ObjectArtBayConfig.worn_oil.x, ObjectArtBayConfig.worn_oil.y):
+		var at := Vector2(
+			rng.randf_range(span.position.x, span.end.x),
+			rng.randf_range(span.position.y, span.end.y),
+		)
+		var r := _mark_rect(rng, at, _road_mark_size(rng, "oil"))
+		r.position = r.position.clamp(Vector2.ZERO, (_size - r.size).max(Vector2.ZERO))
+		if bounds.encloses(r):
+			_mark(rng, "oil", r, ObjectArtStreetConfig.asphalt_color)
+
+
 ## How wide the road is across the way to its end at `side`.
 func _across(side: Vector2) -> float:
 	return _size.x if side.x == 0.0 else _size.y
@@ -263,6 +322,11 @@ func _along_rect(
 ## Draw `texture` over `rect` and remember it under `kind`.
 func _lay(kind: String, texture: Texture2D, rect: Rect2) -> void:
 	add(texture, rect, StringName(kind))
+	_record(kind, rect)
+
+
+## Remember `rect` under `kind` (`laid`).
+func _record(kind: String, rect: Rect2) -> void:
 	if not _laid.has(kind):
 		_laid[kind] = []
 	_laid[kind].append(rect)

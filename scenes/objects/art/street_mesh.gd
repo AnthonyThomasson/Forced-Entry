@@ -1,15 +1,16 @@
 extends RefCounted
 ## Objects domain, the 3D mesh of a piece of the street (`structure_meshes.gd`,
-## `domain-art/meshes.md`;
-## registered under the floor key of the `street` art): the pavement a flat slab level with a
-## room's floor and the road a slab `ObjectStreetMeshConfig.kerb` px lower, each wearing its street
-## tile (the sidewalk's slab joints, the asphalt's grain: `StructureSkin.tile`, repeated from the
-## piece's `tile_offset`), and over the slab, a plain child `Paint` mesh: a kerb band along the
-## edges that face the road, the lane's dashes down the middle of the road and each junction's zebra
-## bars and stop line, laid flat. The wear and the lane glyphs lie on it as decals (`wear_mesh.gd`).
+## `domain-art/meshes.md`; registered under the floor key of the `street` art): the pavement a flat
+## slab level with a room's floor and the road a slab `ObjectStreetMeshConfig.kerb` px lower, each
+## wearing its street tile (the sidewalk's slab joints, the asphalt's grain: `StructureSkin.tile`,
+## repeated from the piece's `tile_offset`), and over the slab, a plain child `Paint` mesh: a kerb
+## band along the edges that face the road, the lane's dashes down the middle of the road, each
+## junction's zebra bars and stop line and a parking lot's bay lines (what its `StreetMarks` laid
+## as `bay`), laid flat. The wear and the lane glyphs lie on it as decals (`wear_mesh.gd`).
 ## The paint's colours are the street painters' own (`ObjectArtStreetConfig`,
-## `ObjectArtCrossingConfig`). A floor is static, so the meshes are built once, in a frame whose
-## origin is the piece's corner, shared by every piece of one size and marks, and cast no shadow.
+## `ObjectArtCrossingConfig`, `ObjectArtBayConfig`). A floor is static, so the meshes are built
+## once, in a frame whose origin is the piece's corner, shared by every piece of one size and
+## marks, and cast no shadow.
 
 
 ## The node a `floor_node` (a `Floor` of art `street`: `size`, `art_opts.kind`, `marks`) is shown
@@ -33,7 +34,9 @@ static func build(floor_node: Node2D) -> Node3D:
 		false,
 	)
 	StructureSkin.tile(node, floor_node)
-	var layer := _paint_layer(size, sidewalk, colour, marks)
+	var street_marks := floor_node.find_child("StreetMarks", true, false)
+	var bays: Array = [] if street_marks == null else street_marks.call(&"laid", "bay")
+	var layer := _paint_layer(size, sidewalk, colour, marks, bays)
 	if layer != null:
 		node.add_child(layer)
 	WearMesh.attach_street(node, floor_node)
@@ -47,15 +50,18 @@ static func _paint_layer(
 	sidewalk: bool,
 	colour: Color,
 	marks: Dictionary,
+	bays: Array,
 ) -> MeshInstance3D:
 	var key_opts := _tuning()
 	key_opts["sidewalk"] = sidewalk
 	key_opts["lane"] = bool(marks.get("lane", false))
 	key_opts["crossings"] = var_to_str(marks.get("crossings", []))
 	key_opts["edges"] = var_to_str(marks.get("edges", []))
+	key_opts["bays"] = var_to_str(bays)
+	key_opts["worn_bays"] = bool(marks.get("bays", {}).get("worn", false))
 	var paint: Mesh = MeshCache.fetch(
 		MeshCache.key("street_paint", size, colour, key_opts),
-		func() -> Mesh: return _paint(size, sidewalk, colour, marks),
+		func() -> Mesh: return _paint(size, sidewalk, colour, marks, bays),
 	)
 	if paint.get_surface_count() == 0:
 		return null
@@ -134,6 +140,9 @@ static func _tuning() -> Dictionary:
 		"lane_paint": ObjectArtStreetConfig.lane_color.to_html(),
 		"cross_paint": ObjectArtCrossingConfig.crossing_color.to_html(),
 		"cross_opacity": ObjectArtCrossingConfig.crossing_opacity,
+		"bay_paint": ObjectArtBayConfig.paint_color.to_html(),
+		"bay_opacity": ObjectArtBayConfig.paint_opacity,
+		"worn_bay_opacity": ObjectArtBayConfig.worn_opacity,
 		"cross": [
 			ObjectArtCrossingConfig.crossing_line_px, ObjectArtCrossingConfig.crossing_gap_px,
 			ObjectArtCrossingConfig.crossing_bar_px, ObjectArtCrossingConfig.crossing_step_px,
@@ -156,9 +165,15 @@ static func _slab(size: Vector2, sidewalk: bool) -> Mesh:
 	return kit.build()
 
 
-## The paint over the slab (empty when the piece has none): a pavement's kerb band, a road's lane
-## and junctions.
-static func _paint(size: Vector2, sidewalk: bool, colour: Color, marks: Dictionary) -> Mesh:
+## The paint over the slab (empty when the piece has none): a pavement's kerb band, a road's lane,
+## junctions and bay lines (`bays`: the rects its `StreetMarks` laid).
+static func _paint(
+	size: Vector2,
+	sidewalk: bool,
+	colour: Color,
+	marks: Dictionary,
+	bays: Array,
+) -> Mesh:
 	var kit := MeshKit.new()
 	if sidewalk:
 		_curb(kit, size, marks.get("edges", []))
@@ -178,6 +193,11 @@ static func _paint(size: Vector2, sidewalk: bool, colour: Color, marks: Dictiona
 		_lane(kit, size, top, over(
 			colour, ObjectArtStreetConfig.lane_color, ObjectArtStreetConfig.lane_color.a
 		), arms)
+	var worn: bool = marks.get("bays", {}).get("worn", false)
+	var bay_paint := over(colour, ObjectArtBayConfig.paint_color,
+			ObjectArtBayConfig.worn_opacity if worn else ObjectArtBayConfig.paint_opacity)
+	for line: Rect2 in bays:
+		_flat(kit, line, top, bay_paint)
 	return kit.build()
 
 

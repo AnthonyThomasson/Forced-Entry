@@ -31,10 +31,11 @@
 	 the rooms laid before.
    - `FloorFactory.spawn(rect: Rect2, definition: Dictionary, name, parent) -> Node` — a room's floor or a piece of the street (no
 	 collider). Definition: `art`, `color`, `material`, `art_opts`, optionally `sound_surface` (false: registers no `SoundSurface`, the
-	 street), `marks` (`{ seed, lane, edges, crossings, glyphs }`: the street's world-placed curb and gutter litter, laid by Objects; a road's
+	 street), `marks` (`{ seed, lane, edges, crossings, glyphs, bays }`: the street's world-placed curb and gutter litter, laid by Objects; a road's
 	 `crossings` `[{ side, reach }]` are a worn zebra crossing with its stop line at the road's end `side`, `reach` px deep, and its
 	 `glyphs` `[{ side, from, length, text }]` a lane number and an arrow on the approach to the junction at `side`, `from` px in from
-	 that end; a tests' read: the floor's `StreetMarks` child, whose `laid(kind)` lists where each kind went), `tile_from` (the
+	 that end; a lot's `bays` `{ lines: [Rect2], worn }`: painted line rects in the floor's frame, `worn` ones faded and broken
+	 with oil stains; a tests' read: the floor's `StreetMarks` child, whose `laid(kind)` lists where each kind went), `tile_from` (the
 	 point in `parent`'s space its repeating tile starts from, so neighbouring pieces share a grid) and `light_layer` (`"street"`: the
 	 piece is lit by the street's lights only, interface 20).
    - `DecalFactory` (`objects/decals/decal_factory.gd`): decals on the floor, no collider, nothing registered; World-Gen gives
