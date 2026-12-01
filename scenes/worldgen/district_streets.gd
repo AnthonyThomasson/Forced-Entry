@@ -2,7 +2,8 @@ class_name DistrictStreets
 ## World Generation domain: a district's street grid. Its floors (a sidewalk round each block, the
 ## roads between the junctions and the junctions themselves) are laid through FloorFactory from
 ## `GeneralCatalog.STREET`, as a lone house's street ring is: no sound surface, on the street light
-## layer, one tile grid shared so slab joints meet. Each carries its marks (seeded per piece).
+## layer, one tile grid shared so slab joints meet. Each carries its marks (seeded per piece; a
+## lot's include its bay lines).
 
 ## What a sidewalk is strewn with, `[catalogue key, weight]`.
 const CLUTTER := [
@@ -33,6 +34,8 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			"crossings": piece["crossings"],
 			"glyphs": piece["glyphs"],
 		}
+		if piece["kind"] == "lot":
+			definition["marks"]["bays"] = _bays(piece, layout["lots"])
 		definition["tile_from"] = origin
 		var node := FloorFactory.spawn(
 			rect,
@@ -48,6 +51,24 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			"block": piece["block"],
 		})
 	return out
+
+
+## The bay lines of the lot floor `piece` (`marks.bays`, interface 2): the `lines` of its block's
+## lot (of `lots`) that lie on the floor, each cut to it and shifted into the floor's own frame,
+## and whether the lot's paint is `worn`.
+static func _bays(piece: Dictionary, lots: Array) -> Dictionary:
+	var rect: Rect2 = piece["rect"]
+	var lines: Array[Rect2] = []
+	var worn := false
+	for lot: Dictionary in lots:
+		if lot["block"] != piece["block"]:
+			continue
+		worn = lot["worn"]
+		for line: Rect2 in lot["lines"]:
+			var cut := line.intersection(rect)
+			if cut.size.x > 0.0 and cut.size.y > 0.0:
+				lines.append(Rect2(cut.position - rect.position, cut.size))
+	return { "lines": lines, "worn": worn }
 
 
 ## The street lamps along the four sides of every block's sidewalk (StreetLamps, every other one a
