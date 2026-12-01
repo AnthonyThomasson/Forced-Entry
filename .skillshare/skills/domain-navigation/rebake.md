@@ -24,7 +24,7 @@ stopped, set off, appeared or died re-bakes the steering region in place. An at-
   `WorkerThreadPool` task through `NavBake.start`, which takes its result in (assign to the region, `landed`) on the physics
   frame the caller's count says after the thread's start (the ask, unless it waited its turn, below), not when it finishes. A thread not done by then is waited for, which holds that frame (`NavBake.was_late` of that bake, `late_total` of all; the match
   guards log `PERF <label> nav bakes late N of M, gather fusings late K`); on time costs the frame its assignment only. `NavBake.frames_for(site, avoid, ring)`
-  picks the count from `NavBakeConfig`, a district's planning bake `district_frames` 36 (a 120 to 140 ms thread; `perf/ambush_order_stress` sets 50: its frames are 3 ms), its avoid
+  picks the count from `NavBakeConfig`, a district's planning bake `district_frames` 36 (a 110 to 135 ms thread, banded: `baker.md`; `perf/ambush_order_stress` sets 50: its frames are 3 ms), its avoid
   maps `avoid_frames` 22 (the AI waits on a chain), the planning ring `ring_frames` 7
   (a 14 ms thread, an `urgent` job: a high-priority task, never queued behind busy threads), a lone house's bakes `house_frames` 3.
   Remeasure when a bake or a frame changes. A region freed meanwhile is left

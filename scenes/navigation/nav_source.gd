@@ -171,18 +171,45 @@ static func bake(baked: Dictionary, origin: Vector2) -> NavigationPolygon:
 ## end a third nearer than its radius. The mesh is voxelised on a `CELL_SIZE` px grid laid on the
 ## WORLD's (`origin`: the region's offset), so every region's vertices fall on the cells the map
 ## merges by; its polygons (merged where the union is convex: `NavMerge`) and vertices are set on
-## `poly` in the plan's (x, y). Runs on the main thread or a worker's (`NavBake`): it reads
+## `poly` in the plan's (x, y). A floor of a district's size is baked in bands, side by side on
+## threads (`NavBands`). Runs on the main thread or a worker's (`NavBake`): it reads
 ## nothing but its arguments. `closed` are cells (plan rects, not grown by the radius) to hold as
-## well: a tile's border cells its neighbour holds (`NavSeams`).
+## well: a tile's border cells its neighbour holds (`NavSeams`). `bands` is how many bands a floor
+## is made in, 0 for as many as it wants (`NavBands.count_for`), 1 for none; a tile is never banded.
 static func bake_polygon(
 	poly: NavigationPolygon,
 	source: NavigationMeshSourceGeometryData2D,
 	origin: Vector2,
 	closed: Array[PackedVector2Array] = [],
+	bands := 0,
 ) -> void:
 	var floors := source.get_traversable_outlines()
-	var radius := poly.agent_radius
-	var shrunk: Array[PackedVector2Array] = []
+	var box := _bake_box(floors, poly.baking_rect, origin)
+	var plan := _plan_of(floors, source.get_obstruction_outlines(), poly.agent_radius)
+	var squares := closed.duplicate()
+	if poly.baking_rect.has_area():
+		var tile := NavBorder.tile_rect(poly.baking_rect, poly.border_size, origin)
+		squares.append_array(NavBorder.runs(
+			plan["obstructions"], plan["boxes"], plan["floors"], tile,
+		))
+	var template := _template(poly, box)
+	var count := bands if bands > 0 else NavBands.count_for(box)
+	if poly.baking_rect.has_area():
+		count = 1
+	var made: Dictionary
+	if count == 1:
+		made = _bake_part(template, box, plan, squares, false)
+	else:
+		made = NavBands.bake(box, count, func(band: AABB) -> Dictionary:
+			return _bake_part(template, band, plan, squares, true))
+	_take_mesh(poly, made)
+	poly.set_meta(SOURCE_META, source)
+	poly.set_meta(ORIGIN_META, origin)
+
+
+## The grid baker's settings (the same for every bake and every band): `poly`'s tile border, and
+## `box` the box it is made in (a band's own is set on its copy, `_bake_part`).
+static func _template(poly: NavigationPolygon, box: AABB) -> NavigationMesh:
 	var mesh := NavigationMesh.new()
 	mesh.cell_size = CELL_SIZE
 	mesh.cell_height = CELL_HEIGHT
@@ -194,48 +221,74 @@ static func bake_polygon(
 	mesh.edge_max_error = EDGE_MAX_ERROR
 	mesh.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_WATERSHED
 	mesh.border_size = poly.border_size if poly.baking_rect.has_area() else 0.0
-	mesh.filter_baking_aabb = _bake_box(floors, poly.baking_rect, origin)
-	var geometry := NavigationMeshSourceGeometryData3D.new()
+	mesh.filter_baking_aabb = box
+	return mesh
+
+
+## What the baker is given, from the floor and obstruction outlines of a job and the agent's
+## `radius`: the floors shrunk (`floors`) and as the triangles of the floor's faces (`faces`), the
+## obstructions grown (`obstructions`) and the box each stands in (`boxes`).
+static func _plan_of(floors: Array, outlines: Array, radius: float) -> Dictionary:
+	var shrunk: Array[PackedVector2Array] = []
+	var faces := PackedVector3Array()
 	for outline: PackedVector2Array in floors:
 		for inner: PackedVector2Array in Geometry2D.offset_polygon(
 			outline, -radius, Geometry2D.JOIN_MITER,
 		):
 			shrunk.append(inner)
-			geometry.add_faces(_floor_faces(inner), Transform3D.IDENTITY)
+			faces.append_array(_floor_faces(inner))
 	var obstructions: Array[PackedVector2Array] = []
 	var boxes: Array[Rect2] = []
-	for outline: PackedVector2Array in source.get_obstruction_outlines():
+	for outline: PackedVector2Array in outlines:
 		for grown: PackedVector2Array in Geometry2D.offset_polygon(
 			outline, radius, Geometry2D.JOIN_ROUND,
 		):
 			obstructions.append(grown)
 			boxes.append(outline_bounds(outline).grow(radius))
-			geometry.add_projected_obstruction(_ring(grown), 0.0, OBSTRUCTION_HEIGHT, true)
-	if poly.baking_rect.has_area():
-		var tile := NavBorder.tile_rect(poly.baking_rect, poly.border_size, origin)
-		for square in NavBorder.runs(obstructions, boxes, shrunk, tile):
-			geometry.add_projected_obstruction(_ring(square), 0.0, OBSTRUCTION_HEIGHT, true)
-	for square in closed:
+	return { "floors": shrunk, "faces": faces, "obstructions": obstructions, "boxes": boxes }
+
+
+## One bake of the grid baker over `box` (the whole floor's, or a band's of it): the floor, the
+## obstructions standing in `box` (every one for a whole floor: a `band` leaves out those whose
+## box is clear of it) and the `squares` held closed, as `{ vertices, polygons }` on the plan
+## with the polygons merged (`NavMerge`).
+static func _bake_part(
+	template: NavigationMesh,
+	box: AABB,
+	plan: Dictionary,
+	squares: Array,
+	band: bool,
+) -> Dictionary:
+	var mesh := template.duplicate() as NavigationMesh
+	mesh.filter_baking_aabb = box
+	var geometry := NavigationMeshSourceGeometryData3D.new()
+	geometry.add_faces(plan["faces"], Transform3D.IDENTITY)
+	var reach := Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(CELL_SIZE)
+	var obstructions: Array[PackedVector2Array] = plan["obstructions"]
+	var boxes: Array[Rect2] = plan["boxes"]
+	for i in obstructions.size():
+		if not band or boxes[i].intersects(reach):
+			geometry.add_projected_obstruction(
+				_ring(obstructions[i]), 0.0, OBSTRUCTION_HEIGHT, true,
+			)
+	for square: PackedVector2Array in squares:
 		geometry.add_projected_obstruction(_ring(square), 0.0, OBSTRUCTION_HEIGHT, true)
 	NavigationServer3D.bake_from_source_geometry_data(mesh, geometry)
-	_take_mesh(poly, mesh)
-	poly.set_meta(SOURCE_META, source)
-	poly.set_meta(ORIGIN_META, origin)
-
-
-## Set `mesh`'s vertices on `poly` in the plan's (x, y), and its polygons merged where the union is
-## convex (`NavMerge`).
-static func _take_mesh(poly: NavigationPolygon, mesh: NavigationMesh) -> void:
-	poly.clear()
-	poly.cell_size = CELL_SIZE
 	var vertices := PackedVector2Array()
 	for v in mesh.get_vertices():
 		vertices.append(Vector2(v.x, v.z))
-	poly.vertices = vertices
 	var polygons: Array[PackedInt32Array] = []
 	for i in mesh.get_polygon_count():
 		polygons.append(mesh.get_polygon(i))
-	for ring in NavMerge.merged(vertices, polygons):
+	return { "vertices": vertices, "polygons": NavMerge.merged(vertices, polygons) }
+
+
+## Set the bake's mesh (`{ vertices, polygons }`, `_bake_part`) on `poly`.
+static func _take_mesh(poly: NavigationPolygon, made: Dictionary) -> void:
+	poly.clear()
+	poly.cell_size = CELL_SIZE
+	poly.vertices = made["vertices"]
+	for ring: PackedInt32Array in made["polygons"]:
 		poly.add_polygon(ring)
 
 

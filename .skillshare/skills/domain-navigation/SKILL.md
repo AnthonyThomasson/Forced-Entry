@@ -26,7 +26,7 @@ A leaf: it builds the maps; all else pathfinds. Takes plain `rooms` and a Node; 
 | `nav_ready.gd`, `nav_snaps.gd`, `nav_plan.gd`, `nav_maps.gd` | `NavReady`: does a map answer. `NavSnaps`: what `snap` learned. `NavPlan`: queries. `NavMaps`: makes and releases the domain's own maps. |
 | `nav_routes.gd` (`NavRoutes`) | The exact route answers remembered between planning-map re-bakes, and `iterations(map)`. |
 | `nav_union.gd` (`NavUnion`) | Fuses overlapping footprints. |
-| `nav_merge.gd` (`NavMerge`) | Merges the baker's polygons where their union is convex (`baker.md`). |
+| `nav_merge.gd`, `nav_bands.gd` | `NavMerge`: merges convex unions. `NavBands`: a big floor baked in welded bands (`baker.md`). |
 | `nav_debug.gd` | Draw-only overlay of the holes. |
 
 ## Baking

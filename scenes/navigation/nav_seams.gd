@@ -42,13 +42,22 @@ const IN_LINE := 0.01
 ## The least (px) a stretch of border that is walkable on one side only is to be closed.
 const MIN_STRETCH := 0.5
 ## The most rounds `weld` goes on agreeing borders (a closed corner cell opens a stretch across).
-const MAX_ROUNDS := 4
+## Measured over the district seeds the tests sweep, parking lots on and off: 6 is the most a weld
+## needed (seed 5 with lots, seed 26 without), so 8 leaves two rounds over.
+const MAX_ROUNDS := 8
 
 ## How many welds ended with a tile still to agree after `MAX_ROUNDS` (a real bake has none).
 static var rounds_exhausted_total := 0
 ## How many edges `_emit` found cut but in one line with the corners round it, so left as they are
 ## (unwelded): a real bake has none (`steering_seams_welded` checks it).
 static var unsplit_total := 0
+
+
+## Set the two counts above back to 0: a test world's end does (`TestWorld.restore`), so a test
+## reads what its own world's welds did, not the earlier tests' of the same process.
+static func reset_counts() -> void:
+	rounds_exhausted_total = 0
+	unsplit_total = 0
 
 
 ## What `take` reads off a baked polygon `poly` of a tile over `rect`: its vertices on a border put

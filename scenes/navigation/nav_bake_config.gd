@@ -8,14 +8,15 @@ class_name NavBakeConfig
 ## too high and everything that waits for the
 ## map (the AI's first decision, an entry's slots) waits for it too, which moves the fight.
 
-## A district's planning re-bake. The thread is the server's bake (98 to 105
-## ms) plus the polygon merge (`NavMerge`, 16 to 30 ms) and the plan's prep (3 to 6 ms): 120 to 140
-## ms, and the pool runs it beside the tile bursts and the avoid bakes. 36 frames is about 600 ms
+## A district's planning re-bake. The thread is the server's bake (the floor in bands, `NavBands`:
+## about 60 ms) plus the polygon merge (`NavMerge`, 16 to 30 ms) and the plan's prep (3 to 6 ms):
+## 110 to 135 ms, and the pool runs it beside the tile bursts and the avoid bakes. 36 frames is
+## about 600 ms
 ## in play at 60 fps, well above the thread, and what the fight tolerates: at 43 or more the
 ## fight itself moves heavier (`perf/match_npc_vision` fails its p95). A count is frames, so a guard
 ## whose frames are short sees the thread late:
 ## `perf/ambush_order_stress`' headless frames are about 3 ms, so 36 of them are about 110 ms,
-## under the thread's 120 to 140, and it sets 50 for itself (its thread was done on frame 46 or
+## under the thread's 110 to 135, and it sets 50 for itself (its thread was done on frame 46 or
 ## 47 in 4 of 7 runs).
 static var district_frames := 36
 ## A district's avoid map (`NavBuilder.avoid_map`): the same source and a few holes, so the same
@@ -60,3 +61,11 @@ static var house_frames := 3
 ## tiles started a frame apart are all done by then unless the pool is busy with a planning bake
 ## (`NavTiles.late_total` counts the ones that were not; the perf frame report prints it).
 static var tile_frames := 3
+## The most threads a game bakes on at once for the bands of its floors (`NavBands`): the bakes
+## going on and the helper threads of their bands together. A bake that starts alone has one
+## helper (it is baked in two threads), bakes that crowd have none and make their bands
+## themselves: so the baking threads are no more than they were, in the first and the last frames
+## of a crowd alike. 3 (the pool's `at_once`) was measured, too: a bake alone took 87 ms against
+## 127 with 2, and the steering tiles' re-bake a tick later, which shares the cores, 9.2 to 9.9 ms
+## against 8.8 (`perf/bake_and_path_stress`: the rebake 150 ms, the steering re-bake 10 ms).
+static var band_threads := 2

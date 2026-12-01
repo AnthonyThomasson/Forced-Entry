@@ -38,7 +38,7 @@ static func merged(
 	var result: Array[PackedInt32Array] = []
 	for ring in rings:
 		if not ring.is_empty():
-			result.append(_fan_first(vertices, ring))
+			result.append(fan_first(vertices, ring))
 	return result
 
 
@@ -149,7 +149,7 @@ static func _turns(
 
 ## `ring` turned to start where the server's fan from the first vertex has no flat triangle, or
 ## `ring` as it is when no start does.
-static func _fan_first(vertices: PackedVector2Array, ring: PackedInt32Array) -> PackedInt32Array:
+static func fan_first(vertices: PackedVector2Array, ring: PackedInt32Array) -> PackedInt32Array:
 	var start := _fan_start(vertices, ring)
 	if start <= 0:
 		return ring
