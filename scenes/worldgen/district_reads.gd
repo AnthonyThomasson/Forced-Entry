@@ -42,11 +42,20 @@ static func get_district_street(district: Node2D) -> Array:
 ## (bays, aisle and the band round them), `driveway` the curb cut across the sidewalk, `mouth` the
 ## part of that sidewalk no lamp or clutter stands in; `lines` the bays' painted lines; `fence` a
 ## fenced lot's fence runs (else empty), `lamp_edge` the band a lamp-lit lot's posts stand in (else
-## a zero rect) and `lamps` the lot's own lamps (empty).
+## a zero rect) and `lamps` the lot's own lamp posts, `{ pos, size }` (none unless
+## `lamps`; the same as `get_lot_lamps` of its block, never in `get_streetlights`).
 static func get_lots(district: Node2D) -> Array:
 	if district == null:
 		return []
 	return district.get_meta("lots", [])
+
+
+## The lamp posts of the lit parking lots of a generated `district`, `{ pos, node, size, block }`,
+## `pos` in WORLD space and `size` the post's footprint: apart from its street lamps.
+static func get_lot_lamps(district: Node2D) -> Array:
+	if district == null:
+		return []
+	return district.get_meta("lot_lamps", [])
 
 
 ## The parking bays of a generated `district` as `{ rect, center, facing, variant, kind, block }`:

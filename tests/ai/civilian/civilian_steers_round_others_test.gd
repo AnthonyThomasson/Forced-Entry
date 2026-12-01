@@ -21,6 +21,9 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
+	# The first open sidewalk side is of the district without parking lots (a lot's fence stands by
+	# some).
+	s.switch(&"worldgen.lots", false)
 	s.von_down()
 	s.actor(&"a", &"civilian", Vector2(0, 200))
 	s.actor(&"b", &"civilian", Vector2(40, 200))

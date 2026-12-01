@@ -31,6 +31,10 @@ World space, from the `bays` and `lots` metadata of the district root.
 - `DistrictReads.get_lots(district)`: `{ block, position, side, street, structure, worn, rect, aisle, driveway, mouth, lines,
   fence, lamp_edge, lamps }` per lot: `position` `a` / `b` / `c`, `side` -1 or 1, `street` the unit vector to the street it borders,
   `structure` `open` / `lamps` / `fence`, `worn` bool; `rect`, `aisle`, `driveway` and `mouth` are `Rect2`s.
-- **Data not yet spawned:** `lines` (the bays' painted lines, `Rect2`s), `fence` (runs `WorldGenLotConfig.fence_depth` deep; none
-  unless the structure is `fence`), `lamp_edge` (where lamp posts stand; `Rect2()` unless `lamps`) and `lamps` (empty): nothing
-  paints, fences or lights a lot yet.
+- **Finish:** `fence` runs (`WorldGenLotConfig.fence_depth` deep; none unless the structure is `fence`) are stood by
+  `LotFence.build` as `lot_fence` pieces (`StreetCatalog`: solid, anchored, 24 px high, carved on the nav map) under a `Lot
+  Fences` node; `lamp_edge` (`Rect2()` unless `lamps`) is where `LotLamps.build` stands one or two `streetlight` posts, arms out
+  over the lot, under `Lot Lamps`, drawn from `[seed, "lot_lamps", block]`. Their records are the lot's `lamps` and
+  `DistrictReads.get_lot_lamps` (`lot_lamps`), never `streetlights`; their posts join the keepout posts before the clutter. The
+  band and the runs lie off every bay, the aisle and the driveway, and a bay stays reachable from the driveway.
+- **Not yet spawned:** `lines` (the bays' painted lines, `Rect2`s): nothing paints them yet.

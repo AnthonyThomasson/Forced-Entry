@@ -14,7 +14,7 @@ const HOUSE_BLOCK := DistrictLayout.HOUSE_BLOCK
 ## metadata, read through WorldGen: `house`, `towers`
 ## (`{ block, plan, turn, node, rect, front, wall, podium, awning, sign }`), `rooms`
 ## (`WorldGen.district_rooms`), `streets` and `shells`, `walkways` (`DistrictWalkways.of`), and
-## `lots` and `bays` (`DistrictReads`).
+## `lots`, `bays` and `lot_lamps` (`DistrictReads`).
 static func spawn(
 	district_seed: int,
 	force_plan: String,
@@ -30,39 +30,78 @@ static func spawn(
 	parent.add_child(root)
 	root.set_meta("streets", DistrictStreets.build(layout, delta, root, district_seed))
 	var towers := _towers(blocks, delta, root)
-	_street_furniture(layout, delta, root, towers, district_seed)
+	var lot_lamps := _street_furniture(layout, delta, root, towers, district_seed)
 	root.set_meta("towers", towers)
 	root.set_meta("house", towers[HOUSE_BLOCK]["node"])
 	root.set_meta("rooms", _rooms(towers))
 	root.set_meta("walkways", DistrictWalkways.build(layout, delta))
-	_park(layout["lots"], delta, root)
+	_park(_lots(layout, delta), lot_lamps, root)
 	root.set_meta("shells", DistrictShells.build(layout["shells"], delta, root, district_seed))
 	return root
 
 
-## Set the lots of the district (`DistrictLots.place`), shifted by `delta`, as `lots` on `root`,
-## and every one of their bays as `bays`.
-static func _park(planned: Array, delta: Vector2, root: Node2D) -> void:
+## Set the lots (`DistrictLots.shifted`) as `lots` on `root`, with their lamps (`lot_lamps`) and the
+## fence of each fenced one stood (`LotFence`), and every one of their bays as `bays`.
+static func _park(planned: Array, lot_lamps: Array, root: Node2D) -> void:
 	var lots: Array = []
 	var bays: Array = []
-	for plan: Dictionary in planned:
-		var lot := DistrictLots.shifted(plan, delta)
+	var fences: Node2D = null
+	for lot: Dictionary in planned:
 		bays.append_array(lot["bays"])
 		lot.erase("bays")
+		for run: Rect2 in lot["fence"]:
+			if fences == null:
+				fences = Node2D.new()
+				fences.name = "Lot Fences"
+				root.add_child(fences)
+			LotFence.build(fences, run)
+		lot["lamps"] = _posts_of(lot_lamps, lot["block"])
 		lots.append(lot)
 	root.set_meta("lots", lots)
 	root.set_meta("bays", bays)
 
 
+## The `{ pos, size }` of the posts of `lot_lamps` that stand in lot `block`.
+static func _posts_of(lot_lamps: Array, block: int) -> Array:
+	return lot_lamps.filter(
+		func(lamp: Dictionary) -> bool: return lamp["block"] == block,
+	).map(
+		func(lamp: Dictionary) -> Dictionary: return { "pos": lamp["pos"], "size": lamp["size"] },
+	)
+
+
+## The lots of `layout`, shifted by `delta` (`DistrictLots.shifted`).
+static func _lots(layout: Dictionary, delta: Vector2) -> Array:
+	return layout["lots"].map(
+		func(plan: Dictionary) -> Dictionary: return DistrictLots.shifted(plan, delta),
+	)
+
+
+## The lamp posts of the lit lots `lots` (`LotLamps`), under a `Lot Lamps` node of `root`: `[{ pos,
+## node, size, block }]`, set as `lot_lamps`.
+static func _lot_lamps(lots: Array, root: Node2D, district_seed: int) -> Array:
+	var holder := Node2D.new()
+	holder.name = "Lot Lamps"
+	root.add_child(holder)
+	var out: Array = []
+	for lot: Dictionary in lots:
+		out.append_array(LotLamps.build(holder, lot, district_seed))
+	if out.is_empty():
+		holder.free()
+	return out
+
+
 ## The street lamps and the sidewalk clutter of the district, kept clear of the doorways of every
-## tower, of the crossings and of the lots: set as `streetlights` and `clutter` on `root`.
+## tower, of the crossings and of the lots: set as `streetlights` and `clutter`
+## on `root`. The lamps of the lit lots stand before the clutter, whose posts they join; they are
+## set as `lot_lamps` and returned.
 static func _street_furniture(
 	layout: Dictionary,
 	delta: Vector2,
 	root: Node2D,
 	towers: Array,
 	district_seed: int,
-) -> void:
+) -> Array:
 	var pavements: Array = []
 	var taken := DistrictKeepouts.new()
 	for block: Dictionary in layout["blocks"]:
@@ -85,7 +124,13 @@ static func _street_furniture(
 	for lamp: Dictionary in lamps:
 		var size: Vector2 = lamp["size"]
 		taken.posts.append(Rect2((lamp["pos"] as Vector2) - size * 0.5, size))
+	var lot_lamps := _lot_lamps(_lots(layout, delta), root, district_seed)
+	root.set_meta("lot_lamps", lot_lamps)
+	for lamp: Dictionary in lot_lamps:
+		var size: Vector2 = lamp["size"]
+		taken.posts.append(Rect2((lamp["pos"] as Vector2) - size * 0.5, size))
 	root.set_meta("clutter", DistrictStreets.clutter(pavements, taken, root, district_seed))
+	return lot_lamps
 
 
 ## How far past a tower's rooms the street furniture keeps off it: the podium band and the margin.

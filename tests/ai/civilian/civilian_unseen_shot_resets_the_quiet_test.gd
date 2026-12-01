@@ -23,6 +23,9 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
+	# START and the gunman's place are of the district without parking lots (a lot's fence stands by
+	# some).
+	s.switch(&"worldgen.lots", false)
 	s.von_down()
 	s.set_static(CivilianFlightTuning, &"quiet_time", QUIET)
 	s.actor(&"civ", &"civilian", START)
