@@ -18,5 +18,18 @@ where it lies), tuned by `world_gen_lot_config.gd`. `DistrictLayout` lays them i
   **driveway** (`kind` `sidewalk`, `role` `driveway`, no curb, so the walkway ring crosses it on sidewalk) and the lot (`kind` and
   `role` `lot`, asphalt, cut to `tile_max`, on the shared tile grid). A lot is not `sidewalk`, so no civilian starts in it.
 - **Keep clear:** no street lamp or clutter stands in a lot, its driveway or that driveway's mouth (`DistrictKeepouts.lots`).
-- **Data not yet spawned:** a lot record carries its bay `lines`, its `fence` runs, its `lamp_edge` and `lamps` (empty): nothing
+- **Marks:** a street floor's marks (and a road's lane glyphs) are seeded by its index in the district built without lots (the
+  tile's `mark_key`; the floors that district has not take keys of their own), so a lot reseeds no other floor's marks.
+
+## The records (interface 1)
+
+World space, from the `bays` and `lots` metadata of the district root.
+
+- `DistrictReads.get_bays(district)`: `{ rect, center, facing, variant, kind, block }` per bay: `facing` where a parked nose points,
+  `variant` `compact` / `standard` / `large`, `kind` `lot`, `block` its lot's block.
+- `DistrictReads.get_lots(district)`: `{ block, position, side, street, structure, worn, rect, aisle, driveway, mouth, lines,
+  fence, lamp_edge, lamps }` per lot: `position` `a` / `b` / `c`, `side` -1 or 1, `street` the unit vector to the street it borders,
+  `structure` `open` / `lamps` / `fence`, `worn` bool; `rect`, `aisle`, `driveway` and `mouth` are `Rect2`s.
+- **Data not yet spawned:** `lines` (the bays' painted lines, `Rect2`s), `fence` (runs `WorldGenLotConfig.fence_depth` deep; none
+  unless the structure is `fence`), `lamp_edge` (where lamp posts stand; `Rect2()` unless `lamps`) and `lamps` (empty): nothing
   paints, fences or lights a lot yet.

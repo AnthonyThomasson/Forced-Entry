@@ -7,7 +7,7 @@ position it reports is world space) carries the metas that `WorldGen` and `Distr
 
 | File | Role |
 |---|---|
-| `district_layout.gd` (`DistrictLayout.compute(seed, force_plan)`) | Pure data from a seed, built before any node: per block its plan, turn, footprint and tower corner; the lots; the street tiles with their marks; the `landings` (each crossing and the sidewalk at both ends); the 16 shell rects; the streets' `extent`. |
+| `district_layout.gd` (`DistrictLayout.compute(seed, force_plan)`) | Pure data from a seed, built before any node: per block its plan, turn, footprint and tower corner; the lots; the street tiles with their marks (`lots.md`); the `landings` (each crossing and the sidewalk at both ends); the 16 shell rects; the streets' `extent`. |
 | `district_spawner.gd` (`DistrictSpawner`) | Builds it: streets, a tower per block, the lamps and clutter, the shells. Shifts the layout so the house's front door lands on the entrance. |
 | `district_keepouts.gd` (`DistrictKeepouts`) | What the street furniture keeps clear of (the doorway zones, the crossings' landings, the lots, the towers' bodies and the lamp posts) and `clear(rect)`, the one rule for lamps and clutter. |
 | `district_streets.gd` (`DistrictStreets`) | The street floors, the lamps along every block's sidewalks and the sidewalk clutter. |

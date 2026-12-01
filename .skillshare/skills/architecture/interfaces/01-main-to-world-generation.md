@@ -5,7 +5,7 @@
 	 south wall), from `HouseDefinitions.PLANS` only; one RNG for the whole run (the plan pick is its first draw), prints `House: <plan>
 	 seed: N`; a doorway with no door (the roll, or `worldgen.doors` off) is an open archway, one with a door holds a `Door`
 	 (`docs/doors.md` DR2 to DR4).
-   - `WorldGen.generate_district(seed, force_plan, front_entrance_world, parent) -> Node2D` — a downtown district: a 3 x 3 grid of blocks, a **tower** in each, some with a **parking lot** (`domain-worldgen` (`lots.md`)),
+   - `WorldGen.generate_district(seed, force_plan, front_entrance_world, parent) -> Node2D` — a downtown district: a 3 x 3 grid of blocks, a **tower** in each, some with a **parking lot**,
 	 streets, and a ring of 16 roofless **shells**. The centre tower is the **house**: `force_plan` (any house or tower plan, else a
 	 tower plan by the seed), its front door on `front_entrance_world`. One seed reproduces the whole district. The root (a `Node2D`
 	 `District` at the origin, so every position is world space) carries the metas `house`, `towers`, `rooms`, `streets`, `shells`,
@@ -18,10 +18,8 @@
 	 `get_shells(district)`: `{ rect, node, holder }`; `get_district_street(district)`: `{ kind, role, rect, node, block }` per street
 	 floor, `kind` `street` (asphalt), `sidewalk` or `lot`) and `WorldGen.get_streetlights` / `get_clutter` on the district root (the
 	 lamps of every sidewalk, the sidewalk clutter).
-   - Parking reads, world space, empty for no district or with lots off: `DistrictReads.get_bays(district)`: `{ rect, center, facing,
-	 variant, kind, block }` per bay (`facing` where a parked nose points, `variant` `compact` / `standard` / `large`, `kind` `lot`);
-	 `DistrictReads.get_lots(district)`: `{ block, position, side, street, structure, worn, rect, aisle, driveway, mouth, lines,
-	 fence, lamp_edge, lamps }` per lot (`lamps`: none yet).
+   - Parking reads: `DistrictReads.get_bays(district)` / `DistrictReads.get_lots(district)`, a record per bay / lot, in world space,
+	 empty for no district or with lots off. Their records: `domain-worldgen` (`lots.md`).
    - `DistrictWalkways.of(district) -> Dictionary` — a district's walkway graph, for walking (a copy):
 	 `{ nodes, neighbours, blocks }`, `nodes` a `PackedVector2Array` of world-space waypoints, `neighbours` an `Array` parallel to it
 	 of `PackedInt32Array`s, the nodes a straight walk away (listed from both ends), `blocks` each node's block. Corner nodes mid-sidewalk round every block,
@@ -46,7 +44,8 @@
 	 carved into the nav map); `WorldGen.get_street(house)` — `{ kind, rect, node }` per piece of the street ring (`kind` `street` /
 	 `sidewalk`; none registers a `SoundSurface`, interface 16, so footsteps out there stay `outdoor`); `WorldGen.get_streetlights(house)`
 	 — `{ pos, node }` per lamp along the front sidewalk (`node`: a solid, anchored post carved into the nav map, its arm and head an
-	 overhang; spacing `WorldGenStreetConfig.streetlight_every`; the door rule drops some). The small items (`docs/stacked-items.md` SI9): `RoomItems.placed_in(house)` — `{ room,
+	 overhang; spacing `WorldGenStreetConfig.streetlight_every`; a lamp within `streetlight_door_clear` of a front or exit doorway, or
+	 in the strip straight out of one, is dropped). The small items (`docs/stacked-items.md` SI9): `RoomItems.placed_in(house)` — `{ room,
 	 key, node, on }` per item (`on` the piece it rests on, null for a floor stack's bottom), read from the `items` metadata; off with
 	 `WorldGenItemConfig.enabled` (the test switch `worldgen.items`). `RoomItems.carry(base, definition, parent, room) -> Array` (SI13, SI14): sets the items a piece's `carries` rows name on it (`PieceCarries`; schema: `domain-objects` (`carries.md`)), `{ room, key, node, on, carried }` each; Testing calls it on a bare piece.
    - Read-only catalogue lookups (Testing places single pieces with them): `WorldGen.object_definition(key)` (for

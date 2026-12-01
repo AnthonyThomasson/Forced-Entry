@@ -33,6 +33,8 @@ static var mouth_margin: float = 24.0
 ## The band (px) round a lot's bays and aisle, but for the street side: a fence or a lamp stands in
 ## it.
 static var edge: float = 24.0
+## How deep (px) a fence run is: the `lot_fence` piece's depth.
+static var fence_depth: float = 10.0
 ## A bay's painted line (px wide), centred on the bay's side or back.
 static var line_width: float = 4.0
 ## What a lot is finished with, `[structure, weight]`: `open` (asphalt and lines), `lamps` (lamp

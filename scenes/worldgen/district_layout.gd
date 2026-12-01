@@ -13,6 +13,9 @@ class_name DistrictLayout
 
 const GRID := 3
 const HOUSE_BLOCK := 4
+## Where the mark keys of the floors a district without lots has not start (a lot's, and those a
+## block or road grown for one adds), past every index of its tiling.
+const ADDED_MARKS := 1_000_000
 ## Where a plan's front faces after 0, 1, 2 and 3 quarter turns (`HouseSpawner`'s turn).
 const FACINGS := [Vector2.DOWN, Vector2.LEFT, Vector2.UP, Vector2.RIGHT]
 ## The four sides, up, down, left, right: the order a junction's glyphs seed their RNGs (by index),
@@ -36,13 +39,15 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##            tower area (the sidewalk is outside it) and the footprint's top-left; and `lot`, its
 ##            lot's design (`DistrictLots.draw`), if it has one.
 ##   lots:    the parking lot of each block that has one (`DistrictLots.place`), block by block.
-##   streets: `{ kind, role, rect, block, edges, lane, crossings, glyphs }` per floor, none larger
-##            than `tile_max` on a side: a tile of a block's sidewalk (`kind` `sidewalk`, `block`
-##            its index; those wholly under the tower are left out), of its lot (`kind` and `role`
-##            `lot`) or of that lot's driveway (`kind` `sidewalk`, `role` `driveway`, no curb),
-##            of a road segment between two junctions or a junction (`kind` `street`, `role`
-##            `road` or `junction`, `block` -1). A road tile at a junction carries that arm's
-##            `crossings` and lane `glyphs` (the marks street_marks.gd lays).
+##   streets: `{ kind, role, rect, block, edges, lane, crossings, glyphs, mark_key }` per floor,
+##            none larger than `tile_max` on a side: a tile of a block's sidewalk (`kind`
+##            `sidewalk`, `block` its index; those wholly under the tower are left out), of its lot
+##            (`kind` and `role` `lot`) or of that lot's driveway (`kind` `sidewalk`, `role`
+##            `driveway`, no curb), of a road segment between two junctions or a junction (`kind`
+##            `street`, `role` `road` or `junction`, `block` -1). A road tile at a junction carries
+##            that arm's `crossings` and lane `glyphs` (the marks street_marks.gd lays). `mark_key`
+##            seeds the floor's marks: its index in the district without lots, so a lot reseeds no
+##            other floor (`_plain_keys`).
 ##   landings: the rects no lamp or clutter may stand in: each crossing and the sidewalk at both
 ##            ends of it.
 ##   shells:  the rect of each of the 16 shells.
@@ -61,7 +66,8 @@ static func compute(district_seed: int, force_plan: String) -> Dictionary:
 		_place(block, district_seed, across, down)
 		if block.has("lot"):
 			lots.append(DistrictLots.place(block, block["area"]))
-	var tiles := _tiles(_streets(across, down, lots), blocks, district_seed)
+	var keys := _plain_keys(district_seed, blocks)
+	var tiles := _tiles(_streets(across, down, lots), blocks, district_seed, keys)
 	return {
 		"blocks": blocks,
 		"lots": lots,
@@ -188,14 +194,49 @@ static func _streets(across: Dictionary, down: Dictionary, lots: Array) -> Array
 				across["lengths"][col] + side * 2.0,
 				down["lengths"][row] + side * 2.0,
 			)
-			streets.append_array(_block_pieces(rect, row * GRID + col, lots))
+			var block := row * GRID + col
+			streets.append_array(_slotted(_block_pieces(rect, block, lots), block))
 	for j in GRID + 1:
 		for i in GRID + 1:
 			var rect := Rect2(across["roads"][i], down["roads"][j], road, road)
-			streets.append(_piece("street", "junction", rect, -1, []))
-	streets.append_array(_roads(across, down, true))
-	streets.append_array(_roads(down, across, false))
+			var junction := [_piece("street", "junction", rect, -1, [])]
+			streets.append_array(_slotted(junction, ["junction", i, j]))
+	var roads := _roads(across, down, true) + _roads(down, across, false)
+	for k in roads.size():
+		streets.append_array(_slotted([roads[k]], ["road", k]))
 	return streets
+
+
+## `pieces`, each told its `slot`: which part of the grid it is of, the same whatever the grid's
+## lengths and lots (a block's sidewalk is its index). A piece a lot made has none.
+static func _slotted(pieces: Array, slot: Variant) -> Array:
+	if pieces.size() == 1:
+		pieces[0]["slot"] = slot
+	return pieces
+
+
+## `{ [slot, tx, ty]: index }` of every floor of the district of `blocks` built without lots, and
+## `{ [slot]: tiles along x and y }` under the slot alone: what `_tiles` keys marks by.
+static func _plain_keys(district_seed: int, blocks: Array) -> Dictionary:
+	var plain: Array = []
+	for block: Dictionary in blocks:
+		var one := block.duplicate()
+		one.erase("lot")
+		plain.append(one)
+	var across := _axis(_lengths(plain, true))
+	var down := _axis(_lengths(plain, false))
+	for block: Dictionary in plain:
+		_place(block, district_seed, across, down)
+	var keys := {}
+	var index := 0
+	for piece: Dictionary in _streets(across, down, []):
+		var counts := _counts(piece["rect"])
+		keys[[piece["slot"]]] = counts
+		for tile: Dictionary in _cut(piece, counts):
+			if not _under_tower(tile, plain):
+				keys[[piece["slot"], tile["at"].x, tile["at"].y]] = index
+				index += 1
+	return keys
 
 
 ## The pieces of block `block`'s `pavement`: its sidewalk, and where it has a lot of `lots`, the
@@ -277,28 +318,65 @@ static func _piece(kind: String, role: String, rect: Rect2, block: int, edges: A
 
 ## `pieces` cut into floors of at most `tile_max` on a side. A sidewalk tile keeps the curbs of the
 ## sides it lies on and is left out when the tower of its block covers it; a road tile at a junction
-## takes that arm's crossing and lane glyph.
-static func _tiles(pieces: Array, blocks: Array, district_seed: int) -> Array:
+## takes that arm's crossing and lane glyph. Each takes its `mark_key` from `keys` (`_plain_keys`).
+static func _tiles(pieces: Array, blocks: Array, district_seed: int, keys: Dictionary) -> Array:
 	var tiles: Array = []
 	for piece: Dictionary in pieces:
-		var rect: Rect2 = piece["rect"]
-		var counts := Vector2i(
-			maxi(1, ceili(rect.size.x / WorldGenDistrictConfig.tile_max)),
-			maxi(1, ceili(rect.size.y / WorldGenDistrictConfig.tile_max)),
-		)
-		for ty in counts.y:
-			for tx in counts.x:
-				var tile := piece.duplicate(true)
-				tile["rect"] = Rect2(
-					rect.position + rect.size * Vector2(tx, ty) / Vector2(counts),
-					rect.size / Vector2(counts),
-				)
-				if _under_tower(tile, blocks):
-					continue
-				tile["edges"] = _kept_edges(piece["edges"], Vector2i(tx, ty), counts)
-				_mark(tile, Vector2i(tx, ty), counts, district_seed, tiles.size())
-				tiles.append(tile)
+		var counts := _counts(piece["rect"])
+		for tile: Dictionary in _cut(piece, counts):
+			if _under_tower(tile, blocks):
+				continue
+			var at: Vector2i = tile["at"]
+			tile["edges"] = _kept_edges(piece["edges"], at, counts)
+			tile["mark_key"] = _mark_key(tile, counts, keys, ADDED_MARKS + tiles.size())
+			_mark(tile, at, counts, district_seed, keys)
+			tiles.append(tile)
 	return tiles
+
+
+## How many floors along x and y a piece on `rect` is cut into.
+static func _counts(rect: Rect2) -> Vector2i:
+	return Vector2i(
+		maxi(1, ceili(rect.size.x / WorldGenDistrictConfig.tile_max)),
+		maxi(1, ceili(rect.size.y / WorldGenDistrictConfig.tile_max)),
+	)
+
+
+## The `counts` floors of `piece`, row by row, each with its place `at` among them.
+static func _cut(piece: Dictionary, counts: Vector2i) -> Array:
+	var rect: Rect2 = piece["rect"]
+	var out: Array = []
+	for ty in counts.y:
+		for tx in counts.x:
+			var tile := piece.duplicate(true)
+			tile["rect"] = Rect2(
+				rect.position + rect.size * Vector2(tx, ty) / Vector2(counts),
+				rect.size / Vector2(counts),
+			)
+			tile["at"] = Vector2i(tx, ty)
+			out.append(tile)
+	return out
+
+
+## The mark key of `tile` of `counts`: that of its floor in the district without lots (`keys`), the
+## ends of a piece to the ends of that one's; `added` for a floor that district has not.
+static func _mark_key(tile: Dictionary, counts: Vector2i, keys: Dictionary, added: int) -> int:
+	if not tile.has("slot"):
+		return added
+	var slot: Variant = tile["slot"]
+	var plain: Vector2i = keys[[slot]]
+	var at: Vector2i = tile["at"]
+	var x := _plain_at(at.x, counts.x, plain.x)
+	var y := _plain_at(at.y, counts.y, plain.y)
+	return keys.get([slot, x, y], added)
+
+
+## Which of `plain` floors along an axis floor `at` of `count` (never fewer) stands for: the last
+## for the last, else the one of its own place, short of the last; -1 for none.
+static func _plain_at(at: int, count: int, plain: int) -> int:
+	if at == count - 1:
+		return plain - 1
+	return at if at < plain - 1 else -1
 
 
 ## Whether the sidewalk `tile` lies wholly under the tower of its block.
@@ -330,7 +408,7 @@ static func _mark(
 	at: Vector2i,
 	counts: Vector2i,
 	district_seed: int,
-	index: int,
+	keys: Dictionary,
 ) -> void:
 	if tile["role"] != "road":
 		return
@@ -348,7 +426,8 @@ static func _mark(
 			sides.append(Vector2.DOWN)
 	var reach := WorldGenDistrictConfig.crossing_reach
 	for side: Vector2 in sides:
-		var glyph_rng := rng(district_seed, "glyph", index * 4 + SIDES.find(side))
+		var key := _end_key(tile, side, keys) * 4 + SIDES.find(side)
+		var glyph_rng := rng(district_seed, "glyph", key)
 		tile["crossings"].append({ "side": side, "reach": reach })
 		tile["glyphs"].append({
 			"side": side,
@@ -356,6 +435,16 @@ static func _mark(
 			"length": WorldGenDistrictConfig.glyph_length,
 			"text": "%02d" % glyph_rng.randi_range(7, 49),
 		})
+
+
+## The mark key, in the district without lots, of the floor at the `side` end of the road `tile`
+## is of: what that end's lane glyph is drawn by.
+static func _end_key(tile: Dictionary, side: Vector2, keys: Dictionary) -> int:
+	var slot: Variant = tile["slot"]
+	var end: Vector2i = (keys[[slot]] as Vector2i) - Vector2i.ONE
+	var x := end.x if side == Vector2.RIGHT else 0
+	var y := end.y if side == Vector2.DOWN else 0
+	return keys[[slot, x, y]]
 
 
 ## The rects of the crossings of `tiles`, each stretched across the sidewalks at its ends.

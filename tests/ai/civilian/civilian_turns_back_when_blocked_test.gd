@@ -1,7 +1,7 @@
 extends GameTest
 ## #270, docs/civilians.md: a civilian that cannot get on does not push: with people right across
 ## the sidewalk ahead it stops short of them and waits, shoving none, then turns back the way it
-## came.
+## came. It is blocked on a side a tower hems in.
 
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 ## Where across the walkway line (px) the three in the way stand.
@@ -21,9 +21,7 @@ func describe() -> Dictionary:
 
 
 func configure(s: TestSetup) -> void:
-	s.district(Walk.SEED, Walk.PLAN)
-	# Edge 0 has a tower hemming it in only in the district without parking lots.
-	s.switch(&"worldgen.lots", false)
+	s.district(Walk.TOWER_SEED, Walk.PLAN)
 	s.von_down()
 	s.actor(&"civ", &"civilian", Vector2(0, 200))
 	for i in ACROSS.size():
@@ -33,7 +31,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var graph := DistrictWalkways.of(t.world.district)
 	var nodes: PackedVector2Array = graph["nodes"]
-	var edge: Vector2i = Walk.sidewalk_edges(graph)[0]
+	var edge: Vector2i = Walk.tower_sides(t.world.district, graph, 1)[0]
 	var along := (nodes[edge.y] - nodes[edge.x]).normalized()
 	var middle := (nodes[edge.x] + nodes[edge.y]) * 0.5
 	for i in ACROSS.size():

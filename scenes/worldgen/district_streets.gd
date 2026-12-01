@@ -27,7 +27,7 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			"sidewalk" if piece["kind"] == "sidewalk" else "asphalt"
 		].duplicate(true)
 		definition["marks"] = {
-			"seed": hash([district_seed, "street", i]),
+			"seed": hash([district_seed, "street", piece["mark_key"]]),
 			"edges": piece["edges"],
 			"lane": piece["lane"],
 			"crossings": piece["crossings"],

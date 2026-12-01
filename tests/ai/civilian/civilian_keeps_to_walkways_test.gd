@@ -15,11 +15,8 @@ const EVERY := 6
 const PAUSED := 1.4
 const STILL := 1.0
 const BY_NODE := 16.0
-## A side is close by a tower where its podium stands this near (px) the line.
-const FLUSH := 16.0
-## How many such sides are timed, and how much of each end is left out (px).
+## How many sides close by a tower are timed.
 const SIDES := 6
-const ENDS := 60.0
 
 
 func describe() -> Dictionary:
@@ -34,9 +31,7 @@ func describe() -> Dictionary:
 
 
 func configure(s: TestSetup) -> void:
-	s.district(Walk.SEED, Walk.PLAN)
-	# Only without parking lots do SIDES sides of this district have a tower close by.
-	s.switch(&"worldgen.lots", false)
+	s.district(Walk.TOWER_SEED, Walk.PLAN)
 	s.von_down()
 	s.declared_match({
 		"defenders": { "count": 0 }, "invaders": { "count": 0 }, "civilians": COUNT,
@@ -146,7 +141,7 @@ func _check_pace(t: TestContext, civilian: Node2D, s: Dictionary, paces: Diction
 ## ground.
 func _by_a_tower(t: TestContext, civilians: Array) -> void:
 	var graph := DistrictWalkways.of(t.world.district)
-	var sides := _tower_sides(t.world.district, graph)
+	var sides := Walk.tower_sides(t.world.district, graph, SIDES)
 	if not t.require(sides.size() == SIDES, "premise: %d sides by a tower" % sides.size()):
 		return
 	# The others out of the way: nothing else slows it.
@@ -164,54 +159,10 @@ func _time_side(t: TestContext, civ: Node2D, nodes: PackedVector2Array, side: Ve
 	civ.global_position = start
 	TestContext.controller_of(civ, &"head_for").head_for(side.x, side.y)
 	var gone := func() -> float: return (civ.global_position - start).dot(along)
-	await t.until(func() -> bool: return gone.call() > ENDS, 6.0)
+	await t.until(func() -> bool: return gone.call() > Walk.ENDS, 6.0)
 	var from: float = gone.call()
 	var since := t.time
-	await t.until(func() -> bool: return gone.call() > length - ENDS, 25.0)
+	await t.until(func() -> bool: return gone.call() > length - Walk.ENDS, 25.0)
 	var pace: float = civ.movement.move_input.length()
 	var made: float = (gone.call() - from) / (t.time - since) / civ.movement.walk_speed()
 	t.check(made > pace * 0.85, "by the tower, side %s: %.2f, asking %.2f" % [side, made, pace])
-
-
-## Sidewalk sides with a podium within `FLUSH` px of the line, and no bench, vending machine or
-## bin on it (one of those by a lamp can shut the side).
-func _tower_sides(district: Node2D, graph: Dictionary) -> Array:
-	var nodes: PackedVector2Array = graph["nodes"]
-	var podiums := _long_footprints(district)
-	var clutter := _solid_clutter(district)
-	var out: Array = []
-	for edge in Walk.sidewalk_edges(graph):
-		var from := nodes[edge.x].move_toward(nodes[edge.y], ENDS)
-		var to := nodes[edge.y].move_toward(nodes[edge.x], ENDS)
-		var near := func(at: Vector2) -> float:
-			return at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, to))
-		var flush := podiums.any(
-			func(at: Vector2) -> bool: return near.call(at) < FLUSH + 16.0,
-		)
-		var cluttered := clutter.any(func(at: Vector2) -> bool: return near.call(at) < 40.0)
-		if flush and not cluttered and out.size() < SIDES:
-			out.append(edge)
-	return out
-
-
-## The middle of each long solid footprint of the district (its podiums).
-func _long_footprints(district: Node2D) -> Array:
-	var out: Array = []
-	for hole: PackedVector2Array in NavBuilder.furniture_holes(district):
-		var box := Rect2(hole[0], Vector2.ZERO)
-		for point in hole:
-			box = box.expand(point)
-		if maxf(box.size.x, box.size.y) > 80.0:
-			out.append(box.get_center())
-	return out
-
-
-## Where each bench, vending machine and bin stands.
-func _solid_clutter(district: Node2D) -> Array:
-	var solid := WorldGen.get_clutter(district).filter(
-		func(piece: Dictionary) -> bool:
-			return piece["key"] in ["street_bench", "vending_machine", "street_bin"],
-	)
-	return solid.map(
-		func(piece: Dictionary) -> Vector2: return (piece["node"] as Node2D).global_position,
-	)

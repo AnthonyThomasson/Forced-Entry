@@ -15,8 +15,6 @@ class_name DistrictLots
 
 const POSITIONS := ["a", "b", "c"]
 const VARIANTS := ["compact", "standard", "large"]
-## How deep (px) a fence run is: the fence piece's depth.
-const FENCE_DEEP := 10.0
 
 
 ## The blocks of the district of `district_seed` that get a lot, of `blocks` in all: none with lots
@@ -309,10 +307,10 @@ static func _between(a: Vector2, b: Vector2) -> Rect2:
 
 
 ## The fence runs of `lot`, in its frame: along its sides that face neither its street nor its
-## tower, `FENCE_DEEP` deep, inside the lot's edge in its band.
+## tower, `WorldGenLotConfig.fence_depth` deep, inside the lot's edge in its band.
 static func _fence(lot: Dictionary) -> Array:
 	var size: Vector2 = lot["size"]
-	var deep := FENCE_DEEP
+	var deep := WorldGenLotConfig.fence_depth
 	var left := Rect2(0.0, 0.0, deep, size.y)
 	var right := Rect2(size.x - deep, 0.0, deep, size.y)
 	if lot["position"] == "c":

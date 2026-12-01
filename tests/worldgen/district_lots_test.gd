@@ -3,14 +3,12 @@ extends GameTest
 ## lot, the same one every time; every lot has at least one bay of each variant, each big enough
 ## for what it holds, facing away from its aisle; a lot lies where its position says; its bays are
 ## lined, and what a fence or lamps would stand in keeps off the bays and aisle; over many seeds
-## every position, structure and
-## worn or fresh paint occurs; and a block without a lot keeps its plan, turn, tower build and
-## lamp and clutter draws, its tower against the street it faces, as in the district built with
-## lots off. Read through `DistrictReads` (`get_lots`, `get_bays`, `get_towers`,
+## every position, structure and worn or fresh paint occurs; and a block without a lot keeps its
+## plan, turn, tower build, sidewalk marks and lamp and clutter draws, its tower against the street
+## it faces, as in the district built with lots off, and the road's lane glyphs and junctions are
+## marked as there. Read through `DistrictReads` (`get_lots`, `get_bays`, `get_towers`,
 ## `get_district_street`) and `WorldGen.get_streetlights` / `get_clutter`.
 
-## How deep (px) a fence run is: the `lot_fence` piece's depth.
-const FENCE_DEEP := 10.0
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const Lots := preload("res://tests/_worldgen/lot_probe.gd")
 const SEEDS := 24
@@ -158,8 +156,8 @@ func _check_noses(t: TestContext, label: String, lot: Dictionary, bays: Array) -
 		t.check(noses.keys() == [-street], "%s: its row noses %s" % [at, noses.keys()])
 
 
-## A fenced lot has two runs, `FENCE_DEEP` deep, along its sides that face neither its street nor
-## its tower.
+## A fenced lot has two runs, `WorldGenLotConfig.fence_depth` deep, along its sides that face
+## neither its street nor its tower.
 func _check_fence_sides(t: TestContext, at: String, lot: Dictionary) -> void:
 	if lot["structure"] != "fence":
 		return
@@ -172,7 +170,10 @@ func _check_fence_sides(t: TestContext, at: String, lot: Dictionary) -> void:
 		var off := run_rect.get_center() - middle
 		var upright := run_rect.size.x < run_rect.size.y
 		var deep := minf(run_rect.size.x, run_rect.size.y)
-		t.check(absf(deep - FENCE_DEEP) < 0.1, "%s: its fence run is %.1f px deep" % [at, deep])
+		t.check(
+			absf(deep - WorldGenLotConfig.fence_depth) < 0.1,
+			"%s: its fence run is %.1f px deep" % [at, deep],
+		)
 		sides[Vector2(signf(off.x), 0.0) if upright else Vector2(0.0, signf(off.y))] = true
 	t.check(
 		sides.size() == 2 and not sides.has(street) and not sides.has(to_tower),
@@ -254,6 +255,52 @@ func _check_same(t: TestContext, label: String, first: Node2D, again: Node2D) ->
 	t.check(difference == "", "%s: two builds differ: %s" % [label, difference])
 
 
+## Each lane glyph of `streets`, in order, with the mark seed of the floor it lies on.
+func _glyphs(streets: Array) -> Array:
+	var out: Array = []
+	for piece: Dictionary in streets:
+		var marks: Dictionary = piece["node"].marks
+		for glyph: Dictionary in marks["glyphs"]:
+			out.append([glyph["side"], glyph["text"], marks["seed"]])
+	return out
+
+
+## The mark seed of each junction floor of `streets`, in order.
+func _junction_seeds(streets: Array) -> Array:
+	return streets.filter(
+		func(piece: Dictionary) -> bool: return piece["role"] == "junction",
+	).map(func(piece: Dictionary) -> int: return piece["node"].marks["seed"])
+
+
+## The road is marked as with lots off (`pair` is the district and that one): the same lane glyphs
+## on floors of the same seed and the same junctions; and no two street floors share a seed.
+func _check_road_marks(t: TestContext, label: String, pair: Array) -> void:
+	var streets: Array = pair.map(
+		func(d: Node2D) -> Array: return DistrictReads.get_district_street(d),
+	)
+	var glyphs: Array = streets.map(_glyphs)
+	t.check(not glyphs[1].is_empty(), "premise: %s has lane glyphs" % label)
+	t.check(glyphs[0] == glyphs[1], "%s: the lane glyphs or their floors differ" % label)
+	t.check(
+		_junction_seeds(streets[0]) == _junction_seeds(streets[1]),
+		"%s: the junctions are marked otherwise" % label,
+	)
+	var seeds := {}
+	for piece: Dictionary in streets[0]:
+		seeds[piece["node"].marks["seed"]] = true
+	t.check(seeds.size() == streets[0].size(), "%s: two street floors share a seed" % label)
+
+
+## The mark seed of each sidewalk floor of `district` in `walk`, by its place in it.
+func _walk_seeds(district: Node2D, walk: Rect2, block: int) -> Dictionary:
+	var out := {}
+	for piece: Dictionary in DistrictReads.get_district_street(district):
+		if piece["block"] == block:
+			var at: Vector2 = (piece["rect"] as Rect2).position - walk.position
+			out[at.round()] = piece["node"].marks["seed"]
+	return out
+
+
 ## Each block without a lot in `district` is as it is in `plain` (the same seed, lots off).
 func _check_unchanged(
 	t: TestContext,
@@ -318,6 +365,11 @@ func _check_street_draws(
 	)
 	if not (walks[0] as Rect2).size.is_equal_approx((walks[1] as Rect2).size):
 		return
+	var marked: Array = [0, 1].map(
+		func(i: int) -> Dictionary: return _walk_seeds(pair[i], walks[i], block),
+	)
+	t.check(marked[0] == marked[1], "%s: its sidewalk is marked otherwise" % at)
+	compared["walks"] = compared.get("walks", 0) + marked[0].size()
 	var shift: Vector2 = (walks[1] as Rect2).position - (walks[0] as Rect2).position
 	var clutter: Array = [0, 1].map(
 		func(i: int) -> Dictionary: return Lots.clutter_in(pair[i], walks[i], block),
@@ -382,10 +434,14 @@ func run(t: TestContext) -> void:
 			again.queue_free()
 			var plain := Lots.without_lots(district_seed, "", t.world)
 			_check_unchanged(t, label, district, plain, compared)
+			_check_road_marks(t, label, [district, plain])
 			plain.queue_free()
 		district.queue_free()
 		await t.frames(2)
 	_check_seen(t, seen)
+	t.require(
+		compared.get("walks", 0) > 50, "premise: sidewalk marks were compared (%s)" % compared
+	)
 	t.require(
 		compared.get("blocks", 0) > 20 and compared.get("pieces", 0) > 50,
 		"premise: blocks without a lot were compared (%s)" % compared,
