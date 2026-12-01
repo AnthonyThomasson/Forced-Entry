@@ -12,7 +12,7 @@ A leaf: it builds the maps; all else pathfinds. Takes plain `rooms` and a Node; 
 |---|---|
 | `nav_builder.gd` (`NavBuilder`) | All static: bake, holes, steering and avoid maps, `avoid_route`, map queries. |
 | `nav_world.gd` (`NavWorld`) | The node owning one world's nav: site, regions, holes overlay, re-baker (interface 9). Statics: a sim node's map. |
-| `nav_site.gd` (`NavSite`) | The source geometry's inputs: the house, its rooms, the agent radius and a district's explicit `bounds`. |
+| `nav_site.gd` (`NavSite`) | The source geometry's inputs: the house, its rooms, the agent radius, a district's `bounds` and `focus`. |
 | `nav_leaves.gd` (`NavLeaves`) | All static: the house doors (`doors_of`, by the group) and the hole an open leaf leaves (`hole`). |
 | `nav_updater.gd`, `nav_tick.gd`, `nav_due.gd` | Re-bakes on an interval (a script-only Node); a district's tick in steps: `tick.md`. |
 | `nav_twins.gd` (`NavTwins`) | All static: what a bake reads of a body's 3D twin (`twins.md`): its shapes and their plan footprints. |

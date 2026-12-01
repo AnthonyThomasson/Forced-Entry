@@ -55,8 +55,8 @@ stopped, set off, appeared or died re-bakes the steering region in place. An at-
 - The tick's own re-bakes take the footprints it just measured, so it measures furniture
   once and parses the walls once.
 - **`NavWorld.rebake_now`** (interface 9; tests that moved something) drops what a tick has under way, its footprints being older (an
-  open burst is landed first; a gather is abandoned unless `steering_only`). The planning region and ring take the tick's swap (`NavRebake.planning`), so they
-  land on their fixed frame; a planning bake already in flight is superseded (it lands, sets no baseline) and each caller's `done`
+  open burst is landed first; a gather is abandoned unless `steering_only`). The planning region and ring go through `NavRebake.swap` (via `NavRebake.planning`; a district
+  tick's swap follows its `NavGather`), so they land on their fixed frame; a planning bake already in flight is superseded (it lands, sets no baseline) and each caller's `done`
   still runs. A district bakes its changed tiles. A test that needs the new planning map awaits `done`.
   Tests: `navigation/nav_world_rebake_now`, `nav_world_rebake_now_district`, `nav_world_rebake_superseded`.
 - The updater emits `rebaked` after each re-bake and each planning landing; the overlay re-snapshots on it.

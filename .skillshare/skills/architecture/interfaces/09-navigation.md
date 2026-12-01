@@ -3,7 +3,7 @@
 	 `NavWorld.add(world, of_site) -> NavWorld`, a child of `world` (in the tree), bakes in the call (the planning region, the
 	 steering map, a district's ring), then adds the holes overlay (hidden) and the re-baker (not ticking). `of_site`: `{ root, rooms,
 	 focus, bounds, agent_radius }`, the last three optional (`agent_radius`: `NavBuilder.AGENT_RADIUS`). The walkable area is the footprint of
-	 `rooms` plus an outdoor ring, or the `bounds` rect (a district's streets out to where its shells begin, `WorldGen.district_bounds`; `root`
+	 `rooms` plus an outdoor ring, or the `bounds` rect (a district's streets, `WorldGen.district_bounds`; `root`
 	 is then the district root, `rooms` every tower's, `focus` the match building's, for the ring), minus the plan footprints of `root`'s **wall
 	 twins** (interface 29; doorways stay open, a lintel is no obstruction) **and each solid piece's twin** (anchored pieces too; walk-over
 	 decor has none). With no rooms nothing is baked.
@@ -15,17 +15,16 @@
 	 `root`, read once a physics frame.
 	 - `rebake_now(done := Callable(), steering_only := false) -> Array[NavBake]`: a re-bake now, moved or not, by the tick's path:
 	 planning region and ring on a worker (`done` once landed), steering in the call. `steering_only`: no planning bake, `done` at once.
-	 - Read-only: `region` (the planning `NavigationRegion3D`; null with none), `site` (`NavSite`), `updater` (`nav_updater.gd`:
+	 - Read-only: `region` (the planning `NavigationRegion3D`; null with none), `site` (`NavSite`: `house` = `root`, `rooms`, `agent_radius`, `bounds`, `focus`), `updater` (`nav_updater.gd`:
 	 `enabled`, `timer`, `start()`, signal `rebaked`; for tests `busy()`, `ticking()`, `tiles_in_play()`), `overlay` (`nav_debug.gd`:
 	 `furniture_holes()` / `character_holes()`, the polygons it draws, none until shown).
 	 - `NavWorld.on(map) -> NavWorld`: the one whose region stands on planning map `map` (the last added; null with none);
 	 `NavWorld.site_holding(region) -> NavSite`.
 	 **All 3D** (ADR 0016; `domain-navigation` (`baker.md`)): the region sits at `(root.x, 0, root.y)` on the navigation map of the twin
 	 space's `World3D`: `NavWorld.map_of(node) -> RID`, `NavWorld.map_in(world: World2D) -> RID`. A plan point `(x, y)` is `(x, 0, y)`
-	 (`NavPlan`), so every signature here is in plan `Vector2`s. Also published (the AI's agent, tests): `NavPlan.lift(p)`, `plan_of(v)`,
+	 (`NavPlan`), so every signature here is in plan `Vector2`s. Also published (AI, tests): `NavPlan.lift(p)`, `plan_of(v)`,
 	 `plan_path(points)`, `closest(map, p)`, `path(map, from, to, optimize = true)` (the corridor `route` wraps).
-	 **Doors are left out of every bake** (the group `doors`, interface 24), so paths cross a doorway as if open and the walker opens the
-	 door (ADR 0010). **A door at its open stop**, standing, has its leaf carved where it stands, if way stays open past it
+	 **Doors are left out of every bake** (the group `doors`, interface 24), so paths cross a doorway and the walker opens it (ADR 0010). **A door at its open stop**, standing, has its leaf carved where it stands, if way stays open past it
 	 (`domain-navigation`). `NavBuilder.leaf_in_map(door) -> bool` tells whether a door's leaf is in the map so (DR14).
    - **Re-bake** is Navigation's own: `nav.updater` re-carves the furniture holes at the pieces' **current** positions, only when one has
 	 moved, the planning bake on a worker thread, landing on a fixed `GameClock` frame (`NavBakeConfig`; a turn first when bakes pile up).
@@ -33,9 +32,9 @@
 	 reads `NavBake.*_total`, `NavTiles.baked_total` / `threaded_total`, `NavBuilder.avoid_starts` / `avoid_rebakes`.
    - `NavBuilder.furniture_holes(house) -> Array` — the carved footprints (anchored pieces, open doors and leaning fallen ones, `NavLeaves.fallen_hole`, included) as world-space polygons: what
 	 the overlay draws, the re-baker watches, `clear_of_furniture` keeps off and civilians walk round (23).
-   - **Characters at rest are holes too, on a second map.** `NavBuilder.character_holes(root) -> Array` (footprints of the living characters
-	 at rest under `root`, none in the group `UNCARVED`: civilians), `NavBuilder.OBSTACLE_MARGIN` (px every carved footprint is grown by; the AI's entry geometry grows
-	 a body at rest by it to match the carve), `NavBuilder.steering_map(planning_map) -> RID` (a map of its own holding the furniture *and*
+   - **Characters at rest are holes too, on a second map.** `NavBuilder.character_holes(parent) -> Array` (footprints of the living characters
+	 at rest among `parent`'s children, none in group `UNCARVED`: civilians; bakes give `root.get_parent()`, so `add`'s `root` sits beside them), `NavBuilder.OBSTACLE_MARGIN` (px every carved footprint is grown by; the AI's entry geometry grows
+	 a body by it), `NavBuilder.steering_map(planning_map) -> RID` (a map of its own holding the furniture *and*
 	 those holes; named from the frame `add` returns, before it has synchronized (`ready` tells when it answers); invalid with none),
 	 `steering_region(region)` and `steering_regions(region)` (one region for a lone house, 512 px tiles for a district). The world's own map stays furniture-only because the AI plans on it; the AI's `Locomotion` puts its
 	 `NavigationAgent3D` on the steering map for a walk round a body at rest it knows of (`domain-ai` (`behavior-locomotion.md`)).
@@ -43,9 +42,9 @@
 	 every region `add` put on it, so a map still showing the previous navmesh counts as unbaked), `snap(map, p) -> Vector2` (`p` on the
 	 navmesh; unchanged before the bake), `snap_within(map, p, rect, from) -> Vector2` (the same kept inside `rect`, a room, on floor a
 	 route from `from` reaches, so never the far side of a thin wall nor a walled-off pocket), `route(map, from, to) -> PackedVector2Array` (the navigated waypoints; a straight segment before
-	 the bake or with no path), `path_length(path) -> float`, `iterations(map) -> Array` (`[district, ring]` iteration ids, -1 without a ring: equal while neither took a re-bake in; the lead-walk memo keys on it). A repeat of an exact `(map, from, to)` `route` is answered from a bounded cache a re-bake starts afresh (`NavRoutes`). All users go through these.
-   - **A district's planning ring** (`NavRing`, a small map of the `focus` building): **the AI does not know of it**. `snap`,
-	 `snap_within` and `route` take the world map as ever and answer from the ring when they can, and `ready(map)` also waits for it.
+	 the bake or with no path), `path_length(path) -> float`, `iterations(map) -> Array` (`[district, ring]` iteration ids, -1 without a ring: equal while neither took a re-bake in; the lead-walk memo keys on it). A repeat of an exact `(map, from, to)` `route` is answered from a bounded cache a re-bake starts afresh (`NavRoutes`). Use only these.
+   - **A district's planning ring** (`NavRing`, a small map of the `focus` building): **unknown to the AI**. `snap`,
+	 `snap_within` and `route` take the world map and answer from the ring when they can; `ready(map)` waits for it too.
 	 A lone house has none.
    - **Avoid routes**, for a walk that keeps out of some floor (doorway views, E18; bodies in the way):
 	 `NavBuilder.avoid_route(map, carve, from, to, repeats = false) -> Dictionary` (`map`: the world's map; `carve`: `{ key: String,

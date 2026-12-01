@@ -1,11 +1,11 @@
 13. **Testing → every domain** (a second composition root, like `main.gd`; the domain is `domain-testing`)
     `scenes/testing/` builds a test's world and drives it through the other interfaces only. Nothing depends on Testing.
     - **World:** WorldGen (1), or an arena / hand-laid layout from the three factories (2, with `WallFactory.openings_for`), staged by the
-      match builder (23): `MatchBuilder.stage` bakes the world's nav and waits until it is `settled` (9) first. Each actor enters by `MatchBuilder.enter` (bound before the tree).
+      match builder (23): `MatchBuilder.stage` bakes the world's nav and waits until it is `settled` (9), before any actor enters. Each enters by `MatchBuilder.enter` (bound before the tree).
       `t.world.match_handle` is the staged `MatchHandle` (23) in every world, and the world's `house`, `district`, `rooms`,
       `openings`, `squads` and `player_stack` are read-only getters over it. `TestSetup.declared_match` runs `MatchBuilder.populate`
       over it; `TestSetup.squads` runs `MatchBuilder.squads_over` (read `t.world.squad(faction)`, `t.world.player_stack`).
-    - **Nav:** `t.world.match_handle.nav` (9): `rebake_now`, `settled`, the `updater` (its `timer`) and the `overlay`'s holes. Never find
+    - **Nav:** `t.world.match_handle.nav` (9): `rebake_now`, `settled`, `region`, the `updater` (its `timer`) and the `overlay`'s holes. Never find
       them by child-node name.
     - **A district world:** `TestSetup.district(seed, plan := "", entrance := Vector2.ZERO)` declares `{ kind: "district", seed, plan,
       entrance }` (`--seed=N` pins its seed too). `TestWorld` builds no district itself:
@@ -23,7 +23,7 @@
       built with its doors unless the switch `worldgen.doors` (`WorldGenDoorConfig.enabled`, on by default) is off.
     - **Events:** `EventBus` and character signals (7, 10) feed its event log.
     - **Behaviour switches** set existing exported props and config-holder `static var`s by name, and an NPC's tunables by the indexed
-      path `tuning:<topic>:<name>` (7). A name the holder lacks fails the test. `nav.rebake` sets `enabled` on `match_handle:nav:updater`. Statics are restored per test. Examples:
+      path `tuning:<topic>:<name>` (7). A name the holder lacks fails the test. Statics are restored after each test. Examples:
       `BloodConfig.enabled`, `PhysicsConfig.debris_enabled`, the Audio `audio.sound` switch.
     - **Perf replays:** the switch `testing.allocation_padding` (`AllocationPadding.enabled`) has `TestWorld.build` allocate loose nodes
       and physics RIDs first, shifting every instance id and RID; a catalog entry's `extra_switches` (name -> on, set by `TestSession`
