@@ -8,6 +8,7 @@ extends GameTest
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const Grenades := preload("res://tests/_ai/grenade_probe.gd")
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const NPC := Vector2(150, 250)
 const HOSTILE := Vector2(400, 100)
 ## The measured frame the builds are read in, and the one that reads them again.
@@ -60,7 +61,7 @@ func run(t: TestContext) -> void:
 	var perception: Node = brain.get("_perception")
 	var snap: Snapshot = perception.sense(brain.get("goal"), "", id)
 	if not t.require(
-		(snap.get("_demand").built as Array).is_empty() and snap.analysed().has(id),
+		(Builder.builder_of(snap).built as Array).is_empty() and snap.analysed().has(id),
 		"premise: nothing is built yet and the hostile is analysed",
 	):
 		return

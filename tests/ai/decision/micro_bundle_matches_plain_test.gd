@@ -12,6 +12,7 @@ const AgentTactics := preload("res://scenes/ai/perception/agent_tactics.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const CountingVision := preload("res://tests/_ai/counting_vision.gd")
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## Where the invader stands outside the back door, and the householder it sees in the kitchen off
 ## its axis: a throw spot is needed, so the throw search tests many lobs for each kind carried.
 const I_AT := Vector2(960, 190)
@@ -67,8 +68,8 @@ func _throws(t: TestContext) -> void:
 	if not t.require(await t.until(seen, 3.0), "set-up: the invader sees the householder"):
 		return
 	var perception: Node = brain.get("_perception")
-	var fast_demand = perception.sense(brain.get("goal"), "", 0).get("_demand")
-	var plain_demand = perception.sense(brain.get("goal"), "", 0).get("_demand")
+	var fast_demand = Builder.builder_of(perception.sense(brain.get("goal"), "", 0))
+	var plain_demand = Builder.builder_of(perception.sense(brain.get("goal"), "", 0))
 	(plain_demand.ctx as Dictionary).erase("tactics_cache")
 	var fast_groups := _throw_groups(fast_demand)
 	var plain_groups := _throw_groups(plain_demand)
@@ -89,13 +90,13 @@ func _snaps(t: TestContext) -> void:
 	var perception: Node = brain.get("_perception")
 	var fast: Snapshot = perception.sense(brain.get("goal"), "", 0)
 	var plain: Snapshot = perception.sense(brain.get("goal"), "", 0)
-	(plain.get("_demand").ctx as Dictionary).erase("tactics_cache")
+	(Builder.builder_of(plain).ctx as Dictionary).erase("tactics_cache")
 	fast.complete()
 	plain.complete()
 	t.expect_eq(fast.options(), plain.options(), "the full option set equals the plain one")
 	t.expect_eq(fast.facts(), plain.facts(), "the full facts equal the plain ones")
 	t.expect_eq(fast.sections(), plain.sections(), "the full sections equal the plain ones")
-	var hits := _hits(fast.get("_demand"), "snaps")
+	var hits := _hits(Builder.builder_of(fast), "snaps")
 	t.check(hits > 0, "a point is snapped once a decision (%d asks kept)" % hits)
 
 

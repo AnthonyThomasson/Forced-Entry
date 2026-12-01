@@ -14,6 +14,7 @@ extends GameTest
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Order := preload("res://tests/_ai/order_probe.gd")
 const Walk := preload("res://tests/_ai/snapshot_walk_probe.gd")
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## Where the invader stands: the back garden, outside the kitchen's back door.
 const NPC := Vector2(900, 190)
 ## Where the trespasser waits until the fight (inside, out of the NPC's sight).
@@ -141,9 +142,9 @@ func _compare(
 	DecisionStub.rules = rules
 	var lazy_snap: Snapshot = perception.sense(goal, "", 0)
 	var eager_snap: Snapshot = perception.sense(goal, "", 0)
-	var lazy_demand: RefCounted = lazy_snap.get("_demand")
+	var lazy_demand: RefCounted = Builder.builder_of(lazy_snap)
 	if not t.require(
-			lazy_demand != null and eager_snap.get("_demand") != null,
+			lazy_demand != null and Builder.builder_of(eager_snap) != null,
 			"%s: a snapshot carries the demand that builds its groups" % label,
 		):
 		return {}

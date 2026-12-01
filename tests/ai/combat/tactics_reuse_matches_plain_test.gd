@@ -10,6 +10,7 @@ const AgentTactics := preload("res://scenes/ai/perception/agent_tactics.gd")
 const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## Where the invader stands outside the back door, and the two householders it sees in the kitchen.
 const I_AT := Vector2(960, 190)
 const H1_AT := Vector2(660, 120)
@@ -91,14 +92,14 @@ func _completed_snapshots(t: TestContext) -> void:
 	var engaged: int = t.actor(&"h1").get_instance_id()  # an NPC with none analyses one hostile
 	var fast: Snapshot = perception.sense(brain.get("goal"), "", engaged)
 	var plain: Snapshot = perception.sense(brain.get("goal"), "", engaged)
-	(plain.get("_demand").ctx as Dictionary).erase("tactics_cache")
+	(Builder.builder_of(plain).ctx as Dictionary).erase("tactics_cache")
 	fast.complete()
 	plain.complete()
 	var per_target: Dictionary = fast.options()["per_target"]
 	t.require(per_target.size() == 2, "set-up: two hostiles are analysed (%d)" % per_target.size())
 	t.require(
-		(fast.get("_demand").ctx as Dictionary).has("tactics_cache")
-			and not (plain.get("_demand").ctx as Dictionary).has("tactics_cache"),
+		(Builder.builder_of(fast).ctx as Dictionary).has("tactics_cache")
+			and not (Builder.builder_of(plain).ctx as Dictionary).has("tactics_cache"),
 		"set-up: one snapshot reuses geometry and the other does not",
 	)
 	t.expect_eq(fast.options(), plain.options(), "the completed options equal the plain ones")

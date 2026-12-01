@@ -16,6 +16,7 @@ const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## Where the invader stands outside the back door, and the householder in the kitchen it sees
 ## through the doorway off its axis (its lob from the hand clears no jamb: a throw spot is needed).
 const I_AT := Vector2(960, 190)
@@ -100,7 +101,7 @@ func _compare(
 	t: TestContext, brain: Node, perception: Node, label: String, stun: bool
 ) -> void:
 	var goal: String = brain.get("goal")
-	var want := _groups(perception.sense(goal, "", 0).get("_demand"), false, stun)
+	var want := _groups(Builder.builder_of(perception.sense(goal, "", 0)), false, stun)
 	if not stun:
 		t.check(
 			(want["leads"]["options"] as Array).size() >= 2,
@@ -121,7 +122,7 @@ func _compare(
 		var tag := "%s, %d at a time" % [label, pace]
 		var snap: Snapshot = perception.sense(goal, "", 0)
 		var older: Snapshot = perception.sense(goal, "", 0)
-		var demand: RefCounted = snap.get("_demand")
+		var demand: RefCounted = Builder.builder_of(snap)
 		var units := _run(t, snap, pace, older, tag)
 		t.check(units >= 2, "%s: the groups took a step each (%d)" % [tag, units])
 		var got := _groups(demand, true, stun)
@@ -138,7 +139,7 @@ func _compare(
 ## whole while the steps have one in hand: the steps drop it, and no group is stored (or listed as
 ## built) twice.
 func _built_whole_midway(t: TestContext, snap: Snapshot, label: String) -> void:
-	var demand: RefCounted = snap.get("_demand")
+	var demand: RefCounted = Builder.builder_of(snap)
 	var steps: RefCounted = snap.prepare(true)
 	steps.step()
 	snap.complete()
@@ -165,7 +166,7 @@ func _rise(before: Dictionary, name: String) -> int:
 func _stun_arrives(t: TestContext, brain: Node, perception: Node) -> void:
 	var goal: String = brain.get("goal")
 	var late_snap: Snapshot = perception.sense(goal, "", 0)
-	var late: RefCounted = late_snap.get("_demand")
+	var late: RefCounted = Builder.builder_of(late_snap)
 	var steps: RefCounted = late_snap.prepare(true)
 	while steps.next_kind() != Kind.DONE:
 		steps.step()
@@ -174,7 +175,7 @@ func _stun_arrives(t: TestContext, brain: Node, perception: Node) -> void:
 	late.forget_leads()
 	t.check(not late.groups.has("leads"), "the leads made without the entries are forgotten")
 	t.check(not (late.built as Array).has("leads"), "and are no longer listed as built")
-	var early: RefCounted = perception.sense(goal, "", 0).get("_demand")
+	var early: RefCounted = Builder.builder_of(perception.sense(goal, "", 0))
 	early.stun_stack = true
 	t.expect_eq(late.group("leads"), early.group("leads"), "the leads built again are the stun's")
 

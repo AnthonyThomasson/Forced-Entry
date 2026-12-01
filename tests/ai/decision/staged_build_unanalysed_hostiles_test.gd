@@ -11,6 +11,7 @@ const NPC := Vector2(150, 250)
 ## Nearest first, left to right.
 const SPOTS := [Vector2(300, 100), Vector2(400, 100), Vector2(500, 100), Vector2(600, 100)]
 const Piece := preload("res://scenes/ai/perception/snapshot/snapshot_build.gd").Piece
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 
 
 func describe() -> Dictionary:
@@ -84,7 +85,7 @@ func _check_analysed(t: TestContext, snap: Snapshot, analysed: Array) -> void:
 	var who: Array = snap.sections_per_target().keys()
 	who.sort()
 	t.expect_eq(who, analysed, "the engaged and the nearest hostile are analysed")
-	var targets: Array = (snap.get("_demand").targets as Dictionary).keys()
+	var targets: Array = (Builder.builder_of(snap).targets as Dictionary).keys()
 	targets.sort()
 	t.expect_eq(targets, analysed, "only they are kept for what the walk builds of them")
 

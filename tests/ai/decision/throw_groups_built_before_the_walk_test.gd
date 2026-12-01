@@ -15,6 +15,7 @@ const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const I_AT := Vector2(960, 190)
 const H_JAMB := Vector2(660, 120)
 const H_OTHER := Vector2(700, 160)
@@ -71,9 +72,9 @@ func run(t: TestContext) -> void:
 ## was found at built; the sources it went through before are none, as the whole build says.
 func _found(t: TestContext, perception: Node, goal: String) -> void:
 	var engaged: int = t.actor(&"h").get_instance_id()  # an NPC with none analyses one hostile
-	var whole: RefCounted = perception.sense(goal, "", engaged).get("_demand")
+	var whole: RefCounted = Builder.builder_of(perception.sense(goal, "", engaged))
 	var snap: Snapshot = perception.sense(goal, "", engaged)
-	var demand: RefCounted = snap.get("_demand")
+	var demand: RefCounted = Builder.builder_of(snap)
 	t.check(demand.targets.size() >= 2, "found: two hostiles are given full analysis")
 	var units := _prepare(snap)
 	if not t.require(snap.facts().get("grenade_ready", false), "found: the search finds a throw"):
@@ -104,13 +105,13 @@ func _found(t: TestContext, perception: Node, goal: String) -> void:
 
 ## No throw exists: every group is the empty one, no plan asked, equal to the whole build's.
 func _none(t: TestContext, perception: Node, goal: String) -> void:
-	var whole: RefCounted = perception.sense(goal, "", 0).get("_demand")
+	var whole: RefCounted = Builder.builder_of(perception.sense(goal, "", 0))
 	var want := {}
 	for id in whole.targets:
 		want[id] = whole.target_group("grenade_throws", id)
 	var shots_want: Dictionary = whole.group("grenade_throws")
 	var snap: Snapshot = perception.sense(goal, "", 0)
-	var demand: RefCounted = snap.get("_demand")
+	var demand: RefCounted = Builder.builder_of(snap)
 	var units := _prepare(snap)
 	if not t.require(snap.facts().get("grenade_ready", true) == false, "none: no throw exists"):
 		return

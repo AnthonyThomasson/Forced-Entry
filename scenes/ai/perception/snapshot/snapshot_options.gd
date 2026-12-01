@@ -129,13 +129,12 @@ func reload_group(gun: int) -> Dictionary:
 ## or in the open under a hostile's eye.
 func fire_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
 	var f: Dictionary = a["fire"]
-	var self_pos: Vector2 = ctx["self_pos"]
 	var tpos: Vector2 = t["pos"]
 	var options: Array = []
 	var cap: int = _v.tuning.decision.max_options_per_level
 	if not f["here"].is_empty():
-		var named := ["fire_here", "where you stand", "fire from where you stand"]
-		named[2] += _v.room_suffix(ctx, self_pos)
+		var lead := "fire from where you stand" + _v.room_suffix(ctx, ctx["self_pos"])
+		var named := { "id": "fire_here", "label": "where you stand", "lead": lead }
 		options.append(_spot_option(ctx, named, f["here"], false))
 	for s in f["spots"]:
 		if options.size() >= cap - (0 if f["ambush"].is_empty() else 1):
@@ -143,7 +142,7 @@ func fire_group(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
 		var dir := _v.compass(s["point"] - tpos)
 		var place := _spot_place(ctx, s, dir)
 		var lead := "fire from %s%s" % [place, (", %s of them" % dir) if s["cover"] != "" else ""]
-		var named := ["fire_" + dir.replace("-", "_"), place, lead]
+		var named := { "id": "fire_" + dir.replace("-", "_"), "label": place, "lead": lead }
 		options.append(_spot_option(ctx, named, s, true))
 	if not f["ambush"].is_empty():
 		options.append(_fire_ambush_option(ctx, t, f["ambush"]))
@@ -874,10 +873,10 @@ func _geo_tags(s: Dictionary, tags: Dictionary) -> Dictionary:
 	return tags
 
 
-## One fighting-spot option, `named` `[id, label, lead]`: its place (`lead`), clear shot, cover,
+## One fighting-spot option, `named` `{ id, label, lead }`: its place (`lead`), clear shot, cover,
 ## the route there (`moving`: a spot to go to rather than where the NPC stands) and other exposure.
-func _spot_option(ctx: Dictionary, named: Array, s: Dictionary, moving: bool) -> Dictionary:
-	var parts: Array = [named[2]]
+func _spot_option(ctx: Dictionary, named: Dictionary, s: Dictionary, moving: bool) -> Dictionary:
+	var parts: Array = [named["lead"]]
 	parts.append("clear shot" if s["clear_shot"] else "line blocked")
 	parts.append(("cover close by (the %s)" % s["cover"]) if s["cover"] != "" else "in the open")
 	if moving:
@@ -885,7 +884,7 @@ func _spot_option(ctx: Dictionary, named: Array, s: Dictionary, moving: bool) ->
 	if not s["exposed_to"].is_empty():
 		parts.append("also exposed to %s" % ", ".join(s["exposed_to"]))
 	return {
-		"id": named[0], "label": named[1], "desc": " — ".join(parts),
+		"id": named["id"], "label": named["label"], "desc": " — ".join(parts),
 		"params": { "point": s["point"], "style": &"peek_cover" },
 		"tags": _geo_tags(s, { "inside": _v.is_inside(ctx, s["point"]) }),
 	}

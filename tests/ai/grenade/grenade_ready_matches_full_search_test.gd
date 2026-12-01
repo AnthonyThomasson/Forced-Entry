@@ -14,6 +14,7 @@ extends GameTest
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
+const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## Where the invader stands outside the back door, and the householder in the kitchen it sees
 ## through the doorway off its axis (its lob from the hand clears no jamb: a throw spot is needed).
 const I_AT := Vector2(960, 190)
@@ -150,7 +151,7 @@ func _compare(
 ) -> Dictionary:
 	var views: RefCounted = perception.views.views
 	var cheap_snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
-	var full = perception.sense(brain.get("goal"), "", 0).get("_demand")
+	var full = Builder.builder_of(perception.sense(brain.get("goal"), "", 0))
 	if not t.require(
 			full.has_method("target_group") and "targets" in full,
 			"%s: the demand builds a target's throw group on demand" % label,
