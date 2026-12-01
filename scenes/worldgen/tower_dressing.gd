@@ -11,6 +11,8 @@ class_name TowerDressing
 const ABUT := 1.0
 ## The sign hangs this far past the door's edge along the wall.
 const SIGN_GAP := 24.0
+## Lengths of wall are told apart to this many px (a power of two: a sixteenth).
+const LENGTH_GRID := 0.0625
 
 
 ## Dress `tower` (a `DistrictReads.get_towers` entry): returns `{ podium, awning, sign }`, `podium`
@@ -94,7 +96,7 @@ static func _free(span: Vector2, cuts: Array[Vector2]) -> Array[Vector2]:
 	pieces.append(Vector2(at, span.y))
 	var out: Array[Vector2] = []
 	for piece in pieces:
-		if piece.y - piece.x >= WorldGenTowerConfig.podium_min:
+		if _length_of(piece) >= WorldGenTowerConfig.podium_min:
 			out.append(piece)
 	return out
 
@@ -136,18 +138,26 @@ static func _door_cuts(run: Dictionary, openings: Array) -> Array[Vector2]:
 	return cuts
 
 
+## The length of a stretch `span` (low, high) of wall, to `LENGTH_GRID`: the stretch is a whole
+## number of grid steps wherever the tower stands in the plan (walls on the half px, doors cut at
+## the quarter), but its two ends are floats far from the origin and their difference carries the
+## rounding of where the tower stands, down to a fraction of a step. Snapped, it is the plan's own
+## length again, so the art of a segment (cached by its size, which the pre-warm asks for from the
+## plan, `plan_segment_lengths`) is the same wherever the tower stands.
+static func _length_of(span: Vector2) -> float:
+	return snappedf(span.y - span.x, LENGTH_GRID)
+
+
 ## The length of each of the equal parts `span` is cut into (`_parts`): at most `podium_segment`.
-## A segment is this long, not the difference of its two ends: the art of a segment is cached by
-## its size, so it must not carry the rounding of where the tower stands (the pre-warm asks for the
-## plan's own lengths, `plan_segment_lengths`).
 static func _step(span: Vector2) -> float:
-	return (span.y - span.x) / float(ceili((span.y - span.x) / WorldGenTowerConfig.podium_segment))
+	var length := _length_of(span)
+	return length / float(ceili(length / WorldGenTowerConfig.podium_segment))
 
 
 ## `span` cut into equal parts, each `(from, to, length)`, the length `_step`.
 static func _parts(span: Vector2) -> Array[Vector3]:
-	var count := ceili((span.y - span.x) / WorldGenTowerConfig.podium_segment)
 	var step := _step(span)
+	var count := roundi(_length_of(span) / step)
 	var parts: Array[Vector3] = []
 	for i in count:
 		parts.append(Vector3(span.x + step * i, span.x + step * (i + 1), step))

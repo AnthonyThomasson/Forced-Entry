@@ -5,13 +5,22 @@ extends GameTest
 ## segment's art, whatever the run's length.
 
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
-## The runs: along x (a fence below a lot), along y (a fence at its side), and one shorter than a
-## whole segment. Each 10 px deep.
+## The runs: along x (a fence below a lot), along y (a fence at its side), one shorter than a whole
+## segment, and runs far from the origin at fractional places and a hair off a length (a run's
+## length is not a clean number wherever it stands, and a segment's art is cached by its size).
+## Each 10 px deep.
 const RUNS := {
 	"across": Rect2(100, 100, 500, 10),
 	"down": Rect2(100, 200, 10, 330),
 	"short": Rect2(300, 300, 70, 10),
+	"far across": Rect2(7900.3719, 16_100.0009766, 500.0003, 10),
+	"far down": Rect2(30_000.123, 7123.3719, 10, 330.00004),
+	"on a step": Rect2(8000.1234, 9000.7, 47.99999, 10),
+	"whole": Rect2(4000.3333, 8100.2468, 288.00002, 10),
 }
+## A segment is a whole number of these long (px) and no longer than the longest (the spec's own).
+const SEGMENT_STEP := 16.0
+const SEGMENT_MAX := 144.0
 ## A character is 28 px across: no hole in a fence may be wider than this leaves room to pass.
 const PASSABLE := 20.0
 
@@ -72,6 +81,17 @@ func _check(t: TestContext, what: String, run_rect: Rect2, pieces: Array) -> voi
 		)
 		t.expect_near(
 			minf(size.x, size.y), 10.0, 0.1, "%s: a piece is as deep as the run" % what
+		)
+		var length := maxf(size.x, size.y)
+		t.check(
+			absf(length / SEGMENT_STEP - roundf(length / SEGMENT_STEP)) < 0.001
+				and length <= SEGMENT_MAX + 0.001,
+			"%s: a piece %.3f long is not a step of %d up to %d" % [
+				what,
+				length,
+				SEGMENT_STEP,
+				SEGMENT_MAX,
+			],
 		)
 		spans.append(Vector2(area.position.dot(along), area.end.dot(along)))
 	spans.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)

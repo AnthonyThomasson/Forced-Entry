@@ -6,12 +6,20 @@ extends UnitSuite
 ## `objects/furniture_prewarm`). The tower is moved far from the origin (and by a half px, as a
 ## district's shift can) and its lengths compared with those in the plan's own frame.
 
-## Where a tower may stand (px): far from the origin in every quarter, on and off the whole px.
+## Where a tower may stand (px): far from the origin in every quarter, on and off the whole px and
+## the half, with a tower across a power of two (where the float's step doubles).
 const OFFSETS: Array[Vector2] = [
 	Vector2(6000, 6000),
 	Vector2(7123.5, -4321.5),
 	Vector2(-9001.5, 12_345.5),
 	Vector2(30_000.5, 29_999.5),
+	Vector2(7123.3719, 30_000.123),
+	Vector2(-6543.2107, 9876.5432),
+	Vector2(0.3719, 21_000.0079),
+	Vector2(7900.3719, 16_100.123),
+	Vector2(4000.3333, 8100.2468),
+	Vector2(7900.0004883, 16_100.0009766),
+	Vector2(16_200.0009766, 8000.0004883),
 ]
 
 
