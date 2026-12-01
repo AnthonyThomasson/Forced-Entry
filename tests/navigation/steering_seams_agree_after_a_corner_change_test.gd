@@ -47,9 +47,8 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	var district := t.world.get("district") as Node2D
-	_region = t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	_site = NavBuilder.site_of(_region, district, WorldGen.district_rooms(district))
+	_region = t.world.match_handle.nav.region
+	_site = t.world.match_handle.nav.site
 	_tiles = NavBuilder.steering_regions(_region)
 	var centre := _centre_of_a_block()
 	if not t.require(centre != null, "premise: the district has a 3x3 block of whole tiles"):

@@ -29,9 +29,10 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var map := NavWorld.map_of(t.world.house)
-	var region := NavBuilder.planning_region(map)
-	if not t.require(region != null, "premise: the district has a planning region"):
+	var nav := NavWorld.on(map)
+	if not t.require(nav != null, "premise: the district has a planning region"):
 		return
+	var region := nav.region
 	var rooms := WorldGen.get_rooms(t.world.house)
 	var from := (rooms[0]["rect"] as Rect2).get_center()
 	var to := (rooms[1]["rect"] as Rect2).get_center()

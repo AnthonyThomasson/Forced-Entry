@@ -34,9 +34,10 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)  # the first bake is applied a frame or two after the build
-	var region := NavBuilder.planning_region(NavWorld.map_of(t.world))
-	if not t.require(region != null, "the planning region is found from the world's map"):
+	var nav := NavWorld.on(NavWorld.map_of(t.world))
+	if not t.require(nav != null, "the planning region is found from the world's map"):
 		return
+	var region := nav.region
 	var landed: Array[int] = []  # the GameClock frame of each landing, in the order asked
 	landed.resize(ASKED + 1)
 	landed.fill(-1)
@@ -49,10 +50,7 @@ func run(t: TestContext) -> void:
 		])
 		NavBuilder.avoid_map(region, "key%d" % i, [hole])
 		regions.append(region.get_child(region.get_child_count() - 1) as NavigationRegion3D)
-	NavRebake.rebake_async(
-		region, t.world.house, t.rooms, NavBuilder.AGENT_RADIUS,
-		func() -> void: landed[ASKED] = GameClock.frame(),
-	)
+	nav.rebake_now(func() -> void: landed[ASKED] = GameClock.frame())
 	for _frame in NavBakeConfig.house_frames + 3 * ASKED:
 		await t.frames(1)
 		for i in ASKED:

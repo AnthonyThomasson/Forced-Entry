@@ -44,8 +44,8 @@ func _stops() -> Array:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	var region := t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	var tiles := NavBuilder.steering_regions(region as NavigationRegion3D)
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
+	var tiles := NavBuilder.steering_regions(region)
 	if not t.require(Seams.pairs(tiles).size() > 20, "premise: the steering map is tiles"):
 		return
 	_expect_welded(t, tiles, "as built")

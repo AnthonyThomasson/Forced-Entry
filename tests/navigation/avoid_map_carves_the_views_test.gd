@@ -31,9 +31,10 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var world_map := NavWorld.map_of(t.world)
-	var region := NavBuilder.planning_region(world_map)
-	if not t.require(region != null, "the planning region is found from the world's map"):
+	var nav := NavWorld.on(world_map)
+	if not t.require(nav != null, "the planning region is found from the world's map"):
 		return
+	var region := nav.region
 	var straight := NavBuilder.path_length(NavBuilder.route(world_map, FROM, TO))
 	t.check(straight < 620.0, "the plain route goes straight across (%.0f px)" % straight)
 

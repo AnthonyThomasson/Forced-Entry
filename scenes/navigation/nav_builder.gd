@@ -40,7 +40,7 @@ const STEERING_NAME := "NavSteering"
 const AVOID_NAME := "NavAvoid"
 const SOURCE_META := "nav_source"
 ## The agent radius (px, the character body's) every bake erodes the map by unless handed another:
-## the first bake (`build`) and the re-bakes (`nav_updater.gd`, `NavSite`) share it.
+## the first bake (`NavWorld.add`) and the re-bakes (`nav_updater.gd`, `NavSite`) share it.
 const AGENT_RADIUS := 14.0
 ## How far (px) `snap_within` steps a point toward its room's centre between two tries.
 const SNAP_WITHIN_STEP := 8.0
@@ -67,62 +67,7 @@ static var avoid_starts := 0
 static var avoid_rebakes := 0
 
 
-## `NavWorld.add` under `parent` for `house` and its `rooms`, answering its planning region; null,
-## with nothing left under `parent`, when there are no rooms. `agent_radius` is the pathing
-## clearance (character body radius), `bounds` (world space; empty = from the rooms) the walkable
-## footprint when it is more than the rooms and a ring of `BOUNDS_PAD` round them. A district gets
-## no planning ring here (`plan_ring`).
-static func build(
-	house: Node2D,
-	rooms: Array,
-	parent: Node,
-	agent_radius: float = AGENT_RADIUS,
-	bounds := Rect2(),
-) -> NavigationRegion3D:
-	var nav := NavWorld.add(
-		parent,
-		{ "root": house, "rooms": rooms, "bounds": bounds, "agent_radius": agent_radius },
-	)
-	var region := nav.region
-	if region == null:
-		nav.queue_free()
-	return region
-
-
-## Give a district's planning `region` (what `build` returned for it) its planning ring: a second,
-## small planning map of `focus` (the rooms of the building the match is fought in, world space) and
-## the outdoor ring round them, which `snap`, `snap_within` and `route` answer from when every point
-## they weigh lies in it (`NavRing`). A lone house has none and plans on its one map.
-static func plan_ring(
-	region: NavigationRegion3D,
-	house: Node2D,
-	focus: Array,
-	agent_radius: float = AGENT_RADIUS,
-) -> void:
-	var held := NavWorld.site_holding(region)
-	if held != null:
-		held.focus = focus
-		NavRing.add(region, site_of(region, house, [], agent_radius))
-
-
-## A site over `house` and its `rooms` with the walkable footprint and the focus of the `NavWorld`
-## that holds `region` (the planning region `build` returned), so a district's re-bake covers its
-## streets as its first bake did.
-static func site_of(
-	region: NavigationRegion3D,
-	house: Node2D,
-	rooms: Array,
-	agent_radius: float = AGENT_RADIUS,
-) -> NavSite:
-	var held := NavWorld.site_holding(region)
-	var made := NavSite.new(
-		house, rooms, agent_radius, Rect2() if held == null else held.bounds)
-	if held != null:
-		made.focus = held.focus
-	return made
-
-
-## The steering region of `region` (the planning region `build` returned): the same house with the
+## The steering region of the planning region `region`: the same house with the
 ## living characters carved out too, on its own navigation map. Null if it has none.
 static func steering_region(region: NavigationRegion3D) -> NavigationRegion3D:
 	return region.get_node_or_null(STEERING_NAME) as NavigationRegion3D
@@ -141,9 +86,9 @@ static func steering_regions(region: NavigationRegion3D) -> Array[NavigationRegi
 ## The steering map that goes with the world's navigation map `planning_map`, the one a
 ## NavigationAgent3D should walk (`agent.set_navigation_map`): paths on it route around the
 ## characters at rest. Invalid (keep the planning map) when no steering region is on it, so an agent
-## in a world that never baked one walks the plain map. Named from the moment `build` has added the
-## steering region, before the map has synchronized (whether it answers yet is `ready`, which
-## `NavWorld.start` waits on).
+## in a world that never baked one walks the plain map. Named from the moment `NavWorld.add` has
+## added the steering region, before the map has synchronized (whether it answers yet is `ready`,
+## which `NavWorld.start` waits on).
 static func steering_map(planning_map: RID) -> RID:
 	if int(_steering_regions.get(planning_map, 0)) > 0:
 		return _steering_maps.get(planning_map, RID())
@@ -152,8 +97,8 @@ static func steering_map(planning_map: RID) -> RID:
 
 ## Add the steering region as a child of the planning `region`, on the steering map of the world's
 ## map (created on first use, freed with its last region). With no character yet standing, its
-## polygon is the planning one.
-static func _add_steering_region(
+## polygon is the planning one. A step of `NavWorld.add`.
+static func add_steering_region(
 	region: NavigationRegion3D,
 	site: NavSite,
 	planning_poly: NavigationPolygon,
@@ -239,7 +184,7 @@ static func _steering_map_for(planning_map: RID) -> RID:
 ## bounds minus the walls' twin footprints (doorways stay open) minus each solid furniture footprint
 ## (carved as a hole) and minus each of `characters` (footprints from `character_holes`; none = the
 ## planning bake). Returns null if there are no rooms. In the house's LOCAL frame — the region
-## offsets it into world space. `build` bakes its steering region's first polygon with it. It
+## offsets it into world space. `add_steering_region` bakes a house's first polygon with it. It
 ## gathers through `NavSource.job`, as the planning and steering bakes do, so all carve furniture
 ## holes identically, and bakes through `NavSource.bake` (the grid baker, interface 9).
 static func _bake_polygon(site: NavSite, characters: Array = []) -> NavigationPolygon:
@@ -317,7 +262,7 @@ static func avoid_route(
 	to: Vector2,
 	repeats := false,
 ) -> Dictionary:
-	var region := planning_region(map)
+	var region := _region_on(map)
 	if region == null:
 		return {}
 	var avoid := avoid_map(region, carve["key"], carve["holes"], repeats)
@@ -341,24 +286,23 @@ static func body_hole(pos: Vector2, radius: float) -> PackedVector2Array:
 ## where whatever is kept per map is dropped. False, with `callable` never called, when `map` has no
 ## planning region. Connecting the same callable to a map twice is an engine error.
 static func on_map_gone(map: RID, callable: Callable) -> bool:
-	var region := planning_region(map)
+	var region := _region_on(map)
 	if region == null:
 		return false
 	region.tree_exited.connect(callable, CONNECT_ONE_SHOT)
 	return true
 
 
-## The planning region `build` put on world map `planning_map`, or null when none stands there (or
-## it has left the tree). A step of `avoid_route` and `on_map_gone`: Testing calls it, the AI does
-## not.
-static func planning_region(planning_map: RID) -> NavigationRegion3D:
+## The planning region on world map `planning_map` (`NavWorld.on`), or null when none stands
+## there (or it has left the tree).
+static func _region_on(planning_map: RID) -> NavigationRegion3D:
 	var nav := NavWorld.on(planning_map)
 	return null if nav == null else nav.region
 
 
 ## A map of its own that holds the planning bake (the furniture) and the extra `holes` too, each a
 ## closed WORLD-space polygon: where the AI plans a walk that keeps out of some stretch of floor (a
-## doorway's view). Made for `region`, the planning region `build` returned, and named by `key` (the
+## doorway's view). Made for the planning region `region` and named by `key` (the
 ## same holes, the same key): the first ask makes the map and bakes it on a worker thread, so a
 ## frame never pays for it, `NavBake.frames_for` game frames later it lands (`NavBake`)
 ## and `ready` tells when it answers queries, as for any map; the map is kept for the key and
@@ -475,12 +419,12 @@ static func _bake_avoid(
 
 
 ## Whether `map` is a baked map: valid, synchronized at least once, and has taken in every region
-## `build` put on it. The last part matters at the start of a match: the world's map is already live
-## with the previous navmesh (the menu's, the last match's), and it takes the new house in only a
-## frame or so later. Until then a query still answers from the old mesh (a point snapped onto it
-## lies nowhere near the house), so the callers treat the map as unbaked, the way they do before the
-## first bake, and read the plain point and a straight route instead. A district's map is ready once
-## its planning ring (`NavRing`) is too.
+## `NavWorld.add` put on it. The last part matters at the start of a match: the world's map is
+## already live with the previous navmesh (the menu's, the last match's), and it takes the new house
+## in only a frame or so later. Until then a query still answers from the old mesh (a point snapped
+## onto it lies nowhere near the house), so the callers treat the map as unbaked, the way they do
+## before the first bake, and read the plain point and a straight route instead. A district's map is
+## ready once its planning ring (`NavRing`) is too.
 static func ready(map: RID) -> bool:
 	var ring := NavRing.map_of(map)
 	return NavReady.taken_in(map) and (not ring.is_valid() or NavReady.taken_in(ring))

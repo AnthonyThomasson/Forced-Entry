@@ -33,9 +33,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	var district := t.world.get("district") as Node2D
 	var house := t.world.get("house") as Node2D
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
 	var site := NavSite.new(district, WorldGen.district_rooms(district), RADIUS)
 	var streets := WorldGen.district_bounds(district)
 	var areas: Array[Rect2] = [

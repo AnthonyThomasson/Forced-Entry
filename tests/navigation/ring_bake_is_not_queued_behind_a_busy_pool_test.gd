@@ -35,15 +35,11 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	var district: Node2D = t.world.district
-	var rooms := WorldGen.district_rooms(district)
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
+	var nav: NavWorld = t.world.match_handle.nav
 	var sleepers: Array[int] = []
 	for _i in SLEEPERS:
 		sleepers.append(WorkerThreadPool.add_task(func() -> void: OS.delay_msec(SLEEP_MS)))
-	var bakes := NavRebake.rebake_async(region, district, rooms, NavBuilder.AGENT_RADIUS)
+	var bakes := nav.rebake_now()
 	if not t.require(
 		bakes.size() == 2,
 		"the district re-bakes with its ring (%d bakes)" % bakes.size(),

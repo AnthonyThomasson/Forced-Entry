@@ -8,7 +8,7 @@ class_name NavRing extends RefCounted
 ## the district map. `NavBuilder` answers a query whose points all lie well inside it from this
 ## map (`map_for`), else from the district's, which stays the map the AI is handed. Walking,
 ## steering and the streets stay on the district's maps. `NavWorld.add` builds the region (`add`),
-## `NavBuilder`'s re-bakes hand each tick's footprints to `job`.
+## `NavRebake`'s re-bakes hand each tick's footprints to `job`.
 
 ## The ring region's name: a child of the planning region, on a map of its own.
 const NAME := "NavRing"
@@ -31,7 +31,7 @@ static func add(region: NavigationRegion3D, site: NavSite) -> void:
 	if not rect.has_area():
 		return
 	var baked := _job_of(
-		_reach(region, _ring_site(site, site), NavBuilder.furniture_holes(site.house), {}))
+		_reach(region, _ring_site(site), NavBuilder.furniture_holes(site.house), {}))
 	if baked.is_empty():
 		return  # no ring region, so no re-bake looks for one
 	var map := NavMaps.make()
@@ -53,7 +53,7 @@ static func _on_exited(planning_map: RID, map: RID) -> void:
 	NavMaps.release(map)
 
 
-## The ring region of `region` (the planning region `NavBuilder.build` returned): null for a lone
+## The ring region of the planning region `region`: null for a lone
 ## house, which plans on its one map.
 static func region_of(region: NavigationRegion3D) -> NavigationRegion3D:
 	return region.get_node_or_null(NAME) as NavigationRegion3D
@@ -124,25 +124,24 @@ static func job(
 ## What the ring's job is made of, gathered (the cheap part of `job`, on the main thread): `{ site,
 ## walls, holes }`, the ring's own site, the walls that reach it and the footprints of the
 ## furniture that does, `holes` still to be fused (`job` fuses them in the call; `NavGather` has a
-## worker fuse them: `finish`). The ring is round the focus of the `NavWorld` that holds `region`,
-## inside its bounds; `site` gives the house and the agent radius. {} when the region has no ring.
+## worker fuse them: `finish`). The ring is round `site`'s focus, inside its bounds. {} when the
+## region has no ring.
 static func reach_of(
 	region: NavigationRegion3D,
 	site: NavSite,
 	furniture: Array,
 	walls: Dictionary,
 ) -> Dictionary:
-	var held := NavWorld.site_holding(region)
-	if held == null or region_of(region) == null:
+	if region_of(region) == null:
 		return {}
-	return _reach(region, _ring_site(site, held), furniture, walls)
+	return _reach(region, _ring_site(site), furniture, walls)
 
 
-## The ring's own site: the house and agent radius of `site`, the focus of `held` and the ring's
-## rect round it.
-static func _ring_site(site: NavSite, held: NavSite) -> NavSite:
+## The ring's own site: the house and agent radius of `site`, with its focus as the rooms and the
+## ring's rect round them as the bounds.
+static func _ring_site(site: NavSite) -> NavSite:
 	return NavSite.new(
-		site.house, held.focus, site.agent_radius, rect_of(held.focus, held.bounds))
+		site.house, site.focus, site.agent_radius, rect_of(site.focus, site.bounds))
 
 
 ## `reach_of`'s gather for the ring site `ring` (`_ring_site`).

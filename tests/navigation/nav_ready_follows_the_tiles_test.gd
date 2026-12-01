@@ -42,13 +42,14 @@ func run(t: TestContext) -> void:
 	var piece := ObjectFactory.spawn(PIECE, Vector2(400, 400), house) as Node2D
 	await t.frames(2)  # a twin joins the frame after its body
 	var rooms: Array = [{ "key": "room", "type": "room", "rect": Rect2(200, 200, 400, 400) }]
-	var region := NavBuilder.build(house, rooms, root, NavBuilder.AGENT_RADIUS, BOUNDS)
+	var nav := NavWorld.add(root, { "root": house, "rooms": rooms, "bounds": BOUNDS })
+	var region := nav.region
 	var tiles := NavBuilder.steering_regions(region)
 	if not t.require(tiles.size() >= 4, "premise: the steering map is many tiles"):
 		return
 	var steering := NavBuilder.steering_map(region.get_navigation_map())
 	await _ready_means_tiles_in(t, steering, tiles)
-	await _route_through_a_tile_in_flight(t, region, house, rooms, piece)
+	await _route_through_a_tile_in_flight(t, nav, piece)
 
 
 ## From the build until the map is ready, every frame: ready is false until all tiles answer, and
@@ -97,22 +98,18 @@ func _missing(steering: RID, tiles: Array[NavigationRegion3D]) -> Array[String]:
 ## lands it `tile_frames` later. Each frame between, a path from a point of that tile to a point
 ## of its neighbour is found on the steering map, the map stays ready and the tile keeps the
 ## mesh it had; after the landing the route is found on the new mesh.
-func _route_through_a_tile_in_flight(
-	t: TestContext,
-	region: NavigationRegion3D,
-	house: Node2D,
-	rooms: Array,
-	piece: Node2D,
-) -> void:
+func _route_through_a_tile_in_flight(t: TestContext, nav: NavWorld, piece: Node2D) -> void:
+	var region := nav.region
+	var site := nav.site
 	var steering := NavBuilder.steering_map(region.get_navigation_map())
-	var site := NavBuilder.site_of(region, house, rooms)
 	var probes := {}
 	for tile in NavBuilder.steering_regions(region):
 		probes[tile] = NavTiles.probe_of(tile, Vector2.INF)
 	piece.position += Vector2(40, 0)
 	await t.frames(2)  # its twin follows
 	var due := NavTiles.due_tiles(
-		region, site, NavBuilder.furniture_holes(house), NavBuilder.character_holes(root_of(house)),
+		region, site, NavBuilder.furniture_holes(site.house),
+		NavBuilder.character_holes(root_of(site.house)),
 	)
 	if not t.require(not due.is_empty(), "premise: moving the piece made a tile due"):
 		return

@@ -2,12 +2,14 @@ extends GameTest
 ## Performance guard: re-baking the nav map of a generated downtown district (nine towers, the
 ## streets out to the shells: ~6800 nodes, ~350 furniture footprints, ~800 navmesh polygons) and
 ## answering many path queries stay fast. Budgets are wall-clock ms with headroom over the baseline.
-## A frame never pays for the planning bake on the worker thread, so the planning guards are the
-## whole bake done at once (`rebake`, the test seam) and what the frame does to start one
-## (`rebake_async`: the footprints, the walls, the union; the game's tick takes the walls from the
-## per-tower cache and spreads its steps over frames); the steering guard is a re-bake after a
-## character stops somewhere new, which a match pays every tick (`nav_updater.gd`): the one to four
-## tiles round it (`nav_tiles.gd`), where the whole district in one region cost ~57 ms. Baseline on
+## A frame never pays for the planning bake on the worker thread, so the planning guard is what
+## the frame does to start one (`NavWorld.rebake_now`'s main-thread part: the footprints, the
+## walls, the union, the ring's gather and the check that no steering tile changed; the game's tick
+## takes the walls from the per-tower cache and spreads its steps over frames); the steering guard
+## is a re-bake after a character stops somewhere new (`rebake_now`, steering only), which a match
+## pays every tick (`nav_updater.gd`): the one to four tiles round it (`nav_tiles.gd`), where the
+## whole district in one region cost ~57 ms. Until #280 two planning guards stood here, the whole
+## bake done at once (a test seam, since removed) and an async start. Baseline on
 ## a loaded machine (load ~4, three other Godot): ~57 ms a sync planning re-bake (a house: ~2.5),
 ## ~20 ms to start an async one, ~5.5 ms a steering re-bake, ~24 ms for all
 ## 300 queries (a house: ~1.2; the map has ten times the polygons). Budgets ~2.5-3x.
@@ -27,12 +29,17 @@ extends GameTest
 ## district's walls read from the twins take 1.8 ms where the engine's parse of the colliders took
 ## 3.6. Under load 20 to 40 (other workers) the steering re-bake read 7 to 10 ms on the base and on
 ## the new alike: measure it on a quiet machine.
+## 2026-12-01, #280 (`--quiet --verbose`, this test alone, three runs, load 3.0 to 3.7, no busy
+## Godot): 21.8, 22.0 and 21.2 ms the main-thread part of `rebake_now`, 7.5, 7.9 and 7.4 ms a
+## steering one, 37.3, 37.1 and 36.7 ms the 300 queries. The commit before, same machine and
+## minute, with its own copy of this test: 21.0, 21.0 and 20.3 ms an async start, 8.8, 8.6 and
+## 8.6 ms a steering re-bake, 38.0, 38.3 and 37.9 ms the queries. So the planning budget is the
+## 60 ms the async start had (2.8x), and the others stay.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const REBAKES := 10
 const QUERIES := 300
-const REBAKE_BUDGET_MS := 150.0
-const ASYNC_BUDGET_MS := 60.0
+const REBAKE_BUDGET_MS := 60.0
 const STEERING_BUDGET_MS := 10.0
 const QUERY_BUDGET_MS := 60.0
 
@@ -40,10 +47,10 @@ const QUERY_BUDGET_MS := 60.0
 func describe() -> Dictionary:
 	return {
 		"name": "Nav re-bake and path queries stay fast",
-		"description": "A generated house is re-baked ten times and 300 paths are queried between "
-			+ "its rooms; per-bake and per-query wall time stay within budget.",
+		"description": "A district is re-baked ten times and 300 paths are queried between its "
+			+ "rooms; what a re-bake costs the main thread and the queries' time stay in budget.",
 		"tags": ["navigation", "bake", "path"],
-		"timeout": 10.0,
+		"timeout": 20.0,
 	}
 
 
@@ -59,38 +66,33 @@ func run(t: TestContext) -> void:
 	var rooms := WorldGen.district_rooms(district)
 	if not t.require(rooms.size() >= 2, "the district has rooms to path between"):
 		return
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
+	var nav: NavWorld = t.world.match_handle.nav
+	nav.rebake_now(Callable(), true)  # the tiles up to date: the loop times the planning start
+	var landed := [0]  # a lambda captures ints by value
 	var rebake_ms := Perf.time_ms(func():
 		for i in REBAKES:
-			NavRebake.rebake(region, district, rooms))
-	Perf.within(t, "nav rebake ms each", rebake_ms / REBAKES, REBAKE_BUDGET_MS)
-	await t.frames(2)  # let the last bake apply
-	var async_ms := Perf.time_ms(func():
-		for i in REBAKES:
-			NavRebake.rebake_async(region, district, rooms))
-	Perf.within(t, "nav async rebake main-thread ms each", async_ms / REBAKES, ASYNC_BUDGET_MS)
-	await t.seconds(1.0)  # let the bakes on the worker thread land
-	await _steering(t, region, district, rooms)
+			nav.rebake_now(func() -> void: landed[0] += 1))
+	Perf.within(t, "nav rebake main-thread ms each", rebake_ms / REBAKES, REBAKE_BUDGET_MS)
+	# The bakes on the worker thread land, so none shares the pool with the steering re-bakes.
+	if not t.require(
+		await t.until(func() -> bool: return landed[0] == REBAKES, 8.0),
+		"every re-bake lands (%d of %d)" % [landed[0], REBAKES],
+	):
+		return
+	await _steering(t, nav, district)
 	_queries(t, rooms)
 
 
 ## A character stops somewhere new, then the steering map is re-baked, `REBAKES` times: what a
 ## re-bake tick costs a frame while the characters are about.
-func _steering(
-	t: TestContext,
-	region: NavigationRegion3D,
-	district: Node2D,
-	rooms: Array,
-) -> void:
+func _steering(t: TestContext, nav: NavWorld, district: Node2D) -> void:
 	var streets := WorldGen.district_bounds(district)
 	var puppet := t.actor(&"p")
 	var total_ms := 0.0
 	for i in REBAKES:
 		puppet.global_position = streets.position + Vector2(200 + 150 * i, 200 + 90 * (i % 3))
 		await t.frames(2)
-		total_ms += Perf.time_ms(func(): NavRebake.rebake_steering(region, district, rooms))
+		total_ms += Perf.time_ms(func(): nav.rebake_now(Callable(), true))
 	Perf.within(t, "nav steering rebake ms each", total_ms / REBAKES, STEERING_BUDGET_MS)
 
 

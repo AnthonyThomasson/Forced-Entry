@@ -2,7 +2,7 @@ extends GameTest
 ## Performance guard: a planning re-bake landing in a match costs no frame over two. The match is
 ## the 5v5 guard's (`Perf.configure_match`); after its warm-up (`Perf.MATCH_WARMUP_S`, the sides
 ## moving and deciding: contact is no premise here, a second match in a process may not make it)
-## a re-bake of the district (planning map and ring: `NavRebake.rebake_async`, the updater's own
+## a re-bake of the district (planning map and ring: `NavWorld.rebake_now`, the updater's own
 ## bakes go on beside it) is started and the frames from the one after the start to a few past its
 ## landing are measured: the landing's weld and assignment, on the fixed frame
 ## `NavBakeConfig.district_frames` after the start, fit under `Perf.SMOOTH_MAX_MS` when its thread
@@ -44,18 +44,11 @@ func run(t: TestContext) -> void:
 	if not t.require(characters.size() == PER_SIDE * 2, "ten combatants spawned"):
 		return
 	await t.seconds(Perf.MATCH_WARMUP_S)
-	var district: Node2D = t.world.district
-	var rooms := WorldGen.district_rooms(district)
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
+	var nav: NavWorld = t.world.match_handle.nav
 	for attempt in ATTEMPTS:
 		var started := Engine.get_physics_frames()
 		var landed_at := [-1]  # a lambda captures an int by value
-		var bakes := NavRebake.rebake_async(
-			region, district, rooms, NavBuilder.AGENT_RADIUS,
-			func() -> void: landed_at[0] = Engine.get_physics_frames(),
-		)
+		var bakes := nav.rebake_now(func() -> void: landed_at[0] = Engine.get_physics_frames())
 		var stats := await Perf.frame_stats(t, NavBakeConfig.district_frames + TAIL)
 		if not t.require(landed_at[0] >= 0, "attempt %d: the re-bake has landed" % attempt):
 			return

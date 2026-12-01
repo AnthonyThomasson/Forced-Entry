@@ -35,8 +35,8 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	_district = t.world.get("district") as Node2D
-	_region = t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	var site := NavBuilder.site_of(_region, _district, WorldGen.district_rooms(_district))
+	_region = t.world.match_handle.nav.region
+	var site: NavSite = t.world.match_handle.nav.site
 	var front := WorldGen.district_bounds(_district).position + Vector2(CORNER_IN, CORNER_IN)
 	t.actor(&"p").global_position = front
 	t.actor(&"q").global_position = front + Vector2(900, 0)

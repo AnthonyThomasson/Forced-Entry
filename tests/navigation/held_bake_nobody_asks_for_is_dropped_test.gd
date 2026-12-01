@@ -28,9 +28,10 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	var region := NavBuilder.planning_region(NavWorld.map_of(t.world))
-	if not t.require(region != null, "the planning region is found from the world's map"):
+	var nav := NavWorld.on(NavWorld.map_of(t.world))
+	if not t.require(nav != null, "the planning region is found from the world's map"):
 		return
+	var region := nav.region
 	var started_before := NavBake.started_total
 	var start := GameClock.frame()
 	var maps := {}

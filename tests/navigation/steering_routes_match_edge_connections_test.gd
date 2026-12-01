@@ -52,8 +52,8 @@ func _stops() -> Array:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	var region := t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	var tiles := NavBuilder.steering_regions(region as NavigationRegion3D)
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
+	var tiles := NavBuilder.steering_regions(region)
 	var map := NavBuilder.steering_map(NavWorld.map_of(t.world))
 	if not t.require(not tiles.is_empty() and map.is_valid(), "premise: a steering map"):
 		return

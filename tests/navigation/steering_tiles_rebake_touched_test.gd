@@ -4,8 +4,8 @@ extends GameTest
 ## and piece of furniture of the district on the main thread each time a character stops; each tile
 ## is baked from what reaches it and again only when that changed. A tile re-baked is one whose
 ## baked polygon (`NavSeams.RAW_META`) was replaced (a new resource), read off every tile before and
-## after `NavRebake.rebake_steering`: a tile whose border edges were split because its neighbour
-## was re-baked holds a new `navigation_polygon` but was not baked.
+## after `NavWorld.rebake_now`'s steering re-bake: a tile whose border edges were split because its
+## neighbour was re-baked holds a new `navigation_polygon` but was not baked.
 
 const SEED := 7
 ## A character stands this far (px) in from the corner of the streets' rect.
@@ -17,7 +17,7 @@ const MOST_MOVED := 8
 
 var _district: Node2D
 var _region: NavigationRegion3D
-var _rooms: Array
+var _nav: NavWorld
 var _tiles: Array
 
 
@@ -42,8 +42,8 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	_district = t.world.get("district") as Node2D
-	_region = t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	_rooms = WorldGen.district_rooms(_district)
+	_nav = t.world.match_handle.nav
+	_region = _nav.region
 	_tiles = NavBuilder.steering_regions(_region)
 	if not t.require(_tiles.size() > 2 * MOST_MOVED, "premise: the steering map is many tiles"):
 		return
@@ -74,12 +74,12 @@ func run(t: TestContext) -> void:
 
 
 ## How many of the steering tiles have a baked polygon other than before
-## `NavRebake.rebake_steering` (a re-bake replaces it).
+## `NavWorld.rebake_now`'s steering re-bake (a re-bake replaces it).
 func _rebaked() -> int:
 	var before: Array = _tiles.map(
 		func(tile: NavigationRegion3D) -> NavigationPolygon: return _baked(tile),
 	)
-	NavRebake.rebake_steering(_region, _district, _rooms)
+	_nav.rebake_now(Callable(), true)
 	var changed := 0
 	for i in _tiles.size():
 		if _baked(_tiles[i]) != before[i]:

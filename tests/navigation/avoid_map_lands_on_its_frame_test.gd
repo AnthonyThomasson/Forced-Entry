@@ -24,9 +24,10 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var region := NavBuilder.planning_region(NavWorld.map_of(t.world))
-	if not t.require(region != null, "the planning region is found from the world's map"):
+	var nav := NavWorld.on(NavWorld.map_of(t.world))
+	if not t.require(nav != null, "the planning region is found from the world's map"):
 		return
+	var region := nav.region
 	for key in ["first", "second"]:
 		var started := Engine.get_physics_frames()
 		var map := NavBuilder.avoid_map(region, key, [PackedVector2Array(HOLE)])

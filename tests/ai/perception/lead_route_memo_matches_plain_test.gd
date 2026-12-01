@@ -107,13 +107,11 @@ func _door_turn(t: TestContext, brain: Node, perception: Node, views: RefCounted
 ## A re-bake swapped in inside the window drops what was remembered, and the lead equals the plain
 ## one over the new map.
 func _rebake(t: TestContext, brain: Node, perception: Node, views: RefCounted) -> void:
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
-	var map := region.get_navigation_map()
+	var nav: NavWorld = t.world.match_handle.nav
+	var map := nav.region.get_navigation_map()
 	var before := NavPlan.iteration(map)
 	t.object(&"chair").global_position = Vector2(100, 100)
-	NavRebake.rebake(region, t.world.house, t.rooms)
+	nav.rebake_now()
 	if not t.require(
 			await t.until(
 				func(): return NavPlan.iteration(map) != before, 3.0,

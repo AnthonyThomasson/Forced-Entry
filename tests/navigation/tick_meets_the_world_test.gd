@@ -42,7 +42,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	_region = t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
+	_region = t.world.match_handle.nav.region
 	_district = t.world.district
 	_updater = t.world.match_handle.nav.updater
 	_timer = _updater.timer
@@ -57,7 +57,7 @@ func run(t: TestContext) -> void:
 	_timer.stop()  # the ticks are driven here
 	await t.until(func() -> bool: return not _updater.busy(), 8.0)
 	await t.seconds(1.0)  # whatever the first ticks started lands
-	_site = NavBuilder.site_of(_region, _district, WorldGen.district_rooms(_district))
+	_site = t.world.match_handle.nav.site
 	await _check_cursor(t)
 	await _check_world_moves_on(t, pieces)
 	await _check_landing(t, pieces[2])

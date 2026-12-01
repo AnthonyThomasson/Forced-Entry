@@ -28,28 +28,26 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)  # the first bake lands a frame or two after the build
-	var region: NavigationRegion3D = t.world.find_children(
-		"*", "NavigationRegion3D", true, false,
-	)[0]
+	var nav: NavWorld = t.world.match_handle.nav
 	var count := NavBakeConfig.house_frames
 	# From a node's _physics_process.
 	var starter := Starter.new()
 	t.world.add_child(starter)
 	var from_process := _Run.new()
-	starter.start = func() -> void: from_process.begin(t, region)
+	starter.start = func() -> void: from_process.begin(nav)
 	await _until_landed(t, from_process)
 	starter.queue_free()
 	_check_lands(t, from_process, "started in _physics_process")
 
 	# From a coroutine.
 	var from_coroutine := _Run.new()
-	from_coroutine.begin(t, region)
+	from_coroutine.begin(nav)
 	await _until_landed(t, from_coroutine)
 	_check_lands(t, from_coroutine, "started from a coroutine")
 
 	# With a pause between.
 	var paused := _Run.new()
-	paused.begin(t, region)
+	paused.begin(nav)
 	await t.frames(2)
 	t.world.get_tree().paused = true
 	await t.frames(PAUSED_FRAMES)
@@ -103,14 +101,11 @@ class _Run extends RefCounted:
 	var started := [-1, -1]
 	var landed := [-1, -1]
 
-	func begin(t: TestContext, region: NavigationRegion3D) -> void:
+	func begin(nav: NavWorld) -> void:
 		started = [Engine.get_physics_frames(), GameClock.frame()]
 		var here := self
-		NavRebake.rebake_async(
-			region, t.world.house, t.rooms, NavBuilder.AGENT_RADIUS,
-			func() -> void:
-				here.landed = [Engine.get_physics_frames(), GameClock.frame()],
-		)
+		nav.rebake_now(func() -> void:
+			here.landed = [Engine.get_physics_frames(), GameClock.frame()])
 
 	func engine_frames() -> int:
 		return landed[0] - started[0]

@@ -54,7 +54,7 @@ func _bare_map_takes_the_bakes_cell(t: TestContext) -> void:
 	var world := Node2D.new()
 	viewport.add_child(world)
 	var house := WorldGen.generate(5, "", Vector2.ZERO, world)
-	NavBuilder.build(house, WorldGen.get_rooms(house), world)
+	NavWorld.add(world, { "root": house, "rooms": WorldGen.get_rooms(house) })
 	t.check(NavWorld.map_of(world) == map, "a world with no twins is on its viewport's 3D map")
 	await t.seconds(0.3)  # the server takes a map's settings in at its next flush
 	t.expect_eq(

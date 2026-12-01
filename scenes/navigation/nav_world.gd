@@ -275,8 +275,7 @@ func _bake_maps() -> void:
 	(_on_maps.get_or_add(planning, []) as Array).append(get_instance_id())
 	_region.tree_exited.connect(
 		NavWorld._on_region_gone.bind(planning, get_instance_id()), CONNECT_ONE_SHOT)
-	# NavBuilder's own, with the steering maps' lifecycle.
-	NavBuilder._add_steering_region(_region, _site, nav_poly)
+	NavBuilder.add_steering_region(_region, _site, nav_poly)
 	_await_regions((_site.rooms[0]["rect"] as Rect2).get_center())
 	NavRing.add(_region, _site)
 
