@@ -308,14 +308,6 @@ static func remember(region: NavigationRegion3D, baked: Dictionary) -> void:
 	})
 
 
-## A new active map on the bake's cell (`tune_map`).
-static func new_map() -> RID:
-	var map := NavigationServer3D.map_create()
-	tune_map(map)
-	NavigationServer3D.map_set_active(map, true)
-	return map
-
-
 ## Put `map` on the cell size and height a bake's mesh is made in (the server refuses a navmesh
 ## baked with another cell size) and the edge and link margins the plan's px units want, and turn
 ## its edge-connection pass off. The pass joins free edges of different regions within a pixel and

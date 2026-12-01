@@ -549,7 +549,7 @@ func _free_map(map: RID) -> void:
 
 ## A map of its own holding the navmesh `poly` at `origin`.
 func _map_of(poly: NavigationPolygon, origin: Vector2) -> RID:
-	var map := NavSource.new_map()
+	var map := NavMaps.make()
 	var region := NavigationServer3D.region_create()
 	NavigationServer3D.region_set_map(region, map)
 	NavigationServer3D.region_set_transform(region, Transform3D(Basis(), NavPlan.lift(origin)))

@@ -28,7 +28,7 @@ static func compare(t: TestContext, label: String, map: RID) -> void:
 	var region_a := NavigationServer2D.region_create()
 	NavigationServer2D.region_set_map(region_a, a)
 	NavigationServer2D.region_set_navigation_polygon(region_a, poly)
-	var b := NavSource.new_map()
+	var b := NavMaps.make()
 	var region_b := NavigationRegion3D.new()
 	region_b.set_navigation_map(b)
 	t.world.add_child(region_b)

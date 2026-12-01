@@ -249,8 +249,7 @@ static func _on_steering_region_exited(planning_map: RID) -> void:
 		return
 	_steering_regions.erase(planning_map)
 	if _steering_maps.has(planning_map):
-		NavRoutes.forget(_steering_maps[planning_map])
-		NavigationServer3D.free_rid(_steering_maps[planning_map])
+		NavMaps.release(_steering_maps[planning_map])
 		_steering_maps.erase(planning_map)
 
 
@@ -263,7 +262,7 @@ static func _on_steering_region_exited(planning_map: RID) -> void:
 static func _steering_map_for(planning_map: RID) -> RID:
 	if _steering_maps.has(planning_map):
 		return _steering_maps[planning_map]
-	var map := NavSource.new_map()
+	var map := NavMaps.make()
 	_steering_maps[planning_map] = map
 	return map
 
@@ -432,7 +431,7 @@ static func avoid_map(
 				avoid_rebakes += 1
 			_bake_avoid(region, kept, holes, repeats)
 		return kept["map"]
-	var map := NavSource.new_map()
+	var map := NavMaps.make()
 	var avoid_region := NavigationRegion3D.new()
 	avoid_region.name = AVOID_NAME
 	avoid_region.set_navigation_map(map)
@@ -460,8 +459,7 @@ static func _on_avoid_region_exited(planning_map: RID, key: String, map: RID) ->
 		entries.erase(key)
 	if entries.is_empty():
 		_avoid_maps.erase(planning_map)
-	NavRoutes.forget(map)
-	NavigationServer3D.free_rid(map)
+	NavMaps.release(map)
 
 
 ## Bake `entry`'s avoid region on a worker thread (`NavBake`): the planning source geometry kept by

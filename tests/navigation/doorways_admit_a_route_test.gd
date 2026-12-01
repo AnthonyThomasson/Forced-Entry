@@ -83,7 +83,7 @@ func run(t: TestContext) -> void:
 func _probe(t: TestContext, root: Node2D, site: NavSite, holes: Array, label: String) -> void:
 	var walls := NavSource.walls_of(root)
 	var poly := NavSource.bake(NavSource.job(site, holes, [], walls), root.position)
-	var map := NavSource.new_map()
+	var map := NavMaps.make()
 	var region := NavigationServer3D.region_create()
 	NavigationServer3D.region_set_map(region, map)
 	NavigationServer3D.region_set_transform(

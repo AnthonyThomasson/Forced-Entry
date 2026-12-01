@@ -45,7 +45,7 @@ static func add(
 	if baked.is_empty():
 		region.remove_meta(META)  # no ring: a re-bake must not look for its region
 		return
-	var map := NavSource.new_map()
+	var map := NavMaps.make()
 	var ring := NavigationRegion3D.new()
 	ring.name = NAME
 	NavPlan.assign(ring, NavSource.bake(baked, house.position))
@@ -57,12 +57,11 @@ static func add(
 	NavReady.await_region(map, ring, (focus[0]["rect"] as Rect2).get_center())
 
 
-## The ring region left the tree: free its map and forget what was learned on it.
+## The ring region left the tree: release its map.
 static func _on_exited(planning_map: RID, map: RID) -> void:
 	if _rings.get(planning_map, {}).get("map", RID()) == map:
 		_rings.erase(planning_map)
-	NavSnaps.forget(map)
-	NavigationServer3D.free_rid(map)
+	NavMaps.release(map)
 
 
 ## The ring region of `region` (the planning region `NavBuilder.build` returned): null for a lone

@@ -30,6 +30,11 @@ static func closest(map: RID, p: Vector2) -> Vector2:
 	return answer
 
 
+## Whether anything learned of `map` is still kept.
+static func holds(map: RID) -> bool:
+	return _answers.has(map)
+
+
 ## Forget what was learned of `map` (it was freed).
 static func forget(map: RID) -> void:
 	_answers.erase(map)
