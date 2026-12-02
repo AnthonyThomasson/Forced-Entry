@@ -64,7 +64,7 @@ func attach() -> void:
 ## interaction in progress is `&"end"` (Space stands up) and a ride is `&"vehicle"` (seated, Space
 ## gets out; on the way in or out it does nothing).
 func interact_target() -> Dictionary:
-	if character.is_dead:
+	if character.health.is_dead:
 		return {}
 	if _vehicle_use.is_active():
 		return { "kind": &"vehicle" }

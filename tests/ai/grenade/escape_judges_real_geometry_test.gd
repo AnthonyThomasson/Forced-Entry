@@ -31,7 +31,7 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 800))
 	for i in 3:
 		s.object(StringName("couch_%d" % i), "sofa", Vector2(BURST.x - 120.0 + 120.0 * i, ROW_Y))
-	s.actor(&"npc", &"puppet", Vector2(80, 80), { "max_health": 100_000.0 })
+	s.actor(&"npc", &"puppet", Vector2(80, 80), { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

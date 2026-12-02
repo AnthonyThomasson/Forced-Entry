@@ -76,8 +76,8 @@ func _goes_without_leader(t: TestContext) -> void:
 		func(o): return String(o.get("kind", "")) == Order.GO and o.get("auto") != true,
 	).size()
 	var lead := t.actor(&"lead")
-	lead.take_damage(1.0e9)
-	if not t.require(lead.is_dead, "the leader is dead"):
+	lead.health.take_damage(1.0e9)
+	if not t.require(lead.health.is_dead, "the leader is dead"):
 		return
 	var died_at := t.time
 	t.check(

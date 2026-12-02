@@ -82,9 +82,9 @@ func _check_crouched_and_fallen(t: TestContext, body: BodyMesh, skin: MeshInstan
 	await t.seconds(0.4)
 	_check_reach(t, body)
 	_check_culled_by(t, body, skin)
-	one.take_damage(1000.0)
+	one.health.take_damage(1000.0)
 	await t.seconds(0.6)
-	t.require(one.is_dead and one.anatomy.ragdoll != null, "premise: it fell as a ragdoll")
+	t.require(one.health.is_dead and one.anatomy.ragdoll != null, "premise: it fell as a ragdoll")
 	_check_culled_by(t, body, skin)
 	t.expect_eq(body.mirror_reach(), INF, "a fallen body, flung anywhere, is always posed")
 

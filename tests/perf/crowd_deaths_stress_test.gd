@@ -35,7 +35,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"physics.blood", true)
 	for i in COLUMNS * ROWS:
 		var at := Vector2(80 + (i % COLUMNS) * 100, 80 + (int(i / float(COLUMNS))) * 130)
-		s.actor(_id(i), &"puppet", at, { "max_health": 1.0 })
+		s.actor(_id(i), &"puppet", at, { "health:maximum": 1.0 })
 
 
 func run(t: TestContext) -> void:
@@ -51,8 +51,11 @@ func run(t: TestContext) -> void:
 		hit.normal = Vector2.LEFT
 		hit.direction = Vector2.from_angle(i * 0.7)
 		hit.damage = 10.0
-		victim.take_hit(hit)
-	t.check(t.actor(_id(0)).is_dead and t.actor(_id(count - 1)).is_dead, "the crowd is dead")
+		victim.health.take_hit(hit)
+	t.check(
+		t.actor(_id(0)).health.is_dead and t.actor(_id(count - 1)).health.is_dead,
+		"the crowd is dead",
+	)
 
 	var fall := await Perf.frame_stats(t, FALL_FRAMES)
 	Perf.within_frames(t, "crowd fall", fall)

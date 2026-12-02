@@ -20,7 +20,7 @@ func configure(s: TestSetup) -> void:
 	s.show_overlays(["show_nav_holes"])
 	s.object(&"shelf", "bookshelf", Vector2(300, 50))
 	s.actor(&"standing", &"puppet", Vector2(200, 200))
-	s.actor(&"walker", &"puppet", Vector2(60, 120), { "max_health": 10.0 })
+	s.actor(&"walker", &"puppet", Vector2(60, 120), { "health:maximum": 10.0 })
 
 
 ## The overlay's character holes, as the polygons it will draw.
@@ -62,7 +62,7 @@ func run(t: TestContext) -> void:
 		"the walker is a hole once it has stopped at the wall (%d)" % _characters(dbg).size(),
 	)
 
-	t.actor(&"walker").take_damage(100.0)
+	t.actor(&"walker").health.take_damage(100.0)
 	t.check(
 		await t.until(one_hole, 5.0),
 		"a character that dies drops out of the overlay (%d)" % _characters(dbg).size(),

@@ -33,12 +33,12 @@ func configure(s: TestSetup) -> void:
 		{ "key": "west", "type": "living_room", "rect": Rect2(0, 0, WALL_X, 700) },
 		{ "key": "east", "type": "kitchen", "rect": Rect2(WALL_X, 0, 500, 700) },
 	], [{ "pos": Vector2(900, 700), "width": 80.0 }])
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
 	var i := 0
 	for id in VICTIMS:
-		s.actor(id, &"puppet", Vector2(40.0 + 40.0 * i, 660), { "max_health": 100.0 })
+		s.actor(id, &"puppet", Vector2(40.0 + 40.0 * i, 660), { "health:maximum": 100.0 })
 		i += 1
-	s.actor(&"walled", &"puppet", Vector2(660, 350), { "max_health": 100.0 })
+	s.actor(&"walled", &"puppet", Vector2(660, 350), { "health:maximum": 100.0 })
 
 
 func run(t: TestContext) -> void:
@@ -50,7 +50,7 @@ func run(t: TestContext) -> void:
 		_check_victim(t, id, at)
 	var pb := t.actor(&"point_blank")
 	t.expect_near(
-		100.0 - pb.health,
+		100.0 - pb.health.current,
 		5.0,
 		0.01,
 		"a character within 30 px also takes the 5 point-blank damage",
@@ -102,7 +102,7 @@ func _check_victim(t: TestContext, id: StringName, at: Vector2) -> void:
 	)
 	t.check(Probe.deaf(c) == (want > 0.0), "%s stun.is_deaf() is %s" % [id, want > 0.0])
 	if id != &"point_blank":
-		t.expect_near(c.health, 100.0, 0.01, "%s takes no damage from a stun" % id)
+		t.expect_near(c.health.current, 100.0, 0.01, "%s takes no damage from a stun" % id)
 
 
 ## The bang at `at` reaches the one behind the wall at 0.4 of the open-air time.

@@ -28,7 +28,7 @@ func configure(s: TestSetup) -> void:
 		&"still",
 		&"puppet",
 		Vector2(150, 150),
-		{ "anatomy:pose:gait:_stride": STRIDE, "max_health": 80.0 },
+		{ "anatomy:pose:gait:_stride": STRIDE, "health:maximum": 80.0 },
 	)
 
 
@@ -42,4 +42,4 @@ func run(t: TestContext) -> void:
 		0.001,
 		"the standing puppet's stride phase is the one its prop gave its pose",
 	)
-	t.expect_near(still.health, 80.0, 0.001, "the plain prop beside it set the character")
+	t.expect_near(still.health.current, 80.0, 0.001, "the plain prop beside it set the character")

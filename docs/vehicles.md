@@ -134,7 +134,7 @@ numbers below hold.
   lose it): energy put in on purpose so a strike tips a tall piece, tuned by `strike_share`. A vehicle cannot be tipped:
   a blow at any height turns it about up or slides it. Only its roll and pitch are locked, not its height: gravity and the floor
   hold it down, and a piece tipped under the hull could lift it a little (it comes back down; not asserted).
-- A character struck is knocked back (`apply_impulse`) and takes `take_damage(health x (closing − 90) / (300 − 90))`: nothing below
+- A character struck is knocked back (`apply_impulse`) and takes `health.take_damage(health.current x (closing − 90) / (300 − 90))`: nothing below
   `harm_min_speed` **90**, death at `harm_kill_speed` **300** or faster. One run-in is one blow: a character struck again within
   `rehit_time` **0.5** s of the last time it was against the vehicle is shoved on but not hurt again. A dead body is rolled over, and
   lies on the floor under the vehicle.
@@ -212,7 +212,7 @@ vehicle; nothing under
   amount, the pose, the stand point, the blocked check), `vehicle_boarding.gd` (the ride's phase machine), `character_vehicle_use.gd` (the
   character's component), `art/` (the painters and the 3D meshes: `art/vehicle_mesh*.gd`, `VehicleMeshConfig`).
 - **Character**: the forwards `use.try_interact()` (Space: a chair, a door or the vehicle, `docs/doors.md` DR6), `use.vehicle()`, `use.is_in_vehicle()`, the ride API `use.set_ride_pose` / `use.end_ride`, `use.is_busy()`
-  over the ride, `inventory.current_item()` null while posed, `_die` abandoning the ride. **General**: `Keybinds.INTERACT` and the camera's zoom
+  over the ride, `inventory.current_item()` null while posed, `health._die` abandoning the ride. **General**: `Keybinds.INTERACT` and the camera's zoom
   out. **Audio**: the `vehicle`, `engine` and `skid` topics, the profiles and the loops. **Testing**: `TestSetup.vehicle`, `t.vehicle`,
   the puppet's `use()` and `drive(throttle, steer, handbrake)`.
 - **The tests reach all of it duck-typed** (`has_method`, `call`, groups, the Vehicles holders read by name), so a read that is missing fails a

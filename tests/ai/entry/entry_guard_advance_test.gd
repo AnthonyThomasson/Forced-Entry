@@ -27,7 +27,7 @@ func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	Entry.guard_rules(s, ["combat", "advance", "rush"])
 	Entry.npc(s, &"inv", START, {}, { "facing": Vector2.LEFT })
-	Entry.target(s, &"tgt", TARGET, Vector2(0, 190), { "max_health": 30.0 })
+	Entry.target(s, &"tgt", TARGET, Vector2(0, 190), { "health:maximum": 30.0 })
 
 
 func run(t: TestContext) -> void:

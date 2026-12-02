@@ -26,7 +26,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	for i in 3:
 		s.object(StringName("couch_%d" % i), "sofa", Vector2(AT.x - 120.0 + 120.0 * i, ROW_Y))
-	s.actor(&"thrower", &"puppet", Vector2(60, 60), { "max_health": 1.0e9 })
+	s.actor(&"thrower", &"puppet", Vector2(60, 60), { "health:maximum": 1.0e9 })
 	s.actor(&"ducked", &"puppet", Vector2(AT.x, AT.y + 125.0), { "faction": &"household" })
 	s.actor(&"standing", &"puppet", Vector2(AT.x + 125.0, AT.y), { "faction": &"household" })
 
@@ -39,9 +39,9 @@ func run(t: TestContext) -> void:
 	var row: Dictionary = GrenadeConfig.grenades[&"frag"]
 	Explosion.frag(AT, t.world, t.actor(&"thrower"), row)
 	await t.seconds(1.0)
-	t.check(standing.is_dead, "the standing hostile in the open is killed")
+	t.check(standing.health.is_dead, "the standing hostile in the open is killed")
 	t.check(
-		not ducked.is_dead and ducked.health >= ducked.max_health - 0.01,
+		not ducked.health.is_dead and ducked.health.current >= ducked.health.maximum - 0.01,
 		"the ducked one behind the couches is untouched (%.0f / %.0f)"
-			% [ducked.health, ducked.max_health],
+			% [ducked.health.current, ducked.health.maximum],
 	)

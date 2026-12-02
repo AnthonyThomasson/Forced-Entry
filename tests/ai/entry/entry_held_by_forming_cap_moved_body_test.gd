@@ -26,7 +26,7 @@ var _shifted := false
 
 func configure(s: TestSetup) -> void:
 	super(s)
-	s.actor(&"bystander", &"puppet", BYSTANDER, { "faction": &"invader", "max_health": 1.0e6 })
+	s.actor(&"bystander", &"puppet", BYSTANDER, { "faction": &"invader", "health:maximum": 1.0e6 })
 
 
 func describe() -> Dictionary:

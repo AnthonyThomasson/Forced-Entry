@@ -25,7 +25,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 700, 400))
 	s.object(&"sofa", "sofa", SOFA_AT)
-	s.actor(&"puppet", &"puppet", PUPPET_AT, { "max_health": 1_000_000.0 })
+	s.actor(&"puppet", &"puppet", PUPPET_AT, { "health:maximum": 1_000_000.0 })
 	s.switch(&"nav.rebake", false)
 
 

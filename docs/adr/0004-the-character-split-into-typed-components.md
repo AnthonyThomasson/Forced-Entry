@@ -16,7 +16,10 @@ occluder and ragdoll as the body steps them) and `wardrobe` (style, look seed, r
 name the component (`character.posture.stance()`); there are no forwarders. The body keeps what scenes author
 (`radius`, `faction`, `max_health`, `start_slot`), what every domain reads as plain state (`health`, `is_dead`, `facing`),
 its signals, and the contracts that name the body: hittable, pushable, `take_stun`, `blast_push`, `blood_origin`,
-`world_root`, `report_shot`, `damage_taken`. A member keeps its name, except that a prefix the component already says is
+`world_root`, `report_shot`, `damage_taken`. *(Amended by #306, ADR 0020: the hit points, the hittable contract, the
+death, `blood_origin` and `damage_taken` moved into a `health` component, `max_health` became `health.maximum` and
+`is_dead` and `died` became `health.is_dead` and `health.died`; the body keeps pushable, `take_stun`, `blast_push`,
+`world_root` and `report_shot`.)* A member keeps its name, except that a prefix the component already says is
 dropped (`weapon_blocked()` → `weapon.blocked()`, `stun_view()` → `stun.view()`, `ammo()` → `weapon.ammo.rounds()`), and a
 forward the body made to a part it held is called on the part (`hand_world(hand)` → `anatomy.hands.world(hand)`,
 `foot_clamp(i)` → `anatomy.legs.ankle(i)`, `set_outfit(ids)` → `wardrobe.outfit.set_ids(ids)`). The body helpers split

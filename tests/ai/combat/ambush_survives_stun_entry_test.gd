@@ -59,7 +59,8 @@ func run(t: TestContext) -> void:
 		return
 	var d_shot := func(): return t.happened(&"shot", func(e): return e.get("attacker") == d)
 	var over := func(): return (
-		d_shot.call() or not invaders.all(func(n): return is_instance_valid(n) and n.health > 0.0)
+		d_shot.call()
+		or not invaders.all(func(n): return is_instance_valid(n) and n.health.current > 0.0)
 	)
 	await t.until(over, 85.0)
 	var acts := ", ".join((IDS + [&"d"]).map(

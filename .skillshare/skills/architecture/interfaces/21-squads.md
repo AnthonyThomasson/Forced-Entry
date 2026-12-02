@@ -5,7 +5,7 @@
       `claim_ttl` (the side's `tuning.radio.callout_ttl`, `MatchBuilder.callout_ttl_of(members)`,
       7); `ambush_attacks` (below). Each member gets its squad through `MatchBuilder.bind_squad(member, squad, stack := null, own_claims :=
       false)`: the controller's `squad`, and the human's `PlayerStack.squad` through `stack` (17), `own_claims` true for the invaders only
-      (D29). The squad reads members only through the Character API (`wardrobe.rank`, `is_dead`, `died`, `global_position`, the leader's
+      (D29). The squad reads members only through the Character API (`wardrobe.rank`, `health.is_dead`, `health.died`, `global_position`, the leader's
       `facing`; an NPC = a child in the group `npc_controllers` at `setup`) and lays stacks and spots on the nav map and physics space of
       its own viewport's `World2D` (`NavBuilder.snap`, 9). 
     - **Reads:**
@@ -38,7 +38,7 @@
     - **`Squad.resolve(request) -> Dictionary`** (read-only): the same resolution without posting: `{ room, pos }` for `defend_room`, `{
       opening, pos, into, split, stack_at? }` for `stack`, `{ opening, pos }` for `go`, `{ opening, pos, room, beyond }` for `ambush`; {}
       when it names nothing. The one rule for which doorway a click means; the command menu uses it.
-    - **Leader change:** on the leader's `died` the next in line leads within the frame and the squad posts `&"leader"` (10); orders stand,
+    - **Leader change:** on the leader's `health.died` the next in line leads within the frame and the squad posts `&"leader"` (10); orders stand,
       except that a dead human leader's `defend_room`, `ambush` and rally joins get one `cancel` (LD26, D38).
     - **The rally** (LD24, LD25): on an entry claim of the leader's own (an `&"callout"` from the leader with no `order_id` and no `join`:
       an AI leader's entry, or the human's own `own` claim through `PlayerStack`, 17) the squad posts one `stack` order with `mode` `join`

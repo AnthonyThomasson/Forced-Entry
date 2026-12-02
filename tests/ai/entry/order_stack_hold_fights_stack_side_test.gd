@@ -8,7 +8,7 @@ extends GameTest
 ## (`HeldFight.AFTER` s).
 ##
 ## Recorded Von, the whole pipeline; no switch. Premises: the defender (a puppet) and the invaders
-## are never killed (`max_health`), so the stack stays held through the fight.
+## are never killed (`health:maximum`), so the stack stays held through the fight.
 
 const Entry := preload("res://tests/_ai/entry_probe.gd")
 const Maps := preload("res://tests/_ai/flank_maps.gd")
@@ -34,8 +34,8 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	# Never killed (premise): the stack stays held through the fight.
-	s.actor(&"a", &"invader", Vector2(960, 60), { "max_health": 1_000_000.0 })
-	s.actor(&"b", &"invader", Vector2(985, 110), { "max_health": 1_000_000.0 })
+	s.actor(&"a", &"invader", Vector2(960, 60), { "health:maximum": 1_000_000.0 })
+	s.actor(&"b", &"invader", Vector2(985, 110), { "health:maximum": 1_000_000.0 })
 	s.actor(&"lead", &"puppet", Vector2(1250, 600), { "faction": &"invader" })
 	s.squads({ "human": &"lead" })
 	HeldFight.defender(s, &"d")

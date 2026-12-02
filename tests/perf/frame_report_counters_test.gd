@@ -45,7 +45,7 @@ func run(t: TestContext) -> void:
 			if i == SHOOT_AT:
 				shooter.shoot()
 			if i == KILL_AT:
-				t.actor(&"target").take_damage(1.0e9)
+				t.actor(&"target").health.take_damage(1.0e9)
 	)
 	GameLog.enabled = logging
 	t.expect_eq(off["ran"], [], "with the log off nothing is counted")

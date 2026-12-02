@@ -321,10 +321,11 @@ func _deflect(side: float, lift: float) -> void:
 func _surface_for(body: Node, travel: Vector2, at: float, point: Vector2) -> Dictionary:
 	if body.has_method("get_surface_at_point"):
 		return body.get_surface_at_point(at, point)
-	if body.has_method("get_surface_at"):
-		return body.get_surface_at(at, travel)
-	if body.has_method("get_surface"):
-		return body.get_surface()
+	var struck := Hittable.of(body)
+	if struck.has_method("get_surface_at"):
+		return struck.get_surface_at(at, travel)
+	if struck.has_method("get_surface"):
+		return struck.get_surface()
 	return { "penetration": BallisticsFlightConfig.wall_penetration }
 
 
@@ -393,8 +394,9 @@ func _find_exit(info: HitInfo, entry: Vector3, rid: RID, incoming: Vector3) -> v
 ## (`post_hit`, `attacker` = the shooter, or null) with its `outcome` (&"ricochet" / &"blocked" /
 ## &"penetrate").
 func _deal(body: Node, info: HitInfo, outcome: StringName, surface: Dictionary) -> void:
-	if body.has_method("take_hit"):
-		body.take_hit(info)
+	var struck := Hittable.of(body)
+	if struck.has_method("take_hit"):
+		struck.take_hit(info)
 	hit.emit(body, info.damage)
 	post_hit(body, info, ignore if is_instance_valid(ignore) else null, outcome, surface)
 

@@ -44,7 +44,7 @@ func configure(s: TestSetup) -> void:
 			id,
 			SIDES[id],
 			Vector2(150 + 230 * i, 250),
-			{ "movement:speed": 0.0, "max_health": 1_000_000.0 },
+			{ "movement:speed": 0.0, "health:maximum": 1_000_000.0 },
 		)
 
 

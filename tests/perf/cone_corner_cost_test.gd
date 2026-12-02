@@ -55,7 +55,7 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	Perf.configure_match(s, PER_SIDE)
-	s.actor(&"viewed", &"puppet", Vector2.ZERO, { "max_health": HEALTH, "health": HEALTH })
+	s.actor(&"viewed", &"puppet", Vector2.ZERO, { "health:maximum": HEALTH })
 
 
 func run(t: TestContext) -> void:

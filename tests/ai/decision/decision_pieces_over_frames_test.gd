@@ -46,7 +46,7 @@ func configure(s: TestSetup) -> void:
 		Vector2(200, 200),
 		{ "movement:speed": 0.0, "facing": Vector2.RIGHT },
 	)
-	s.actor(&"tgt", &"puppet", TARGET, { "faction": &"household", "max_health": 100_000.0 })
+	s.actor(&"tgt", &"puppet", TARGET, { "faction": &"household", "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

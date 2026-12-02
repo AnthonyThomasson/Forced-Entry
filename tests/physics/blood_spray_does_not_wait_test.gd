@@ -24,7 +24,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"physics.blood", true)
 	s.switch(&"nav.rebake", false)
 	s.set_static(BloodWound, &"spray_side_by_side", true)
-	s.actor(&"victim", &"puppet", Vector2(300, 200), { "max_health": 1_000_000.0 })
+	s.actor(&"victim", &"puppet", Vector2(300, 200), { "health:maximum": 1_000_000.0 })
 
 
 func run(t: TestContext) -> void:

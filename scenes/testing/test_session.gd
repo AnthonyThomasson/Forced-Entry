@@ -2,11 +2,11 @@ extends Node
 ## Testing domain: plays one catalog test at a time under this node, the core the in-game runner
 ## (test_runner.gd) and the gdUnit base suite (game_test_suite.gd) share. `start(entry)` builds the
 ## test's TestWorld from its `configure` as a child, observes it on a TestContext (EventBus events,
-## each actor's `died` / `hit_landed`, the nodes spawned under and removed from the world), runs the
-## test's `run` against it and returns once the test has ended. Its sim clock ticks each physics
-## frame (not while the tree is paused, nor while the world builds) and ends it as TIMEOUT at its
-## declared timeout; every engine error or warning the host's LogWatch reads meanwhile goes to the
-## test and fails it at once (log_watch.gd), and one read while no test is open is kept in
+## each actor's `health.died` / `hit_landed`, the nodes spawned under and removed from the world),
+## runs the test's `run` against it and returns once the test has ended. Its sim clock ticks each
+## physics frame (not while the tree is paused, nor while the world builds) and ends it as TIMEOUT
+## at its declared timeout; every engine error or warning the host's LogWatch reads meanwhile goes
+## to the test and fails it at once (log_watch.gd), and one read while no test is open is kept in
 ## `stray_logs`. `close()` frees the world (restoring statics), lets the teardown's logs land on the
 ## test and returns its verdict record. A requires_von test replays its recording (VonRun) with no
 ## server, or runs live / recording / live-only: it waits for the Von decision server (one launcher
@@ -366,12 +366,12 @@ func _on_event(topic: StringName, data: Dictionary) -> void:
 		ctx.events.append({ "topic": topic, "data": data, "time": ctx.time })
 
 
-## Log an actor's `died` / `hit_landed` signals under its test id.
+## Log an actor's `health.died` / `hit_landed` signals under its test id.
 func _observe_actor(id: StringName, actor: Node) -> void:
 	if actor == null:
 		return
-	if actor.has_signal("died"):
-		actor.died.connect(func(): _on_event(&"died", { "actor": id, "node": actor }))
+	if "health" in actor:
+		actor.health.died.connect(func(): _on_event(&"died", { "actor": id, "node": actor }))
 	if actor.has_signal("hit_landed"):
 		actor.hit_landed.connect(func(body: Node, damage: float, hand: int):
 			_on_event(&"hit_landed", { "actor": id, "body": body, "damage": damage, "hand": hand }))

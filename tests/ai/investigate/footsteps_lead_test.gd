@@ -30,7 +30,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	s.actor(&"d", &"defender", DEFENDER_AT, { "facing": Vector2.LEFT })
-	s.actor(&"inv", &"puppet", LANE[0], { "faction": &"invader", "max_health": 1_000_000.0 })
+	s.actor(&"inv", &"puppet", LANE[0], { "faction": &"invader", "health:maximum": 1_000_000.0 })
 
 
 func run(t: TestContext) -> void:

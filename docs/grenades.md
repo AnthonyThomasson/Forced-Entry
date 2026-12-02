@@ -144,7 +144,7 @@ door, a vehicle or a piece of furniture on it stops it; the body is shielded onl
 38 px back shields a ducked body (head 36 px) behind it, and a standing one far enough behind it (the line from a burst on the floor rises too slowly to clear 38 px
 before it reaches the body), while a standing body right behind it, or a burst that is high (on a desk, 31 px up), is hit over the back. A hostile that hides
 behind a piece from a thrower's bullet is therefore also in its shadow: cover that hides a ducked hostile shields the thrower from a burst there. The blast reaches
-characters and objects alike through `take_hit` (so characters bleed, a character's torso armour cutting the damage by its `blast` share: `docs/outfits.md` O9; objects deform and shed debris), and each blast hit posts `&"hit"` with
+characters (through their `health`, `Hittable.of`) and objects alike through `take_hit` (so characters bleed, a character's torso armour cutting the damage by its `blast` share: `docs/outfits.md` O9; objects deform and shed debris), and each blast hit posts `&"hit"` with
 `outcome = &"blast"`. Pushables in range are shoved away from the blast by `blast_impulse`, falling off with distance: furniture, living
 characters (as knockback) and the ragdolls of the dead. The burst posts `&"explosion"` `{ position, height, kind, attacker, radius }`.
 Tests: `projectile/frag_blast_by_distance` (80 px dead, about 200 px hurt by the fall-off, 400 px no blast, an object struck),

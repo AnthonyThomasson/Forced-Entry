@@ -117,7 +117,7 @@ func configure(s: TestSetup) -> void:
 	# the kicker waits out of the gunner's line until the round has struck
 	s.actor(&"gunner", &"puppet", Vector2(300, STRUCK), { "start_slot": 3 })
 	s.actor(&"kicker", &"puppet", Vector2(370, STRUCK + 100.0))
-	s.actor(&"thrower", &"puppet", Vector2(1250, 200), { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", Vector2(1250, 200), { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

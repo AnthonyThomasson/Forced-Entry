@@ -78,7 +78,7 @@ func configure(s: TestSetup) -> void:
 		&"intruder",
 		&"puppet",
 		HALL_START,
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 	s.squads({ "human": &"lead" })
 

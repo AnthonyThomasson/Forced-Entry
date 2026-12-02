@@ -59,21 +59,21 @@ func configure(s: TestSetup) -> void:
 			StringName("smg%d" % i),
 			&"puppet",
 			SMGS[i],
-			{ "start_slot": 5, "max_health": 100_000.0 },
+			{ "start_slot": 5, "health:maximum": 100_000.0 },
 		)
 	for i in PISTOLS.size():
 		s.actor(
 			StringName("pistol%d" % i),
 			&"puppet",
 			PISTOLS[i],
-			{ "start_slot": 3, "max_health": 100_000.0 },
+			{ "start_slot": 3, "health:maximum": 100_000.0 },
 		)
 	for i in RIFLES.size():
 		s.actor(
 			StringName("rifle%d" % i),
 			&"puppet",
 			RIFLES[i],
-			{ "start_slot": 6, "max_health": 100_000.0 },
+			{ "start_slot": 6, "health:maximum": 100_000.0 },
 		)
 	var kinds := ["chair", "bookshelf", "armchair", "side_table"]
 	for i in TARGETS:

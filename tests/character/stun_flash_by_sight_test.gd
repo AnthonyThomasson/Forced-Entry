@@ -32,16 +32,16 @@ func configure(s: TestSetup) -> void:
 		{ "key": "west", "type": "living_room", "rect": Rect2(0, 0, WALL_X, 700) },
 		{ "key": "east", "type": "kitchen", "rect": Rect2(WALL_X, 0, 500, 700) },
 	], [{ "pos": Vector2(900, 700), "width": 80.0 }])
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
 	# Stood in place once the grenade has landed; parked in the corner until then.
 	for i in 4:
 		s.actor(
 			[&"facing", &"side", &"back", &"near"][i],
 			&"puppet",
 			Vector2(40.0 + 40.0 * i, 640),
-			{ "max_health": 100_000.0 },
+			{ "health:maximum": 100_000.0 },
 		)
-	s.actor(&"walled", &"puppet", Vector2(800, 350), { "max_health": 100_000.0 })
+	s.actor(&"walled", &"puppet", Vector2(800, 350), { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

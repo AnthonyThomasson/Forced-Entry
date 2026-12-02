@@ -11,9 +11,9 @@ extends Node2D
 ## A decoupled observer like the stack markers: `watch(view)` takes the squad's `view()` callable
 ## (`{ leader, members: [{ node, order, step }] }`, an order carrying its target point `pos`),
 ## polled each frame; `set_selection(nodes)` is the command menu's selection. It reads the members
-## through the Character API only (`global_position`, `is_dead`). An order that is done is no longer
-## drawn; one the member refused is drawn in red. `PROCESS_MODE_ALWAYS`: the selection changes while
-## the menu holds the tree paused.
+## through the Character API only (`global_position`, `health.is_dead`). An order that is done is no
+## longer drawn; one the member refused is drawn in red. `PROCESS_MODE_ALWAYS`: the selection
+## changes while the menu holds the tree paused.
 
 const ORDER_COLOR := Color(0.45, 0.85, 1.0, 0.8)
 const REFUSED_COLOR := Color(1.0, 0.35, 0.3, 0.85)
@@ -126,7 +126,7 @@ func _label_of(order: Dictionary, step: String, held: bool) -> String:
 
 ## Whether `n` is a living character (any value: a member may have been freed).
 func _alive(n: Variant) -> bool:
-	return n is Node2D and is_instance_valid(n) and n.get("is_dead") != true
+	return n is Node2D and is_instance_valid(n) and not ("health" in n and n.health.is_dead)
 
 
 ## The words `text` over the target ring at `at`, outlined, in `color` made opaque.

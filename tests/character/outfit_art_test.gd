@@ -63,9 +63,13 @@ func configure(s: TestSetup) -> void:
 		&"plated",
 		&"puppet",
 		Vector2(OutfitProbe.TARGET_X, 120),
-		{ "max_health": 10_000.0, "facing": Vector2.LEFT, "movement:aim_point": Vector2(0, 120) },
+		{
+			"health:maximum": 10_000.0,
+			"facing": Vector2.LEFT,
+			"movement:aim_point": Vector2(0, 120),
+		},
 	)
-	s.actor(&"fallen", &"puppet", Vector2(450, 280), { "max_health": 10.0 })
+	s.actor(&"fallen", &"puppet", Vector2(450, 280), { "health:maximum": 10.0 })
 	s.actor(
 		&"crouched",
 		&"puppet",
@@ -203,7 +207,7 @@ func _check_fallen(t: TestContext) -> void:
 	var vest_part := OutfitProbe.body_of(fallen).part(BodyMesh.VEST)
 	t.require(not vest_part.visible, "before the fall the body wears no vest")
 	OutfitProbe.wear(fallen, carrier)
-	fallen.take_damage(100.0)  # the same frame: the look must be resolved as it dies
+	fallen.health.take_damage(100.0)  # the same frame: the look must be resolved as it dies
 	if not t.require(
 			await t.until(
 				func():

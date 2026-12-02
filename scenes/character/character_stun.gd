@@ -30,7 +30,7 @@ func _init(host: Node2D) -> void:
 ## (`level()`): slowed, drifting, unable to run and its aim swaying. A stun that is neither does
 ## nothing; a dead character cannot be stunned.
 func take(blind: float, deaf: float) -> void:
-	if character.is_dead or (blind <= 0.0 and deaf <= 0.0):
+	if character.health.is_dead or (blind <= 0.0 and deaf <= 0.0):
 		return
 	if level() <= 0.0:
 		_clock = 0.0

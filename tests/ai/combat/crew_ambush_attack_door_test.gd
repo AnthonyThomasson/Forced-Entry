@@ -51,9 +51,9 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	# The premise: unkillable defenders, so no death moves the lead.
-	s.actor(&"d1", &"defender", LEADER_AT, { "max_health": TOUGH })
-	s.actor(&"d2", &"defender", SPOTTER_AT, { "max_health": TOUGH })
-	s.actor(&"d3", &"defender", REAR_AT, { "max_health": TOUGH })
+	s.actor(&"d1", &"defender", LEADER_AT, { "health:maximum": TOUGH })
+	s.actor(&"d2", &"defender", SPOTTER_AT, { "health:maximum": TOUGH })
+	s.actor(&"d3", &"defender", REAR_AT, { "health:maximum": TOUGH })
 	s.actor(&"inv", &"invader", INVADER_AT)
 	s.squads()
 

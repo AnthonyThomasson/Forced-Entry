@@ -199,26 +199,36 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.layout(_rooms(), _doorways())
 	s.actor(&"you", &"player", Vector2(240, 320), { "start_slot": 6 })
-	s.actor(&"dummy_a", &"puppet", Vector2(700, 200), { "max_health": 200.0, "faction": &"dummy" })
-	s.actor(&"dummy_b", &"puppet", Vector2(760, 440), { "max_health": 200.0, "faction": &"dummy" })
+	s.actor(
+		&"dummy_a",
+		&"puppet",
+		Vector2(700, 200),
+		{ "health:maximum": 200.0, "faction": &"dummy" },
+	)
+	s.actor(
+		&"dummy_b",
+		&"puppet",
+		Vector2(760, 440),
+		{ "health:maximum": 200.0, "faction": &"dummy" },
+	)
 	# Just outside the east wall: only the rifle's rounds reach it.
 	s.actor(
 		&"dummy_behind_wall",
 		&"puppet",
 		Vector2(1040, 320),
-		{ "max_health": 200.0, "faction": &"dummy" },
+		{ "health:maximum": 200.0, "faction": &"dummy" },
 	)
 	s.object(&"chair", "chair", Vector2(420, 200))
 	s.object(&"armchair", "armchair", Vector2(460, 460))
 	s.object(&"couch", "sofa", COUCH, { "rotated": true })
-	s.actor(&"crouched", &"puppet", CROUCHED, { "max_health": DUMMY_HEALTH, "faction": &"dummy",
+	s.actor(&"crouched", &"puppet", CROUCHED, { "health:maximum": DUMMY_HEALTH, "faction": &"dummy",
 		"facing": Vector2.RIGHT, "movement:aim_point": CROUCHED + Vector2.RIGHT * 300.0 })
 	for i in LANES.size():
 		var home := _home(i)
 		var facing: Vector2 = LANES[i]["facing"]
-		s.actor(_lane_id(i), &"puppet", home, { "max_health": DUMMY_HEALTH, "faction": &"dummy",
+		s.actor(_lane_id(i), &"puppet", home, { "health:maximum": DUMMY_HEALTH, "faction": &"dummy",
 			"facing": facing, "movement:aim_point": home + facing * 300.0 })
-	s.actor(&"dummy_glass", &"puppet", GLASS_DUMMY, { "max_health": 200.0, "faction": &"dummy",
+	s.actor(&"dummy_glass", &"puppet", GLASS_DUMMY, { "health:maximum": 200.0, "faction": &"dummy",
 		"facing": Vector2.DOWN, "movement:aim_point": GLASS_DUMMY + Vector2.DOWN * 300.0 })
 	s.camera_follow([&"you"])
 
@@ -331,7 +341,7 @@ class Restock extends Node:
 			EventBus.posted.disconnect(_on_posted)
 
 	func _physics_process(delta: float) -> void:
-		if _since < 0.0 or not is_instance_valid(_player) or _player.is_dead:
+		if _since < 0.0 or not is_instance_valid(_player) or _player.health.is_dead:
 			return
 		_since += delta
 		if _since < RESTOCK_AFTER or _busy():
@@ -391,7 +401,7 @@ class CoverSpot extends Node2D:
 		_puppet.set_posture(&"crouch")
 
 	func _physics_process(_delta: float) -> void:
-		if is_instance_valid(_dummy) and not _dummy.is_dead and _puppet.has_arrived() \
+		if is_instance_valid(_dummy) and not _dummy.health.is_dead and _puppet.has_arrived() \
 				and _dummy.global_position.distance_to(global_position) > DRIFT:
 			_puppet.walk_to(global_position)
 
@@ -491,7 +501,7 @@ class Station extends Node2D:
 		if lines != _lines:
 			_lines = lines
 			queue_redraw()
-		if (not _dummy.is_dead
+		if (not _dummy.health.is_dead
 				and _puppet.has_arrived()
 				and _dummy.global_position.distance_to(global_position) > DRIFT):
 			_puppet.walk_to(global_position)
@@ -530,8 +540,11 @@ class Station extends Node2D:
 			if not line.ends_with(": —"):
 				out.append(line)
 		out.append("Dead"
-				if _dummy.is_dead
-				else "Health: %d / %d" % [ceili(_dummy.health), roundi(_dummy.max_health)])
+				if _dummy.health.is_dead
+				else "Health: %d / %d" % [
+					ceili(_dummy.health.current),
+					roundi(_dummy.health.maximum),
+				])
 		return out
 
 	## Draw `text` centred across `at` (its baseline at `at.y`), outlined, rasterised `SHARP` times

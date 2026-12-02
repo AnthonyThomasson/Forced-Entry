@@ -41,8 +41,8 @@ func configure(s: TestSetup) -> void:
 	var sofa := WorldGen.object_definition("sofa").duplicate()
 	sofa["size"] = Vector2(50, 120)
 	s.object(&"sofa", sofa, SOFA_AT, { "facing": Vector2.RIGHT })
-	s.actor(&"hider", &"puppet", HIDER_AT, { "start_slot": 3, "max_health": 100_000.0 })
-	s.actor(&"sniper", &"puppet", SNIPER_AT, { "start_slot": 3, "max_health": 100_000.0 })
+	s.actor(&"hider", &"puppet", HIDER_AT, { "start_slot": 3, "health:maximum": 100_000.0 })
+	s.actor(&"sniper", &"puppet", SNIPER_AT, { "start_slot": 3, "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:
@@ -69,7 +69,7 @@ func run(t: TestContext) -> void:
 	var struck := _hits(t, hider)
 	t.check(struck > 0, "the risen body is struck over the sofa (%d)" % struck)
 	t.check(
-		hider._hit_zone(HEAD_RAY) == &"head" and hider._hit_zone(20.0) == &"legs",
+		hider.health._hit_zone(HEAD_RAY) == &"head" and hider.health._hit_zone(20.0) == &"legs",
 		"its zones are the risen pose's: 45 px is the head, 20 px the legs",
 	)
 	t.puppet(&"hider").hold_fire(false)

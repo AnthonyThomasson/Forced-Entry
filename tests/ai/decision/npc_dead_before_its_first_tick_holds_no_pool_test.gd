@@ -28,11 +28,11 @@ func run(t: TestContext) -> void:
 	if not t.require(brain.get("_character") == null, "set-up: the elder's controller never ran"):
 		return
 	younger.get("_cadence").wish("probe")
-	elder.take_damage(1_000_000.0)
+	elder.health.take_damage(1_000_000.0)
 	var waited := 0
 	while int(younger.debug_state()["decisions"]) == 0 and waited < 8:
 		await t.frames(1)
 		waited += 1
-	t.require(elder.is_dead, "premise: the elder is dead")
+	t.require(elder.health.is_dead, "premise: the elder is dead")
 	t.expect_eq(int(brain.debug_state()["decisions"]), 0, "the dead NPC never claimed")
 	t.expect_eq(waited, 1, "the younger claimed on its first frame")

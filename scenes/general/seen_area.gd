@@ -63,7 +63,7 @@ static func set_viewer(viewer: Node2D) -> void:
 static func hides(body: Node2D) -> bool:
 	if not _set or not is_instance_valid(_viewer) or body == _viewer:
 		return false
-	if body.get("movement") == null or body.get("is_dead") == true:
+	if body.get("movement") == null or ("health" in body and body.health.is_dead):
 		return false
 	var space := TwinSpace.space_of(_viewer)
 	if space == null:

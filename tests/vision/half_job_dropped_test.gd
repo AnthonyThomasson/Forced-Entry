@@ -113,7 +113,7 @@ func _lifted_with_a_job() -> void:
 	await _t.frames(1)
 	hand.queue_free()
 	after.queue_free()
-	_t.check(_eye.is_dead, "premise: the viewer is dead")
+	_t.check(_eye.health.is_dead, "premise: the viewer is dead")
 	_t.check(after.ticked, "premise: the view still ticked in the frame it was lifted")
 	_t.check(
 		after.starts == starts and after.published == published,
@@ -146,8 +146,8 @@ class _Killer:
 		process_physics_priority = 50
 
 	func _physics_process(_delta: float) -> void:
-		if is_instance_valid(_who) and not _who.is_dead:
-			_who.take_damage(1000.0)
+		if is_instance_valid(_who) and not _who.health.is_dead:
+			_who.health.take_damage(1000.0)
 
 
 ## Reads the view in the physics frame after its own tick (priority 150): the jobs it has started

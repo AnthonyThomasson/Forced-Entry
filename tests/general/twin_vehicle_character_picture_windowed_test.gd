@@ -131,8 +131,8 @@ func _stage(t: TestContext, car: Node2D) -> void:
 	t.puppet(&"walker").walk_to(Vector2(260, 120))
 	t.actor(&"duck").posture.set_stance(&"crouch")
 	var fallen := t.actor(&"fallen")
-	fallen.health = 1.0
-	fallen.take_damage(1000.0)
+	fallen.health.current = 1.0
+	fallen.health.take_damage(1000.0)
 	await t.seconds(4.0)
 	t.require(car.speed() < 1.0, "premise: the car is at rest")
 

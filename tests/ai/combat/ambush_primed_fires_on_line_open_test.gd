@@ -36,7 +36,7 @@ func configure(s: TestSetup) -> void:
 	AmbushMap.room(s)
 	s.von_script([])
 	s.actor(&"d", &"defender", Vector2(250, 250))
-	s.actor(&"inv", &"puppet", Vector2(450, 455), { "faction": &"invader", "max_health": 1e6 })
+	s.actor(&"inv", &"puppet", Vector2(450, 455), { "faction": &"invader", "health:maximum": 1e6 })
 	s.actor(&"lead", &"puppet", Vector2(900, -300), { "faction": &"household" })
 	s.squads({ "human": &"lead" })
 

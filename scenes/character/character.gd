@@ -1,7 +1,7 @@
 extends Node2D
-## Character domain: a generic top-down character. It owns the body's health, its aim-based
-## "facing" and the hit and push contracts, and holds a typed component per topic (`movement`,
-## `posture`, `inventory`, `weapon` and its `weapon.ammo`, `stun`, `use`, `anatomy`, `wardrobe`).
+## Character domain: a generic top-down character. It owns its aim-based "facing" and the push
+## contract, and holds a typed component per topic (`health`, `movement`, `posture`, `inventory`,
+## `weapon` and its `weapon.ammo`, `stun`, `use`, `anatomy`, `wardrobe`).
 ## It reads its intent from a pluggable controller child (any node with a
 ## `control(character, delta)` method): the controller writes `movement.move_input` /
 ## `movement.aim_point` and calls `weapon.melee` / `weapon.shoot` / `inventory.select_slot`. The 3D
@@ -9,8 +9,6 @@ extends Node2D
 ## the legs, the kick, the footsteps, the wounds, the shadow and the fall on death) are its
 ## `anatomy` (character_anatomy.gd), stepped here each physics frame.
 
-## Emitted once when health drops to zero.
-signal died
 ## Emitted when a blow lands on a body. `hand` is 0/1 for a melee punch, `KICK_HAND` for a leg kick,
 ## -1 for a shot; `damage` is the amount dealt (a punch scales it by its range of motion). Melee vs
 ## shot is told apart by `hand`, not by the damage value.
@@ -18,7 +16,6 @@ signal hit_landed(body: Node, damage: float, hand: int)
 
 ## The `hit_landed` hand code of a leg kick (0/1 are the punching hands, -1 a shot).
 const KICK_HAND := 2
-const CharacterRagdoll = preload("res://scenes/character/body/character_ragdoll.gd")
 
 ## Radius of the placeholder circle. Matches chair size (28x28 → 14 radius).
 ## Body circle radius (px).
@@ -27,15 +24,12 @@ const CharacterRagdoll = preload("res://scenes/character/body/character_ragdoll.
 @export var start_slot: int = 1
 ## Allegiance tag, read by AI perception to tell allies from potential hostiles.
 @export var faction: StringName = &"player"
-## Maximum health. Characters start at this value; configurable per character in the inspector.
-@export var max_health: float = 50.0
 
-## Current health, initialised to max_health. Read-only outside this script.
-var health: float
-## True once the character has died; gates all movement and action permanently.
-var is_dead: bool = false
 ## Unit vector from the character toward its aim point; read by the hands and the 3D body.
 var facing := Vector2.RIGHT
+## The hit points, the hittable contract's surface and strike, the armour and the death
+## (`character_health.gd`; reached by a striker through `Hittable.of`).
+var health := CharacterHealth.new(self)
 ## The controller's intent, running and stamina, knockback and the push slow
 ## (`character_movement.gd`).
 var movement := CharacterMovement.new(self)
@@ -75,7 +69,7 @@ func _ready() -> void:
 	add_to_group(&"characters")
 	# The living move: drawn only inside the player's view cone (interface 11, `ViewLayers`).
 	ViewLayers.set_moving(self, true)
-	health = max_health
+	health.current = health.maximum
 
 	movement.controller = _find_controller()
 	inventory.stock()
@@ -95,7 +89,7 @@ func _physics_process(delta: float) -> void:
 ## One physics frame of the body: a dead one's ragdoll, else the controller's intent, the ride or
 ## interaction, and the walk.
 func _physics_step(delta: float) -> void:
-	if is_dead:
+	if health.is_dead:
 		anatomy.step(delta)
 		return
 
@@ -163,8 +157,9 @@ func _post_melee_hit(hand: int, body: Node, damage: float) -> void:
 	hit_landed.emit(body, damage, hand)
 	var pos: Vector2 = body.global_position if body is Node2D else global_position
 	var surface_material := ""
-	if body.has_method("get_surface"):
-		surface_material = String(body.get_surface().get("material", ""))
+	var struck := Hittable.of(body)
+	if struck.has_method("get_surface"):
+		surface_material = String(struck.get_surface().get("material", ""))
 	EventBus.post(&"hit", {
 		"position": pos, "victim": body, "attacker": self,
 		"direction": facing, "damage": damage, "outcome": &"punch", "material": surface_material,
@@ -209,163 +204,6 @@ func take_stun(blind: float, deaf: float) -> void:
 	stun.take(blind, deaf)
 
 
-# --- Hittable contract (struck by projectiles: flesh surface + damage count) -------------
-
-
-## The character's ballistic surface: low penetration, flesh material and a base color for debris
-## styling. Read by the Projectile System (what the body covers is its twin's real height).
-func get_surface() -> Dictionary:
-	return {
-		"penetration": CharacterHitConfig.flesh_penetration,
-		"material": CharacterHitConfig.flesh_material,
-		"color": CharacterHitConfig.flesh_color,
-	}
-
-
-## The surface a round flying at `height` (px above the floor) along `direction` meets (the
-## Projectile System asks before it resolves): the body's own (`get_surface()`) where nothing
-## protects it, else the armour over that zone and side (`Outfit.layer`): its `penetration`,
-## `material` and `color`, plus `stop_power` (a round below it is stopped) and `inner_material` (the
-## flesh a round that gets through strikes). A `height` below 0 is the plain surface.
-func get_surface_at(height: float, direction: Vector2) -> Dictionary:
-	var surface := get_surface()
-	if height < 0.0:
-		return surface
-	var armour := wardrobe.outfit.layer(_hit_zone(height), _hit_side(direction))
-	if armour.is_empty():
-		return surface
-	surface["inner_material"] = surface["material"]
-	surface.merge(
-		{
-			"penetration": armour["penetration"], "material": armour["material"],
-			"color": armour["color"], "stop_power": armour["stop_power"],
-		},
-		true,
-	)
-	return surface
-
-
-## The hit zone (`&"feet"`, `&"legs"`, `&"torso"`, `&"head"`) a round at `height` (px above the
-## floor) strikes: where that height falls in the bands of the posture's body
-## (`BodyHeights.zone_at`: the same height is a standing body's legs and a ducked one's torso).
-## `&""` for no height (below 0: a blast, the whole body).
-func _hit_zone(height: float) -> StringName:
-	if height < 0.0:
-		return &""
-	return BodyHeights.zone_at(posture.pose(), height)
-
-
-## The side (`&"front"`, `&"flank"`, `&"back"`) a blow travelling along `direction` strikes: the
-## angle between the way back along it and the shoulders' facing (`pose.torso_angle`) against
-## `CharacterHitConfig.side_front_deg` / `side_back_deg`.
-func _hit_side(direction: Vector2) -> StringName:
-	if direction.length() < 0.001:
-		return &"front"
-	var shoulders := Vector2.from_angle(anatomy.pose.torso_angle)
-	var off := rad_to_deg(absf(shoulders.angle_to(-direction)))
-	if off <= CharacterHitConfig.side_front_deg:
-		return &"front"
-	return &"back" if off >= CharacterHitConfig.side_back_deg else &"flank"
-
-
-## Take a hit: shove along the impact (folded into locomotion via the pushable path), then hurt by
-## where it struck (the striker fills in a HitInfo; `docs/outfits.md` O2 to O9). A round's zone
-## (`_hit_zone` of its `height`) scales its damage (`CharacterHitConfig.zone_damage`). Where armour
-## covers that zone and side (`Outfit.layer`), the hit wears its plate, and a round that did not get
-## through it (`penetrated` false: stopped or glanced off) deals only the armour's `blunt` share: no
-## wound, no blood, its debris the armour's; one that got through deals all but the armour's
-## `reduction`. A hit with no height (a frag's blast) strikes the whole body, cut by the torso
-## armour's `blast`. A wound counts the damage taken (`damage_taken`), sprays blood debris and
-## starts the bleeding (BloodWound).
-func take_hit(hit: HitInfo) -> void:
-	apply_impulse(Physics.impact_impulse(hit))
-	var side := _hit_side(hit.direction)
-	var outfit := wardrobe.outfit
-	if hit.height < 0.0:
-		_wound_by(hit, hit.damage * (1.0 - float(outfit.layer(&"torso", side).get("blast", 0.0))))
-		return
-	var zone := _hit_zone(hit.height)
-	var damage := hit.damage * float(CharacterHitConfig.zone_damage.get(zone, 1.0))
-	var armour := outfit.layer(zone, side)
-	if armour.is_empty():
-		_wound_by(hit, damage)
-		return
-	outfit.wear(zone, side, hit.damage)
-	if hit.penetrated:
-		_wound_by(hit, damage * (1.0 - float(armour["reduction"])))
-		return
-	Physics.spawn_debris(
-		get_parent(),
-		hit,
-		get_surface().merged({ "material": armour["material"], "color": armour["color"] }, true),
-	)
-	_apply_damage(damage * float(armour["blunt"]), hit.direction)
-
-
-## A hit that wounds: the damage count, the blood debris and the bleeding (`anatomy.wound_by`), and
-## `damage` off health.
-func _wound_by(hit: HitInfo, damage: float) -> void:
-	anatomy.wound_by(hit)
-	_apply_damage(damage, hit.direction)
-
-
-## Reduce health by `amount`; called by the punch path (projectile path goes through take_hit).
-func take_damage(amount: float) -> void:
-	_apply_damage(amount)
-
-
-## Apply `amount` of damage to health (shared by the punch and projectile paths), dying at zero;
-## `direction` is the blow's (zero when unknown), which the body falls along.
-func _apply_damage(amount: float, direction := Vector2.ZERO) -> void:
-	if is_dead:
-		return
-	health = maxf(health - amount, 0.0)
-	if health == 0.0:
-		_die(direction)
-
-
-## Mark the character dead and let the body fall: the ragdoll takes over from the live pose with the
-## momentum it had (walk + any shove, including the killing blow's), toppling along `direction`, and
-## the hand lets go of what it held. Emits `died` for observers.
-func _die(direction: Vector2) -> void:
-	is_dead = true
-	weapon.ammo.cancel()
-	# The body stops bleeding, is drawn beneath the living and casts no shadow.
-	anatomy.die()
-	# A corpse is just a body on the floor: its twin leaves the character layer (`is_dead`, read by
-	# `CharacterTwin.twin_update`) so the living (and bullets, punches, sight lines and the dropped
-	# item) pass right over it instead of being blocked.
-	use.end_interaction()
-	use.abandon()  # Killed boarding or getting out: the ride ends where the body is.
-	var momentum := movement.momentum()
-	# The body falls from the standing skeleton, whatever it was doing.
-	posture.stand_up()
-	posture.fold(0.0)
-	stun.clear()  # A dead body sees and hears nothing more to fade.
-	anatomy.fall(momentum, direction)
-	inventory.drop_held(momentum)
-	movement.velocity = Vector2.ZERO
-	EventBus.post(&"death", { "character": self, "position": global_position })
-	died.emit()
-
-
-## Where this body's blood leaves it (world): its position while alive; once fallen, the middle of
-## the trunk where it lies. Blood pools sample it, so they spill from the body, not where it stood.
-func blood_origin() -> Vector2:
-	var ragdoll := anatomy.ragdoll
-	if ragdoll == null:
-		return global_position
-	var mid: Vector3 = ((ragdoll.point(CharacterRagdoll.CHEST)
-			+ ragdoll.point(CharacterRagdoll.PELVIS)) * 0.5)
-	return global_position + Vector2(mid.x, mid.y)
-
-
-## Total accumulated hit damage this character has taken, read from its `Deformable`. Lets a
-## controller sense how hurt the character is (0 when unscathed, or before `_ready` builds it).
-func damage_taken() -> float:
-	return anatomy.deformable.damage_total if anatomy.deformable else 0.0
-
-
 # --- Pushable contract (interface 5: a sliding piece, a vehicle, a blast, a walk, punch, kick) ---
 
 
@@ -383,7 +221,7 @@ func blast_push(from: Vector2, impulse: float) -> void:
 	var away := ((global_position - from).normalized()
 			if global_position.distance_squared_to(from) > 0.01
 			else Vector2.RIGHT)
-	if is_dead:
+	if health.is_dead:
 		anatomy.ragdoll.blast(away * impulse / get_mass())
 	else:
 		apply_impulse(away * impulse)

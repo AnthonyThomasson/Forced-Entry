@@ -56,7 +56,7 @@ func configure(s: TestSetup) -> void:
 		&"thrower",
 		&"puppet",
 		THROWER_AT,
-		{ "facing": Vector2.RIGHT, "movement:aim_point": THROW_TO, "max_health": 100_000.0 },
+		{ "facing": Vector2.RIGHT, "movement:aim_point": THROW_TO, "health:maximum": 100_000.0 },
 	)
 
 
@@ -116,7 +116,7 @@ func _drop_guns(t: TestContext) -> Dictionary:
 			KEPT_GUN_STYLE,
 			"the %s's gunman holds it in scrap (the premise)" % gun,
 		)
-		c.take_damage(100_000.0)
+		c.health.take_damage(100_000.0)
 	var dropped := {}  # gun -> its DroppedItem
 	var found := await t.until(func() -> bool: return _collect_dropped(t, held, dropped), 2.0)
 	if not t.require(

@@ -108,7 +108,7 @@ func configure(s: TestSetup) -> void:
 			p["id"],
 			&"puppet",
 			Vector2(p["x"], LISTENER.y - p["half"]),
-			{ "faction": p["faction"], "max_health": 1_000_000.0 },
+			{ "faction": p["faction"], "health:maximum": 1_000_000.0 },
 		)
 
 

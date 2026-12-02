@@ -43,12 +43,22 @@ func configure(s: TestSetup) -> void:
 	s.object(&"tool_chest", "tool_chest", Vector2(2280, 900))
 	s.object(&"workbench", "workbench", Vector2(2250, 1150))
 	# Dummies to bump into (or run down).
-	s.actor(&"dummy_a", &"puppet", Vector2(1700, 800), { "max_health": 200.0, "faction": &"dummy" })
+	s.actor(
+		&"dummy_a",
+		&"puppet",
+		Vector2(1700, 800),
+		{ "health:maximum": 200.0, "faction": &"dummy" },
+	)
 	s.actor(
 		&"dummy_b",
 		&"puppet",
 		Vector2(1900, 1050),
-		{ "max_health": 200.0, "faction": &"dummy" },
+		{ "health:maximum": 200.0, "faction": &"dummy" },
 	)
-	s.actor(&"dummy_c", &"puppet", Vector2(1000, 300), { "max_health": 200.0, "faction": &"dummy" })
+	s.actor(
+		&"dummy_c",
+		&"puppet",
+		Vector2(1000, 300),
+		{ "health:maximum": 200.0, "faction": &"dummy" },
+	)
 	s.camera_follow([&"you"])

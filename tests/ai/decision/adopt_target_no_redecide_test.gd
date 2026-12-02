@@ -35,7 +35,7 @@ func configure(s: TestSetup) -> void:
 		&"puppet",
 		Vector2(450, 250),
 		{
-			"faction": &"household", "max_health": 1_000_000.0, "facing": Vector2.LEFT,
+			"faction": &"household", "health:maximum": 1_000_000.0, "facing": Vector2.LEFT,
 			"movement:aim_point": Vector2(150, 250),
 		},
 	)

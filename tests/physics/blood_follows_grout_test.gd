@@ -19,7 +19,7 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 800, 500))
 	s.switch(&"physics.blood", true)
 	s.actor(&"shooter", &"puppet", Vector2(200, 250), { "start_slot": 3 })
-	s.actor(&"target", &"puppet", Vector2(560, 250), { "max_health": 1.0 })
+	s.actor(&"target", &"puppet", Vector2(560, 250), { "health:maximum": 1.0 })
 
 
 func run(t: TestContext) -> void:
@@ -47,7 +47,7 @@ func run(t: TestContext) -> void:
 			"the target dies",
 	):
 		return
-	t.check(target.is_dead, "is_dead is set")
+	t.check(target.health.is_dead, "is_dead is set")
 	t.check(not t.spawned("BloodSplat").is_empty(), "the lethal wound left a splatter")
 	# The bleed-out pool (the one BloodPool, with a flow) comes once the body rests.
 	await t.until(func(): return _bleed_out_pool(t) != null, 8.0, "a bleed-out pool starts")

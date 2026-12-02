@@ -148,9 +148,9 @@ func _new_leader(t: TestContext, squad: Node, third: Dictionary) -> Dictionary:
 	var d2 := t.actor(&"d2")
 	var d3 := t.actor(&"d3")
 	var before := Order.orders(t).size()
-	d1.take_damage(1.0e9)
+	d1.health.take_damage(1.0e9)
 	await t.frames(2)
-	if not t.require(d1.is_dead and squad.leader() == d2, "d1 dead, d2 leads (premise)"):
+	if not t.require(d1.health.is_dead and squad.leader() == d2, "d1 dead, d2 leads (premise)"):
 		return {}
 	t.check(
 		Order.orders(t).slice(before).is_empty(),

@@ -60,9 +60,12 @@ func run(t: TestContext) -> void:
 	var title: Label = _labels(card)[0]
 	t.check(not title.text.contains("DEAD"), "premise: a living NPC's title is not marked dead")
 
-	npc.take_damage(1.0e9)
+	npc.health.take_damage(1.0e9)
 	if not t.require(
-			await t.until(func(): return npc.is_dead, 2.0), "premise: the damage kills the NPC",
+			await t.until(
+				func(): return npc.health.is_dead,
+				2.0,
+			), "premise: the damage kills the NPC",
 	):
 		return
 	await t.seconds(0.4)  # the card refreshes every 0.1 s

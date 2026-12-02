@@ -14,7 +14,7 @@ extends Node2D
 ##
 ## A decoupled observer like the order markers: `watch(views)` takes the squads' `view()` callables
 ## (`{ leader, members, trail, leash }`, interface 21), polled each frame while shown; it reads the
-## leader and the members through the Character API only (`global_position`, `is_dead`).
+## leader and the members through the Character API only (`global_position`, `health.is_dead`).
 ## `PROCESS_MODE_ALWAYS`: it stays on the squad while the match is paused.
 
 ## The colours of the crown, the leash ring, a follow spot (its ring and its line) and the trail.
@@ -144,4 +144,4 @@ func _squad_marks() -> Array:
 
 ## Whether `who` is a living character in the world (any value: a member may have been freed).
 func _alive(who: Variant) -> bool:
-	return who is Node2D and is_instance_valid(who) and who.get("is_dead") != true
+	return who is Node2D and is_instance_valid(who) and not ("health" in who and who.health.is_dead)

@@ -48,12 +48,12 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	s.von_script([{ "pick": "hold" }])
-	s.actor(&"d", &"defender", NPC_AT, { "facing": Vector2.RIGHT, "max_health": 1_000_000.0 })
+	s.actor(&"d", &"defender", NPC_AT, { "facing": Vector2.RIGHT, "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"thrower",
 		&"puppet",
 		THROWER_AT,
-		{ "faction": &"invader", "max_health": 1_000_000.0, "movement:aim_point": AIM },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0, "movement:aim_point": AIM },
 	)
 
 

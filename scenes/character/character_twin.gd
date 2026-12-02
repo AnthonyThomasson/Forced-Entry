@@ -138,7 +138,7 @@ func twin_update(_body: Node2D) -> void:
 	if now != _posture:
 		_wake_what_is_left(false, global_transform)
 		_set_posture(now)
-	var layer := 0 if _character.is_dead else PhysicsLayers.TWIN_CHARACTER
+	var layer := 0 if _character.health.is_dead else PhysicsLayers.TWIN_CHARACTER
 	if layer != collision_layer:
 		_wake_what_is_left(false, global_transform)
 		collision_layer = layer

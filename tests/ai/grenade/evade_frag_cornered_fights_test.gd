@@ -33,7 +33,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 3000, 3000))
 	s.von_script([{ "pick": "hold" }])
-	s.actor(&"d", &"defender", NPC_AT, { "facing": Vector2.LEFT, "max_health": 1_000_000.0 })
+	s.actor(&"d", &"defender", NPC_AT, { "facing": Vector2.LEFT, "health:maximum": 1_000_000.0 })
 	s.set_props(
 		&"d",
 		"GoalController",
@@ -43,7 +43,7 @@ func configure(s: TestSetup) -> void:
 		&"thrower",
 		&"puppet",
 		THROWER_AT,
-		{ "faction": &"invader", "max_health": 1_000_000.0, "movement:aim_point": AIM },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0, "movement:aim_point": AIM },
 	)
 
 

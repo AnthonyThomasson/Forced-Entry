@@ -30,7 +30,7 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 600, 300))
 	s.switch(&"nav.rebake", true)
 	s.actor(&"blocker", &"puppet", Vector2(300, 150))
-	s.actor(&"victim", &"puppet", Vector2(300, 40), { "max_health": 10.0 })
+	s.actor(&"victim", &"puppet", Vector2(300, 40), { "health:maximum": 10.0 })
 
 
 func _path_length(t: TestContext, steering := true) -> float:
@@ -101,8 +101,8 @@ func run(t: TestContext) -> void:
 		await t.until(detours, 5.0),
 		"the path detours around the second character (%.1f px)" % _path_length(t),
 	)
-	t.actor(&"victim").take_damage(100.0)
-	t.check(t.actor(&"victim").is_dead, "the second character died")
+	t.actor(&"victim").health.take_damage(100.0)
+	t.check(t.actor(&"victim").health.is_dead, "the second character died")
 	t.check(
 		await t.until(straight, 10.0),
 		"a dead character leaves no hole in the nav map (%.1f px)" % _path_length(t),

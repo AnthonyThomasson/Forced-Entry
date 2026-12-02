@@ -38,7 +38,7 @@ func configure(s: TestSetup) -> void:
 			StringName("victim%d" % v),
 			&"puppet",
 			Vector2(1800, 300 + v * 60),
-			{ "max_health": 100.0 },
+			{ "health:maximum": 100.0 },
 		)
 	for i in PER_SIDE * 2:
 		s.object(StringName("chair%d" % i), "chair", Vector2(100 + i * 60, 700))
@@ -56,7 +56,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(1.5)
 	for v in VICTIMS:
 		t.check(
-			t.actor(StringName("victim%d" % v)).is_dead,
+			t.actor(StringName("victim%d" % v)).health.is_dead,
 			"character %d across the nose is struck at %.0f px/s and killed" % [v, SPEED],
 		)
 	t.check(

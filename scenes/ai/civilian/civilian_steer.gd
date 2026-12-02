@@ -139,7 +139,7 @@ func _scan(character: Node2D, want: Vector2) -> Node2D:
 	_against = PackedVector2Array()
 	for other: Node2D in character.get_tree().get_nodes_in_group(&"characters"):
 		var rel := other.global_position - here
-		if absf(rel.x) > reach or absf(rel.y) > reach or other == character or other.is_dead:
+		if absf(rel.x) > reach or absf(rel.y) > reach or other == character or other.health.is_dead:
 			continue
 		if here.distance_to(other.global_position) < TOUCH:
 			_against.append(here.direction_to(other.global_position))

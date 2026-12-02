@@ -16,7 +16,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 700, 400))
 	s.switch(&"physics.blood", true)
-	s.actor(&"victim", &"puppet", Vector2(350, 200), { "max_health": 100.0 })
+	s.actor(&"victim", &"puppet", Vector2(350, 200), { "health:maximum": 100.0 })
 
 
 func _hit(victim: Node, damage: float) -> void:
@@ -25,7 +25,7 @@ func _hit(victim: Node, damage: float) -> void:
 	hit.normal = Vector2.RIGHT
 	hit.direction = Vector2.LEFT
 	hit.damage = damage
-	victim.take_hit(hit)
+	victim.health.take_hit(hit)
 
 
 func run(t: TestContext) -> void:
@@ -34,7 +34,7 @@ func run(t: TestContext) -> void:
 	_hit(victim, 20.0)  # leaves a drip budget of 4
 	await t.frames(1)
 	_hit(victim, 100.0)  # kills it
-	if not t.require(victim.is_dead, "the victim dies"):
+	if not t.require(victim.health.is_dead, "the victim dies"):
 		return
 	var after_death: int = t.spawned("BloodSplat").size()
 	await t.seconds(BloodDripConfig.interval_max + 2.0)

@@ -23,7 +23,7 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 700, 300))
 	s.switch(&"nav.rebake", false)
 	s.object(&"desk", "desk", DESK)
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

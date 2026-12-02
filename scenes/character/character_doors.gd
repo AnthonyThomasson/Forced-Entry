@@ -19,7 +19,7 @@ func _init(host: Node2D) -> void:
 ## body that lies ahead of it (on the side `facing` points to). Of those, the one whose leaf is
 ## nearest `movement.aim_point`. A dead character reaches nothing.
 func door_in_reach() -> Node2D:
-	if character.is_dead:
+	if character.health.is_dead:
 		return null
 	var best: Node2D = null
 	var best_gap := INF
@@ -38,7 +38,7 @@ func door_in_reach() -> Node2D:
 ## character holding Space on a door asks it of that door, whichever door its aim is nearest by
 ## then.
 func reaches(door: Node2D) -> bool:
-	if character.is_dead or door.is_down():
+	if character.health.is_dead or door.is_down():
 		return false
 	var at := _closest_to(door, character.global_position)
 	return (

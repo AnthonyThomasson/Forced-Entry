@@ -31,9 +31,9 @@ func run(t: TestContext) -> void:
 	var npc := t.actor(&"npc")
 	var brain := t.controller(&"npc", &"debug_state")
 	await t.frames(3)
-	npc.take_damage(1_000_000.0)
+	npc.health.take_damage(1_000_000.0)
 	await t.frames(2)
-	if not t.require(npc.is_dead, "set-up: the invader is dead"):
+	if not t.require(npc.health.is_dead, "set-up: the invader is dead"):
 		return
 	var queue: Array = brain.get("_comms").event_queue
 	var forced_before: bool = brain.get("_cadence").forced

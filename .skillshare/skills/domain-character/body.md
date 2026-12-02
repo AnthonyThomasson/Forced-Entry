@@ -15,7 +15,7 @@ Animate: `character_pose.gd` (+ parts `pose_springs`, `pose_arms`, `pose_gait`, 
 
 ## The anatomy (`character_anatomy.gd`)
 
-`CharacterAnatomy`, built once with the character as `anatomy`, holds the animate parts (`pose`, `hands`, `legs`, `kick`, `footsteps`, `ragdoll` (null while alive), `deformable` (the damage count, `damage_taken()`), `wound`) and steps them. `attach()` (from `_ready`) finds the hands and adds the node parts. On foot `step(delta)` runs the kick, then, on the frames `cadence` has due, the pose (its `PoseDrive` refilled by `_pose_drive`), the legs and the footsteps; dead, it steps the ragdoll and bleeds out once settled. `hold(...)` is the frame a ride or interaction holds the body. `die()` / `fall(momentum, direction)` are death (`SKILL.md`).
+`CharacterAnatomy`, built once with the character as `anatomy`, holds the animate parts (`pose`, `hands`, `legs`, `kick`, `footsteps`, `ragdoll` (null while alive), `deformable` (the damage count; `health.damage_taken()` reads it), `wound`) and steps them. `attach()` (from `_ready`) finds the hands and adds the node parts. On foot `step(delta)` runs the kick, then, on the frames `cadence` has due, the pose (its `PoseDrive` refilled by `_pose_drive`), the legs and the footsteps; dead, it steps the ragdoll and bleeds out once settled. `hold(...)` is the frame a ride or interaction holds the body. `die()` / `fall(momentum, direction)` are death (`SKILL.md`).
 
 **Order matters:** the pose is stepped right after `move_and_slide()` and before the `Hands` child's `_physics_process`, so hands build on this frame's pose. Pose, aim, shots and punches stay on `facing`; the pose is visual only.
 

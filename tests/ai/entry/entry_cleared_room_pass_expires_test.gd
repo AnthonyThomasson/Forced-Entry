@@ -58,7 +58,7 @@ func configure(s: TestSetup) -> void:
 		&"ally",
 		&"puppet",
 		Vector2(300, -120),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 
 

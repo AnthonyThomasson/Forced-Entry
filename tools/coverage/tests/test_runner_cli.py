@@ -712,9 +712,15 @@ func post(topic: StringName, data: Dictionary) -> void:
 """
 
 FAKE_CHARACTER = """extends Node
-## Test stand-in for a character: in the group `characters`, with `is_dead`.
+## Test stand-in for a character: in the group `characters`, with `health.is_dead`.
 
-var is_dead := false
+var health := Health.new()
+
+
+class Health:
+	extends RefCounted
+
+	var is_dead := false
 
 
 func _ready() -> void:
@@ -747,7 +753,7 @@ def with_shots_and_deaths(repo: Path) -> None:
                                  + "\tEventBus.post(&\"hit\", {})\n"
                                  + "\tfor dead in [true, true, false]:\n"
                                  + "\t\tvar c = load(\"res://scenes/fake_character.gd\").new()\n"
-                                 + "\t\tc.is_dead = dead\n\t\tadd_child(c)\n", 1))
+                                 + "\t\tc.health.is_dead = dead\n\t\tadd_child(c)\n", 1))
 
 
 OUTCOME_KEYS = ("seed", "mode", "match", "verdict", "duration", "shots", "deaths", "wall", "frames", "physics_peak_ms",

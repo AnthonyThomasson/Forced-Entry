@@ -75,7 +75,8 @@ func run(t: TestContext) -> void:
 	var d_shot := func(): return t.happened(&"shot", func(e): return e.get("attacker") == d)
 	var stop := func():
 		return (d_shot.call()
-				or not invaders.all(func(n): return is_instance_valid(n) and n.health > 0.0))
+				or not invaders.all(
+					func(n): return is_instance_valid(n) and n.health.current > 0.0))
 	var samples := await EntryWatch.watch(t, IDS + [&"d"], DOOR, 85.0, stop)
 	var acts := ", ".join((IDS + [&"d"]).map(
 		func(id): return "%s %s" % [id, OrderBrain.brain(t, id).current_act()],

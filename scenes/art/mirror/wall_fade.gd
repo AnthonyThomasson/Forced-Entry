@@ -110,7 +110,7 @@ func _gather() -> void:
 	if not is_instance_valid(source) or not source.has_method(&"focus_targets"):
 		return
 	for target: Variant in source.call(&"focus_targets"):
-		if is_instance_valid(target) and target.get("is_dead") != true:
+		if is_instance_valid(target) and not ("health" in target and target.health.is_dead):
 			_foci.append((target as Node2D).global_position)
 
 

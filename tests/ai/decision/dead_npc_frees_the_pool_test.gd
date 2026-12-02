@@ -25,4 +25,8 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var elder := t.actor(&"inv0")
-	await Probe.run(t, func(): elder.take_damage(1_000_000.0), func(): return elder.is_dead)
+	await Probe.run(
+		t,
+		func(): elder.health.take_damage(1_000_000.0),
+		func(): return elder.health.is_dead,
+	)

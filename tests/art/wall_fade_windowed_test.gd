@@ -148,7 +148,7 @@ func _spectate(t: TestContext, walls: Array) -> void:
 	# depends on what stands in the way: the items of #194 moved it): a dead character is no fade
 	# focus, so the three are living ones (not the player).
 	var living := _world.get_tree().get_nodes_in_group(&"characters").filter(
-		func(node: Node) -> bool: return node != _player and not bool(node.get("is_dead"))
+		func(node: Node) -> bool: return node != _player and not node.health.is_dead
 	)
 	if not t.require(living.size() >= 3, "premise: three characters live (%d)" % living.size()):
 		return

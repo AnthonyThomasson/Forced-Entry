@@ -5,7 +5,7 @@
       interfaces 8, 24), `nearest_door_distance(point) -> float` (on `CharacterVehicleUse`: how far the outline of the nearest vehicle with a door a character
       on foot could board by is, `INF` with none or riding; `use.interact_target()` weighs it against a chair and a house door), `use.vehicle() -> Node` (the vehicle it is boarding,
       riding in or leaving; null on foot) and `use.is_in_vehicle()` (test read: seated only). The character steps the component once a
-      physics frame right after its controller (`control(delta)`), so a ride overrides that frame's intent, and calls `abandon()` from `_die`
+      physics frame right after its controller (`control(delta)`), so a ride overrides that frame's intent, and calls `abandon()` from the character's death (`health`'s `_die`)
       (the ride ends where the body is). While a ride lasts (`is_active()`: from the Space press to the last step out) `use.is_busy()` is true
       and `use.try_interact()` / `use.interact_with` are refused.
     - **What the Vehicles domain calls on the character.** On the walk to the door its controller fields `movement.move_input` /
@@ -14,8 +14,8 @@
       seated, `step` the legs' motion through the vehicle's frame in px/s so a carried body does not walk at the vehicle's speed). The first
       pose cancels a reload, puts the held item away (`inventory.current_item()` null) and disables the collision shape; the fold is the
       drawn crouch fold (`posture.drawn_fold()` reads it). `use.end_ride()` puts it back on its own feet. It also reads `facing`,
-      `radius`, `movement.speed`, `global_position`; for a character it strikes (a body in the group `characters`, 7) it reads `is_dead`,
-      `health`, `velocity`, `get_mass()` and calls `apply_impulse` / `take_damage(amount)`. After a ride the vehicle goes to
+      `radius`, `movement.speed`, `global_position`; for a character it strikes (a body in the group `characters`, 7) it reads `health.is_dead`,
+      `health.current`, `velocity`, `get_mass()` and calls `apply_impulse` and, through `Hittable.of` (3), `health.take_damage(amount)`. After a ride the vehicle goes to
       `use.keep_clear_of(body)` (as in 8: the collision exception is dropped once the body is clear); boarding the vehicle just left calls
       `use.stop_clearing(body)`.
     - **The vehicle** (`vehicle.gd`, the plan handle, a plain `Node2D` in the groups `vehicles` and `TwinSpace.BODIES` / `HARD`, of a free 3D body locked upright, `VehicleBody`, which leads it: driving, collisions and mass are the 3D body's; `linear_velocity`, `angular_velocity` and `sleeping` on the footprint answer through it; `mass` / `get_mass()` are its kind row's, and a shove goes through `Knockback.push`, 5): `doors() -> Array` (`[{ id, kind`

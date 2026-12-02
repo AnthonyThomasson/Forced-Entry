@@ -30,7 +30,7 @@ func configure(s: TestSetup) -> void:
 	s.set_static(BloodWound, &"spray_side_by_side", true)
 	s.object(&"sofa", "sofa", Vector2(300, 150))
 	s.object(&"chair", "chair", Vector2(380, 230))
-	s.actor(&"victim", &"puppet", Vector2(300, 220), { "max_health": 1_000_000.0 })
+	s.actor(&"victim", &"puppet", Vector2(300, 220), { "health:maximum": 1_000_000.0 })
 
 
 func run(t: TestContext) -> void:

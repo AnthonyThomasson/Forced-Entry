@@ -227,7 +227,9 @@ func _recipients_coming() -> bool:
 		return false
 	var character: Node = host.character
 	return (held.get("to", []) as Array).any(
-		func(m): return is_instance_valid(m) and m != character and m.get("is_dead") != true,
+		func(m):
+			return (is_instance_valid(m) and m != character
+					and not ("health" in m and m.health.is_dead)),
 	)
 
 

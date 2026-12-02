@@ -99,8 +99,8 @@ func _followed(t: TestContext, squad: Node, before: Dictionary, nodes: Array) ->
 ## The lead dies and the sergeant leads within the frame; the sergeant's decisions before it, or -1
 ## when the lead is not dead.
 func _lead_dies(t: TestContext, squad: Node, lead: Node, sergeant: Node) -> int:
-	lead.take_damage(1.0e9)
-	if not t.require(lead.is_dead, "the lead is dead"):
+	lead.health.take_damage(1.0e9)
+	if not t.require(lead.health.is_dead, "the lead is dead"):
 		return -1
 	var decided_before := _decisions(sergeant)
 	await t.frames(1)

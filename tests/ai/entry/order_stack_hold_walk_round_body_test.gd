@@ -40,18 +40,18 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	s.von_script([])
-	s.actor(&"a", &"invader", Vector2(-60, 560), { "max_health": 1_000_000.0 })
+	s.actor(&"a", &"invader", Vector2(-60, 560), { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"mate",
 		&"puppet",
 		MATE,
-		{ "faction": &"invader", "max_health": 1_000_000.0, "facing": Vector2.DOWN },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0, "facing": Vector2.DOWN },
 	)
 	s.actor(
 		&"lead",
 		&"puppet",
 		Vector2(1400, 800),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 	s.squads({ "human": &"lead" })
 

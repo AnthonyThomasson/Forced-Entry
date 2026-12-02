@@ -250,7 +250,7 @@ static func await_contact(t: TestContext, label: String, characters: Array, limi
 ## Whether character `c` (an NPC) knows a hostile now (`known_contacts_for_display()`, interface 7);
 ## false for a dead or freed one and for a character with no AI controller.
 static func knows_hostile(c: Node) -> bool:
-	if not is_instance_valid(c) or c.get("is_dead") == true:
+	if not is_instance_valid(c) or ("health" in c and c.health.is_dead):
 		return false
 	var brain := TestContext.controller_of(c, &"known_contacts_for_display")
 	if brain == null:

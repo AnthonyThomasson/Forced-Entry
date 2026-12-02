@@ -37,7 +37,7 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	Rally.world(s)
-	s.actor(&"other", &"puppet", OTHER_AT, { "faction": &"invader", "max_health": 1.0e6 })
+	s.actor(&"other", &"puppet", OTHER_AT, { "faction": &"invader", "health:maximum": 1.0e6 })
 
 
 func run(t: TestContext) -> void:

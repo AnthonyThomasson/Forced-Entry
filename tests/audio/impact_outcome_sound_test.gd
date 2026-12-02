@@ -35,7 +35,7 @@ func configure(s: TestSetup) -> void:
 	s.object(&"car", "car", Vector2(500, 300))
 	# Fists: on a body, a chair and the west wall.
 	s.actor(&"boxer_body", &"puppet", Vector2(700, 520), { "start_slot": 2 })
-	s.actor(&"victim", &"puppet", Vector2(742, 520), { "max_health": 500.0 })
+	s.actor(&"victim", &"puppet", Vector2(742, 520), { "health:maximum": 500.0 })
 	s.actor(&"boxer_chair", &"puppet", Vector2(700, 620), { "start_slot": 2 })
 	s.object(&"chair", "chair", Vector2(742, 620))
 	s.actor(&"boxer_wall", &"puppet", Vector2(26, 450), { "start_slot": 2 })

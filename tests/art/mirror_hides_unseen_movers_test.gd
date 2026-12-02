@@ -58,7 +58,7 @@ func run(t: TestContext) -> void:
 		return
 	_start_drawers(t)
 	var corpse := t.actor(&"corpse")
-	corpse.take_damage(1000.0)
+	corpse.health.take_damage(1000.0)
 	var rifle := DroppedItem.spawn(ItemRegistry.create(6), 0.0, Vector2.ZERO)
 	rifle.place(t.world, RIFLE_AT, RIFLE_AT)
 	_mirror.carry(t.world)
@@ -83,7 +83,7 @@ func run(t: TestContext) -> void:
 	)
 	await t.until(func() -> bool: return not rifle.is_physics_processing(), 10.0)
 	t.check(
-		(corpse.visibility_layer & ViewLayers.MOVING) == 0 and corpse.is_dead,
+		(corpse.visibility_layer & ViewLayers.MOVING) == 0 and corpse.health.is_dead,
 		"premise: the corpse lies at rest (on WORLD)",
 	)
 	await _at_rest_unseen(t, behind, dead, lying)
@@ -151,7 +151,7 @@ func _leaves_and_dies(t: TestContext, behind: Node3D) -> void:
 	ViewLayers.set_moving(body as CanvasItem, false)
 	await t.frames(2)
 	t.check(not behind.visible, "at rest out of view it stays hidden")
-	body.take_damage(1000.0)
+	body.health.take_damage(1000.0)
 	await t.frames(30)
 	t.check(
 		not behind.visible,

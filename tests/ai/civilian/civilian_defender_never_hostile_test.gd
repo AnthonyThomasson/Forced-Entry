@@ -20,7 +20,7 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 900, 500))
 	s.von_script([{ "pick": "stay" }])
 	s.actor(
-		&"defender", &"defender", Vector2(200, 250), { "max_health": 1_000_000.0 }
+		&"defender", &"defender", Vector2(200, 250), { "health:maximum": 1_000_000.0 }
 	)
 	s.actor(
 		&"civ", &"puppet", Vector2(550, 250), { "faction": &"civilian", "start_slot": 3 }

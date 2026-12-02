@@ -44,13 +44,13 @@ func configure(s: TestSetup) -> void:
 			StringName("shooter_%s" % lane),
 			&"puppet",
 			shooters[lane],
-			{ "start_slot": 3, "max_health": 100_000.0 },
+			{ "start_slot": 3, "health:maximum": 100_000.0 },
 		)
 		s.actor(
 			StringName("target_%s" % lane),
 			&"puppet",
 			TARGETS[lane],
-			{ "max_health": 100_000.0 },
+			{ "health:maximum": 100_000.0 },
 		)
 
 

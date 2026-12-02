@@ -37,7 +37,7 @@ func configure(s: TestSetup) -> void:
 		&"intruder",
 		&"puppet",
 		AT + Vector2(250, 0),
-		{ "faction": &"invader", "max_health": 1_000_000.0, "facing": Vector2.LEFT },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0, "facing": Vector2.LEFT },
 	)
 
 

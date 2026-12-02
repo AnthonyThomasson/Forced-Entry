@@ -37,7 +37,7 @@ func configure(s: TestSetup) -> void:
 				{ "start_slot": 3 })
 		s.object(StringName("table_%s" % lane), "table", Vector2(TABLE_X, y))
 		s.actor(StringName("body_%s" % lane), &"puppet", Vector2(BODY_X, y),
-				{ "max_health": 10_000.0, "facing": Vector2.LEFT })
+				{ "health:maximum": 10_000.0, "facing": Vector2.LEFT })
 
 
 func run(t: TestContext) -> void:
@@ -69,7 +69,7 @@ func run(t: TestContext) -> void:
 
 func _lost(t: TestContext, lane: StringName) -> float:
 	var body := t.actor(StringName("body_%s" % lane))
-	return body.max_health - body.health
+	return body.health.maximum - body.health.current
 
 
 func _hits(t: TestContext, victim: Node) -> int:

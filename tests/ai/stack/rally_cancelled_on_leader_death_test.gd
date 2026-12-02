@@ -32,7 +32,7 @@ func describe() -> Dictionary:
 
 
 func configure(s: TestSetup) -> void:
-	Rally.world(s, { "max_health": 1_000_000.0 })
+	Rally.world(s, { "health:maximum": 1_000_000.0 })
 
 
 func run(t: TestContext) -> void:
@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 	var squad: Node = t.world.squad(&"invader")
 	var nodes: Array = [t.actor(&"me")] + members
 
-	t.actor(&"me").take_damage(1.0e9)
+	t.actor(&"me").health.take_damage(1.0e9)
 	var died_at := t.time
 	await t.frames(1)
 	var leader: Node = squad.leader()

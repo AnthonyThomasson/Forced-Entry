@@ -32,7 +32,12 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"ai.hostile_on_sight", true)
 	s.switch(&"nav.rebake", false)
 	s.actor(&"walker", &"defender", Vector2(200, 300))
-	s.actor(&"far", &"puppet", Vector2(1500, 300), { "faction": &"invader", "max_health": 400.0 })
+	s.actor(
+		&"far",
+		&"puppet",
+		Vector2(1500, 300),
+		{ "faction": &"invader", "health:maximum": 400.0 },
+	)
 
 
 func run(t: TestContext) -> void:

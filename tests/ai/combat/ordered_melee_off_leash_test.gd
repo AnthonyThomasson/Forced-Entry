@@ -8,9 +8,8 @@ extends GameTest
 ## leader than the leash, and fires at the NPC every 1.4 s (it aims for 0.4 s, then fires). Under
 ## fire, the NPC fights it and closes on it to strike: a leash would hold it where it stands, since
 ## the gunman is off it, and it would never land a blow.
-##
-## Recorded Von, the whole pipeline; no switch. Premises: nobody is killed (`max_health`), and the
-## gunman, a puppet, never moves.
+## Recorded Von, the whole pipeline; no switch. Premises: nobody is killed (`health:maximum`), and
+## the gunman, a puppet, never moves.
 
 const FollowWatch := preload("res://tests/_ai/follow_watch_probe.gd")
 const Order := preload("res://tests/_ai/order_probe.gd")
@@ -46,7 +45,7 @@ func configure(s: TestSetup) -> void:
 		&"invader",
 		NPC_AT,
 		{
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"start_slot": 2,
 			"inventory:start_rounds": 0,
 			"weapon:ammo:spare_magazine_types": [],
@@ -56,7 +55,7 @@ func configure(s: TestSetup) -> void:
 		&"gunman",
 		&"puppet",
 		GUNMAN_AT,
-		{ "faction": &"household", "max_health": 1_000_000.0, "start_slot": 3 },
+		{ "faction": &"household", "health:maximum": 1_000_000.0, "start_slot": 3 },
 	)
 	s.squads({ "human": &"me" })
 

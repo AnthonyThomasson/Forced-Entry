@@ -45,7 +45,7 @@ func configure(s: TestSetup) -> void:
 	s.object(&"table", table, Vector2(PIECE_X, TABLE_Y))
 	s.actor(&"npc_sofa", &"defender", Vector2(NPC_X, SOFA_Y))
 	s.actor(&"npc_table", &"defender", Vector2(NPC_X, TABLE_Y))
-	var foe := { "faction": &"invader", "max_health": 100_000.0 }
+	var foe := { "faction": &"invader", "health:maximum": 100_000.0 }
 	s.actor(&"foe_sofa", &"puppet", Vector2(FOE_X, SOFA_Y), foe)
 	s.actor(&"foe_table", &"puppet", Vector2(FOE_X, TABLE_Y), foe)
 

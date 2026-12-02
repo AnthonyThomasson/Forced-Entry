@@ -41,8 +41,8 @@ func run(t: TestContext) -> void:
 	# A dead character keeps no posture and takes none.
 	var victim := t.actor(&"victim")
 	t.check(victim.posture.set_stance(&"crouch"), "the victim crouches")
-	victim.take_damage(victim.max_health)
+	victim.health.take_damage(victim.health.maximum)
 	await t.frames(2)
-	t.check(victim.is_dead, "the victim died")
+	t.check(victim.health.is_dead, "the victim died")
 	t.expect_eq(victim.posture.stance(), &"stand", "a body falls from the standing skeleton")
 	t.check(not victim.posture.set_stance(&"crouch"), "a dead character takes no posture")

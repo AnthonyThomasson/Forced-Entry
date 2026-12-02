@@ -35,9 +35,10 @@ extends Node
 ## **Progress (LD7).** The members radio how their order goes (`&"callout"` with `order_id` and
 ## `order_step`: moving, in_position, done, refused); the squad keeps each one's latest step for
 ## `view()`, which the order markers draw. A done order is no longer held. It reads its members only
-## through the Character API (`wardrobe.rank`, `is_dead`, the `died` signal, `global_position`, and
-## the leader's `facing`; a member is an NPC, one that may follow, when a child of it is in the
-## group `npc_controllers` at `setup`, interface 7) and the bus, never an NPC's brain.
+## through the Character API (`wardrobe.rank`, `health.is_dead`, the `health.died` signal,
+## `global_position`, and the leader's `facing`; a member is an NPC, one that may follow, when a
+## child of it is in the group `npc_controllers` at `setup`, interface 7) and the bus, never an
+## NPC's brain.
 ##
 ## **Following (LD19 to LD23).** Every living NPC member but the leader follows it (`follows`): it
 ## picks no goal of its own and keeps to the spot the squad gives it (`follow_spot`). While the
@@ -133,7 +134,7 @@ func _physics_process(_delta: float) -> void:
 ## human leads (null: the leader is the rule's) and `claim_ttl`, how long its NPCs keep a callout
 ## they heard (their `callout_ttl`, `MatchBuilder.callout_ttl_of`): a member's entry claim stays in
 ## its stacks as long (0: none is kept)) over the house's `openings` and `rooms`. Listens to each
-## member's `died` and to the radio from here on.
+## member's `health.died` and to the radio from here on.
 func setup(roster: SquadRoster, openings: Array, rooms: Array) -> void:
 	_faction = roster.faction
 	stacks.ledger.setup({ "faction": roster.faction, "range": 0.0, "ttl": roster.claim_ttl })
@@ -145,8 +146,8 @@ func setup(roster: SquadRoster, openings: Array, rooms: Array) -> void:
 	var human := roster.human
 	_human = human if human != null and _members.has(human) else null
 	for m: Node in _members:
-		if m.has_signal(&"died"):
-			m.died.connect(_on_died.bind(m))
+		if "health" in m:
+			m.health.died.connect(_on_died.bind(m))
 		if m.get_children().any(func(c): return c.is_in_group(&"npc_controllers")):
 			_npcs[m.get_instance_id()] = true
 	if not EventBus.posted.is_connected(_on_event):
@@ -168,7 +169,8 @@ func members() -> Array:
 
 ## Whether `member` is a living member of this squad.
 func alive(member: Node) -> bool:
-	return _members.has(member) and is_instance_valid(member) and member.get("is_dead") != true
+	return (_members.has(member) and is_instance_valid(member)
+			and not ("health" in member and member.health.is_dead))
 
 
 ## Whether `member` follows the leader: a living NPC member of this squad that does not lead it.

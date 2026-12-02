@@ -50,7 +50,7 @@ func run(t: TestContext) -> void:
 	var victim: Node2D = t.actor(&"victim")
 	var vtwin := TwinSpace.twin_for(victim) as CollisionObject3D
 	t.check(vtwin.collision_layer == PhysicsLayers.TWIN_CHARACTER, "the living are on the layer")
-	victim.take_damage(10_000.0)
+	victim.health.take_damage(10_000.0)
 	await t.frames(3)
-	t.check(victim.is_dead, "premise: the victim is dead")
+	t.check(victim.health.is_dead, "premise: the victim is dead")
 	t.check(vtwin.collision_layer == 0, "a dead one's twin is on no layer")

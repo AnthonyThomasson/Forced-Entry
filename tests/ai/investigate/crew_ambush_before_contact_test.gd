@@ -48,7 +48,7 @@ func configure(s: TestSetup) -> void:
 	s.actor(&"d1", &"defender", Vector2(300, 120))
 	s.actor(&"d2", &"defender", Vector2(360, 180))
 	s.actor(&"d3", &"defender", Vector2(240, 180))
-	s.actor(&"inv", &"puppet", LANE[0], { "faction": &"invader", "max_health": 1_000_000.0 })
+	s.actor(&"inv", &"puppet", LANE[0], { "faction": &"invader", "health:maximum": 1_000_000.0 })
 	s.squads()
 
 

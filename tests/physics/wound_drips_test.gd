@@ -19,7 +19,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 700, 400))
 	s.switch(&"physics.blood", true)
-	s.actor(&"victim", &"puppet", Vector2(350, 200), { "max_health": 1000.0 })
+	s.actor(&"victim", &"puppet", Vector2(350, 200), { "health:maximum": 1000.0 })
 
 
 func run(t: TestContext) -> void:
@@ -31,7 +31,7 @@ func run(t: TestContext) -> void:
 	hit.direction = Vector2.LEFT
 	hit.damage = HIT_DAMAGE
 	var hit_time := t.time
-	victim.take_hit(hit)
+	victim.health.take_hit(hit)
 	await t.frames(1)
 
 	var spray: int = t.spawned("BloodSplat").size()

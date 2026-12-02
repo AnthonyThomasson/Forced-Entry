@@ -38,7 +38,7 @@ func configure(s: TestSetup) -> void:
 		&"invader",
 		Vector2(600, 190),
 		{
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"facing": Vector2.RIGHT,
 			"movement:aim_point": Vector2(900, 190),
 		},
@@ -49,7 +49,7 @@ func configure(s: TestSetup) -> void:
 		Vector2(760, 200),
 		{
 			"faction": &"household",
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"movement:aim_point": Vector2(600, 190),
 		},
 	)
@@ -59,7 +59,7 @@ func configure(s: TestSetup) -> void:
 		&"mate",
 		&"puppet",
 		Vector2(1000, 330),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 
 

@@ -14,8 +14,8 @@ extends GameTest
 ## a single-file stack behind the human has no shot from its slots.
 ##
 ## Recorded Von, the whole pipeline; no switch. Premises: the defender (a puppet) and the joiners
-## are never killed (`max_health`), so the stack stays held through the fight; a joiner stands ready
-## south of the door with a clear line (no wall or furniture) from its slot to `SPOT`.
+## are never killed (`health:maximum`), so the stack stays held through the fight; a joiner stands
+## ready south of the door with a clear line (no wall or furniture) from its slot to `SPOT`.
 
 const Follow := preload("res://tests/_ai/follow_probe.gd")
 const FollowWatch := preload("res://tests/_ai/follow_watch_probe.gd")
@@ -47,7 +47,7 @@ func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	Stack.human(s, &"me", Vector2(930, 40), { "movement:aim_point": FollowWatch.STEP_UP })
 	# Never killed (premise): the stack stays held through the fight.
-	s.actor(&"m1", &"invader", Vector2(980, 0), { "max_health": 1_000_000.0 })
+	s.actor(&"m1", &"invader", Vector2(980, 0), { "health:maximum": 1_000_000.0 })
 	# From the south, out of the doorway's view, held there (speed 0) until it has claimed, or it
 	# would follow the human north first: its way to the north side crosses the doorway's view, so
 	# it stacks on the south side (E19).
@@ -55,7 +55,7 @@ func configure(s: TestSetup) -> void:
 		&"m2",
 		&"invader",
 		Vector2(980, 420),
-		{ "max_health": 1_000_000.0, "movement:speed": 0.0 },
+		{ "health:maximum": 1_000_000.0, "movement:speed": 0.0 },
 	)
 	s.squads({ "human": &"me" })
 	HeldFight.defender(s, &"d")

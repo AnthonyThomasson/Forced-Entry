@@ -242,8 +242,8 @@ func _firefight(t: TestContext) -> void:
 	var centre := room.get_center()
 	var left := _spawn(centre + Vector2(-110, 0), "tactical", false)
 	var right := _spawn(centre + Vector2(110, 0), "helmeted", false)
-	left.health = 400.0
-	right.health = 400.0
+	left.health.current = 400.0
+	right.health.current = 400.0
 	_aim(left, right.global_position)
 	_aim(right, left.global_position)
 	for c: Node2D in [left, right]:
@@ -255,7 +255,7 @@ func _firefight(t: TestContext) -> void:
 		_set_yaw(moment.y)
 		for burst in 8:
 			for c: Node2D in [left, right]:
-				if not c.is_dead:
+				if not c.health.is_dead:
 					c.weapon.shoot()
 			await t.seconds(0.12)
 		await _shot(t, "firefight", centre, moment.x, moment.y)
@@ -298,8 +298,8 @@ func _characters(t: TestContext) -> void:
 		people.append(_spawn(at, kinds[i], true))
 	await t.seconds(0.8)
 	people[4].posture.set_stance(&"crouch")
-	people[5].health = 1.0
-	people[5].take_damage(1000.0)
+	people[5].health.current = 1.0
+	people[5].health.take_damage(1000.0)
 	people[6].inventory.drop_held(Vector2(40.0, 0.0))
 	people[7].movement.move_input = Vector2.RIGHT
 	await t.seconds(1.4)
@@ -528,7 +528,7 @@ func _spawn(at: Vector2, kind: String, safe: bool) -> Node2D:
 	c.movement.controller = null
 	c.movement.move_input = Vector2.ZERO
 	if safe:
-		c.health = 1.0e9
+		c.health.current = 1.0e9
 	var worn := {
 		"casual": { "head": &"hat", "body": &"tshirt", "pants": &"jeans", "feet": &"shoes" },
 		"helmeted": {

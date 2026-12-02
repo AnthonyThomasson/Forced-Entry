@@ -33,7 +33,7 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 900, 600))
 	s.switch(&"nav.rebake", false)
 	s.switch(&"physics.debris", false)
-	s.actor(&"thrower", &"puppet", THROWER_AT, { "start_slot": 3, "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", THROWER_AT, { "start_slot": 3, "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

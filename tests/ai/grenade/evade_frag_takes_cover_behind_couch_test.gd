@@ -45,7 +45,11 @@ func configure(s: TestSetup) -> void:
 		&"thrower",
 		&"puppet",
 		Vector2(760, 415),
-		{ "faction": &"invader", "max_health": 1_000_000.0, "movement:aim_point": Vector2(0, 415) },
+		{
+			"faction": &"invader",
+			"health:maximum": 1_000_000.0,
+			"movement:aim_point": Vector2(0, 415),
+		},
 	)
 
 
@@ -53,11 +57,8 @@ func run(t: TestContext) -> void:
 	var thrower := t.actor(&"thrower")
 	var d := t.actor(&"d")
 	Probe.arm(thrower, 0, 1)
-	if not t.require(
-			Probe.count(thrower, Probe.FRAG) == 1,
-			"the thrower carries a frag grenade (Character.inventory.item_count(8) = %d)"
-				% Probe.count(thrower, Probe.FRAG),
-	):
+	var frags := Probe.count(thrower, Probe.FRAG)
+	if not t.require(frags == 1, "the thrower carries a frag grenade (it has %d)" % frags):
 		return
 	await t.seconds(0.8)
 	var puppet := t.puppet(&"thrower")
@@ -97,4 +98,7 @@ func run(t: TestContext) -> void:
 	)
 	t.check(GrenadeAi.shielded(t, at, d), "which shields it from the blast")
 	t.check(Probe.blast_hits(t, d).is_empty(), "it took no blast")
-	t.check(not d.is_dead and d.health > 0.0, "and survived (%.0f HP)" % d.health)
+	t.check(
+		not d.health.is_dead and d.health.current > 0.0,
+		"and survived (%.0f)" % d.health.current,
+	)

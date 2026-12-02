@@ -76,7 +76,7 @@ func _leave(t: TestContext, world: Node, viewer: Node2D, how: String) -> void:
 		return
 	t.check(_left(world) >= 4, "%s: premise: the view's nodes are there (%d)" % [who, _left(world)])
 	t.check(await _masked(t), "%s: premise: the masks are on" % who)
-	t.check(not viewer.is_dead, "%s: premise: the viewer is alive" % who)
+	t.check(not viewer.health.is_dead, "%s: premise: the viewer is alive" % who)
 	var far := viewer.global_position + Vector2(-FAR, 0)
 	t.check(_hidden(far), "%s: premise: with the view standing a far place is hidden" % who)
 	if how == "freed":
@@ -101,7 +101,7 @@ func _leave(t: TestContext, world: Node, viewer: Node2D, how: String) -> void:
 
 ## `watch` of a character already dead builds no view and returns null.
 func _watch_the_dead(t: TestContext, world: Node, dead: Node2D) -> void:
-	t.check(dead.is_dead, "the dead: premise: the character is dead")
+	t.check(dead.health.is_dead, "the dead: premise: the character is dead")
 	t.check(Probe.views_under(world).is_empty(), "the dead: premise: no view is left")
 	var view := PlayerView.watch(world, dead)
 	t.check(view == null, "the dead: watch returns null")
@@ -121,9 +121,9 @@ func _lift(t: TestContext, world: Node, viewer: Node2D, who: String) -> void:
 	t.check(await _masked(t), "%s: premise: the masks are on" % who)
 	var far := viewer.global_position + Vector2(-FAR, 0)
 	t.check(_hidden(far), "%s: premise: with the view standing a far place is hidden" % who)
-	viewer.take_damage(1000.0)
+	viewer.health.take_damage(1000.0)
 	await t.frames(1)
-	t.check(viewer.is_dead, "%s: premise: the viewer is dead" % who)
+	t.check(viewer.health.is_dead, "%s: premise: the viewer is dead" % who)
 	t.check(
 		_left(world) == 0,
 		"%s: the view's nodes are gone within a frame (%d left)" % [who, _left(world)],

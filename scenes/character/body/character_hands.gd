@@ -70,7 +70,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _character.is_dead:
+	if _character.health.is_dead:
 		return  # The fallen body's fists are the ragdoll's.
 	var cadence = _character.anatomy.cadence
 	if not cadence.posed and not _attack_active:

@@ -40,8 +40,8 @@ func configure(s: TestSetup) -> void:
 		{ "key": "east_b", "type": "bedroom", "rect": Rect2(1600, 0, 400, 400) },
 	], [_doorway(PUSH_DOOR, "pushed"), _doorway(PULL_DOOR, "pulled")])
 	s.von_down()
-	s.actor(&"thrower_push", &"puppet", Vector2(110, 200), { "max_health": 100_000.0 })
-	s.actor(&"thrower_pull", &"puppet", Vector2(1990, 200), { "max_health": 100_000.0 })
+	s.actor(&"thrower_push", &"puppet", Vector2(110, 200), { "health:maximum": 100_000.0 })
+	s.actor(&"thrower_pull", &"puppet", Vector2(1990, 200), { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

@@ -37,7 +37,7 @@ func configure(s: TestSetup) -> void:
 	s.von_script([])
 	s.switch(&"ai.callouts", false)
 	s.actor(&"d", &"defender", NPC, { "movement:speed": 0.0, "facing": Vector2.RIGHT })
-	s.actor(&"h", &"puppet", HOSTILE, { "faction": &"invader", "max_health": 1_000_000.0 })
+	s.actor(&"h", &"puppet", HOSTILE, { "faction": &"invader", "health:maximum": 1_000_000.0 })
 
 
 func run(t: TestContext) -> void:

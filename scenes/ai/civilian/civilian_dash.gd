@@ -159,7 +159,7 @@ func _past_others(character: Node2D, way: Vector2) -> Vector2:
 	var here := character.global_position
 	for other: Node2D in character.get_tree().get_nodes_in_group(&"characters"):
 		if (other != character
-				and not other.is_dead
+				and not other.health.is_dead
 				and here.distance_squared_to(other.global_position) < CLOSE * CLOSE
 				and way.dot(here.direction_to(other.global_position)) > 0.5):
 			return way.rotated(BEND)

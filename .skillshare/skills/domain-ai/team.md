@@ -21,7 +21,7 @@ A child of the human's character, attached by `MatchBuilder.bind_player`. It nev
 
 ## Interfaces
 
-1 (the house's `rooms` and `openings`), 7 (what a squad reads of a character: `wardrobe.rank`, `is_dead`, `died`, the leader's `global_position` and `facing`), 9 (map queries by the follow spots and stack slots), 10 (EventBus: `&"callout"` claims, aborts and order steps in; `&"order"` and `&"leader"` out), 11 (`GameClock`), 17 (`PlayerStack`, `StackMarkers`), 21 (`Squad`, command menu, order markers, leader overlay).
+1 (the house's `rooms` and `openings`), 7 (what a squad reads of a character: `wardrobe.rank`, `health.is_dead`, `health.died`, the leader's `global_position` and `facing`), 9 (map queries by the follow spots and stack slots), 10 (EventBus: `&"callout"` claims, aborts and order steps in; `&"order"` and `&"leader"` out), 11 (`GameClock`), 17 (`PlayerStack`, `StackMarkers`), 21 (`Squad`, command menu, order markers, leader overlay).
 
 ## Tests
 

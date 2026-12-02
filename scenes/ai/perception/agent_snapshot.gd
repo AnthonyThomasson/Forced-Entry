@@ -155,7 +155,7 @@ func _start_build(staged: SnapshotBuild) -> void:
 	# use it, whatever lands on the NPC before the build ends.
 	staged.parts = {
 		"per_target": {}, "per_sections": {}, "analyses": {}, "targets": {}, "half": {},
-		"dmg": _character.damage_taken(),
+		"dmg": _character.health.damage_taken(),
 	}
 	staged.analysed = _analysed_ids(ctx)
 	staged.piece = SnapshotBuild.Piece.HOSTILE

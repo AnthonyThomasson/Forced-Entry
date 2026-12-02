@@ -37,8 +37,8 @@ extends CanvasLayer
 ## where it would cover the click or a selected teammate there it docks at the top or the bottom of
 ## the screen instead, away from them; it is docked again whenever the selection changes while it is
 ## open. A decoupled observer: it reads its teammates through the Character API only
-## (`global_position`, `name`, `is_dead`, `item_count`) and the squad through its `view()` and
-## `resolve()` callables, emits plain requests and works out no AI id: the squad (interface 21)
+## (`global_position`, `name`, `health.is_dead`, `item_count`) and the squad through its `view()`
+## and `resolve()` callables, emits plain requests and works out no AI id: the squad (interface 21)
 ## resolves the click into its doorway, side and room. `PROCESS_MODE_ALWAYS`, so it works while the
 ## tree is paused.
 
@@ -495,7 +495,7 @@ func _drop_dead() -> void:
 
 ## Whether `n` is a living character (any value: a teammate may have been freed).
 func _alive(n: Variant) -> bool:
-	return n is Node and is_instance_valid(n) and n.get("is_dead") != true
+	return n is Node and is_instance_valid(n) and not ("health" in n and n.health.is_dead)
 
 
 ## Whether the menu may open: it was set up and, when it was given the human, the squad's view still

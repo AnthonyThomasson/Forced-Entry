@@ -222,12 +222,12 @@ func _note_touch(t: TestContext, c: Crash, lane: StringName) -> void:
 	var car := t.vehicle(lane) as Node2D
 	var who := t.actor(LANES[lane][1])
 	t.trace("%s car speed" % lane, car.speed())
-	t.trace("%s health" % lane, who.health)
+	t.trace("%s health" % lane, who.health.current)
 	var moved: bool = who.global_position.distance_to(c.placed[lane]) > 1.0
 	if lane == &"shield":
 		moved = moved or c.chairs[lane].global_position.distance_to(c.chair_start[lane]) > 1.0
 	if (not c.touched.has(lane)
-			and (moved or who.health < who.max_health or car.speed() < 0.97 * SPEED)):
+			and (moved or who.health.current < who.health.maximum or car.speed() < 0.97 * SPEED)):
 		c.touched[lane] = t.time
 	if c.touched.has(lane) and not c.kept.has(lane) and t.time >= c.touched[lane] + AFTER_TOUCH:
 		c.kept[lane] = car.speed()
@@ -238,10 +238,10 @@ func _check_harm(t: TestContext) -> void:
 	var harm := {}
 	for lane in LANES:
 		var who := t.actor(LANES[lane][1])
-		harm[lane] = who.max_health - who.health
+		harm[lane] = who.health.maximum - who.health.current
 	var open: float = harm[&"open"]
 	t.check(
-		open > 0.0 and not t.actor(&"open").is_dead,
+		open > 0.0 and not t.actor(&"open").health.is_dead,
 		"in the open %.0f px/s hurts the character and it lives (harm %.1f)" % [SPEED, open],
 	)
 	for lane in [&"chair", &"wall"]:

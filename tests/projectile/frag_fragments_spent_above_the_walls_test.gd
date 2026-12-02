@@ -21,7 +21,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 600))
 	s.switch(&"nav.rebake", false)
-	s.actor(&"thrower", &"puppet", Vector2(60, 60), { "max_health": 1.0e9 })
+	s.actor(&"thrower", &"puppet", Vector2(60, 60), { "health:maximum": 1.0e9 })
 
 
 func run(t: TestContext) -> void:

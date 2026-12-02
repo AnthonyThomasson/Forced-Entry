@@ -78,7 +78,7 @@ func run(t: TestContext) -> void:
 	Probe.arm(inv, 1, 1)  # a stun in the stack: the entries are built before the leads
 	await t.frames(3)
 	_compare(t, brain, perception, "a hostile at the jamb, a stun carried", true)
-	t.actor(&"h").take_damage(2_000_000.0)
+	t.actor(&"h").health.take_damage(2_000_000.0)
 	if not t.require(await _gone(t, brain), "set-up: the invader no longer knows a hostile"):
 		return
 	inv.global_position = SHOT_AT

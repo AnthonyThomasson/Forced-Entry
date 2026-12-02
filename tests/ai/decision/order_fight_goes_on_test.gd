@@ -56,18 +56,18 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"ai.callouts", false)
 	s.switch(&"ai.hostile_on_sight", true)
 	s.switch(&"nav.rebake", false)
-	s.actor(&"d", &"defender", D_AT, { "max_health": 1_000_000.0, "start_slot": 3 })
+	s.actor(&"d", &"defender", D_AT, { "health:maximum": 1_000_000.0, "start_slot": 3 })
 	s.actor(
 		&"lead",
 		&"puppet",
 		LEAD_AT,
-		{ "faction": &"household", "max_health": 1_000_000.0 },
+		{ "faction": &"household", "health:maximum": 1_000_000.0 },
 	)
 	s.actor(
 		&"foe",
 		&"puppet",
 		FOE_AT,
-		{ "faction": &"invader", "max_health": 1_000_000.0, "movement:aim_point": D_AT },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0, "movement:aim_point": D_AT },
 	)
 	s.object(
 		&"table",

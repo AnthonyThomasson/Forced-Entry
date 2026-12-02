@@ -7,7 +7,7 @@ extends GameTest
 ## leashes. The NPC walks back to it: it comes within the leash of its leader again.
 ##
 ## Recorded Von, the whole pipeline; no switch. Premises: the target and the leader are never killed
-## (`max_health`), and the target, a puppet, never shoots.
+## (`health:maximum`), and the target, a puppet, never shoots.
 
 const Follow := preload("res://tests/_ai/follow_probe.gd")
 const FollowWatch := preload("res://tests/_ai/follow_watch_probe.gd")
@@ -36,14 +36,14 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(HALL)
 	Stack.human(s, &"me", LEAD_AT, { "movement:aim_point": TARGET_AT })
-	s.actor(&"m", &"invader", NPC_AT, { "max_health": 1_000_000.0 })
+	s.actor(&"m", &"invader", NPC_AT, { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"target",
 		&"puppet",
 		TARGET_AT,
 		{
 			"faction": &"household",
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"movement:aim_point": NPC_AT,
 			"facing": Vector2.LEFT,
 		},

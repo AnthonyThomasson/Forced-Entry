@@ -28,23 +28,23 @@ Tests: `items/loadout_outfit`, `character/hit_zone_by_bullet_height` (nobody dre
 them): a standing body's **feet** up to 4.2 px (0.10 m), **legs** to 38.1 (0.90 m, the crotch), **torso** to 64.3 (1.52 m, the neck's
 base), **head** above to 74; a ducked body's (the duck, head top 36) feet to 2.5, legs to 17.8, torso to 30.5, head above. So the same
 height can be a standing body's legs and a ducked one's torso, and a round aimed over cover at a head is a head shot.
-(`BodyHeights.zone_at`, `Character._hit_zone(height)`.)
+(`BodyHeights.zone_at`, `CharacterHealth._hit_zone(height)`, on `character.health`.)
 Test: `character/hit_zone_by_bullet_height`, `projectile/head_aimed_over_cover`.
 
 **O3. Zone damage.** A round's damage is scaled by its zone: head **x2**, torso **x1**, legs and feet **x0.6**
 (`CharacterHitConfig.zone_damage`). A pistol round deals 50 to a head, 25 to a torso and 15 to a leg. Melee (a punch or a kick, through
-`take_damage`) is not zoned and a blast has no zone (O9).
+`health.take_damage`) is not zoned and a blast has no zone (O9).
 Test: `character/hit_zone_by_bullet_height`.
 
 **O4. Sides.** The side a round strikes is the angle between the way back along its direction (toward the shooter) and the
 shoulders' facing (`anatomy.pose.torso_angle`): **front** up to **60 degrees**, **back** from **120 degrees**, the **flank** between
-(`CharacterHitConfig.side_front_deg` / `side_back_deg`, `Character._hit_side(direction)`).
+(`CharacterHitConfig.side_front_deg` / `side_back_deg`, `CharacterHealth._hit_side(direction)`).
 Test: `projectile/plate_covers_front_back_not_flank` (rounds 0, 45, 90, 135 and 180 degrees off the front).
 
 ### Armour
 
 **O5. The protection layer.** Where armour covers the zone and side a round strikes (`Outfit.layer(zone, side)`), the body offers the round
-the armour's surface instead of its own (`Character.get_surface_at(height, direction)`): its `stop_power` (in round-power units), its
+the armour's surface instead of its own (`character.health.get_surface_at(height, direction)`): its `stop_power` (in round-power units), its
 `penetration` (P), its `material` and `color`, and `inner_material` (the flesh under it). The armour row also has `blunt` (the share of a
 stopped round's damage still dealt), `reduction` (the share cut from a round that gets through), `blast` (the share cut from a frag's blast)
 and the garment's `weight`. A plate on its side lies over the carrier's soft panel and replaces its numbers (O8). Where nothing covers the
@@ -54,7 +54,7 @@ Tests: the projectile tests of O6 to O9.
 **O6. Stopped or through.** The projectile weighs the armour after the ricochet check: a round whose power x speed factor is below the
 `stop_power` is **stopped** (outcome `blocked`, it embeds). A glancing round (squareness below `bounce_square_max` 0.5) off armour of P 80 or more
 (`penetration_bounce_min`: only the steel plate, P 95) **ricochets** by the usual rule before that. A stopped or ricocheted round deals the armour's
-`blunt` share of its zoned damage and does nothing else to the body: no wound (`damage_taken()` stays where it was), no blood and no exit;
+`blunt` share of its zoned damage and does nothing else to the body: no wound (`health.damage_taken()` stays where it was), no blood and no exit;
 its debris is the armour's material and colour, and its `&"hit"` event carries the armour's `material`, which is how the impact is heard: the
 steel plate as `metal`, the ceramic plate as `ceramic`, the helmet as `composite`, the soft panels as `fabric`. A round that beats the stop
 power is **through**: it loses speed against the armour's P as any penetration does, always goes on (never embeds as too slow), its event
@@ -150,7 +150,7 @@ Tests: `ui/inspector_right_click_card` (the card holds the outfit lines after a 
 or one on empty ground).
 
 **O14. The AI is unaware.** NPCs do not know what anyone wears: nothing worn enters their decisions, the snapshot Von reads or their aim. A
-stopped round still posts its `&"hit"` (an NPC hears it and is "attacked"), but it raises no `damage_taken()`, so it is not a visible wound.
+stopped round still posts its `&"hit"` (an NPC hears it and is "attacked"), but it raises no `health.damage_taken()`, so it is not a visible wound.
 No test: there is nothing new to assert.
 
 **O15. Styles.** Every character is drawn in a style, `Character.wardrobe.style`: the invaders are cyberpunk police, one unit a
@@ -205,11 +205,11 @@ a soft panel).
 - **Items** (`scenes/items/`): `OutfitConfig` (the rows above, the slots, zones and sides), `Outfit` (the worn set, `layer`, `wear`, `weight`,
   `look(style)`, `view`), `LoadoutConfig` (`outfit_options`, `outfit_of`, `random_outfit`, `default_outfit`, the outfit in `normalize` / `apply` /
   `random`, and the style `apply` passes on), `Item.art.style` (stamped by `ItemRegistry.inventory_for`).
-- **Character**: `wardrobe.outfit` (`set_ids`, `view()`), `get_surface_at`, `_hit_zone`, `_hit_side`, and `take_hit`'s zone, armour, wear and
-  blast steps; the weight in `movement`'s `_speed_in` and the run's stamina; the zone damage and side angles in `CharacterHitConfig` (the zone bands are `BodyHeights.zones`) and the weight's numbers in `CharacterPaceConfig`. The style (`character_wardrobe.gd`): `style`,
+- **Character**: `wardrobe.outfit` (`set_ids`, `view()`), `character.health` (`character_health.gd`: `get_surface_at`, `_hit_zone`, `_hit_side`, and `take_hit`'s zone, armour, wear and
+  blast steps); the weight in `movement`'s `_speed_in` and the run's stamina; the zone damage and side angles in `CharacterHitConfig` (the zone bands are `BodyHeights.zones`) and the weight's numbers in `CharacterPaceConfig`. The style (`character_wardrobe.gd`): `style`,
   `look_seed`, `rank`, `set_style`, `CharacterStyleConfig.styles`. The look (`character/body/`: `body_dress.gd`, `character_style.gd` which
   resolves the style's look, and the painters, `vest_painter.gd` among them, whose flat renders the 3D body wears) is built from `wardrobe.outfit.look(style)`.
-- **Projectile**: `_surface_for` asks `get_surface_at`, the armour step in `_resolve`, `HitInfo.height` filled; `Explosion`'s blast hits carry
+- **Projectile**: `_surface_for` asks `get_surface_at` of what `Hittable.of(body)` answers (a character's `health`), the armour step in `_resolve`, `HitInfo.height` filled; `Explosion`'s blast hits carry
   height -1. **Physics**: `HitInfo.height`. **Audio**: the `composite` impact material.
 - **UI** (the setup window's picks, `outfit_lines.gd` for the inspector's detail card and the gun range's floor labels) and **Main** (the outfit through the setup window and
   the settings file) with its match builder (the side defaults, `MatchBuilder.INVADER_LOADOUT`; the crews' styles in `MatchBuilder.style`).

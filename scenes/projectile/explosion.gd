@@ -99,7 +99,7 @@ static func stun(
 				* (float(row.get("wall_factor", 1.0)) if walled else 1.0))
 		c.call("take_stun", blind, deaf)
 		if d < float(row.get("point_blank", 0.0)):
-			c.call("take_damage", float(row.get("point_blank_damage", 0.0)))
+			Hittable.of(c).call("take_damage", float(row.get("point_blank_damage", 0.0)))
 
 
 ## Post the burst at the 3D point `burst` for whoever listens (the Audio domain, the camera, the
@@ -135,7 +135,7 @@ static func _blast(burst: Vector3, world: Node, source: Node, row: Dictionary) -
 			continue
 		var strength := clampf((radius - d) / maxf(radius - kill, 0.01), 0.0, 1.0)
 		var away := (body.global_position - at).normalized() if d > 0.01 else Vector2.RIGHT
-		if not _dead(body) and body.has_method("take_hit"):
+		if not _dead(body) and Hittable.of(body).has_method("take_hit"):
 			_strike(body, reach, away, float(row.get("blast_damage", 0.0)) * strength, source)
 		var shove := float(row.get("blast_impulse", 0.0)) * strength
 		# a light body is not thrown faster than the blast's top speed
@@ -173,8 +173,10 @@ static func _strike(
 	info.damage = damage
 	info.speed_factor = 0.0
 	info.height = -1.0  # no height: the blast strikes the whole body
-	body.call("take_hit", info)
-	var surface: Dictionary = body.call("get_surface") if body.has_method("get_surface") else {}
+	var target := Hittable.of(body)
+	target.call("take_hit", info)
+	var surface: Dictionary = (
+		target.call("get_surface") if target.has_method("get_surface") else {})
 	Projectile.post_hit(body, info, source, &"blast", surface)
 
 
@@ -304,9 +306,9 @@ static func _blind_time(row: Dictionary, c: Node2D, at: Vector2, d: float) -> fl
 # --- Lines and who is near ------------------------------------------------------------------------
 
 
-## Whether `body` is a character that has died (a body with no `is_dead` is not).
+## Whether `body` is a character that has died (a body with no `health.is_dead` is not).
 static func _dead(body: Object) -> bool:
-	return body.get("is_dead") == true
+	return "health" in body and body.health.is_dead
 
 
 ## Every character under `world` (the group `characters`, interface 7; dead ones included), in tree
@@ -344,7 +346,7 @@ static func _bodies_near(
 		if body == null or body.is_in_group(TwinSpace.WALLS) \
 				or out.has(body):
 			continue
-		if body.has_method("take_hit") or body.has_method("apply_impulse"):
+		if Hittable.of(body).has_method("take_hit") or body.has_method("apply_impulse"):
 			out.append(body)
 	for c: Node2D in characters:
 		if _dead(c) and not out.has(c):

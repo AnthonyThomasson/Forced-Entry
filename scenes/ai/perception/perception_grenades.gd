@@ -181,7 +181,8 @@ func in_zone(kind: StringName, burst: Vector2, p: Vector2) -> bool:
 ## Where every living civilian stands, read off its body whether or not the NPC has seen it (no
 ## civilian is a contact): what a throw is kept off (`SnapshotThrows`, `docs/grenades.md` G17).
 func civilian_positions() -> Array:
-	var living := func(c) -> bool: return AgentHostility.is_civilian_body(c) and not c.is_dead
+	var living := func(c) -> bool:
+		return AgentHostility.is_civilian_body(c) and not c.health.is_dead
 	var at := func(c) -> Vector2: return c.global_position
 	return perception.sight.others().filter(living).map(at)
 
