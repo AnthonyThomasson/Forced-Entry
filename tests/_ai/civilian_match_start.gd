@@ -23,7 +23,8 @@ func seed_of() -> int:
 
 
 ## Whether the district's parking lots may have angled bays. A seed in which a civilian starts
-## against a lot's side and crosses the lot says no: it is the district it was chosen with.
+## deep in a grown block's sidewalk (`MatchSpawner._civilian_ground`) and its leg to the ring
+## crosses the lot says no.
 func angled_lots() -> bool:
 	return true
 

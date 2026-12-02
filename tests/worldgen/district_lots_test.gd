@@ -25,8 +25,6 @@ const SIZES := {
 	"standard": Vector2(226.0, 240.0),
 	"large": Vector2(236.0, 280.0),
 }
-## A car's length (px): what a bay's mouth leaves clear along its axis before the aisle ends.
-const BACK_OUT := 220.0
 ## The least width and depth of a bay (px), from the vehicles' own sizes (a car 220 x 110, a van
 ## 260 x 125) and, for the standard and large ones, the room a front door swings in whatever is
 ## parked beside, a neighbour touching the line's paint (a car's reaches 54.06 px out, a van's
@@ -251,39 +249,6 @@ func _check_noses(t: TestContext, label: String, lot: Dictionary, bays: Array) -
 		)
 	else:
 		t.check(noses.keys() == [-street], "%s: its row noses %s" % [at, noses.keys()])
-
-
-## From the mouth of each angled bay the way out along its axis stays inside the lot and off every
-## bay for a car's length and ends in the aisle.
-func _check_way_out(t: TestContext, label: String, lot: Dictionary, bays: Array) -> void:
-	var at := "%s: the lot of block %d" % [label, lot["block"]]
-	for bay: Dictionary in bays:
-		if bay["angle"] == 90:
-			continue
-		var shape := Lots.shape(bay)
-		var from: Vector2 = shape["mouth"]
-		var one := "%s: the %s bay at %s" % [at, bay["variant"], from.round()]
-		for step in range(1, int(BACK_OUT / 5.0) + 1):
-			var point: Vector2 = from + shape["axis"] * 5.0 * step
-			t.check(
-				(lot["rect"] as Rect2).grow(0.5).has_point(point),
-				"%s: %d px out leaves the lot" % [one, 5 * step],
-			)
-			t.check(
-				not _in_a_bay(point, bays),
-				"%s: %d px out is in a bay" % [one, 5 * step],
-			)
-		t.check(
-			(lot["aisle"] as Rect2).grow(0.5).has_point(from + shape["axis"] * BACK_OUT),
-			"%s: backing out is not in the aisle after %.0f px" % [one, BACK_OUT],
-		)
-
-
-## Whether `point` is inside a bay of `bays`.
-func _in_a_bay(point: Vector2, bays: Array) -> bool:
-	return bays.any(
-		func(bay: Dictionary) -> bool: return Geometry2D.is_point_in_polygon(point, bay["corners"]),
-	)
 
 
 ## A fenced lot has two runs, `WorldGenLotConfig.fence_depth` deep, along its sides that face
@@ -682,7 +647,6 @@ func _check_lots(t: TestContext, label: String, district: Node2D, seen: Dictiona
 		var own := Lots.bays_of(bays, lot["block"])
 		_check_bays(t, label, lot, own)
 		_check_noses(t, label, lot, own)
-		_check_way_out(t, label, lot, own)
 		_check_position(t, label, lot, towers[lot["block"]], streets)
 		_check_data(t, label, lot, own)
 		_check_fence_sides(t, "%s: the lot of block %d" % [label, lot["block"]], lot)

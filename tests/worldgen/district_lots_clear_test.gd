@@ -124,8 +124,8 @@ func _check_solids(t: TestContext, at: String, lot: Dictionary, bays: Array, sol
 
 
 ## The aisle is as wide as an angled bay's way out needs and clear along it: from each angled bay's
-## mouth, a car's length along the bay's axis ends in the aisle and nothing solid stands on the way.
-## How many angled bays were checked.
+## mouth, a car's length along the bay's axis stays inside the lot, off every bay, clear of anything
+## solid, and ends in the aisle (P16). How many angled bays were checked.
 func _check_way_out(
 	t: TestContext,
 	at: String,
@@ -144,15 +144,26 @@ func _check_way_out(
 		var one := "%s: the %s bay at %s" % [at, bay["variant"], from.round()]
 		for step in range(1, int(BACK_OUT / 4.0) + 1):
 			var point: Vector2 = from + shape["axis"] * 4.0 * step
-			t.check(
-				not feet.any(func(stands: Rect2) -> bool: return stands.has_point(point)),
-				"%s: a solid stands %.0f px out of its mouth" % [one, 4.0 * step],
-			)
+			var blocked := _blocking(point, lot, bays, feet)
+			t.check(blocked == "", "%s: %.0f px out %s" % [one, 4.0 * step, blocked])
 		t.check(
 			(lot["aisle"] as Rect2).grow(0.5).has_point(from + shape["axis"] * BACK_OUT),
 			"%s: the aisle %s ends before a car's length" % [one, lot["aisle"]],
 		)
 	return checked
+
+
+## What stops a car at `point` on a bay's way out, or "": the lot's edge, a bay or a solid.
+func _blocking(point: Vector2, lot: Dictionary, bays: Array, feet: Array) -> String:
+	if not (lot["rect"] as Rect2).grow(0.5).has_point(point):
+		return "leaves the lot"
+	for bay: Dictionary in bays:
+		if Geometry2D.is_point_in_polygon(point, bay["corners"]):
+			return "is in a bay"
+	for stands: Rect2 in feet:
+		if stands.has_point(point):
+			return "is under a solid at %s" % stands
+	return ""
 
 
 ## No street lamp, clutter or podium anywhere in the lot, and none in its driveway's mouth.
