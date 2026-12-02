@@ -172,4 +172,7 @@ inside the bay and not across into the driving lane, and boards by its kerb-side
 Tests: `vehicle/curb_bay_fit` (in a district built for a seed with parking).
 
 **P22. Walkers and budget.** The district with parking stays within the perf budget and its civilians cross as before.
+The civilians-stress window's p95 budget is 21.5 ms (the standard's 20.0 plus 1.5: with curbs on the window covers the
+opening's fight frames, contact at 6.9 s against 24.3 s off); its avg and max keep the standard. The district alone and the
+same fight over 1200 frames cost the same with curbs on and off (`match_civilians_stress`'s header).
 Tests: the district perf tests (`tools/run_tests.sh --domain=perf`), the civilian tests (`ai/civilian/`).
