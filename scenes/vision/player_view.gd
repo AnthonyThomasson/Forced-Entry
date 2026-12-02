@@ -3,8 +3,9 @@ extends Node2D
 ## The Vision domain's one node: what one character sees, drawn for the player
 ## (`docs/player-vision.md`), a leaf like Lighting. The match builder builds it through
 ## `watch(root, viewer)` for Main's human and the Testing world's viewer (interface 25); it reads
-## the viewer only duck-typed (`facing`, `global_position`, `sight()`, `is_dead`, and
-## its `died` and `tree_exiting` signals, on which the view lifts) and imports nothing but General.
+## the viewer only duck-typed (`facing`, `global_position`, `sight()`, `health.is_dead`, and
+## its `health.died` and `tree_exiting` signals, on which the view lifts) and imports nothing but
+## General.
 ##
 ## Each physics frame, after its viewer has moved and turned, it builds the exact polygon of the
 ## viewer's sight (`ViewCone`): the cone round its facing and the bubble round its eye, bounded by

@@ -308,7 +308,7 @@ static func _blind_time(row: Dictionary, c: Node2D, at: Vector2, d: float) -> fl
 
 ## Whether `body` is a character that has died (a body with no `health.is_dead` is not).
 static func _dead(body: Object) -> bool:
-	return Hittable.of(body).get("is_dead") == true
+	return "health" in body and body.health.is_dead
 
 
 ## Every character under `world` (the group `characters`, interface 7; dead ones included), in tree

@@ -21,7 +21,7 @@ class_name NpcContextTuning extends Node
 @export var extrapolate_cap: float = 3.0
 ## Distance (px) toward unseen gunfire the "where the shots came from" lead points.
 @export var investigate_distance: float = 300.0
-## Accumulated damage (see Character.damage_taken) at or above which a character reads as "hurt".
+## Accumulated damage (see `health.damage_taken()`) at or above which a character reads as "hurt".
 @export var hurt_threshold: float = 15.0
 ## Accumulated damage at or above which a character reads as "badly wounded".
 @export var critical_threshold: float = 35.0

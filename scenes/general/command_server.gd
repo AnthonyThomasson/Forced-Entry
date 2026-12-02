@@ -261,12 +261,12 @@ func _eval(text: String) -> String:
 	return var_to_str(result)
 
 
-## The `match` verdict over `combatants` (read through the Character API: `faction`, `is_dead`,
-## `name`), decided by General's `MatchVerdict`, the rule the MatchHUD decides by too: "none" while
-## every side (faction) still has someone alive; once a side is wiped out, the one side left
-## standing wins, named by its faction ("invader", "household"), or in a 1v1 (one combatant a side)
-## by the survivor's name (where the MatchHUD names a lone survivor in a match of any size); "draw"
-## when nobody, or more than one side, is left.
+## The `match` verdict over `combatants` (read through the Character API: `faction`,
+## `health.is_dead`, `name`), decided by General's `MatchVerdict`, the rule the MatchHUD decides by
+## too: "none" while every side (faction) still has someone alive; once a side is wiped out, the one
+## side left standing wins, named by its faction ("invader", "household"), or in a 1v1 (one
+## combatant a side) by the survivor's name (where the MatchHUD names a lone survivor in a match of
+## any size); "draw" when nobody, or more than one side, is left.
 static func verdict_of(combatants: Array) -> String:
 	var verdict := MatchVerdict.decide(combatants)
 	if verdict.is_empty():
@@ -280,8 +280,8 @@ static func verdict_of(combatants: Array) -> String:
 
 ## One-line, parseable match status for the headless harness: each combatant's health/act/alive,
 ## then the verdict (`verdict_of`) and elapsed seconds. Reads only the characters' public API
-## (`health`, `is_dead`, `faction`) and their controller's `current_act()`, so the server stays a
-## decoupled observer.
+## (`health.current`, `health.is_dead`, `faction`) and their controller's `current_act()`, so the
+## server stays a decoupled observer.
 func _match_status() -> String:
 	var lines := PackedStringArray()
 	var combatants := _combatants()

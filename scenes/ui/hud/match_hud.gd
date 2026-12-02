@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Across the top is a running match timer and, once one side dies, the winner banner.
 ##
 ## It is a decoupled observer, reading only a published contract — the Character public API/signals
-## (`faction`, the `died` signal) — so it never reaches into any domain's internals.
+## (`faction`, the `health.died` signal) — so it never reaches into any domain's internals.
 ## Main calls `begin()` with the combatants when it sets up a match (and again for each new one in
 ## an endless run). `match_ended` tells Main the verdict, so it never has to work out a winner
 ## itself.

@@ -130,9 +130,9 @@ func focus_targets() -> Array[Node2D]:
 
 ## Switch to framing mode: ease to keep every live node in `targets` on screen (used by the
 ## spectator match view and the test runner's shared camera, whose zoom then starts afresh). A
-## General observer: reads only Node2D positions and the `is_dead` property. `within` is the ground
-## the world covers (empty: anywhere): a target standing outside it (an actor parked off the stage)
-## is not framed, so the view does not zoom out to empty ground for it.
+## General observer: reads only Node2D positions and the `health.is_dead` property. `within` is the
+## ground the world covers (empty: anywhere): a target standing outside it (an actor parked off the
+## stage) is not framed, so the view does not zoom out to empty ground for it.
 func frame(targets: Array, within := Rect2()) -> void:
 	_frame_within = within
 	_frame_targets.clear()

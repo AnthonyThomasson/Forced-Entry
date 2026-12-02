@@ -238,7 +238,7 @@ func recipients() -> Array:
 
 
 ## Whether `member`, a recipient of the order, still lives: as its squad says (`Squad.alive`), else
-## by its `is_dead`.
+## by its `health.is_dead`.
 func _alive(member: Node) -> bool:
 	if world.squad != null:
 		return world.squad.alive(member)
