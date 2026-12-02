@@ -30,7 +30,7 @@ func configure(s: TestSetup) -> void:
 	s.actor(&"me", &"puppet", Vector2(150, 80))
 	var x := 80.0
 	for id in BLOCKERS:
-		s.actor(id, &"puppet", Vector2(x, 540), { "max_health": 100_000.0 })
+		s.actor(id, &"puppet", Vector2(x, 540), { "health:maximum": 100_000.0 })
 		x += 80.0
 
 

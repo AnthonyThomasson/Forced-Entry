@@ -75,18 +75,18 @@ func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	s.von_script([{ "pick": "combat" }, { "pick": "engage" }, { "pick": "fire_here" }])
 	s.switch(&"ai.hostile_on_trespass", false)
-	s.actor(&"a", &"invader", START, { "max_health": 1_000_000.0 })
+	s.actor(&"a", &"invader", START, { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"mate",
 		&"puppet",
 		SLOT_1,
-		{ "faction": &"invader", "max_health": 1_000_000.0, "facing": Vector2.LEFT },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0, "facing": Vector2.LEFT },
 	)
 	s.actor(
 		&"lead",
 		&"puppet",
 		Vector2(1400, 800),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 	s.squads({ "human": &"lead" })
 	HeldFight.defender(s, &"d")

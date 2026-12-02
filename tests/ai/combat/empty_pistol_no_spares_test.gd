@@ -25,14 +25,14 @@ func configure(s: TestSetup) -> void:
 		{
 			"inventory:start_rounds": 0,
 			"weapon:ammo:spare_magazine_types": [],
-			"max_health": 400.0,
+			"health:maximum": 400.0,
 		},
 	)
 	s.actor(
 		&"attacker",
 		&"puppet",
 		Vector2(200, 300),
-		{ "start_slot": 3, "faction": &"invader", "max_health": 400.0 },
+		{ "start_slot": 3, "faction": &"invader", "health:maximum": 400.0 },
 	)
 
 

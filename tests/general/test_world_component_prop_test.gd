@@ -28,7 +28,7 @@ func configure(s: TestSetup) -> void:
 		&"still",
 		&"puppet",
 		Vector2(150, 150),
-		{ "anatomy:pose:gait:_stride": STRIDE, "max_health": 80.0 },
+		{ "anatomy:pose:gait:_stride": STRIDE, "health:maximum": 80.0 },
 	)
 
 

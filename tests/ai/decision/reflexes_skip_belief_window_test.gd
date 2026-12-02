@@ -72,7 +72,7 @@ func _npc(s: TestSetup, id: StringName, at: Vector2) -> void:
 
 
 func _hostile(s: TestSetup, id: StringName, at: Vector2) -> void:
-	s.actor(id, &"puppet", at, { "faction": &"invader", "max_health": 1_000_000.0 })
+	s.actor(id, &"puppet", at, { "faction": &"invader", "health:maximum": 1_000_000.0 })
 
 
 func run(t: TestContext) -> void:

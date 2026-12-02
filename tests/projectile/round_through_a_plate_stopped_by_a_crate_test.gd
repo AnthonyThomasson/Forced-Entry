@@ -37,7 +37,7 @@ func configure(s: TestSetup) -> void:
 	s.object(&"plate", "plate", Vector2.ZERO, { "on": &"stand_top" })
 	s.object(&"first", "crate", Vector2(AT_X, CRATE_ROW))
 	s.object(&"second", "crate", Vector2(AT_X + 21.0, CRATE_ROW))
-	s.actor(&"target", &"puppet", Vector2(AT_X + 80.0, CRATE_ROW), { "max_health": 400.0 })
+	s.actor(&"target", &"puppet", Vector2(AT_X + 80.0, CRATE_ROW), { "health:maximum": 400.0 })
 	s.switch(&"nav.rebake", false)
 
 
@@ -75,7 +75,7 @@ func run(t: TestContext) -> void:
 		"and was stopped by the second (%d hits)" % second.size(),
 	)
 	t.check(
-		t.actor(&"target").health.current == t.actor(&"target").max_health,
+		t.actor(&"target").health.current == t.actor(&"target").health.maximum,
 		"the puppet behind the crates is unhurt",
 	)
 

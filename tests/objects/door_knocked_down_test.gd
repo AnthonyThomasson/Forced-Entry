@@ -66,8 +66,8 @@ func configure(s: TestSetup) -> void:
 	s.actor(&"watcher", &"invader", Vector2(330, SIGHT_ROW), {
 		"movement:speed": 0.0, "facing": Vector2.RIGHT,
 	})
-	s.actor(&"hidden", &"puppet", Vector2(580, SIGHT_ROW), { "max_health": 100_000.0 })
-	s.actor(&"target", &"puppet", Vector2(580, SHOT), { "max_health": 400.0 })
+	s.actor(&"hidden", &"puppet", Vector2(580, SIGHT_ROW), { "health:maximum": 100_000.0 })
+	s.actor(&"target", &"puppet", Vector2(580, SHOT), { "health:maximum": 400.0 })
 
 
 func run(t: TestContext) -> void:
@@ -95,8 +95,11 @@ func run(t: TestContext) -> void:
 	await t.seconds(1.0)
 	var target := t.actor(&"target")
 	t.check(
-		target.health.current < target.max_health,
-		"a round passes the fallen door (%.0f / %.0f)" % [target.health.current, target.max_health],
+		target.health.current < target.health.maximum,
+		"a round passes the fallen door (%.0f / %.0f)" % [
+			target.health.current,
+			target.health.maximum,
+		],
 	)
 	await _walk_over(t)
 

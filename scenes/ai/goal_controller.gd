@@ -144,8 +144,8 @@ func _ready() -> void:
 	# The body's death is heard from the start: one dead before its first tick never reaches
 	# `control` (and `_bind_body`), yet it has been listening since here.
 	var body := get_parent()
-	if body != null and body.has_signal(&"died"):
-		body.connect(&"died", _on_died)
+	if body != null and "health" in body:
+		body.health.died.connect(_on_died)
 
 
 ## The NPC is freed: its decision leaves the pool's roster. Only a freed NPC, not one that merely
@@ -442,7 +442,7 @@ func _contact_digest() -> Array:
 ## walk only when free to (or restart one a new situation has overtaken), then let the behaviour
 ## carry out the running primitive.
 func control(character: Node, delta: float) -> void:
-	if character.is_dead:
+	if character.health.is_dead:
 		return
 	if _character == null:
 		_bind_body(character)

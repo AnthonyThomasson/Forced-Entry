@@ -40,7 +40,12 @@ func configure(s: TestSetup) -> void:
 	for pair in [
 			[&"engaged", ENGAGED_START], [&"nearest", NEAREST], [&"other", OTHER],
 	]:
-		s.actor(pair[0], &"puppet", pair[1], { "faction": &"invader", "max_health": 1_000_000.0 })
+		s.actor(
+			pair[0],
+			&"puppet",
+			pair[1],
+			{ "faction": &"invader", "health:maximum": 1_000_000.0 },
+		)
 
 
 func run(t: TestContext) -> void:

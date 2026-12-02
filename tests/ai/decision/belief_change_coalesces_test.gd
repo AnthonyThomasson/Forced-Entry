@@ -57,7 +57,7 @@ func configure(s: TestSetup) -> void:
 			pair[0],
 			&"puppet",
 			pair[1],
-			{ "faction": &"invader", "max_health": 1_000_000.0 },
+			{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 		)
 
 

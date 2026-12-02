@@ -262,7 +262,7 @@ func _fresh_claims(ledger: RefCounted, opening: String) -> Array:
 				or StackClaim.ENDED.has(claim["step"])
 				or now - float(rec["at"]) > ledger.ttl
 				or not is_instance_valid(speaker)
-				or speaker.get("is_dead") == true):
+				or ("health" in speaker and speaker.health.is_dead)):
 			continue
 		var copy := claim.duplicate()
 		copy["age"] = now - float(rec["at"])

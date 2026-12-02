@@ -145,8 +145,8 @@ func setup(roster: SquadRoster, openings: Array, rooms: Array) -> void:
 	var human := roster.human
 	_human = human if human != null and _members.has(human) else null
 	for m: Node in _members:
-		if m.has_signal(&"died"):
-			m.died.connect(_on_died.bind(m))
+		if "health" in m:
+			m.health.died.connect(_on_died.bind(m))
 		if m.get_children().any(func(c): return c.is_in_group(&"npc_controllers")):
 			_npcs[m.get_instance_id()] = true
 	if not EventBus.posted.is_connected(_on_event):
@@ -168,7 +168,8 @@ func members() -> Array:
 
 ## Whether `member` is a living member of this squad.
 func alive(member: Node) -> bool:
-	return _members.has(member) and is_instance_valid(member) and member.get("is_dead") != true
+	return (_members.has(member) and is_instance_valid(member)
+			and not ("health" in member and member.health.is_dead))
 
 
 ## Whether `member` follows the leader: a living NPC member of this squad that does not lead it.

@@ -19,6 +19,20 @@ func test_a_body_whose_health_is_not_a_component_resolves_to_itself() -> void:
 	assert_object(Hittable.of(counted)).is_same(counted)
 
 
+func test_a_door_a_wall_and_a_vehicle_resolve_to_themselves() -> void:
+	var door: Node = auto_free(Door.new())
+	var wall: Node = auto_free(load("res://scenes/objects/wall/wall.gd").new())
+	var vehicle: Node = auto_free(load("res://scenes/vehicle/vehicle.gd").new())
+	assert_object(Hittable.of(door)).is_same(door)
+	assert_object(Hittable.of(wall)).is_same(wall)
+	assert_object(Hittable.of(vehicle)).is_same(vehicle)
+
+
+func test_a_non_node_object_resolves_to_itself() -> void:
+	var thing := RefCounted.new()
+	assert_object(Hittable.of(thing)).is_same(thing)
+
+
 func test_a_plain_node_with_no_health_resolves_to_itself() -> void:
 	var node: Node = auto_free(Node.new())
 	assert_object(Hittable.of(node)).is_same(node)

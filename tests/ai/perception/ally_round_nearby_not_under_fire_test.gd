@@ -31,13 +31,13 @@ func configure(s: TestSetup) -> void:
 		&"mate",
 		&"puppet",
 		Vector2(1200, 450),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 	s.actor(
 		&"foe",
 		&"puppet",
 		Vector2(1800, 450),
-		{ "faction": &"household", "max_health": 1_000_000.0 },
+		{ "faction": &"household", "health:maximum": 1_000_000.0 },
 	)
 
 

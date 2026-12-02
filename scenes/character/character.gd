@@ -1,5 +1,4 @@
 extends Node2D
-
 ## Character domain: a generic top-down character. It owns its aim-based "facing" and the push
 ## contract, and holds a typed component per topic (`health`, `movement`, `posture`, `inventory`,
 ## `weapon` and its `weapon.ammo`, `stun`, `use`, `anatomy`, `wardrobe`).
@@ -9,9 +8,7 @@ extends Node2D
 ## body mesh shows it (`BodyMesh`); the body's animate parts (the living motion, the rig, the hands,
 ## the legs, the kick, the footsteps, the wounds, the shadow and the fall on death) are its
 ## `anatomy` (character_anatomy.gd), stepped here each physics frame.
-## Emitted once when health drops to zero. TEMPORARY (job callers removes): `health.died` is the
-## signal; this one relays it.
-signal died
+
 ## Emitted when a blow lands on a body. `hand` is 0/1 for a melee punch, `KICK_HAND` for a leg kick,
 ## -1 for a shot; `damage` is the amount dealt (a punch scales it by its range of motion). Melee vs
 ## shot is told apart by `hand`, not by the damage value.
@@ -27,21 +24,7 @@ const KICK_HAND := 2
 @export var start_slot: int = 1
 ## Allegiance tag, read by AI perception to tell allies from potential hostiles.
 @export var faction: StringName = &"player"
-## Maximum health: `health.maximum`. TEMPORARY (job callers removes): a forwarder for the old name,
-## so a prop set before `_ready` reaches the component.
-@export var max_health: float:
-	get:
-		return health.maximum
-	set(value):
-		health.maximum = value
 
-## True once the character has died: `health.is_dead`. TEMPORARY (job callers removes): a forwarder
-## for the old name.
-var is_dead: bool:
-	get:
-		return health.is_dead
-	set(value):
-		health.is_dead = value
 ## Unit vector from the character toward its aim point; read by the hands and the 3D body.
 var facing := Vector2.RIGHT
 ## The hit points, the hittable contract's surface and strike, the armour and the death
@@ -69,11 +52,6 @@ var anatomy := CharacterAnatomy.new(self)
 ## How it is drawn and what it wears: its style, look seed and rank, and its `Outfit` (the
 ## `Wardrobe` child, `character_wardrobe.gd`; found in `_enter_tree`, before any child's `_ready`).
 var wardrobe: CharacterWardrobe
-
-
-func _init() -> void:
-	# The relay of `health.died` to this body's `died` (temporary, with `died`).
-	health.died.connect(func() -> void: died.emit())
 
 
 func _enter_tree() -> void:
@@ -224,41 +202,6 @@ func sight() -> Dictionary:
 ## (`stun.take`).
 func take_stun(blind: float, deaf: float) -> void:
 	stun.take(blind, deaf)
-
-
-# --- Hittable contract: `health` (interface 3) ---------------------------------------------------
-# TEMPORARY (job callers removes): forwarders for the old names, so a caller not yet moved to
-# `health` still works.
-
-
-## `health.get_surface()`.
-func get_surface() -> Dictionary:
-	return health.get_surface()
-
-
-## `health.get_surface_at(height, direction)`.
-func get_surface_at(height: float, direction: Vector2) -> Dictionary:
-	return health.get_surface_at(height, direction)
-
-
-## `health.take_hit(hit)`.
-func take_hit(hit: HitInfo) -> void:
-	health.take_hit(hit)
-
-
-## `health.take_damage(amount)`.
-func take_damage(amount: float) -> void:
-	health.take_damage(amount)
-
-
-## `health.blood_origin()`.
-func blood_origin() -> Vector2:
-	return health.blood_origin()
-
-
-## `health.damage_taken()`.
-func damage_taken() -> float:
-	return health.damage_taken()
 
 
 # --- Pushable contract (interface 5: a sliding piece, a vehicle, a blast, a walk, punch, kick) ---

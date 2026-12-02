@@ -36,7 +36,7 @@ func configure(s: TestSetup) -> void:
 	s.set_static(Settings, &"setup", {})
 	s.set_static(Settings, &"overlays", {})
 	s.set_static(Settings, &"debug", false)
-	s.actor(&"thrower", &"puppet", Vector2(100, 300), { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", Vector2(100, 300), { "health:maximum": 100_000.0 })
 	s.von_script([])
 
 

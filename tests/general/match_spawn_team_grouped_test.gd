@@ -183,7 +183,7 @@ func _player() -> Node2D:
 	brain.name = "PlayerController"
 	player.add_child(brain)
 	player.position = HUMAN_AT
-	player.set("max_health", 1_000_000.0)
+	player.health.maximum = 1_000_000.0
 	return player
 
 

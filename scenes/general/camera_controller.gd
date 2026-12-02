@@ -208,7 +208,7 @@ func _edge_pan() -> Vector2:
 func _frame_combatants() -> void:
 	var live: Array[Node2D] = []
 	for t in _frame_targets:
-		if is_instance_valid(t) and t.get("is_dead") != true and _framed(t):
+		if is_instance_valid(t) and not ("health" in t and t.health.is_dead) and _framed(t):
 			live.append(t)
 	if live.is_empty():
 		for t in _frame_targets:

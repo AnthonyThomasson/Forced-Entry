@@ -29,5 +29,5 @@ func run(t: TestContext) -> void:
 		parent.remove_child(elder)
 		parent.add_child(elder)
 	await Probe.run(
-		t, move, func(): return elder.is_inside_tree() and not elder.is_dead, false
+		t, move, func(): return elder.is_inside_tree() and not elder.health.is_dead, false
 	)

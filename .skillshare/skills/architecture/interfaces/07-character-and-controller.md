@@ -1,7 +1,7 @@
 7. **Character ↔ Controller**
    The character reads intent from a pluggable **controller child**: any node with `control(character, delta)`. The controller writes
    `movement.move_input` / `movement.aim_point` / `aim_height` (px up; H1) / `movement.run_input` (hold: faster, spends stamina, dry = walk till refilled;
-   only a standing character runs) and calls the action API of its typed components (`movement`, `posture`, `weapon` (`weapon.ammo`), `inventory`, `use`
+   only a standing character runs) and calls the action API of its typed components (`health`, `movement`, `posture`, `weapon` (`weapon.ammo`), `inventory`, `use`
    (`CharacterUse`), `anatomy`, `wardrobe`, `stun`; `typed-components.md`):
    - **Acts:** `posture.set_stance(s) -> bool` (`stand` / `crouch`; idempotent; player's C: `posture.toggle()`), `weapon.melee()` (F), `anatomy.leg_kick() -> bool` (right leg, along the facing;
      false while dead, crouched, busy or kicking; `anatomy.is_kicking()`: tests; **not** the recoil `weapon.kick`),
@@ -14,7 +14,7 @@
      `use.interact_target()` (what Space acts on; 8, 19, 24) and `use.doors` (24), `inventory.set_loadout(kit: CharacterKit)` (`items/character_kit.gd`: carry only
      `slots`, hold `hold_slot`, `spare_types` magazines, the gun loaded with `loaded_magazine`, `grenades` counts, every item in
      `weapon_style`; `MatchBuilder.arm`'s way, 23).
-   - **Reads:** `damage_taken()` (total hit damage), `posture.stance()` / `pose()` (real height) / `firing_pose(direction, run, aim_height)`
+   - **Reads:** `health.damage_taken()` (total hit damage), `posture.stance()` / `pose()` (real height) / `firing_pose(direction, run, aim_height)`
      (lowest pose a line needs, or `NONE`; fired from the higher of it & `pose()`; AI's gate);
      `movement.is_running()` / `stamina_fraction()` / `run_speed()` / `walk_speed()` (px/s, slower while stunned or by outfit weight);
      `weapon.ammo.rounds(slot := -1)` / `capacity(slot)` / `can_reload(slot)` / `spare_magazines()` / `is_reloading()` (slot -1 = held item;
@@ -27,7 +27,7 @@
    - **Wardrobe** (`docs/outfits.md` O15, looks only): `wardrobe.style` (a key of `CharacterStyleConfig.styles`: `zenitex` /
      `trauma` police, `merc` / `borg` defenders' crew; default `zenitex`), `wardrobe.look_seed`, `wardrobe.rank` (police: 0 trooper, 1 sergeant, 2 lead), `wardrobe.set_style(style, seed, rank := 0)`; `wardrobe.outfit` (an `Outfit`): `set_ids(ids)` (replaces
      the whole outfit; `LoadoutConfig.apply` calls both), `look(style)` / `revision` (art's reads), `view()` (garment slot → name,
-     plate slot → `{ type, name, condition }`; the detail card's). `get_surface_at` (3) places a round by
+     plate slot → `{ type, name, condition }`; the detail card's). `health.get_surface_at` (3) places a round by
      height and side (O3, O4); outfit weight slows every pace.
    - **Stun** (flashbang): `take_stun(blind, deaf)` (3) and `stun.is_blind()` / `is_deaf()` / `level()` (0..1
      daze: slowed to `CharacterStunConfig.speed`, no running, aim sway) / `view()` (`{ blind, blind_total, deaf, level }`, for
@@ -40,7 +40,7 @@
    - **Priority:** the AI controller alone writes its character's `process_physics_priority`: 1 while a primed ambusher holds its post
      (LD15, D37), 0 after.
 
-   **What the AI may read of another character:** `facing`, `damage_taken()`, `weapon.ammo.is_reloading()`, `posture.stance()` / `posture.pose()`,
+   **What the AI may read of another character:** `facing`, `health.damage_taken()`, `weapon.ammo.is_reloading()`, `posture.stance()` / `posture.pose()`,
    `inventory.current_item()` and `faction` only while it SEES that character (aim, wounds, a reload and posture are perceived). Three
    reads of an unseen character's `faction` stand for knowing who is on its own team: a footstep's `character` (the `footfall` event,
    10, `docs/hearing.md` H1), a hit's `attacker` and an explosion's `attacker` (`docs/grenades.md`). A member knows its squad
@@ -48,7 +48,7 @@
    only its side's orders; its squad reads the leader's `global_position` / `facing`, members' `global_position` unseen (LD19
    to LD23). Grenade carriers read living civilians' `faction` and `global_position` unseen (G17).
 
-   **Signals:** `hit_landed(body, damage, hand)` (hand 0/1 punch, 2 leg kick, −1 shot), `died` (read `is_dead` / `health`; a dead body
+   **Signals:** `hit_landed(body, damage, hand)` (hand 0/1 punch, 2 leg kick, −1 shot), `health.died` (read `health.is_dead`; a dead body
    falls as a ragdoll, leaves layer 1 and draws beneath the living). Observers attach by node path; public API and signals only.
 
    **The player's controller** (`player_controller.gd`) is the one *gameplay* file touching `Keybinds` (Interact: 24); observers read one action
@@ -56,7 +56,7 @@
 
    **The AI controller** (`ai/goal_controller.gd`, orchestrating `domain-ai`'s sub-domains):
    - Its node in `ai/npc.tscn` authors the group `npc_controllers` (held before it joins the tree). HUDs find it
-     as the NPC's child in that group (`hud_probe.gd`; a player's is never one).
+     as the NPC's child in that group.
    - The other sanctioned one is a civilian's (`ai/civilian/`, `docs/civilians.md`): brainless, outside that group, handed
      its walk by `walk_on` (23).
    - Every NPC is one goal-driven agent: `ai/npc_defender.tscn` and `ai/npc_invader.tscn` inherit

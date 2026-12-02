@@ -50,7 +50,7 @@ func configure(s: TestSetup) -> void:
 		Vector2(330, 240),
 		{
 			"faction": &"household",
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"movement:aim_point": Vector2(90, 300),
 		},
 	)

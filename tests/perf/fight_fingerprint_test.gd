@@ -31,7 +31,7 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 800, 500))
 	s.von_script([])
 	s.actor(&"shooter", &"puppet", Vector2(200.4, 250.6), { "start_slot": 3 })
-	s.actor(&"target", &"puppet", Vector2(600, 250), { "max_health": 10.0 })
+	s.actor(&"target", &"puppet", Vector2(600, 250), { "health:maximum": 10.0 })
 	s.actor(&"bystander", &"defender", Vector2(200, 100))
 	s.actor(&"doomed", &"puppet", Vector2(400, 400))
 
@@ -73,10 +73,10 @@ func run(t: TestContext) -> void:
 	shooter.aim_at(target)
 	await t.frames(5)
 	shooter.shoot()
-	await t.until(func(): return target.is_dead, 3.0)
+	await t.until(func(): return target.health.is_dead, 3.0)
 	# An NPC that dies and is freed in one frame still has its death in the line it vanishes on.
 	var doomed := t.actor(&"doomed")
-	doomed.died.emit()
+	doomed.health.died.emit()
 	doomed.queue_free()
 	await t.frames(5)
 	# Read while recording: a run whose world is torn down without a close (the last test of a

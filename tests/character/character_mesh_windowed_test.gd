@@ -75,7 +75,7 @@ func run(t: TestContext) -> void:
 	await _shoot_zooms(t, "crouched")
 	_character.posture.set_stance(&"stand")
 	_character.health.current = 1.0
-	_character.take_damage(1000.0)
+	_character.health.take_damage(1000.0)
 	await t.seconds(2.5)
 	await _shoot_zooms(t, "fallen")
 	await MainProbe.close(t, _window)
@@ -200,7 +200,7 @@ func _hide_walls(world: Node, mirror: MeshCarrier) -> void:
 ## The first living character the match built.
 func _first_character(world: Node) -> Node2D:
 	for body: Node in PlanProbe.characters_under(world):
-		if not body.get("is_dead"):
+		if not body.health.is_dead:
 			return body as Node2D
 	return null
 

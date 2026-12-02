@@ -61,7 +61,7 @@ static func watcher(root: Node2D) -> Dictionary:
 	]:
 		var other := SightBody.new()
 		other.faction = &"invader"
-		other.is_dead = entry[0] == "dead"
+		other.health.is_dead = entry[0] == "dead"
 		root.add_child(other)
 		other.position = entry[1]
 		other.add_to_group(&"characters")

@@ -34,8 +34,8 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.object(&"in_wardrobe", "wardrobe", IN_WARDROBE)
 	s.object(&"out_wardrobe", "wardrobe", OUT_WARDROBE)
-	s.actor(&"indoor", &"puppet", IN_FROM, { "max_health": 100_000.0 })
-	s.actor(&"outdoor", &"puppet", OUT_FROM, { "max_health": 100_000.0 })
+	s.actor(&"indoor", &"puppet", IN_FROM, { "health:maximum": 100_000.0 })
+	s.actor(&"outdoor", &"puppet", OUT_FROM, { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

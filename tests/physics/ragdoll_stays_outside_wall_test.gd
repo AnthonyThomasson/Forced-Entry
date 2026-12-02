@@ -68,5 +68,5 @@ func _kill(t: TestContext, at: Vector2, blow: Vector2) -> CharacterRagdoll:
 	hit.direction = blow.normalized()
 	hit.damage = 1000.0
 	hit.height = 50.0
-	character.take_hit(hit)
+	character.health.take_hit(hit)
 	return character.anatomy.ragdoll

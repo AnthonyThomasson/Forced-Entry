@@ -57,7 +57,7 @@ func run(t: TestContext) -> void:
 	var slow := t.actor(&"hit_slow")
 	var front := VehicleFrame.forward(t.vehicle(&"slow") as Node2D)
 	t.check(
-		not slow.is_dead and is_equal_approx(slow.health.current, slow.max_health),
+		not slow.health.is_dead and is_equal_approx(slow.health.current, slow.health.maximum),
 		"at 60 px/s the character is unhurt (health %.1f)" % slow.health.current,
 	)
 	t.check(
@@ -66,12 +66,12 @@ func run(t: TestContext) -> void:
 	)
 	var hurt := t.actor(&"hit_mid")
 	t.check(
-		not hurt.is_dead and hurt.health.current < hurt.max_health,
+		not hurt.health.is_dead and hurt.health.current < hurt.health.maximum,
 		"at %.0f px/s it is hurt and lives (health %.1f)" % [mid, hurt.health.current],
 	)
 	var killed := t.actor(&"hit_fast")
 	t.check(
-		killed.is_dead,
+		killed.health.is_dead,
 		"at %.0f px/s it is killed (health %.1f)" % [float(speeds[&"fast"]), killed.health.current],
 	)
 

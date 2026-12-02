@@ -32,7 +32,7 @@ func configure(s: TestSetup) -> void:
 	sofa["size"] = Vector2(50, 120)
 	s.object(&"sofa", sofa, COVER_AT, { "facing": Vector2.RIGHT })
 	s.actor(&"defender", &"defender", DEFENDER_AT)
-	s.actor(&"foe", &"puppet", FOE_AT, { "faction": &"invader", "max_health": 100_000.0 })
+	s.actor(&"foe", &"puppet", FOE_AT, { "faction": &"invader", "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

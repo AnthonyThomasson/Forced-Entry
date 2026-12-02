@@ -103,7 +103,7 @@ func run(t: TestContext) -> void:
 	shooter.shoot()
 	if not t.require(await t.until(func(): return t.happened(&"hit"), 2.0), "the shot lands"):
 		return
-	t.check(t.actor(&"target").health < 50.0, "the target lost health")
+	t.check(t.actor(&"target").health.current < 50.0, "it is hurt")
 ```
 
 - **`describe()`** (all optional): `name`, `domain`, `description`, `tags`, `timeout` (sim s; 10),

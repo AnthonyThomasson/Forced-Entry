@@ -21,14 +21,14 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 900, 600))
-	s.actor(&"gunman", &"puppet", Vector2(150, 200), { "max_health": 100_000.0 })
+	s.actor(&"gunman", &"puppet", Vector2(150, 200), { "health:maximum": 100_000.0 })
 	# One grenade and no gun: `start_rounds` is what `ItemRegistry.inventory_for` hands a new item
 	# (its count for a grenade).
 	s.actor(
 		&"bare",
 		&"puppet",
 		Vector2(150, 450),
-		{ "max_health": 100_000.0, "inventory:start_rounds": 1 },
+		{ "health:maximum": 100_000.0, "inventory:start_rounds": 1 },
 	)
 
 

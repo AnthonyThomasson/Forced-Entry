@@ -83,7 +83,7 @@ func cancel() -> void:
 ## to its end).
 func step(units: int) -> int:
 	var body := (_ask["body"] as WeakRef).get_ref() as Node2D
-	if body == null or not body.is_inside_tree() or body.is_dead:
+	if body == null or not body.is_inside_tree() or body.health.is_dead:
 		done = true
 		return 0
 	if not NavBuilder.ready(_ask["map"]):

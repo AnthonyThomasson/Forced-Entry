@@ -170,18 +170,18 @@ static func clears(t: TestContext, room: String) -> Array:
 ## Lay the leash chase's world into `s`: the open hall `CHASE_HALL`, the puppet `me` (the human
 ## leader, when a squad is bound) at `CHASE_LEAD_AT` aiming at the target, the invader `m` at
 ## `CHASE_NPC_AT`, and the household puppet `target` at `CHASE_TARGET_AT` facing down the hall to
-## `CHASE_FLEE_TO`; nobody is ever killed (`max_health`) and the target never shoots.
+## `CHASE_FLEE_TO`; nobody is ever killed (`health:maximum`) and the target never shoots.
 static func chase_hall(s: TestSetup) -> void:
 	s.arena(CHASE_HALL)
 	Stack.human(s, &"me", CHASE_LEAD_AT, { "movement:aim_point": CHASE_TARGET_AT })
-	s.actor(&"m", &"invader", CHASE_NPC_AT, { "max_health": 1_000_000.0 })
+	s.actor(&"m", &"invader", CHASE_NPC_AT, { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"target",
 		&"puppet",
 		CHASE_TARGET_AT,
 		{
 			"faction": &"household",
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"movement:aim_point": CHASE_FLEE_TO,
 			"facing": Vector2.RIGHT,
 		},

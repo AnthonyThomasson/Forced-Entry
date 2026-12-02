@@ -43,7 +43,7 @@ static func watch(t: TestContext, defenders: Array, seconds: float) -> Dictionar
 		await t.seconds(0.1)
 		elapsed += 0.1
 		for npc in defenders:
-			if not is_instance_valid(npc) or npc.get("is_dead"):
+			if not is_instance_valid(npc) or npc.health.is_dead:
 				continue
 			var brain: Node = TestContext.controller_of(npc)
 			var trail: Array = history.get(npc.name, [])

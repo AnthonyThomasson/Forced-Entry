@@ -231,7 +231,7 @@ static func character_holes(root: Node) -> Array:
 		if (body == null
 				or not body.is_in_group(&"characters")
 				or body.is_in_group(UNCARVED)
-				or body.get(&"is_dead")
+				or body.health.is_dead
 				or TwinSpace.real_velocity_of(body).length() >= REST_SPEED):
 			continue
 		var hull := NavHoles.hull_of(body)

@@ -127,9 +127,9 @@ func run(t: TestContext) -> void:
 	var stats := await Perf.frame_stats(t, MEASURE_FRAMES)
 	GameLog.say(
 		"PERF 10v10 viewed NPC match window: the view alive %s, the viewed NPC dead %s"
-			% [is_instance_valid(views[0]), viewed.is_dead],
+			% [is_instance_valid(views[0]), viewed.health.is_dead],
 	)
-	t.check(not viewed.is_dead, "premise: the viewed invader lived through the window")
+	t.check(not viewed.health.is_dead, "premise: the viewed invader lived through the window")
 	Perf.within_frames(t, "10v10 match, viewed NPC", stats, P95_BUDGET_MS)
 	var grown := Perf.nodes() - nodes_before
 	t.trace("node growth", grown)

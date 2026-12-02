@@ -34,8 +34,8 @@ func configure(s: TestSetup) -> void:
 	thin["size"] = Vector2(90.0, DEPTH)
 	for i in Explosion.MAX_CLEARED + EXTRA:
 		s.object(StringName("wardrobe%d" % i), thin, Vector2(BURST.x, FIRST_Y + PITCH * i))
-	s.actor(&"thrower", &"puppet", Vector2(60, 60), { "max_health": 100_000.0 })
-	s.actor(&"victim", &"puppet", VICTIM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", Vector2(60, 60), { "health:maximum": 100_000.0 })
+	s.actor(&"victim", &"puppet", VICTIM, { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

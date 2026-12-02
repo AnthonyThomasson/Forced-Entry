@@ -25,7 +25,7 @@ func configure(s: TestSetup) -> void:
 	for lane: StringName in LANES:
 		s.actor(
 			StringName("body_%s" % lane), &"puppet", Vector2(BODY_X, LANES[lane][0]),
-			{ "max_health": 10_000.0, "facing": Vector2.LEFT },
+			{ "health:maximum": 10_000.0, "facing": Vector2.LEFT },
 		)
 
 

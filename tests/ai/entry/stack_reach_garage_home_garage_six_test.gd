@@ -47,17 +47,17 @@ func configure(s: TestSetup) -> void:
 	s.house(1, "garage_home")
 	s.von_down()
 	s.switch(&"ai.hostile_on_trespass", false)
-	s.actor(&"near", &"invader", Vector2(615, -295), { "max_health": 1_000_000.0 })
-	s.actor(&"wrong", &"invader", Vector2(420, -300), { "max_health": 1_000_000.0 })
-	s.actor(&"far", &"invader", Vector2(660, -100), { "max_health": 1_000_000.0 })
-	s.actor(&"beyond", &"invader", Vector2(380, -470), { "max_health": 1_000_000.0 })
-	s.actor(&"far_end", &"invader", Vector2(-160, -560), { "max_health": 1_000_000.0 })
-	s.actor(&"outside", &"invader", Vector2(100, 80), { "max_health": 1_000_000.0 })
+	s.actor(&"near", &"invader", Vector2(615, -295), { "health:maximum": 1_000_000.0 })
+	s.actor(&"wrong", &"invader", Vector2(420, -300), { "health:maximum": 1_000_000.0 })
+	s.actor(&"far", &"invader", Vector2(660, -100), { "health:maximum": 1_000_000.0 })
+	s.actor(&"beyond", &"invader", Vector2(380, -470), { "health:maximum": 1_000_000.0 })
+	s.actor(&"far_end", &"invader", Vector2(-160, -560), { "health:maximum": 1_000_000.0 })
+	s.actor(&"outside", &"invader", Vector2(100, 80), { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"lead",
 		&"puppet",
 		Vector2(-900, 300),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 	s.squads({ "human": &"lead" })
 

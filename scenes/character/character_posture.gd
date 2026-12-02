@@ -72,7 +72,7 @@ func tick(delta: float) -> void:
 func set_stance(wanted: StringName) -> bool:
 	if wanted == _stance:
 		return true
-	if (character.is_dead
+	if (character.health.is_dead
 			or character.use.is_busy()
 			or _cooldown > 0.0
 			or not CharacterPostureConfig.postures.has(wanted)):

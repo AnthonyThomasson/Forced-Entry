@@ -17,10 +17,10 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 900, 500))
 	s.von_script([{ "pick": "stay" }])
-	s.actor(&"defender", &"defender", Vector2(200, 250), { "max_health": 1_000_000.0 })
+	s.actor(&"defender", &"defender", Vector2(200, 250), { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"intruder", &"puppet", Vector2(550, 180),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 	s.actor(&"passerby", &"civilian", Vector2(550, 320))
 

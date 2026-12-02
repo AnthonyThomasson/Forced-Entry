@@ -38,7 +38,7 @@ func run(t: TestContext) -> void:
 	# The picture's aim lands on the body the cursor's line meets, a little off its centre.
 	await PlayerPointer.aim(t, you, CIV, Vector2.INF, 16.0)
 	for i in SHOTS:
-		if civ.is_dead:
+		if civ.health.is_dead:
 			break
 		Input.action_press(Keybinds.FIRE)
 		await t.frames(2)
@@ -49,4 +49,7 @@ func run(t: TestContext) -> void:
 		t.happened(&"shot", func(d: Dictionary) -> bool: return d["attacker"] == you),
 		"premise: the player fired",
 	)
-	t.check(civ.is_dead, "the player's rounds kill the civilian (health %.0f)" % civ.health.current)
+	t.check(
+		civ.health.is_dead,
+		"the player's rounds kill the civilian (health %.0f)" % civ.health.current,
+	)

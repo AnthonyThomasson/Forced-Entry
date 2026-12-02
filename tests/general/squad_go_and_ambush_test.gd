@@ -284,8 +284,8 @@ func _check_leader_death(t: TestContext, squad: Node) -> void:
 	if not t.require(not again.is_empty(), "a new held stack replaces the released one (issue)"):
 		return
 	var before := Order.orders(t).size()
-	me.take_damage(1.0e9)
-	if not t.require(me.is_dead, "the leader is dead (premise)"):
+	me.health.take_damage(1.0e9)
+	if not t.require(me.health.is_dead, "the leader is dead (premise)"):
 		return
 	await t.frames(2)
 	var released := Order.orders(t).slice(before).filter(

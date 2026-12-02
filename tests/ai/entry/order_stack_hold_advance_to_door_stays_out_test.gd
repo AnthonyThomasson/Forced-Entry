@@ -49,12 +49,12 @@ func configure(s: TestSetup) -> void:
 		{ "pick": "retreat" },
 	])
 	s.switch(&"ai.hostile_on_trespass", false)
-	s.actor(&"a", &"invader", Vector2(960, 60), { "max_health": 1_000_000.0 })
+	s.actor(&"a", &"invader", Vector2(960, 60), { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"lead",
 		&"puppet",
 		Vector2(1400, 800),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 	s.squads({ "human": &"lead" })
 	HeldFight.defender(s, &"d")

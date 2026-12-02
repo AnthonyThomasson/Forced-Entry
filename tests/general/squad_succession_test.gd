@@ -78,8 +78,8 @@ func _give_order(t: TestContext, squad: Node, trooper: Node) -> bool:
 func _check_succession(t: TestContext, squad: Node, npcs: Array) -> bool:
 	var lead: Node = npcs[0]
 	var sergeant: Node = npcs[1]
-	lead.take_damage(1.0e9)
-	if not t.require(lead.is_dead, "the lead is dead"):
+	lead.health.take_damage(1.0e9)
+	if not t.require(lead.health.is_dead, "the lead is dead"):
 		return false
 	await t.frames(1)
 	t.check(

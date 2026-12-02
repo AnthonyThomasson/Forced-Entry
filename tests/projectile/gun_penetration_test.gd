@@ -33,7 +33,7 @@ func configure(s: TestSetup) -> void:
 	for gun: StringName in GUNS:
 		s.actor(GUNS[gun][0], &"puppet", Vector2(600, y), { "start_slot": GUNS[gun][2] })
 		# Just beyond the east wall (it runs along x = 800, 12 px thick).
-		s.actor(GUNS[gun][1], &"puppet", Vector2(840, y), { "max_health": 400.0 })
+		s.actor(GUNS[gun][1], &"puppet", Vector2(840, y), { "health:maximum": 400.0 })
 		y += 150.0
 
 
@@ -55,16 +55,16 @@ func run(t: TestContext) -> void:
 
 	var rifle_target := t.actor(GUNS[&"rifle"][1])
 	t.check(
-		rifle_target.health.current < rifle_target.max_health,
+		rifle_target.health.current < rifle_target.health.maximum,
 		"the rifle's round went through the wall and wounded the target (%.0f / %.0f)"
-			% [rifle_target.health.current, rifle_target.max_health],
+			% [rifle_target.health.current, rifle_target.health.maximum],
 	)
 	for gun: StringName in [&"pistol", &"smg"]:
 		var target := t.actor(GUNS[gun][1])
 		t.check(
-			target.health.current == target.max_health,
+			target.health.current == target.health.maximum,
 			"the wall stopped the %s's rounds (target at %.0f / %.0f)"
-				% [gun, target.health.current, target.max_health],
+				% [gun, target.health.current, target.health.maximum],
 		)
 		t.check(
 			t.actor(GUNS[gun][0]).weapon.ammo.rounds(GUNS[gun][2])

@@ -78,8 +78,8 @@ static func begin(
 	for i in npcs.size():
 		# A death seen on the signal still lands in `D:` when the NPC is freed before a frame reads
 		# it.
-		if npcs[i].has_signal("died"):
-			npcs[i].died.connect(recorder._on_died.bind(i))
+		if "health" in npcs[i]:
+			npcs[i].health.died.connect(recorder._on_died.bind(i))
 	recorder._tree.physics_frame.connect(recorder._on_frame)
 	t.world.tree_exiting.connect(recorder.close)
 	t.world.set_meta(META, recorder)
@@ -142,7 +142,7 @@ func _on_frame() -> void:
 		var npc: Variant = _npcs[i]
 		fields.append("%d %s" % [i, _state(npc)])
 		var dead: bool = _died_signalled.has(i) or (
-			is_instance_valid(npc) and npc.get("is_dead") == true
+			is_instance_valid(npc) and ("health" in npc and npc.health.is_dead)
 		)
 		if dead and not _was_dead[i]:
 			_was_dead[i] = true

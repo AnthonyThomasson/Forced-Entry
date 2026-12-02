@@ -147,7 +147,7 @@ func vehicle(
 
 ## Place a character `id` at `position`. `kind`: `puppet` (scripted), `player` (human-driven),
 ## `defender` / `invader` (the AI presets), `civilian` (a district's civilian) or a scene path.
-## `props` are set on the character before it enters the tree (e.g. `max_health`, `start_slot`,
+## `props` are set on the character before it enters the tree (e.g. `health:maximum`, `start_slot`,
 ## `faction`).
 func actor(
 	id: StringName,

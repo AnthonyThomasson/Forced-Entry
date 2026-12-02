@@ -41,7 +41,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"ai.hostile_on_trespass", false)
 	s.actor(&"npc", &"invader", NPC, { "movement:speed": 0.0, "facing": Vector2.LEFT })
 	s.actor(&"boss", &"puppet", Vector2(1000, 330), { "faction": &"invader" })
-	s.actor(&"foe", &"puppet", FOE_AWAY, { "faction": &"household", "max_health": 1_000_000.0 })
+	s.actor(&"foe", &"puppet", FOE_AWAY, { "faction": &"household", "health:maximum": 1_000_000.0 })
 
 
 func run(t: TestContext) -> void:

@@ -88,7 +88,7 @@ func configure(s: TestSetup) -> void:
 		&"thrower",
 		&"puppet",
 		Vector2(-3000, -3000),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 
 
@@ -221,12 +221,12 @@ func _throw_from(t: TestContext, characters: Array) -> Vector2:
 	var target: Node2D = null
 	var crowd := -1
 	for c: Node2D in characters:
-		if c.is_dead:
+		if c.health.is_dead:
 			continue
 		var near := 0
 		for o: Node2D in characters:
 			if (o != c
-					and not o.is_dead
+					and not o.health.is_dead
 					and o.global_position.distance_to(c.global_position) < 300.0):
 				near += 1
 		if near > crowd:

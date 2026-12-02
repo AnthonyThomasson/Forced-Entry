@@ -27,10 +27,10 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 1000))
 	s.switch(&"nav.rebake", false)
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
 	s.actor(&"near", &"puppet", AIM + Vector2(0, -80))
-	s.actor(&"mid", &"puppet", AIM + Vector2(0, 200), { "max_health": 100.0 })
-	s.actor(&"far", &"puppet", AIM + Vector2(0, 400), { "max_health": 100.0 })
+	s.actor(&"mid", &"puppet", AIM + Vector2(0, 200), { "health:maximum": 100.0 })
+	s.actor(&"far", &"puppet", AIM + Vector2(0, 400), { "health:maximum": 100.0 })
 	s.object(&"chair", "chair", AIM + Vector2(160, 0))
 
 
@@ -70,7 +70,7 @@ func _check_near(t: TestContext, blast: Vector2) -> void:
 			"inside the kill radius it takes the full %.0f (%.0f)"
 				% [Probe.BLAST_DAMAGE, near_hits[0]["data"]["damage"]],
 		)
-	t.check(near.is_dead, "and a character of 50 HP does not survive it")
+	t.check(near.health.is_dead, "and a character of 50 HP does not survive it")
 
 
 ## The dummy 200 px away takes the linear fall-off's share and lives.
@@ -93,8 +93,8 @@ func _check_mid(t: TestContext, blast: Vector2) -> void:
 			"less than the full blast",
 		)
 	t.check(
-		mid.health.current < mid.max_health and not mid.is_dead,
-		"so it is hurt, not dead (%.0f / %.0f)" % [mid.health.current, mid.max_health],
+		mid.health.current < mid.health.maximum and not mid.health.is_dead,
+		"so it is hurt, not dead (%.0f / %.0f)" % [mid.health.current, mid.health.maximum],
 	)
 
 

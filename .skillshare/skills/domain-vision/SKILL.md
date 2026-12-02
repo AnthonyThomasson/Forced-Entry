@@ -8,12 +8,12 @@ description: Use when editing scenes/vision/, retuning the player's view (cone, 
 The screen shows only what the human's character sees; the rest is the world as it stands, where it was last seen, in greyscale
 (black where it never looked), and nothing that moves is drawn out of view. The spec is `docs/player-vision.md` (V1 to V12, each with its tests, which are in `tests/vision/`
 through `tests/_vision/vision_probe.gd`); the numbers live in `VisionConfig` and the spec, not here; the decision is
-`docs/adr/0011-the-vision-domain.md`. Interfaces: 7 (`sight()`, `facing`, `died`), 11 (`ViewLayers`, `SightRay`, `SeenArea`), 13 (the `vision.enabled` switch, `TestSetup.view`), 23 (the handle's `view`), 25 (this
+`docs/adr/0011-the-vision-domain.md`. Interfaces: 7 (`sight()`, `facing`, `health.died`), 11 (`ViewLayers`, `SightRay`, `SeenArea`), 13 (the `vision.enabled` switch, `TestSetup.view`), 23 (the handle's `view`), 25 (this
 domain's own).
 
 A **leaf**, like Lighting: it imports General, Godot and Art's `ToonMask`, reads the viewer duck-typed (`global_position`, `facing`,
-`sight()`, `is_dead`, the signals `died` and `tree_exiting`) and the world through the physics space and `get_surface()`. Its one
-caller is `MatchBuilder` (`PlayerView.watch(world, character)`, for Main's human and the Testing world's viewer); nothing in
+`sight()`, `health.is_dead`, the signals `health.died` and `tree_exiting`) and the world through the physics space and `get_surface()`. Its one
+caller is `MatchBuilder` (`PlayerView.watch(world, character)`); nothing in
 another domain knows `PlayerView`. Character, Items, Projectile, Physics and Vehicles set their own `ViewLayers` bits; the AI's
 debug overlays, Navigation and the UI are overlays (`ViewLayers.overlay`); General holds `SightRay` and `SeenArea`.
 
@@ -68,7 +68,7 @@ read through `character.sight()`: any character can be the viewer.
   Angles are built without lambda sort/map; `polygon_reuses`, `memo_hits`, `validations` count for tests.
 - **The look (V12):** two masks the toon shaders read (`ground.md`): the live window and the seen mask over the floors' bounds
   at `seen_scale` texels a px, never cleared; clear in the cone, the remembered world greyed outside, black unseen.
-- **The lift:** `died` or `tree_exiting` on the viewer runs `SeenArea.clear()` at once and frees the view (its viewports) and clears the
+- **The lift:** `health.died` or `tree_exiting` on the viewer runs `SeenArea.clear()` at once and frees the view (its viewports) and clears the
   masks that frame; a viewer already dead gets no view (`watch` returns null). A view whose node is disabled (the perf guard's "off")
   clears `SeenArea` too, and the whole world is drawn again.
 

@@ -82,13 +82,13 @@ func _physics_process(_delta: float) -> void:
 ## Build the view of `character` (any one: the viewer) under `root`; null while
 ## `VisionConfig.enabled` is off and for a character already dead (no view of the dead).
 static func watch(root: Node, character: Node2D) -> PlayerView:
-	if not VisionConfig.enabled or character.get("is_dead"):
+	if not VisionConfig.enabled or ("health" in character and character.health.is_dead):
 		return null
 	var view := PlayerView.new()
 	view.name = "PlayerView"
 	view._viewer = character
-	if character.has_signal(&"died"):
-		character.connect(&"died", view._lift)
+	if "health" in character:
+		character.health.died.connect(view._lift)
 	# A viewer freed or taken out of the tree is not there to see by: the view lifts as on death.
 	character.tree_exiting.connect(view._lift)
 	root.add_child(view)

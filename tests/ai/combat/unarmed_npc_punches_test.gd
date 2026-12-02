@@ -28,7 +28,7 @@ func configure(s: TestSetup) -> void:
 		&"stranger",
 		&"puppet",
 		Vector2(338, 300),
-		{ "start_slot": 1, "faction": &"invader", "max_health": 400.0 },
+		{ "start_slot": 1, "faction": &"invader", "health:maximum": 400.0 },
 	)
 
 

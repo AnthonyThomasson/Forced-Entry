@@ -81,7 +81,7 @@ func _twin(t: TestContext, viewed: bool) -> Dictionary:
 	s.switch(&"vision.enabled", viewed)
 	# A round strikes at one height, so the zone it strikes is the same every run.
 	s.actor(&"eye", &"puppet", TWIN_EYE, { "start_slot": 1 })
-	s.actor(&"walker", &"puppet", TWIN_WALKER, { "start_slot": 1, "max_health": 100_000.0 })
+	s.actor(&"walker", &"puppet", TWIN_WALKER, { "start_slot": 1, "health:maximum": 100_000.0 })
 	s.actor(&"shooter", &"puppet", TWIN_SHOOTER, { "start_slot": 3 })
 	s.view(&"eye")
 	var world: Node2D = await Probe.build_world(t, s)

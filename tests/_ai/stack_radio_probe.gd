@@ -12,7 +12,7 @@ const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 ## case.
 static func speaker(suite: GdUnitTestSuite, dead := false) -> Speaker:
 	var s: Speaker = suite.auto_free(Speaker.new())
-	s.is_dead = dead
+	s.health.is_dead = dead
 	return s
 
 
@@ -63,5 +63,12 @@ static func claim(from: Node, fields: Dictionary) -> Dictionary:
 ## A character on the radio as a listener reads it.
 class Speaker:
 	extends Node
+
+	var health := Health.new()
+
+
+## The part of a character the radio reads: `is_dead`.
+class Health:
+	extends RefCounted
 
 	var is_dead := false

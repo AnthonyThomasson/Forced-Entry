@@ -10,7 +10,7 @@ extends GameTest
 ## Recorded Von, the whole pipeline; no switch. Premises: the hit (a `hit` event on the lead, nobody
 ## known firing, as `tests/_ai/order_probe.gd`'s `gunfire_near` posts one) lands while the others
 ## are still far from the doorway, more than an awareness radius off, so only the lead is under
-## fire; the lead is never killed (`max_health`).
+## fire; the lead is never killed (`health:maximum`).
 
 const Follow := preload("res://tests/_ai/follow_probe.gd")
 const FollowWatch := preload("res://tests/_ai/follow_watch_probe.gd")
@@ -34,7 +34,7 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
-	s.actor(&"lead", &"invader", Vector2(960, 150), { "max_health": 1_000_000.0 })
+	s.actor(&"lead", &"invader", Vector2(960, 150), { "health:maximum": 1_000_000.0 })
 	s.set_props(&"lead", "Wardrobe", { "rank": 2 })
 	s.actor(&"sergeant", &"invader", Vector2(100, -120))
 	s.set_props(&"sergeant", "Wardrobe", { "rank": 1 })

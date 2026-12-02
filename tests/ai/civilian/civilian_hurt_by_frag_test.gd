@@ -21,7 +21,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 1000))
 	s.switch(&"nav.rebake", false)
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
 	s.actor(&"near", &"civilian", AIM + Vector2(0, -80))
 	s.actor(&"further", &"civilian", AIM + Vector2(0, 200))
 
@@ -37,10 +37,10 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.3)
 	var near := t.actor(&"near")
 	t.check(not Probe.blast_hits(t, near).is_empty(), "the near civilian takes the blast")
-	t.check(near.is_dead, "and dies (health %.0f)" % near.health.current)
+	t.check(near.health.is_dead, "and dies (health %.0f)" % near.health.current)
 	var further := t.actor(&"further")
 	t.check(not Probe.blast_hits(t, further).is_empty(), "the further one takes the blast too")
 	t.check(
-		further.health.current < further.max_health,
-		"and is hurt (%.0f / %.0f)" % [further.health.current, further.max_health],
+		further.health.current < further.health.maximum,
+		"and is hurt (%.0f / %.0f)" % [further.health.current, further.health.maximum],
 	)

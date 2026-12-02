@@ -59,7 +59,7 @@ func run(t: TestContext) -> void:
 	defender.facing = -side
 	t.puppet(&"defender").aim_at(defender.global_position - side * 80.0)
 	await t.frames(3)
-	var done := func() -> bool: return defender.is_dead
+	var done := func() -> bool: return defender.health.is_dead
 	var samples: Array = await EntryWatch.watch(t, IDS, door, DURATION, done)
 	if not t.require(
 			done.call(),

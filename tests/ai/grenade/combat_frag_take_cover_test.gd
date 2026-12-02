@@ -120,8 +120,8 @@ func _check_covered(t: TestContext, inv: Node, samples: Array) -> void:
 	)
 	t.check(Probe.blast_hits(t, inv).is_empty(), "so the blast did not touch it")
 	t.check(
-		not inv.is_dead and inv.health.current >= inv.max_health - 0.01,
-		"and it is unhurt (%.0f / %.0f)" % [inv.health.current, inv.max_health],
+		not inv.health.is_dead and inv.health.current >= inv.health.maximum - 0.01,
+		"and it is unhurt (%.0f / %.0f)" % [inv.health.current, inv.health.maximum],
 	)
 	await t.seconds(1.5)
 	t.expect_eq(inv.inventory.current_slot(), Probe.PISTOL, "after the bang it is back on its gun")

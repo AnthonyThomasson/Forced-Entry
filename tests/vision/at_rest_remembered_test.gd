@@ -60,11 +60,11 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.switch(&"vision.enabled", true)
 	s.actor(&"you", &"player", Vector2(150, 350))
-	s.actor(&"shooter", &"puppet", Vector2(600, 350), { "max_health": 100_000.0 })
+	s.actor(&"shooter", &"puppet", Vector2(600, 350), { "health:maximum": 100_000.0 })
 	# Too hardy for a stray fragment of the shooter's frag to kill it before the test does: a body
 	# that dies still (not on the run) lets its gun go with no skid, which no place can show moving.
 	s.actor(
-		&"victim", &"puppet", Vector2(1000, 350), { "start_slot": 3, "max_health": 100_000.0 },
+		&"victim", &"puppet", Vector2(1000, 350), { "start_slot": 3, "health:maximum": 100_000.0 },
 	)
 
 
@@ -84,7 +84,7 @@ func run(t: TestContext) -> void:
 	t.puppet(&"victim").walk(Vector2.RIGHT)
 	await _watch(t, 0.5)
 	_corpse = victim
-	victim.take_damage(victim.health.current)
+	victim.health.take_damage(victim.health.current)
 	await _watch(t, 6.0)
 	t.require(
 		victim.anatomy.ragdoll.is_settled(),
@@ -119,7 +119,7 @@ func _watch(t: TestContext, seconds: float) -> void:
 			var kind := _kind_of(node)
 			if kind != "":
 				_check(kind, node as Node2D)
-		if _corpse != null and _corpse.is_dead:
+		if _corpse != null and _corpse.health.is_dead:
 			var asleep: bool = _corpse.anatomy.ragdoll.is_settled()
 			_judge("corpse", _corpse, not asleep)
 

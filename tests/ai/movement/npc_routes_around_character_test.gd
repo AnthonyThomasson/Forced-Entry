@@ -25,12 +25,12 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"ai.territory", false)
 	s.switch(&"ai.hostile_on_sight", false)
 	s.actor(&"npc", &"defender", Vector2(100, BLOCKER.y))
-	s.actor(&"blocker", &"puppet", BLOCKER, { "faction": &"household", "max_health": 1.0e6 })
+	s.actor(&"blocker", &"puppet", BLOCKER, { "faction": &"household", "health:maximum": 1.0e6 })
 	s.actor(
 		&"far",
 		&"puppet",
 		Vector2(1400, BLOCKER.y),
-		{ "faction": &"invader", "max_health": 1.0e6 },
+		{ "faction": &"invader", "health:maximum": 1.0e6 },
 	)
 
 

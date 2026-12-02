@@ -59,14 +59,14 @@ func configure(s: TestSetup) -> void:
 			"start_slot": 3,
 		})
 		s.actor(StringName("%s_target" % row[0]), &"puppet", Vector2(500, row[1]), {
-			"max_health": 400.0,
+			"health:maximum": 400.0,
 		})
 	for row in [[&"wood", SIGHT_WOOD], [&"glass", SIGHT_GLASS]]:
 		s.actor(StringName("%s_watcher" % row[0]), &"invader", Vector2(330, row[1]), {
 			"movement:speed": 0.0, "facing": Vector2.RIGHT,
 		})
 		s.actor(StringName("%s_hidden" % row[0]), &"puppet", Vector2(480, row[1]), {
-			"max_health": 100_000.0,
+			"health:maximum": 100_000.0,
 		})
 
 
@@ -88,15 +88,15 @@ func run(t: TestContext) -> void:
 	)
 	var hollow_target := t.actor(&"hollow_target")
 	t.check(
-		hollow_target.health.current < hollow_target.max_health,
+		hollow_target.health.current < hollow_target.health.maximum,
 		"a pistol round goes on through a hollow door (%.0f / %.0f)"
-			% [hollow_target.health.current, hollow_target.max_health],
+			% [hollow_target.health.current, hollow_target.health.maximum],
 	)
 	var steel_target := t.actor(&"steel_target")
 	t.check(
-		steel_target.health.current == steel_target.max_health,
+		steel_target.health.current == steel_target.health.maximum,
 		"a pistol round stops in a steel door (%.0f / %.0f)"
-			% [steel_target.health.current, steel_target.max_health],
+			% [steel_target.health.current, steel_target.health.maximum],
 	)
 	var ammo: CharacterAmmo = t.actor(&"steel_shooter").weapon.ammo
 	t.check(

@@ -73,19 +73,19 @@ func configure(s: TestSetup) -> void:
 		&"shooter",
 		&"puppet",
 		SHOOTER_AT,
-		{ "facing": Vector2.RIGHT, "movement:aim_point": TARGET_AT, "max_health": 100_000.0 },
+		{ "facing": Vector2.RIGHT, "movement:aim_point": TARGET_AT, "health:maximum": 100_000.0 },
 	)
 	s.actor(
 		&"target",
 		&"puppet",
 		TARGET_AT,
-		{ "facing": Vector2.LEFT, "movement:aim_point": SHOOTER_AT, "max_health": 1.0e9 },
+		{ "facing": Vector2.LEFT, "movement:aim_point": SHOOTER_AT, "health:maximum": 1.0e9 },
 	)
 	s.actor(
 		&"thrower",
 		&"puppet",
 		THROWER_AT,
-		{ "facing": Vector2.RIGHT, "movement:aim_point": THROW_TO, "max_health": 100_000.0 },
+		{ "facing": Vector2.RIGHT, "movement:aim_point": THROW_TO, "health:maximum": 100_000.0 },
 	)
 	var i := 0
 	for kind: StringName in StyleProbe.GRENADES:
@@ -94,7 +94,7 @@ func configure(s: TestSetup) -> void:
 				_dummy(kind, style),
 				&"puppet",
 				DUMMY_PARK + DUMMY_PARK_STEP * i,
-				{ "max_health": 1.0e9 },
+				{ "health:maximum": 1.0e9 },
 			)
 			i += 1
 

@@ -8,7 +8,7 @@ class_name Hittable extends RefCounted
 
 ## What takes a blow struck at `body`: its `health` component when it holds a `CharacterHealth`,
 ## else `body` itself.
-static func of(body: Node) -> Object:
+static func of(body: Object) -> Object:
 	if body != null and "health" in body:
 		var held: Variant = body.get("health")
 		if held is CharacterHealth:

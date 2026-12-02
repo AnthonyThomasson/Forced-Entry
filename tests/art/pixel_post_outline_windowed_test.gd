@@ -290,7 +290,7 @@ func _first_character(world: Node) -> Node2D:
 	for body: Node in bodies:
 		body.health.current = 1.0e9
 	for body: Node in bodies:
-		if not body.get("is_dead"):
+		if not body.health.is_dead:
 			return body as Node2D
 	return null
 

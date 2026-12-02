@@ -110,7 +110,7 @@ func _shoot(body: Dictionary, rng: RandomNumberGenerator) -> void:
 	hit.direction = blow
 	hit.damage = 1000.0
 	hit.height = rng.randf_range(20.0, 60.0)
-	character.take_hit(hit)
+	character.health.take_hit(hit)
 	body["ragdoll"] = character.anatomy.ragdoll
 
 

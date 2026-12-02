@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 	if due:
 		_check = CHECK_INTERVAL
 	if reservation.opening == "":
-		if due and _char.get("is_dead") != true:
+		if due and not ("health" in _char and _char.health.is_dead):
 			_look_for_team()
 		return
 	_keep_reservation(delta, due)
@@ -286,7 +286,7 @@ func _walk_distance(to: Vector2) -> float:
 ## One tick of a held reservation: leave it, follow the radio, and say where the human stands. `due`
 ## is true on the ticks that may afford a path query.
 func _keep_reservation(delta: float, due: bool) -> void:
-	if _char.get("is_dead") == true:
+	if "health" in _char and _char.health.is_dead:
 		_withdraw("abort")
 		return
 	var stack := _stack()

@@ -35,7 +35,7 @@ func configure(s: TestSetup) -> void:
 	s.set_static(Settings, &"setup", {})
 	s.set_static(Settings, &"overlays", {})
 	s.set_static(Settings, &"debug", false)
-	s.actor(&"dying", &"puppet", Vector2(300, 300), { "max_health": 10.0, "start_slot": 6 })
+	s.actor(&"dying", &"puppet", Vector2(300, 300), { "health:maximum": 10.0, "start_slot": 6 })
 	s.actor(&"living", &"puppet", Vector2(600, 300), { "start_slot": 6 })
 	s.von_script([])
 
@@ -54,9 +54,9 @@ func run(t: TestContext) -> void:
 		return
 	var body := shown[0] as BodyMesh
 	t.require(body.held().visible, "premise: it holds its rifle in the hand")
-	dying.take_damage(1000.0)
+	dying.health.take_damage(1000.0)
 	await t.frames(2)
-	t.require(dying.is_dead and dying.anatomy.ragdoll != null, "premise: it fell as a ragdoll")
+	t.require(dying.health.is_dead and dying.anatomy.ragdoll != null, "premise: it fell as ragdoll")
 	t.check(body.visible, "a dead character's body stays shown")
 	t.check(
 		mirror.proxies_of(dying).size() == 1 and mirror.proxies_of(dying)[0] == body,

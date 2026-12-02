@@ -174,13 +174,17 @@ static func lay_lanes(s: TestSetup, lanes: Array) -> void:
 		s.actor(
 			lane["id"], &"puppet", Vector2(TARGET_X, y),
 			{
-				"max_health": 10_000.0,
+				"health:maximum": 10_000.0,
 				"facing": facing,
 				"movement:aim_point": Vector2(TARGET_X, y) + facing * 300.0,
 			},
 		)
 		s.actor(_witness_id(lane), &"puppet", Vector2(WITNESS_X, y),
-			{ "max_health": 10_000.0, "facing": Vector2.LEFT, "movement:aim_point": Vector2(0, y) })
+			{
+				"health:maximum": 10_000.0,
+				"facing": Vector2.LEFT,
+				"movement:aim_point": Vector2(0, y),
+			})
 
 
 ## The y of shooting lane `i`, top down.
@@ -219,7 +223,7 @@ static func volley(t: TestContext, lanes: Array) -> Dictionary:
 		var target := t.actor(lane["id"])
 		before[lane["id"]] = [
 			target.health.current,
-			target.damage_taken(),
+			target.health.damage_taken(),
 			hits_on(t, target).size(),
 			hits_on(t, t.actor(_witness_id(lane))).size(),
 		]
@@ -245,7 +249,7 @@ static func volley(t: TestContext, lanes: Array) -> Dictionary:
 		var hits := hits_on(t, target)
 		out[lane["id"]] = {
 			"lost": float(was[0]) - target.health.current,
-			"wounded": target.damage_taken() > float(was[1]) + 0.001,
+			"wounded": target.health.damage_taken() > float(was[1]) + 0.001,
 			"through": hits_on(t, t.actor(_witness_id(lane))).size() > int(was[3]),
 			"hit": hits[int(was[2])] if hits.size() > int(was[2]) else {},
 		}

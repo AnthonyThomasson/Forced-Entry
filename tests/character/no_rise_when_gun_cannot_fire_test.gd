@@ -46,15 +46,15 @@ func configure(s: TestSetup) -> void:
 		var key := StringName("sofa_%d" % int(lane.y))
 		s.object(key, sofa, Vector2(SOFA_X, lane.y), { "facing": Vector2.RIGHT })
 		s.actor(StringName("target_%d" % int(lane.y)), &"puppet", Vector2(TARGET_X, lane.y), {
-			"max_health": 100_000.0,
+			"health:maximum": 100_000.0,
 		})
 	s.actor(
 		&"empty",
 		&"puppet",
 		EMPTY_SHOOTER,
-		{ "start_slot": 3, "max_health": 100_000.0, "inventory:start_rounds": 0 },
+		{ "start_slot": 3, "health:maximum": 100_000.0, "inventory:start_rounds": 0 },
 	)
-	s.actor(&"slow", &"puppet", SLOW_SHOOTER, { "start_slot": 3, "max_health": 100_000.0 })
+	s.actor(&"slow", &"puppet", SLOW_SHOOTER, { "start_slot": 3, "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

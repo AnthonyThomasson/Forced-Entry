@@ -25,7 +25,8 @@ extends Node
 ##            also records its outcome and its cost, to compare an instrumented run with an
 ##            uninstrumented one, all from its world on: `shots` (the EventBus autoload's `shot`
 ##            posts; null without an EventBus), `deaths` (the nodes of the group `characters` whose
-##            `is_dead` is true when it ends; null when the group is empty), `wall` (real seconds),
+##            `health.is_dead` is true when it ends; null when the group is empty), `wall` (real
+##            seconds),
 ##            `frames` (process frames),
 ##            `physics_peak_ms` and `process_peak_ms` (the engine's TIME_PHYSICS_PROCESS and
 ##            TIME_PROCESS monitors averaged over its physics and process frames; each monitor holds
@@ -437,7 +438,7 @@ class Matches:
 			return null
 		var dead := 0
 		for c in characters:
-			if c.get("is_dead") == true:
+			if "health" in c and c.health.is_dead:
 				dead += 1
 		return dead
 

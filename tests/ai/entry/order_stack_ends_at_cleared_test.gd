@@ -55,7 +55,7 @@ func run(t: TestContext) -> void:
 			"the invader claims the back door under the order",
 	):
 		return
-	t.actor(&"lead").take_damage(1.0e9)
+	t.actor(&"lead").health.take_damage(1.0e9)
 	if not t.require(
 			squad.leader() == a,
 			"set-up: the human leader is killed and the invader leads (LD4; %s)"

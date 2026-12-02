@@ -25,8 +25,8 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.vehicle(&"car", &"car", Vector2(450, 300))
 	s.actor(&"me", &"puppet", Vector2(150, 80))
-	s.actor(&"block_front", &"puppet", Vector2(80, 540), { "max_health": 100_000.0 })
-	s.actor(&"block_rear", &"puppet", Vector2(160, 540), { "max_health": 100_000.0 })
+	s.actor(&"block_front", &"puppet", Vector2(80, 540), { "health:maximum": 100_000.0 })
+	s.actor(&"block_rear", &"puppet", Vector2(160, 540), { "health:maximum": 100_000.0 })
 
 
 ## Press Space for the seated character and watch the doors until it is out. Returns the

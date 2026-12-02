@@ -32,7 +32,7 @@ func configure(s: TestSetup) -> void:
 	s.actor(&"at_chair", &"puppet", Vector2(100, 70), { "start_slot": 3 })
 	s.object(&"chair", "chair", Vector2(400, 70))
 	s.actor(&"at_body", &"puppet", Vector2(100, 200), { "start_slot": 3 })
-	s.actor(&"body", &"puppet", Vector2(400, 200), { "max_health": 500.0 })
+	s.actor(&"body", &"puppet", Vector2(400, 200), { "health:maximum": 500.0 })
 	s.actor(&"at_wall", &"puppet", Vector2(100, 330), { "start_slot": 3 })
 
 

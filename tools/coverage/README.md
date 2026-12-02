@@ -324,7 +324,7 @@ The probe writes one per game process into the run's hit folder (`artifacts/tmp/
     number within the process (an Endless process plays three), `verdict` the MatchHUD's `match_ended` text, and
     `duration` its length in game seconds, from its world on (above). `id` is `<seed>-<match>`. A decided or capped
     match also records its outcome and its cost, from its world on too: `shots` (the EventBus autoload's `shot` posts during it; null when the game has no
-    EventBus), `deaths` (the nodes of the group `characters` whose `is_dead` is true as it ends; null when the group
+    EventBus), `deaths` (the nodes of the group `characters` whose `health.is_dead` is true as it ends; null when the group
     is empty), `wall` (real seconds),
     `frames` (process frames), and `physics_peak_ms` / `process_peak_ms` (the engine's `TIME_PHYSICS_PROCESS` and
     `TIME_PROCESS` monitors averaged over its physics and process frames; the engine sets each monitor once a second

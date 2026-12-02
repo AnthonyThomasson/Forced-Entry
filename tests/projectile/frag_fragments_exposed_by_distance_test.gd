@@ -49,10 +49,10 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1400, 1000))
 	s.switch(&"nav.rebake", false)
-	s.actor(&"thrower", &"puppet", Vector2(30, 30), { "max_health": 1.0e9 })
+	s.actor(&"thrower", &"puppet", Vector2(30, 30), { "health:maximum": 1.0e9 })
 	for band in BANDS.size():
 		for j in DUMMIES:
-			s.actor(_id(band, j), &"puppet", _place(band, j), { "max_health": 1.0e9 })
+			s.actor(_id(band, j), &"puppet", _place(band, j), { "health:maximum": 1.0e9 })
 
 
 func run(t: TestContext) -> void:
@@ -88,7 +88,7 @@ func _tally(t: TestContext, band: int) -> Dictionary:
 	var out := { "damage": 0.0, "hits": 0, "upper": 0, "feet": 0 }
 	for j in DUMMIES:
 		var victim := t.actor(_id(band, j))
-		out["damage"] += victim.max_health - victim.health.current
+		out["damage"] += victim.health.maximum - victim.health.current
 		for e in t.events_of(
 				&"hit",
 				func(d): return d.get("victim") == victim and d.get("outcome") != &"blast",

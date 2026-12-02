@@ -241,7 +241,7 @@ func _ambush_order_option(ctx: Dictionary, order: Dictionary, rooms: Array) -> D
 ## are known before anyone claims (E20).
 func _has_place(order: Dictionary, g: Dictionary, ctx: Dictionary) -> bool:
 	var to: Array = (order.get("to", []) as Array).filter(
-		func(m): return is_instance_valid(m) and m.get("is_dead") != true,
+		func(m): return is_instance_valid(m) and not ("health" in m and m.health.is_dead),
 	)
 	var stack: RefCounted = _ledger.stack(String(order.get("opening", "")), g)
 	return StackLayout.holds_slot(

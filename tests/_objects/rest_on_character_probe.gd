@@ -40,7 +40,7 @@ static func leave(t: TestContext, id: StringName, how: StringName) -> void:
 		WALKS:
 			t.puppet(id).walk(Vector2.UP)
 		DIES:
-			who.take_damage(1000.0)
+			who.health.take_damage(1000.0)
 		MOVED:
 			who.global_position += Vector2(0.0, 120.0)
 

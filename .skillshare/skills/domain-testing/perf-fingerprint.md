@@ -24,7 +24,7 @@ window, and does nothing, and costs nothing (no signal connected), unless the en
   a number of nine digits or more, or any number that is an NPC's; shorter ones (a grid cell, `door_0`) stay as they are.
 
   `S:` and `D:` hold what happened since the previous line, the step before the state the line shows: the shots (EventBus
-  `shot`), the muzzle rounded, in the order posted, and the indices of the NPCs that died (seen dead, or by their `died`
+  `shot`), the muzzle rounded, in the order posted, and the indices of the NPCs that died (seen dead, or by their `health.died`
   signal, so one freed the frame it dies still lands). `grenade_match_stress`'s thrower puppet is no NPC of the match and not in
   it (its throws show as shots).
 - **Diffing** (for the same-fight A/B tool): two files are the same fight when equal line for line. The first line that differs

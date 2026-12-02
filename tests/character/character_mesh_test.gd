@@ -52,7 +52,7 @@ func configure(s: TestSetup) -> void:
 	s.actor(&"crouch", &"puppet", Vector2(150, 250), { "facing": Vector2.RIGHT })
 	s.actor(&"walker", &"puppet", Vector2(150, 400), { "facing": Vector2.RIGHT })
 	s.actor(&"dressed", &"puppet", Vector2(350, 250), { "facing": Vector2.RIGHT })
-	s.actor(&"dying", &"puppet", Vector2(550, 250), { "max_health": 10.0 })
+	s.actor(&"dying", &"puppet", Vector2(550, 250), { "health:maximum": 10.0 })
 	s.actor(&"culled", &"puppet", Vector2(550, 100), { "facing": Vector2.RIGHT })
 	s.actor(&"looks", &"puppet", Vector2(750, 250), { "facing": Vector2.RIGHT })
 	s.von_script([])
@@ -486,7 +486,7 @@ func _check_hidden(t: TestContext, mirror: MeshCarrier, east: BodyMesh) -> void:
 	if dying == null:
 		return
 	t.check(dying.visible, "premise: the living body shows")
-	t.actor(&"dying").take_damage(1000.0)
+	t.actor(&"dying").health.take_damage(1000.0)
 	await t.frames(4)
 	t.check(dying.visible, "a dead character's body stays shown, lying where the ragdoll lays it")
 

@@ -41,8 +41,8 @@ func configure(s: TestSetup) -> void:
 	var sofa := WorldGen.object_definition("sofa").duplicate()
 	sofa["size"] = Vector2(50, 120)
 	s.object(&"sofa", sofa, SOFA_AT, { "facing": Vector2.RIGHT })
-	s.actor(&"hider", &"puppet", HIDER_AT, { "start_slot": 3, "max_health": 100_000.0 })
-	s.actor(&"sniper", &"puppet", SNIPER_AT, { "start_slot": 3, "max_health": 100_000.0 })
+	s.actor(&"hider", &"puppet", HIDER_AT, { "start_slot": 3, "health:maximum": 100_000.0 })
+	s.actor(&"sniper", &"puppet", SNIPER_AT, { "start_slot": 3, "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

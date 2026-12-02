@@ -1,12 +1,11 @@
 class_name CharacterHealth extends RefCounted
-
-## Emitted once when health drops to zero.
-signal died
-
 ## A character's health, hit handling, armour and death (`character.gd`'s `health`): its hit points,
 ## the hittable contract's surface and strike (interface 3: reached through `Hittable.of`), the zone
 ## and side a blow lands on, the wound, the armour worn, and the death that lets the body fall.
 ## Tuning: CharacterHitConfig.
+
+## Emitted once when health drops to zero.
+signal died
 
 const CharacterRagdoll = preload("res://scenes/character/body/character_ragdoll.gd")
 

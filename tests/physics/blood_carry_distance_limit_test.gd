@@ -28,7 +28,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"physics.hit_particles", true)
 	s.set_static(BallisticsPenetrationConfig, "blood_carry_distance", 40.0)
 	s.actor(&"shooter", &"puppet", Vector2(100, 200), { "start_slot": 3 })
-	s.actor(&"target", &"puppet", Vector2(300, 200), { "max_health": 400.0 })
+	s.actor(&"target", &"puppet", Vector2(300, 200), { "health:maximum": 400.0 })
 	s.object(&"wardrobe", "wardrobe", Vector2(460, 200))
 
 

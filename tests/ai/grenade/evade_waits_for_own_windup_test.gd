@@ -52,7 +52,7 @@ func configure(s: TestSetup) -> void:
 	])
 	s.switch(&"ai.hostile_on_trespass", false)
 	s.actor(&"i", &"invader", I_AT, { "facing": Vector2.RIGHT })
-	s.actor(&"mate", &"puppet", MATE_AT, { "faction": &"invader", "max_health": 1_000_000.0 })
+	s.actor(&"mate", &"puppet", MATE_AT, { "faction": &"invader", "health:maximum": 1_000_000.0 })
 	GrenadeAi.hostile(s, &"h", H_AT, I_AT)
 
 

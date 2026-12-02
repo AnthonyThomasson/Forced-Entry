@@ -49,7 +49,7 @@ func configure(s: TestSetup) -> void:
 			{ "facing": Vector2.LEFT },
 		)
 		s.actor(StringName("body_%s" % lane), &"puppet", Vector2(BODY_X, y),
-				{ "max_health": 1_000_000.0, "facing": Vector2.LEFT })
+				{ "health:maximum": 1_000_000.0, "facing": Vector2.LEFT })
 
 
 func run(t: TestContext) -> void:

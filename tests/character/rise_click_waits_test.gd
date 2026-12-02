@@ -61,7 +61,7 @@ func configure(s: TestSetup) -> void:
 	sofa["size"] = Vector2(50, 120)
 	for lane: Array in [[&"sofa", PLAYER_Y], [&"other_sofa", PUPPET_Y]]:
 		s.object(lane[0], sofa, Vector2(SOFA_X, lane[1]), { "facing": Vector2.RIGHT })
-	var tough := { "max_health": 100_000.0 }
+	var tough := { "health:maximum": 100_000.0 }
 	var armed := tough.merged({ "start_slot": PISTOL_SLOT })
 	s.actor(&"you", &"player", Vector2(SHOOTER_X, PLAYER_Y), armed)
 	s.actor(&"target", &"puppet", Vector2(TARGET_X, PLAYER_Y), tough)

@@ -60,13 +60,13 @@ func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	s.von_script([])
 	# Every round that arrives lands: none flies over cover.
-	s.actor(&"a", &"defender", Vector2(240, 150), { "max_health": 1_000_000.0 })
+	s.actor(&"a", &"defender", Vector2(240, 150), { "health:maximum": 1_000_000.0 })
 	s.actor(&"lead", &"puppet", Vector2(700, 120), { "faction": &"household" })
 	s.actor(
 		&"intruder",
 		&"puppet",
 		HALL_EAST,
-		{ "faction": &"invader", "max_health": 1_000_000.0, "start_slot": PISTOL_SLOT },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0, "start_slot": PISTOL_SLOT },
 	)
 	s.squads({ "human": &"lead" })
 

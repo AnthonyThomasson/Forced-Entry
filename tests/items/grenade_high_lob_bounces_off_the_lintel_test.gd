@@ -30,7 +30,7 @@ func configure(s: TestSetup) -> void:
 		{ "key": "east", "type": "kitchen", "rect": Rect2(400, 0, 400, 800) },
 	], [{ "pos": Vector2(WALL_X, 400), "width": 80.0 }])
 	s.switch(&"nav.rebake", false)
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

@@ -9,7 +9,8 @@ extends GameTest
 ## goes after the target past the leash, so the leash is what holds this one back.
 ##
 ## Recorded Von, the whole pipeline; no switch (`Follow.chase_hall`). Premises: the leash is LD23's,
-## the target and the leader are never killed (`max_health`) and the target, a puppet, never shoots.
+## the target and the leader are never killed (`health:maximum`) and the target, a puppet, never
+## shoots.
 
 const Follow := preload("res://tests/_ai/follow_probe.gd")
 const FollowWatch := preload("res://tests/_ai/follow_watch_probe.gd")

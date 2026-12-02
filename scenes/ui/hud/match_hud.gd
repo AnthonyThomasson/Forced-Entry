@@ -67,8 +67,8 @@ func begin(combatants: Array, time_limit := 0.0) -> void:
 	_build_ui()
 	for c in combatants:
 		_combatants.append(c)
-		if c.has_signal("died"):
-			c.died.connect(_on_died)
+		if "health" in c:
+			c.health.died.connect(_on_died)
 
 
 ## Show `text` under the verdict banner (blank clears it). Main uses it for the next-match

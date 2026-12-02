@@ -131,7 +131,7 @@ func test_the_ledger_holds_no_ended_claim_nor_a_dead_speakers() -> void:
 	ledger.hear(StackRadio.callout(gone, { "opening": "o_1", "slot": 1, "entry_step": "abort" }))
 	ledger.hear(StackRadio.callout(dead, { "opening": "o_1", "slot": 2, "entry_step": "claim" }))
 	ledger.hear(StackRadio.callout(mate, { "opening": "o_1", "slot": 3, "entry_step": "claim" }))
-	dead.is_dead = true
+	dead.health.is_dead = true
 	ledger.hear(StackRadio.callout(mate, { "opening": "o_1", "slot": 3, "entry_step": "ready" }))
 	var slots: Array = ledger.claims("o_1").map(func(c): return c["slot"])
 	assert_array(slots).override_failure_message(
@@ -228,7 +228,7 @@ func test_a_speaker_freed_or_dead_is_dropped_the_next_frame_and_the_stack_laid_a
 	assert_array(ledger.claims("o_1")).has_size(2)
 	var stack: RefCounted = ledger.stack("o_1", geometry)
 	await get_tree().physics_frame
-	mate.is_dead = true
+	mate.health.is_dead = true
 	await get_tree().physics_frame
 	var slots: Array = ledger.claims("o_1").map(func(c): return c["slot"])
 	assert_array(slots).override_failure_message(

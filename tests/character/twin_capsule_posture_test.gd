@@ -60,8 +60,8 @@ func _walk(t: TestContext, body: Node2D) -> void:
 ## The body dies: its twin is on no layer.
 func _dead(t: TestContext, body: Node2D) -> void:
 	var at := body.global_position
-	body.take_damage(100_000.0)
+	body.health.take_damage(100_000.0)
 	await t.frames(3)
 	var miss := Probe.level(t, at - Vector2(0, 80), at + Vector2(0, 80), 30.0, CHARACTERS)
-	t.require(body.is_dead, "premise: it died")
+	t.require(body.health.is_dead, "premise: it died")
 	t.check(miss.is_empty(), "no ray finds a dead character's twin")

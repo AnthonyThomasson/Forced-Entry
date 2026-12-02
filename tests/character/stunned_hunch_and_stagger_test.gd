@@ -38,20 +38,30 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 3200, 900))
 	s.switch(&"nav.rebake", false)
 	s.set_static(CharacterPostureConfig, &"change_time", 0.0)
-	s.actor(&"stand", &"puppet", Vector2(150, 750), { "start_slot": 3, "max_health": 100_000.0 })
-	s.actor(&"crouch", &"puppet", Vector2(450, 750), { "start_slot": 3, "max_health": 100_000.0 })
-	s.actor(&"deaf", &"puppet", Vector2(750, 750), { "start_slot": 3, "max_health": 100_000.0 })
+	s.actor(
+		&"stand",
+		&"puppet",
+		Vector2(150, 750),
+		{ "start_slot": 3, "health:maximum": 100_000.0 },
+	)
+	s.actor(
+		&"crouch",
+		&"puppet",
+		Vector2(450, 750),
+		{ "start_slot": 3, "health:maximum": 100_000.0 },
+	)
+	s.actor(&"deaf", &"puppet", Vector2(750, 750), { "start_slot": 3, "health:maximum": 100_000.0 })
 	s.actor(
 		&"normal",
 		&"puppet",
 		Vector2(100, LANE_NORMAL),
-		{ "start_slot": 3, "max_health": 100_000.0 },
+		{ "start_slot": 3, "health:maximum": 100_000.0 },
 	)
 	s.actor(
 		&"stunned",
 		&"puppet",
 		Vector2(100, LANE_STUNNED),
-		{ "start_slot": 3, "max_health": 100_000.0 },
+		{ "start_slot": 3, "health:maximum": 100_000.0 },
 	)
 
 

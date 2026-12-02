@@ -27,7 +27,12 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"ai.territory", false)
 	s.switch(&"ai.hostile_on_sight", false)
 	s.actor(&"npc", &"defender", Vector2(100, 260))
-	s.actor(&"far", &"puppet", Vector2(1400, 260), { "faction": &"invader", "max_health": 1.0e6 })
+	s.actor(
+		&"far",
+		&"puppet",
+		Vector2(1400, 260),
+		{ "faction": &"invader", "health:maximum": 1.0e6 },
+	)
 
 
 func run(t: TestContext) -> void:

@@ -271,7 +271,7 @@ func _covers_eyes(item: Item) -> bool:
 	if (not character.stun.is_blind()
 			or character.use.is_riding()
 			or character.movement.is_running()
-			or character.is_dead):
+			or character.health.is_dead):
 		return false
 	if ammo.is_reloading() or character.anatomy.hands.is_attacking():
 		return false
@@ -301,7 +301,9 @@ func _target_at(at: Vector2) -> Node2D:
 	var best: Node2D = null
 	var best_gap := INF
 	for other: Node in character.get_tree().get_nodes_in_group(&"characters"):
-		if other == character or other.is_dead or not character.get_parent().is_ancestor_of(other):
+		if (other == character
+				or other.health.is_dead
+				or not character.get_parent().is_ancestor_of(other)):
 			continue
 		var gap := (other as Node2D).global_position.distance_to(at)
 		if gap <= other.radius * CharacterHitConfig.aim_reach and gap < best_gap:

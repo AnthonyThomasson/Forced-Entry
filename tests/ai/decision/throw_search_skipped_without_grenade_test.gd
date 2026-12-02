@@ -25,7 +25,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"ai.callouts", false)
 	s.actor(&"d", &"defender", NPC, { "movement:speed": 0.0, "facing": Vector2.RIGHT })
 	s.actor(
-		&"h", &"puppet", Vector2(600, 250), { "faction": &"invader", "max_health": 1_000_000.0 }
+		&"h", &"puppet", Vector2(600, 250), { "faction": &"invader", "health:maximum": 1_000_000.0 }
 	)
 
 

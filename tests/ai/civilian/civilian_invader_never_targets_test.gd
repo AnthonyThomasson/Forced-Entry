@@ -30,7 +30,7 @@ func run(t: TestContext) -> void:
 		return
 	await t.seconds(4.0)
 	t.check(not t.happened(&"shot"), "it never fires")
-	t.check(civ.health.current == civ.max_health, "the civilian is unhurt")
+	t.check(civ.health.current == civ.health.maximum, "the civilian is unhurt")
 	var names: Array = brain.known_contacts_for_display().map(
 		func(c: Dictionary) -> String: return c["name"],
 	)

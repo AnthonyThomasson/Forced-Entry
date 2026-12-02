@@ -36,7 +36,12 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	Suspect.world(s)
-	s.actor(&"walker", &"puppet", LANE[0], { "faction": &"household", "max_health": 1_000_000.0 })
+	s.actor(
+		&"walker",
+		&"puppet",
+		LANE[0],
+		{ "faction": &"household", "health:maximum": 1_000_000.0 },
+	)
 
 
 func run(t: TestContext) -> void:

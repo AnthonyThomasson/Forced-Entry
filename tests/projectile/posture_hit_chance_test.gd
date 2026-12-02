@@ -30,7 +30,7 @@ func configure(s: TestSetup) -> void:
 			StringName("body_%s" % lane),
 			&"puppet",
 			Vector2(TARGET_X, LANES[lane]),
-			{ "max_health": 1_000_000.0 },
+			{ "health:maximum": 1_000_000.0 },
 		)
 
 

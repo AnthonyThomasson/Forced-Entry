@@ -55,7 +55,12 @@ func configure(s: TestSetup) -> void:
 	s.actor(&"b", &"invader", Vector2(985, 110))
 	s.actor(&"c", &"invader", Vector2(1010, 20))
 	s.actor(&"lead", &"puppet", Vector2(1250, 600), { "faction": &"invader" })
-	s.actor(&"earlier", &"puppet", COVER_AT, { "faction": &"invader", "max_health": 1_000_000.0 })
+	s.actor(
+		&"earlier",
+		&"puppet",
+		COVER_AT,
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
+	)
 
 
 func run(t: TestContext) -> void:

@@ -32,9 +32,9 @@ func configure(s: TestSetup) -> void:
 	var rows: Dictionary = GrenadeConfig.grenades.duplicate(true)
 	rows[&"frag"]["fragments"] = 0
 	s.set_static(GrenadeConfig, &"grenades", rows)
-	s.actor(&"bare", &"puppet", AT + Vector2(0, -DISTANCE), { "max_health": 1000.0 })
-	s.actor(&"helmet", &"puppet", AT + Vector2(-DISTANCE, 0), { "max_health": 1000.0 })
-	s.actor(&"vest", &"puppet", AT + Vector2(0, DISTANCE), { "max_health": 1000.0 })
+	s.actor(&"bare", &"puppet", AT + Vector2(0, -DISTANCE), { "health:maximum": 1000.0 })
+	s.actor(&"helmet", &"puppet", AT + Vector2(-DISTANCE, 0), { "health:maximum": 1000.0 })
+	s.actor(&"vest", &"puppet", AT + Vector2(0, DISTANCE), { "health:maximum": 1000.0 })
 
 
 func run(t: TestContext) -> void:
@@ -57,7 +57,7 @@ func run(t: TestContext) -> void:
 	var lost := {}
 	for id: StringName in [&"bare", &"helmet", &"vest"]:
 		var body := t.actor(id)
-		lost[id] = body.max_health - body.health.current
+		lost[id] = body.health.maximum - body.health.current
 	t.expect_near(
 		lost[&"bare"],
 		want,

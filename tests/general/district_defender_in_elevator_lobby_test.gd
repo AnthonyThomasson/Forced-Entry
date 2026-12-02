@@ -51,7 +51,7 @@ func run(t: TestContext) -> void:
 		return
 	await t.seconds(1.0)
 	for defender: Node2D in inside:
-		t.check(not defender.is_dead, "%s is alive in the lobby" % defender.name)
+		t.check(not defender.health.is_dead, "%s is alive in the lobby" % defender.name)
 		var brain := TestContext.controller_of(defender)
 		t.check(
 			brain != null and brain.rooms == t.rooms,

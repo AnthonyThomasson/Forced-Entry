@@ -53,12 +53,12 @@ func configure(s: TestSetup) -> void:
 	s.von_script([])
 	s.switch(&"ai.callouts", false)
 	s.switch(&"nav.rebake", false)
-	s.actor(&"d", &"defender", D_AT, { "max_health": 1_000_000.0 })
+	s.actor(&"d", &"defender", D_AT, { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"lead",
 		&"puppet",
 		LEAD_AT,
-		{ "faction": &"household", "max_health": 1_000_000.0 },
+		{ "faction": &"household", "health:maximum": 1_000_000.0 },
 	)
 	s.squads({ "human": &"lead" })
 

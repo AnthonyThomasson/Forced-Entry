@@ -50,7 +50,7 @@ func hear(data: Dictionary, listener_pos := Vector2.INF) -> void:
 	if (not speaker is Node
 			or not is_instance_valid(speaker)
 			or speaker == listener
-			or speaker.get("is_dead") == true
+			or ("health" in speaker and speaker.health.is_dead)
 			or StringName(data.get("faction", &"")) != faction
 			or StackClaim.keeps_claim(data)):
 		return
@@ -173,4 +173,4 @@ func _lapsed(rec: Dictionary, now: float) -> bool:
 	var speaker = rec["speaker"]
 	return (now - float(rec["at"]) > ttl
 			or not is_instance_valid(speaker)
-			or (speaker as Node).get("is_dead") == true)
+			or ("health" in (speaker as Node) and (speaker as Node).health.is_dead))

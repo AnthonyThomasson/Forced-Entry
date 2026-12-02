@@ -306,7 +306,7 @@ static func _blind_time(row: Dictionary, c: Node2D, at: Vector2, d: float) -> fl
 # --- Lines and who is near ------------------------------------------------------------------------
 
 
-## Whether `body` is a character that has died (a body with no `is_dead` is not).
+## Whether `body` is a character that has died (a body with no `health.is_dead` is not).
 static func _dead(body: Object) -> bool:
 	return Hittable.of(body).get("is_dead") == true
 

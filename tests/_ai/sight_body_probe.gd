@@ -4,10 +4,12 @@ extends Node2D
 ## reloading, standing, unhurt and never blinded; `facing` and `world_root()` as the sight's list
 ## reads them. The cadence tests (`tests/ai/perception/`) place these around a perception.
 
+const SightHealth := preload("res://tests/_ai/sight_health_probe.gd")
+
 ## Where the body faces.
 var facing := Vector2.RIGHT
-## Dead characters are skipped by sight.
-var is_dead := false
+## Dead characters are skipped by sight (`health.is_dead`); no wounds (`health.damage_taken()`).
+var health := SightHealth.new()
 ## Which side it is on.
 var faction: StringName = &"household"
 ## What sight reads off it.
@@ -21,11 +23,6 @@ var posture := Posture.new()
 ## The world this body's sight list is scoped to.
 func world_root() -> Node:
 	return get_parent()
-
-
-## No wounds.
-func damage_taken() -> float:
-	return 0.0
 
 
 ## Never blinded.

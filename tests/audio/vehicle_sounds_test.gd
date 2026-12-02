@@ -45,7 +45,7 @@ func configure(s: TestSetup) -> void:
 	s.vehicle(&"bump", &"car", Vector2(1500, 1050))
 	s.actor(&"me", &"puppet", Vector2(100, 100))
 	s.actor(&"side", &"puppet", Vector2(100, 1100))
-	s.actor(&"dummy", &"puppet", Vector2(1900, 1150), { "max_health": 100_000.0 })
+	s.actor(&"dummy", &"puppet", Vector2(1900, 1150), { "health:maximum": 100_000.0 })
 
 
 ## The bus events (with their sim time) logged since index `mark` of `t.events`, of `topic`, passing

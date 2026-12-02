@@ -75,7 +75,7 @@ func sightings(self_pos: Variant, max_age := INF, min_age := -1.0, hostile_only 
 			continue
 		var data: Dictionary = entry["data"]
 		var n = data.get("node")
-		if not is_instance_valid(n) or (n as Node).get("is_dead") == true:
+		if not is_instance_valid(n) or ("health" in (n as Node) and (n as Node).health.is_dead):
 			continue
 		var c := data.duplicate()
 		c["age"] = age

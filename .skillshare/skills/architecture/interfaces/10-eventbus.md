@@ -69,4 +69,4 @@
       squad posts its own (rally joins, `go`, `cancel`, the defenders' ambush: interface 21).
     - `&"leader"`: a squad posts it when its leader dies and the next in line leads: `{ faction, leader, previous }` (`leader` null when
       nobody is left). Tests read it only.
-    - `&"death"`: `Character._die` posts `{ character, position }` (fading overhangs listen).
+    - `&"death"`: `CharacterHealth._die` posts `{ character, position }` (fading overhangs listen).

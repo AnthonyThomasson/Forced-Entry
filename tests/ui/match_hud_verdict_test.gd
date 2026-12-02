@@ -51,10 +51,15 @@ func run(t: TestContext) -> void:
 
 
 class Fighter extends Node:
-	signal died
 	var faction: StringName = &"a"
-	var is_dead := false
+	var health := Health.new()
 
 	func kill() -> void:
-		is_dead = true
-		died.emit()
+		health.is_dead = true
+		health.died.emit()
+
+
+## The part of a character the HUD reads: whether it is dead and the signal it dies by.
+class Health extends RefCounted:
+	signal died
+	var is_dead := false

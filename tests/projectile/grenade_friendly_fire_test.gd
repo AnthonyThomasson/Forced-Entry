@@ -20,12 +20,12 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 800, 600))
-	s.actor(&"thrower", &"puppet", FROM, { "faction": &"invader", "max_health": 1000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "faction": &"invader", "health:maximum": 1000.0 })
 	s.actor(
 		&"mate",
 		&"puppet",
 		AIM + Vector2(0, 100),
-		{ "faction": &"invader", "max_health": 1000.0 },
+		{ "faction": &"invader", "health:maximum": 1000.0 },
 	)
 
 
@@ -44,13 +44,16 @@ func run(t: TestContext) -> void:
 		return
 	await t.seconds(0.4)
 	t.check(
-		not Probe.blast_hits(t, thrower).is_empty() and thrower.health.current < thrower.max_health,
+		not Probe.blast_hits(
+			t,
+			thrower,
+		).is_empty() and thrower.health.current < thrower.health.maximum,
 		"the thrower is wounded by its own frag (%.0f / %.0f)"
-			% [thrower.health.current, thrower.max_health],
+			% [thrower.health.current, thrower.health.maximum],
 	)
 	t.check(
-		not Probe.blast_hits(t, mate).is_empty() and mate.health.current < mate.max_health,
-		"so is its teammate (%.0f / %.0f)" % [mate.health.current, mate.max_health],
+		not Probe.blast_hits(t, mate).is_empty() and mate.health.current < mate.health.maximum,
+		"so is its teammate (%.0f / %.0f)" % [mate.health.current, mate.health.maximum],
 	)
 
 	await Probe.throw_at(t, &"thrower", Probe.STUN, AIM)

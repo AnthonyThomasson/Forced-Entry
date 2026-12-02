@@ -61,7 +61,7 @@ func configure(s: TestSetup) -> void:
 	s.object(&"counter_s", "kitchen_counter", Vector2(280, 345), { "rotated": true })
 	Entry.rules(s, DOOR)
 	Entry.npc(s, &"walker", START)
-	s.actor(&"body", &"puppet", GAP, { "faction": &"invader", "max_health": 1.0e6 })
+	s.actor(&"body", &"puppet", GAP, { "faction": &"invader", "health:maximum": 1.0e6 })
 
 
 func run(t: TestContext) -> void:

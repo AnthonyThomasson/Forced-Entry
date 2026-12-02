@@ -30,12 +30,12 @@ static func splat(parent: Node, position: Vector2, throw: BloodThrow, whole := t
 	return node
 
 
-## Start `source`'s bleed-out pool where its blood leaves it (`blood_origin()`, else its position):
-## a flood-fill (BloodPoolConfig.bleed_out_*, flow_*) flowing slowly around obstacles into one pool.
-## Returns the pool.
+## Start `source`'s bleed-out pool where its blood leaves it (`health.blood_origin()`, else its
+## position): a flood-fill (BloodPoolConfig.bleed_out_*, flow_*) flowing slowly around obstacles
+## into one pool. Returns the pool.
 static func bleed(parent: Node, source: Node2D, exclude: Array) -> Node:
-	var at: Vector2 = (source.blood_origin()
-			if source.has_method("blood_origin")
+	var at: Vector2 = (source.health.blood_origin()
+			if "health" in source
 			else source.global_position)
 	var pool := _new_pool(at, parent)
 	pool.seed_bleed_out(

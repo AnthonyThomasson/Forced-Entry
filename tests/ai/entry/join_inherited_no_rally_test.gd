@@ -50,7 +50,7 @@ func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	s.actor(&"lead", &"invader", Vector2(960, 150))
 	s.set_props(&"lead", "Wardrobe", { "rank": 2 })
-	s.actor(&"sergeant", &"invader", Vector2(100, -120), { "max_health": 1_000_000.0 })
+	s.actor(&"sergeant", &"invader", Vector2(100, -120), { "health:maximum": 1_000_000.0 })
 	s.set_props(&"sergeant", "Wardrobe", { "rank": 1 })
 	# The trooper stands outside the front door, so its way to the living room is its own (front
 	# door, hall) and never the back garden's.
@@ -58,7 +58,7 @@ func configure(s: TestSetup) -> void:
 		&"trooper",
 		&"invader",
 		Maps.DOOR_FRONT + Vector2(-90, 0),
-		{ "max_health": 1_000_000.0 },
+		{ "health:maximum": 1_000_000.0 },
 	)
 	s.set_props(&"trooper", "Wardrobe", { "rank": 0 })
 	s.squads()
@@ -77,7 +77,7 @@ func run(t: TestContext) -> void:
 	if join.is_empty():
 		return
 
-	lead.take_damage(1.0e9)
+	lead.health.take_damage(1.0e9)
 	var died_at := t.time
 	await t.frames(1)
 	if not _sergeant_takes_over(t, squad, sergeant, trooper):

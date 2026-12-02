@@ -20,8 +20,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 800, 500))
-	s.actor(&"human", &"puppet", Vector2(200, 250), { "max_health": 100_000.0 })
-	s.actor(&"other", &"puppet", Vector2(600, 250), { "max_health": 100_000.0 })
+	s.actor(&"human", &"puppet", Vector2(200, 250), { "health:maximum": 100_000.0 })
+	s.actor(&"other", &"puppet", Vector2(600, 250), { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

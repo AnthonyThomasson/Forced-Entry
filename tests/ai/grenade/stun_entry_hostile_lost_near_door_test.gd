@@ -51,7 +51,7 @@ func configure(s: TestSetup) -> void:
 		WALK[0],
 		{
 			"faction": &"household",
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"facing": Vector2.LEFT,
 			"movement:aim_point": WALK[1],
 		},

@@ -32,7 +32,7 @@ func configure(s: TestSetup) -> void:
 	var y := 100.0
 	for gun: StringName in GUNS:
 		s.actor(GUNS[gun][0], &"puppet", Vector2(100, y), { "start_slot": GUNS[gun][2] })
-		s.actor(GUNS[gun][1], &"puppet", Vector2(450, y), { "max_health": 400.0 })
+		s.actor(GUNS[gun][1], &"puppet", Vector2(450, y), { "health:maximum": 400.0 })
 		y += 150.0
 
 

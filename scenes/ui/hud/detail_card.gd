@@ -199,14 +199,14 @@ func _title_text() -> String:
 	if _npc.faction == &"invader":
 		rank = RANKS[clampi(_npc.wardrobe.rank, 0, RANKS.size() - 1)]
 	var text := "%s · %s · %s" % [_npc.name, side, rank]
-	return text + " · DEAD" if _npc.is_dead else text
+	return text + " · DEAD" if _npc.health.is_dead else text
 
 
 ## "42 / 50", or "dead".
 func _health_text() -> String:
-	if _npc.is_dead:
+	if _npc.health.is_dead:
 		return "dead"
-	return "%d / %d" % [roundi(_npc.health.current), roundi(_npc.max_health)]
+	return "%d / %d" % [roundi(_npc.health.current), roundi(_npc.health.maximum)]
 
 
 ## "Pistol · 7/12  (+2 mags)  reloading…": the held item and its ammo ("—" for an item without),

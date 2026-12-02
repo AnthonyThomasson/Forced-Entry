@@ -48,10 +48,10 @@ func configure(s: TestSetup) -> void:
 			gun,
 			&"puppet",
 			Vector2(150, y),
-			{ "start_slot": GUNS[gun], "max_health": 100_000.0 },
+			{ "start_slot": GUNS[gun], "health:maximum": 100_000.0 },
 		)
 		y += 200.0
-	s.actor(&"deaf", &"puppet", Vector2(150, y), { "start_slot": 3, "max_health": 100_000.0 })
+	s.actor(&"deaf", &"puppet", Vector2(150, y), { "start_slot": 3, "health:maximum": 100_000.0 })
 
 
 ## `c.weapon.one_handed()`, or null when the character has no such read.

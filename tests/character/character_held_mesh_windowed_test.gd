@@ -140,7 +140,7 @@ func _die(
 ) -> void:
 	character.inventory.select_slot(6)
 	await t.seconds(0.3)
-	character.take_damage(1000.0)
+	character.health.take_damage(1000.0)
 	await t.until(func(): return character.anatomy.ragdoll.is_settled(), 8.0)
 	await t.seconds(0.5)
 	for zoom: float in ZOOMS:
@@ -177,6 +177,6 @@ func _hide_walls(world: Node, mirror: MeshCarrier) -> void:
 ## The first living character the match built.
 func _first_character(world: Node) -> Node2D:
 	for body: Node in PlanProbe.characters_under(world):
-		if not body.get("is_dead"):
+		if not body.health.is_dead:
 			return body as Node2D
 	return null

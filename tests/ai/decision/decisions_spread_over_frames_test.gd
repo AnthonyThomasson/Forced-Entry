@@ -57,7 +57,7 @@ func configure(s: TestSetup) -> void:
 				"tuning:decision:max_commit_time": 0.4,
 			},
 		)
-	s.actor(&"tgt", &"puppet", TARGET, { "faction": &"household", "max_health": 100_000.0 })
+	s.actor(&"tgt", &"puppet", TARGET, { "faction": &"household", "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

@@ -46,9 +46,9 @@ func run(t: TestContext) -> void:
 	t.check(me.use.vehicle() == car, "with the boarding under way, vehicle() is the car")
 
 	var died_at: Vector2 = me.global_position
-	me.take_damage(1.0e6)
+	me.health.take_damage(1.0e6)
 	await t.frames(1)
-	t.check(me.is_dead, "the character dies")
+	t.check(me.health.is_dead, "the character dies")
 	await t.seconds(2.0)
 	t.check(
 		me.global_position.distance_to(died_at) < 20.0,

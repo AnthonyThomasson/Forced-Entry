@@ -17,8 +17,8 @@
    - Blood (a character on a hit, a dead body, a footfall, a slid puddle):
 	 - `BloodWound` (Node child, character): `record(hit)` throws a splatter spray and owes drips (paced by
 	   `BloodDripConfig.interval_min..max`); `stop()` on death.
-	 - `Physics.bleed_out(parent, source, exclude)` (`exclude`: the body's twin RIDs, which the pool's floor queries of the twin space ignore): a dead character, once at rest: one slow, wide pool. A blood source may expose
-	   `blood_origin() -> Vector2` (world space); pools emerge there, so a fallen body bleeds from where it lies.
+	 - `Physics.bleed_out(parent, source, exclude)` (`exclude`: the body's twin RIDs, which the pool's floor queries of the twin space ignore): a dead character, once at rest: one slow, wide pool. A blood source may hold a `health`
+	   component (a character's `CharacterHealth`, 3) that answers `health.blood_origin() -> Vector2` (world space); pools emerge there, so a fallen body bleeds from where it lies.
 	 - `BloodDecals.layer(parent)`: the batched decal layer under a world node.
 	 - `BloodFootprints` (Node child, character): `step(foot, fall: Footfall)` on each footfall prints a sole if the foot carries wet blood
 	   (`Footfall`, `physics/blood/footfall.gd`: `at`, `direction`, `length`, `width`, `inner`, `speed`).

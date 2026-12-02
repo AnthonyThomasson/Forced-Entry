@@ -209,7 +209,7 @@ func note_go(entry: Entry) -> void:
 	if not go and not live.is_empty():
 		var leader = live.get("leader")
 		go = bool(live.get("go", false)) or (id != "" and (
-			not is_instance_valid(leader) or leader.get("is_dead") == true
+			not is_instance_valid(leader) or ("health" in leader and leader.health.is_dead)
 		))
 	if not go:
 		return
@@ -242,7 +242,7 @@ func recipients() -> Array:
 func _alive(member: Node) -> bool:
 	if world.squad != null:
 		return world.squad.alive(member)
-	return member.get("is_dead") != true
+	return not ("health" in member and member.health.is_dead)
 
 
 ## Whether this NPC goes in alone: nobody claims the doorway, and no other living recipient of its

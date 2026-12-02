@@ -370,8 +370,8 @@ func _on_event(topic: StringName, data: Dictionary) -> void:
 func _observe_actor(id: StringName, actor: Node) -> void:
 	if actor == null:
 		return
-	if actor.has_signal("died"):
-		actor.died.connect(func(): _on_event(&"died", { "actor": id, "node": actor }))
+	if "health" in actor:
+		actor.health.died.connect(func(): _on_event(&"died", { "actor": id, "node": actor }))
 	if actor.has_signal("hit_landed"):
 		actor.hit_landed.connect(func(body: Node, damage: float, hand: int):
 			_on_event(&"hit_landed", { "actor": id, "body": body, "damage": damage, "hand": hand }))

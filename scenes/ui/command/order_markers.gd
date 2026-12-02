@@ -126,7 +126,7 @@ func _label_of(order: Dictionary, step: String, held: bool) -> String:
 
 ## Whether `n` is a living character (any value: a member may have been freed).
 func _alive(n: Variant) -> bool:
-	return n is Node2D and is_instance_valid(n) and n.get("is_dead") != true
+	return n is Node2D and is_instance_valid(n) and not ("health" in n and n.health.is_dead)
 
 
 ## The words `text` over the target ring at `at`, outlined, in `color` made opaque.

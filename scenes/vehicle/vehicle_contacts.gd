@@ -204,7 +204,7 @@ func _nearer_the_vehicle(a: Node2D, b: Node2D) -> bool:
 func _meet(lead: RigidBody3D, hit: Dictionary, done: Dictionary) -> void:
 	var body: Node = hit["body"]
 	var character := _is_character(body)
-	var living: bool = character and not body.is_dead
+	var living: bool = character and not body.health.is_dead
 	# A living character is always seen to (the solver may stop the vehicle on it even as it moves
 	# off); anything else only while the vehicle closes on it.
 	if hit["speed"] <= 0.0 and not living:
@@ -492,7 +492,7 @@ func _pressed_by_character(space: PhysicsDirectSpaceState3D,
 
 ## Whether the character `other` is alive and within 60° ahead of `body` along `normal`.
 static func _alive_ahead(other: Node2D, body: Node2D, normal: Vector2) -> bool:
-	return (not other.is_dead
+	return (not other.health.is_dead
 			and (other.global_position - body.global_position).normalized().dot(normal) > 0.5)
 
 
@@ -507,7 +507,7 @@ func _pressing_piece(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryP
 		if (other == null
 				or other in bodies
 				or not _is_character(other)
-				or other.is_dead
+				or other.health.is_dead
 				or (other.global_position - body.global_position).dot(normal) <= 0.0):
 			continue
 		if _presses(space, other, body, normal):
@@ -564,7 +564,7 @@ func apply() -> void:
 		if not is_instance_valid(body):
 			continue
 		var character := _is_character(body)
-		if character and body.is_dead:
+		if character and body.health.is_dead:
 			_roll_over_for_good(body)
 			continue
 		# a piece is a free 3D body the physics engine moves as the vehicle presses it: only the
@@ -583,7 +583,7 @@ func apply() -> void:
 		)
 		if harm > 0.0:
 			Hittable.of(body).take_damage(float(body.health.current) * minf(harm, 1.0))
-		if body.is_dead:
+		if body.health.is_dead:
 			_roll_over_for_good(body)
 
 

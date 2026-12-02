@@ -39,7 +39,7 @@ func configure(s: TestSetup) -> void:
 		H_AT,
 		{
 			"faction": &"invader",
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"movement:aim_point": D_AT,
 			"facing": Vector2.LEFT,
 		},

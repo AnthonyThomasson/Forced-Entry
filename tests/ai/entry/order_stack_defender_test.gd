@@ -74,7 +74,7 @@ func configure(s: TestSetup) -> void:
 		{ "pos": Vector2(0, 250), "width": 80.0 },
 	])
 	s.von_down()
-	s.actor(&"d", &"defender", Vector2(600, 250), { "max_health": 1_000_000.0 })
+	s.actor(&"d", &"defender", Vector2(600, 250), { "health:maximum": 1_000_000.0 })
 	s.actor(&"lead", &"puppet", Vector2(-120, 250), { "faction": &"household" })
 	s.squads({ "human": &"lead" })
 

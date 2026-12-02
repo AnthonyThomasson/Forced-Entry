@@ -23,14 +23,14 @@ func configure(s: TestSetup) -> void:
 		&"shooter",
 		&"puppet",
 		Vector2(200, 250),
-		{ "start_slot": 3, "max_health": 1_000_000.0 },
+		{ "start_slot": 3, "health:maximum": 1_000_000.0 },
 	)
 	s.actor(
 		&"def",
 		&"defender",
 		Vector2(560, 250),
 		{
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"facing": Vector2.LEFT,
 			"movement:aim_point": Vector2(200, 250),
 		},

@@ -158,7 +158,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	Perf.configure_match(s, PER_SIDE)
 	s.switch(&"vision.enabled", true)
-	s.actor(&"viewed", &"puppet", Vector2.ZERO, { "max_health": HEALTH, "health": HEALTH })
+	s.actor(&"viewed", &"puppet", Vector2.ZERO, { "health:maximum": HEALTH, "health": HEALTH })
 	s.view(&"viewed")
 
 
@@ -182,7 +182,7 @@ func run(t: TestContext) -> void:
 		await _round_of_blocks(t, view)
 	_switch(view, true)
 	t.check(
-		not viewed.is_dead and is_instance_valid(view),
+		not viewed.health.is_dead and is_instance_valid(view),
 		"premise: the viewer lived and the view stood through the blocks",
 	)
 	var cost := _median(_costs)

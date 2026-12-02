@@ -204,7 +204,7 @@ func _normal(lines: PackedStringArray) -> Array:
 
 ## A stand-in for the NPC's body.
 class Body extends Node2D:
-	var is_dead := false
+	var health := CharacterHealth.new(self)
 
 
 ## A stand-in for the NPC's controller: the getters the four overlays read, with fixed answers.

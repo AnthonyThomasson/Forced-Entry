@@ -23,8 +23,8 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 800))
 	# furniture is shoved into overlaps; the re-baker would log about them
 	s.switch(&"nav.rebake", false)
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
-	s.actor(&"living", &"puppet", AIM + Vector2(110, 0), { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
+	s.actor(&"living", &"puppet", AIM + Vector2(110, 0), { "health:maximum": 100_000.0 })
 	s.actor(&"dead", &"puppet", AIM + Vector2(0, 110))
 	s.object(&"chair", "chair", AIM + Vector2(0, -110))
 
@@ -41,13 +41,13 @@ func run(t: TestContext) -> void:
 				% Probe.count(thrower, Probe.FRAG),
 	):
 		return
-	dead.take_damage(1000.0)
+	dead.health.take_damage(1000.0)
 	await t.seconds(2.0)
-	if not t.require(dead.is_dead, "the body is dead and has settled"):
+	if not t.require(dead.health.is_dead, "the body is dead and has settled"):
 		return
 	var chair_before: Vector2 = chair.global_position
 	var living_before: Vector2 = living.global_position
-	var dead_before: Vector2 = dead.blood_origin()
+	var dead_before: Vector2 = dead.health.blood_origin()
 	await Probe.throw_at(t, &"thrower", Probe.FRAG, AIM)
 	if not t.require(await Probe.wait_boom(t, &"frag", 6.0), "the frag goes off"):
 		return
@@ -56,7 +56,7 @@ func run(t: TestContext) -> void:
 	for pair in [
 			["chair", chair_before, chair.global_position],
 			["living character", living_before, living.global_position],
-			["dead body", dead_before, dead.blood_origin()],
+			["dead body", dead_before, dead.health.blood_origin()],
 	]:
 		_check_shoved(t, pair, blast)
 

@@ -141,7 +141,7 @@ static func _signed_area(poly: PackedVector2Array) -> float:
 ## A stand-in for the NPC's body: where it stands and faces.
 class Body extends Node2D:
 	var facing := Vector2.RIGHT
-	var is_dead := false
+	var health := CharacterHealth.new(self)
 
 
 ## A stand-in for the NPC's controller: the overlay's reads, its sight answering the cone's rays

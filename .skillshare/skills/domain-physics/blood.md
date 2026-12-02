@@ -10,7 +10,7 @@ smears). Separate from debris and deformation: the rest of `physics/` reaches it
 
 | File | Role |
 |---|---|
-| `blood_wound.gd` (`BloodWound`) | Node the character composes like `Deformable`; its `take_hit` calls `record(hit)`. Spray and drips. |
+| `blood_wound.gd` (`BloodWound`) | Node the character composes like `Deformable`; `health.take_hit` calls `record(hit)`. Spray and drips. |
 | `blood_spawner.gd`, `blood_throw.gd` | Spawns each splat and pool with a readable name (`BloodSplat`, `BloodSplat2`, …, `BloodPool`); `BloodThrow` carries a splat's throw (and the `surface` it lands on). |
 | `blood_splat.gd`, `blood_pool.gd`, `blood_pool_field.gd`, `blood_flow.gd`, `blood_surface.gd` | A splat (outlines and wet highlight as data); a bleed-out pool, its fill field (`BloodPoolField`: the blurred bytes the 3D pool shows), its flood-fill and the floor that steers it. |
 | `blood_field.gd`, `blood_decals.gd`, `blood_footprints.gd`, `footfall.gd`, `blood_smear.gd` | Wetness queries, the batched print layer, a walker's prints, a body's smear (`footprint()`). |
@@ -30,9 +30,9 @@ under it `BloodPrintConfig.footprints_enabled`, `BloodSmearConfig.enabled`, `Blo
   render, `PhysicsFxHook.splat_made`). Nothing sees a splat half-built:
   `BloodField.wetness_at` first runs `BloodSplat.finish_pending`, and a splat freed early waits for its task as it leaves the
   tree. Pinned by `blood_spray_side_by_side_matches_whole_test.gd` and `blood_spray_does_not_wait_test.gd`;
-  `spray_side_by_side` off builds each whole. A drip is built whole.
+  `spray_side_by_side` off builds each whole.
 - Drips: damage adds `ceil(damage * drips_per_damage)` to a budget (cap `max_pending_drips`); while it lasts, one drop falls every
-  `BloodDripConfig.interval_min..max` s from the host's `blood_origin()` keeping the host's `velocity` for `fall_time`, so a
+  `BloodDripConfig.interval_min..max` s from the host's `health.blood_origin()` keeping the host's `velocity` for `fall_time`, so a
   walker's drops land ahead. `stop()` on death ends them. A body keeps at most `max_splats_per_body` splats (oldest freed) in an
   advancing-head FIFO, so eviction and removal of an externally freed oldest splat do not shift the whole list
   (`blood_wound_evicts_oldest_splat_test.gd` holds it to a plain capped array).
@@ -48,7 +48,7 @@ under it `BloodPrintConfig.footprints_enabled`, `BloodSmearConfig.enabled`, `Blo
 ## Bleed-out and the floor
 
 - `Physics.bleed_out(parent, source, exclude)` (`BloodSpawner.bleed`) starts a `BloodPool` where the dead body's blood leaves it
-  (`blood_origin()`: the trunk's middle once fallen). A `BloodFlow` flood-fill claims `bleed_out_cells` grid cells up front
+  (`health.blood_origin()`: the trunk's middle once fallen). A `BloodFlow` flood-fill claims `bleed_out_cells` grid cells up front
   (the pools still claiming share `BloodPool.FLOW_CLAIMS_PER_FRAME` = 16 a physics frame, evenly, the remainder to the first in
   list order, one claim minimum each: `blood_pool_claims_share_test.gd`), cheapest-first with noisy cost. Its frontier heap orders by (cost, first insertion sequence), leaving stale
   entries on a cost decrease, so claims match the old linear dictionary scan even on ties; one square and query-parameter object are

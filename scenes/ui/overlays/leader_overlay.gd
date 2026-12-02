@@ -144,4 +144,4 @@ func _squad_marks() -> Array:
 
 ## Whether `who` is a living character in the world (any value: a member may have been freed).
 func _alive(who: Variant) -> bool:
-	return who is Node2D and is_instance_valid(who) and who.get("is_dead") != true
+	return who is Node2D and is_instance_valid(who) and not ("health" in who and who.health.is_dead)

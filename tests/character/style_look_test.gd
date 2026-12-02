@@ -223,7 +223,8 @@ func _check_same_function(t: TestContext, c: Node, plain: Node, what: String) ->
 		for direction in DIRECTIONS:
 			var height: float = OutfitProbe.STAND[zone]
 			t.expect_eq(
-				c.get_surface_at(height, direction), plain.get_surface_at(height, direction),
+				c.health.get_surface_at(height, direction),
+				plain.health.get_surface_at(height, direction),
 				"%s: a round at %s height from %s meets the same surface" % [what, zone, direction],
 			)
 

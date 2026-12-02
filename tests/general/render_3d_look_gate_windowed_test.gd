@@ -255,7 +255,7 @@ func _firefight(t: TestContext) -> void:
 		_set_yaw(moment.y)
 		for burst in 8:
 			for c: Node2D in [left, right]:
-				if not c.is_dead:
+				if not c.health.is_dead:
 					c.weapon.shoot()
 			await t.seconds(0.12)
 		await _shot(t, "firefight", centre, moment.x, moment.y)
@@ -299,7 +299,7 @@ func _characters(t: TestContext) -> void:
 	await t.seconds(0.8)
 	people[4].posture.set_stance(&"crouch")
 	people[5].health.current = 1.0
-	people[5].take_damage(1000.0)
+	people[5].health.take_damage(1000.0)
 	people[6].inventory.drop_held(Vector2(40.0, 0.0))
 	people[7].movement.move_input = Vector2.RIGHT
 	await t.seconds(1.4)

@@ -20,7 +20,7 @@ static func decide(combatants: Array) -> Dictionary:
 			continue
 		var faction = c.get("faction")
 		sides[faction] = int(sides.get(faction, 0)) + 1
-		if c.get("is_dead") != true:
+		if not ("health" in c and c.health.is_dead):
 			standing[faction] = true
 			survivors.append(c)
 	if standing.size() == sides.size():

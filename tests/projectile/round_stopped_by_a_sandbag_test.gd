@@ -32,7 +32,7 @@ func configure(s: TestSetup) -> void:
 	s.actor(&"shooter", &"puppet", AT + Vector2(0, SHOOTER_GAP), { "start_slot": 3 })
 	s.actor(
 		&"dummy", &"puppet", AT - Vector2(0, 4.0 + TARGET_GAP),
-		{ "max_health": 500.0, "faction": &"dummy" },
+		{ "health:maximum": 500.0, "faction": &"dummy" },
 	)
 	s.switch(&"nav.rebake", false)
 

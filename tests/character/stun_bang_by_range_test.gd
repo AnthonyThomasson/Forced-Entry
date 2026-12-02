@@ -33,12 +33,12 @@ func configure(s: TestSetup) -> void:
 		{ "key": "west", "type": "living_room", "rect": Rect2(0, 0, WALL_X, 700) },
 		{ "key": "east", "type": "kitchen", "rect": Rect2(WALL_X, 0, 500, 700) },
 	], [{ "pos": Vector2(900, 700), "width": 80.0 }])
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
 	var i := 0
 	for id in VICTIMS:
-		s.actor(id, &"puppet", Vector2(40.0 + 40.0 * i, 660), { "max_health": 100.0 })
+		s.actor(id, &"puppet", Vector2(40.0 + 40.0 * i, 660), { "health:maximum": 100.0 })
 		i += 1
-	s.actor(&"walled", &"puppet", Vector2(660, 350), { "max_health": 100.0 })
+	s.actor(&"walled", &"puppet", Vector2(660, 350), { "health:maximum": 100.0 })
 
 
 func run(t: TestContext) -> void:

@@ -360,7 +360,7 @@ not once the go came, the squad's or the leader stepping in (D14).
   `order_step` with no `entry_step`) out of its radio, as the perception does (LD7), so an AI's `in_position` never takes that AI's
   claim off the human's stack.
 - **No leader to say go (D12).** When the leader who gave a held order dies, the squad releases the held stacks it ordered itself (a `go`
-  with `auto: true`, posted on its `died`), and an entry whose order's `leader` is dead or gone latches the go on its own: the stack goes on
+  with `auto: true`, posted on its `health.died`), and an entry whose order's `leader` is dead or gone latches the go on its own: the stack goes on
   the ready barrier, or at once if it is ready. A human leader's held rally is cancelled instead (D38, LD26).
 - **A held member fights on the stack's side (D38).** A member of a stack held for its leader's go (this held order, or a human leader's
   held rally, LD24) fights only on the stack's side of the doorway. The watch stage shoots what it sees through the doorway from the slot

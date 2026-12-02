@@ -29,8 +29,8 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	for i in PIECES:
 		s.object(StringName("wardrobe%d" % i), "wardrobe", Vector2(BURST.x, FIRST_Y + STEP * i))
-	s.actor(&"thrower", &"puppet", Vector2(60, 60), { "max_health": 100_000.0 })
-	s.actor(&"victim", &"puppet", VICTIM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", Vector2(60, 60), { "health:maximum": 100_000.0 })
+	s.actor(&"victim", &"puppet", VICTIM, { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

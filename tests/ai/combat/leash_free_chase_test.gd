@@ -8,7 +8,7 @@ extends GameTest
 ## held there by the leash, not by a target never worth chasing.
 ##
 ## Recorded Von, the whole pipeline; no switch (`Follow.chase_hall`). Premises: the target and the
-## puppet are never killed (`max_health`), and the target, a puppet, never shoots.
+## puppet are never killed (`health:maximum`), and the target, a puppet, never shoots.
 
 const Follow := preload("res://tests/_ai/follow_probe.gd")
 const FollowWatch := preload("res://tests/_ai/follow_watch_probe.gd")

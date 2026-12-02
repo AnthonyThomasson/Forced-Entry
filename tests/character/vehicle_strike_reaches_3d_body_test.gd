@@ -47,7 +47,7 @@ func run(t: TestContext) -> void:
 		"the car knocked the character back (%.1f px)" % (body.global_position - start).dot(front),
 	)
 	t.check(
-		body.health.current < body.max_health,
+		body.health.current < body.health.maximum,
 		"and hurt it (health %.1f)" % body.health.current,
 	)
 	t.check(
