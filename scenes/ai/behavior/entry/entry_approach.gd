@@ -35,7 +35,7 @@ const SEEN_FRESH := 0.5
 ## How long (s) before a reader of the verdict on the slot (`slot_sealed`: the held walk's re-plan,
 ## the end of a wait on the stack forming at `HELD_BY_FORMING_CAP`, a waypoint put back that the
 ## hold sealed) the entry asks for the map the verdict is read from (`_verdict_due`): the bake of an
-## avoid map lands `NavBake.frames_for` frames after its start (`NavBakeConfig.avoid_frames`, 22
+## avoid map lands `NavBake.frames_for` frames after its start (22
 ## frames, 0.37 s, on a floor up to `avoid_area`, and in proportion to a bigger one: 37 at the
 ## biggest of 200 seeds), which `warm_lead` adds to this lead, so a margin of 14 frames holds on
 ## every floor. A bake held longer than that, waiting its turn (`NavTurns`; the wait has no bound),
@@ -77,11 +77,10 @@ func _init(entry_state: EntryState, entry_world: EntryWorld) -> void:
 
 
 ## How long (s) before a reader of the verdict the entry asks for the map: `WARM_LEAD` where the
-## avoid map lands in `NavBakeConfig.avoid_frames` or fewer frames, and longer by the frames it
-## lands after that (`frames`, `NavWorld.avoid_frames`: the count follows the district's floor), so
-## the margin the lead leaves over the bake (14 frames) holds on every floor.
-static func warm_lead(frames: int) -> float:
-	var over := maxi(frames - NavBakeConfig.avoid_frames, 0)
+## avoid map lands in the base count of frames or fewer, and longer by the `over` frames it lands
+## after that (`NavWorld.avoid_frames_over`: the count follows the district's floor), so the
+## margin the lead leaves over the bake (14 frames) holds on every floor.
+static func warm_lead(over: int) -> float:
 	return WARM_LEAD + float(over) / Engine.physics_ticks_per_second
 
 
@@ -122,7 +121,7 @@ func _sealed_waypoint(p: Vector2, spot: Vector2) -> bool:
 
 ## `warm_lead` for the avoid maps of the world this NPC stands in.
 func _lead() -> float:
-	return warm_lead(NavWorld.avoid_frames(NavWorld.map_of(world.character)))
+	return warm_lead(NavWorld.avoid_frames_over(NavWorld.map_of(world.character)))
 
 
 ## Whether the hold seals the slot (at `spot`) for good: a body between the member and its slot, not

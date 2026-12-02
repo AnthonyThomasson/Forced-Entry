@@ -75,6 +75,13 @@ static func frames_for(site: NavSite, avoid := false, ring := false) -> int:
 	return NavBakeConfig.district_frames
 
 
+## The frames an avoid map's bake for `site` lands after `NavBakeConfig.avoid_frames`: what the
+## floor adds to the base count (`frames_for`), 0 on a floor no bigger than the one it was
+## measured on.
+static func avoid_frames_over(site: NavSite) -> int:
+	return maxi(frames_for(site, true) - NavBakeConfig.avoid_frames, 0)
+
+
 ## Bake `job` (`NavSource.job`; `origin` is the region's offset) on a worker thread; on the game
 ## frame `frames` after the thread's start (see `frames_for`), assign the polygon to `region` and
 ## call `landed`. The thread starts now, or, with no place free, when one is (the class doc). Held

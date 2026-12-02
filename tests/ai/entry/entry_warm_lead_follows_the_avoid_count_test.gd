@@ -35,7 +35,7 @@ func run(t: TestContext) -> void:
 			var extent: Rect2 = DistrictLayout.compute(district_seed, "")["extent"]
 			var site := NavSite.new(null, [], NavBuilder.AGENT_RADIUS, extent)
 			var count := NavBake.frames_for(site, true)
-			var lead := Approach.warm_lead(count)
+			var lead := Approach.warm_lead(NavBake.avoid_frames_over(site))
 			most = maxi(most, count)
 			t.check(
 				lead * fps >= count + MARGIN - 0.001,
