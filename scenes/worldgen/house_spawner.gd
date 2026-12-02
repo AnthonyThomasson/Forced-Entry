@@ -102,6 +102,26 @@ static func footprint(plan_key: String, rng_seed: int, turn: int) -> Dictionary:
 	return { "size": bounds.size, "front": (front["pos"] as Vector2) - bounds.position }
 
 
+## The doorway zones (`StreetLamps.door_zones`) of the tower of `plan_key` built from `rng_seed` and
+## turned `turn`, as `footprint` lays it: `{ pos, strip }`, in the frame of the rooms' top-left, so
+## a tower whose footprint stands at `corner` has them at `corner` plus each.
+static func door_zones(plan_key: String, rng_seed: int, turn: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var laid := _mirrored(plan_of(plan_key), rng)
+	var rooms: Array = laid["rooms"]
+	var openings: Array = laid["openings"]
+	_turn(rooms, openings, turn)
+	var origin := WorldGen.bounds(rooms).position
+	return StreetLamps.door_zones(rooms, openings).map(
+		func(zone: Dictionary) -> Dictionary:
+			return {
+				"pos": (zone["pos"] as Vector2) - origin,
+				"strip": Rect2((zone["strip"] as Rect2).position - origin, zone["strip"].size),
+			},
+	)
+
+
 ## A copy of `plan`'s rooms and openings, mirrored left to right when `rng`'s next draw says (half
 ## the time): `{ rooms, openings }`. The one place that draw is made, so `spawn` and `footprint`
 ## stay in step.

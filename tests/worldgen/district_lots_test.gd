@@ -40,6 +40,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
+	# The lots alone: the curb bays have their own tests (`worldgen/district_curbs_clear`).
+	s.switch(&"worldgen.curbs", false)
 
 
 ## 2 or 3 lots on different blocks, and every bay one of some lot's.

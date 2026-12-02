@@ -27,6 +27,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(SEED)
+	# The lots alone: the curb bays' paint has its own test (`worldgen/district_curbs`).
+	s.switch(&"worldgen.curbs", false)
 	s.von_down()
 
 

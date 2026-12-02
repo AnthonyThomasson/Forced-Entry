@@ -7,7 +7,10 @@ extends GameTest
 ## and has its sidewalk where the lane is; a parked road's driving width fits a van with margin to
 ## spare; its dash, glyph and lane width are the driving lanes'; its zebra runs over the lane or
 ## extension too and its landing grows from the outer edge; a lot driveway's mouth is plain asphalt
-## across; with `worldgen.curbs` off a district has none of it. Read through `DistrictCurbs`,
+## across; its curb bays are published (`DistrictReads.get_bays`, `kind` `curb`) as the layout has
+## them, face the way traffic drives, lie on floors that paint their lines, and a cut-in road's
+## bays stand in asphalt notches with a curb on the sidewalk behind each and on the extension at
+## each end; with `worldgen.curbs` off a district has none of it. Read through `DistrictCurbs`,
 ## `DistrictLayout.compute` and a built district's street floors (`DistrictReads`).
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
@@ -17,7 +20,7 @@ const StreetMarks := preload("res://scenes/objects/decals/street_marks.gd")
 ## The seeds whose choices are swept, and the ones whose layouts and floors are checked.
 const SWEEP := 40
 const LAYOUTS := [1, 2, 3, 4, 5, 8, 11, 16, 33]
-const BUILT := [3, 5]
+const BUILT := [3, 4, 5]
 ## How many options a choice parks, by option.
 const SIDES := { "none": 0, "one": 1, "both": 2, "cut_in": 1 }
 ## The side of an outer road its block lies on: `[axis, k]` -> unit vector from the road.
@@ -68,6 +71,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
+	var kerbed := 0
 	_check_choices(t)
 	for district_seed: int in LAYOUTS:
 		var layout := DistrictLayout.compute(district_seed, "")
@@ -76,11 +80,17 @@ func run(t: TestContext) -> void:
 		_check_floors(t, district_seed, layout)
 		_check_landings(t, district_seed, layout)
 		_check_same_draws(t, district_seed, layout, off)
+		_check_notches(t, "seed %d" % district_seed, layout)
+		kerbed += _check_kerbed(t, "seed %d" % district_seed, layout)
+	t.check(kerbed > 0, "premise: no sidewalk lies behind a kerb extension")
 	_check_off(t)
 	_check_mouths(t)
 	for district_seed: int in BUILT:
 		var district := WorldGen.generate_district(district_seed, "", District.ENTRANCE, t.world)
 		_check_marks(t, "seed %d" % district_seed, district)
+		_check_records(t, "seed %d" % district_seed, district_seed, district)
+		_check_paint(t, "seed %d" % district_seed, district)
+		_check_traffic(t, "seed %d" % district_seed, district)
 		district.queue_free()
 		await t.frames(2)
 
@@ -271,7 +281,13 @@ func _check_parked(
 	)
 	t.check(is_equal_approx(driving, Curbs.DRIVING), "%s: its road is not the driving width" % at)
 	_check_past(t, at, tile, toward, streets)
-	_check_curbs(t, at, [tile, road], toward, kerb or _has_kerb(road, toward, streets))
+	_check_curbs(
+		t,
+		at,
+		[tile, road],
+		toward,
+		kerb or tile.get("notch", false) or _has_kerb(road, toward, streets),
+	)
 
 
 ## The road tile of `roads` the parked-side floor `tile` lies against ({} for none).
@@ -547,3 +563,284 @@ func _warmed() -> Dictionary:
 		if painters.has(file):
 			warmed[painters[file]].append(request["size"])
 	return warmed
+
+
+## Every notch of `layout` is asphalt (a street floor, `curb_lane`) with its bays' paint, the
+## block's sidewalk behind it has a curb facing it and the kerb extension at each end has a curb
+## facing it.
+func _check_notches(t: TestContext, label: String, layout: Dictionary) -> void:
+	for tile: Dictionary in layout["streets"]:
+		if tile.get("notch", false):
+			var at := "%s: the notch at %s" % [label, (tile["rect"] as Rect2).position]
+			t.check(tile["kind"] == "street", "%s is a %s" % [at, tile["kind"]])
+			t.check(tile["role"] == "curb_lane", "%s is a %s" % [at, tile["role"]])
+			t.check(not tile.get("lines", []).is_empty(), "%s has no paint" % at)
+			_check_behind(t, at, tile, layout["streets"])
+			_check_ends(t, at, tile, layout["streets"])
+	_check_bay_floors(t, label, layout)
+
+
+## The sidewalk behind the notch `tile` has a curb on its side facing it.
+func _check_behind(t: TestContext, at: String, tile: Dictionary, streets: Array) -> void:
+	var faces: Vector2 = tile["faces"]
+	var past: Vector2 = (tile["rect"] as Rect2).get_center() - faces * (Curbs.LANE * 0.5 + 2.0)
+	var behind := Curbs.at(streets, past).filter(
+		func(s: Dictionary) -> bool: return s["kind"] == "sidewalk",
+	)
+	if t.require(behind.size() == 1, "%s has %d sidewalks behind it" % [at, behind.size()]):
+		t.check((behind[0]["edges"] as Array).has(faces), "%s: no curb on the sidewalk behind" % at)
+
+
+## The sidewalk behind a kerb extension has no curb on its side of it, where the block has no lot
+## (a driveway's mouth is plain asphalt across): the extension is more sidewalk, and the curb runs
+## along a notch alone.
+func _check_kerbed(t: TestContext, label: String, layout: Dictionary) -> int:
+	var lots: Array = layout["lots"].map(func(lot: Dictionary) -> int: return lot["block"])
+	var checked := 0
+	for tile: Dictionary in layout["streets"]:
+		if tile["role"] != "kerb":
+			continue
+		var rect: Rect2 = tile["rect"]
+		var past := rect.get_center() - (tile["faces"] as Vector2) * (Curbs.LANE * 0.5 + 2.0)
+		for behind: Dictionary in Curbs.at(layout["streets"], past):
+			if lots.has(behind["block"]):
+				continue
+			checked += 1
+			t.check(
+				not (behind["edges"] as Array).has(tile["faces"]),
+				"%s: the sidewalk behind the extension at %s has a curb" % [label, rect.position],
+			)
+	return checked
+
+
+## The floor past each end of the notch `tile` is a kerb extension with a curb facing the notch.
+func _check_ends(t: TestContext, at: String, tile: Dictionary, streets: Array) -> void:
+	var rect: Rect2 = tile["rect"]
+	var along_x: bool = tile["along_x"]
+	var half := Curbs.across(rect, not along_x) * 0.5 + 2.0
+	for head: Vector2 in [Vector2.LEFT, Vector2.RIGHT] if along_x else [Vector2.UP, Vector2.DOWN]:
+		var beyond := Curbs.at(streets, rect.get_center() + head * half)
+		if _continues(tile, beyond):
+			continue
+		if t.require(
+			beyond.size() == 1,
+			"%s has %d floors past its %s end" % [at, beyond.size(), head],
+		):
+			t.check(beyond[0]["role"] == "kerb", "%s: a %s past its end" % [at, beyond[0]["role"]])
+			t.check((beyond[0]["edges"] as Array).has(-head), "%s: no curb past its end" % at)
+
+
+## Whether the floors `beyond` an end of the notch `tile` are the rest of the same notch (a notch
+## longer than a parked side's floor may be is cut in two).
+func _continues(tile: Dictionary, beyond: Array) -> bool:
+	if beyond.size() != 1:
+		return false
+	return beyond[0].get("notch", false) and beyond[0]["slot"] == tile["slot"]
+
+
+## Each bay of `layout` lies on one floor with paint, a notch only on a cut-in road, on a road that
+## parks the side it faces the kerb of, facing along its road's axis.
+func _check_bay_floors(t: TestContext, label: String, layout: Dictionary) -> void:
+	for bay: Dictionary in layout["bays"]:
+		var at := "%s: the bay at %s" % [label, (bay["rect"] as Rect2).position]
+		var pick := Curbs.pick_of(layout, bay)
+		var floors := Curbs.at(layout["streets"], (bay["rect"] as Rect2).get_center())
+		t.check(floors.size() == 1 and floors[0].has("lines"), "%s is on no painted floor" % at)
+		var notch: bool = floors.size() == 1 and floors[0].get("notch", false)
+		t.check(
+			(pick["option"] == "cut_in") == notch,
+			"%s: a %s road, notch %s" % [at, pick["option"], notch],
+		)
+		t.check(
+			(pick["sides"] as Array).has(Curbs.kerb_of(bay)),
+			"%s faces the wrong way for %s" % [at, pick["sides"]],
+		)
+		t.check(
+			(bay["road"] >= 4) == (bay["facing"].x != 0.0),
+			"%s: road %d, facing %s" % [at, bay["road"], bay["facing"]],
+		)
+
+
+## `DistrictReads.get_bays` holds the layout's curb bays (moved into the world) after the lots':
+## each `{ rect, center, facing, variant, kind "curb", block, road }`, on the sidewalk of its
+## `block`.
+func _check_records(t: TestContext, label: String, district_seed: int, district: Node2D) -> void:
+	var layout := DistrictLayout.compute(district_seed, "")
+	var streets := DistrictReads.get_district_street(district)
+	var first: Rect2 = layout["streets"][0]["rect"]
+	var moved: Vector2 = (streets[0]["rect"] as Rect2).position - first.position
+	var curb := Curbs.curb_bays(district)
+	t.expect_eq(curb.size(), layout["bays"].size(), "%s: the curb bays read" % label)
+	t.check(curb.size() > 0, "%s: no curb bays" % label)
+	for i in mini(curb.size(), layout["bays"].size()):
+		var at := "%s: curb bay %d" % [label, i]
+		_check_record(t, at, curb[i], layout["bays"][i], moved)
+		_check_sidewalk(t, at, curb[i], streets)
+	var all := DistrictReads.get_bays(district)
+	var lots := all.filter(func(b: Dictionary) -> bool: return b["kind"] == "lot")
+	t.check(all.slice(0, lots.size()) == lots, "%s: the lots' bays do not come first" % label)
+
+
+## The published bay `got` is the layout's `want` moved by `moved`.
+func _check_record(
+	t: TestContext,
+	at: String,
+	got: Dictionary,
+	want: Dictionary,
+	moved: Vector2,
+) -> void:
+	var rect: Rect2 = want["rect"]
+	t.check(
+		(got["rect"] as Rect2).is_equal_approx(Rect2(rect.position + moved, rect.size)),
+		"%s: rect" % at,
+	)
+	t.check((got["center"] as Vector2).is_equal_approx(want["center"] + moved), "%s: center" % at)
+	t.expect_eq(got.keys().size(), 7, "%s: keys %s" % [at, got.keys()])
+	for key: String in ["facing", "variant", "block", "road"]:
+		t.check(got[key] == want[key], "%s: %s" % [at, key])
+
+
+## The bay `got` borders the sidewalk of its block, just past its kerb side.
+func _check_sidewalk(t: TestContext, at: String, got: Dictionary, streets: Array) -> void:
+	var reach := Curbs.LANE * 0.5 + 2.0
+	var past: Vector2 = (got["rect"] as Rect2).get_center() + Curbs.kerb_of(got) * reach
+	var walk := Curbs.at(streets, past).filter(
+		func(s: Dictionary) -> bool: return s["kind"] == "sidewalk",
+	)
+	t.check(
+		walk.size() == 1 and walk[0]["block"] == got["block"],
+		"%s: not by block %d" % [at, got["block"]],
+	)
+
+
+## The floors of a built district paint the curb bays: along each bay's road side a line as long as
+## the bay, and none in a gap between two groups.
+func _check_paint(t: TestContext, label: String, district: Node2D) -> void:
+	var marks := _painted(district)
+	t.check(not marks.is_empty(), "%s: no bay lines painted on parking lanes" % label)
+	var bays := Curbs.curb_bays(district)
+	for bay: Dictionary in bays:
+		var rect: Rect2 = bay["rect"]
+		var along_x: bool = bay["facing"].x != 0.0
+		var painted := 0.0
+		for mark: Rect2 in marks:
+			var cut := mark.intersection(_road_side(rect, Curbs.kerb_of(bay), along_x))
+			painted += cut.size.x if along_x else cut.size.y
+		t.check(
+			painted >= Curbs.across(rect, not along_x) - 1.0,
+			"%s: %.1f px painted on the road side of the bay at %s" % [
+				label,
+				painted,
+				rect.position,
+			],
+		)
+	for gap: Rect2 in _gaps(bays):
+		var hit := marks.any(func(mark: Rect2) -> bool: return mark.intersects(gap))
+		t.check(not hit, "%s: paint in the gap %s between two groups" % [label, gap])
+
+
+## Every bay line laid on the parking lanes' floors of `district`, in the world.
+func _painted(district: Node2D) -> Array[Rect2]:
+	var marks: Array[Rect2] = []
+	for piece: Dictionary in DistrictReads.get_district_street(district):
+		var layer: Node = piece["node"].get_node_or_null("StreetMarks")
+		if layer != null and piece["role"] == "curb_lane":
+			for mark: Rect2 in layer.laid("bay"):
+				marks.append(Rect2(mark.position + (piece["rect"] as Rect2).position, mark.size))
+	return marks
+
+
+## The strip a few px deep along the road side of the bay `rect`, whose kerb side is `toward`.
+func _road_side(rect: Rect2, toward: Vector2, along_x: bool) -> Rect2:
+	var wide := 6.0
+	if along_x:
+		var y := rect.position.y if toward.y > 0.0 else rect.end.y - wide
+		return Rect2(rect.position.x, y, rect.size.x, wide)
+	var x := rect.position.x if toward.x > 0.0 else rect.end.x - wide
+	return Rect2(x, rect.position.y, wide, rect.size.y)
+
+
+## The gaps between two groups of `bays` standing in one lane: the stretch between a bay and the
+## next, a few px in from each, with no other bay in it.
+func _gaps(bays: Array) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for a: Dictionary in bays:
+		for b: Dictionary in bays:
+			var gap := _between(a, b)
+			if gap.has_area() and bays.all(
+				func(c: Dictionary) -> bool: return not (c["rect"] as Rect2).intersects(gap),
+			):
+				out.append(gap)
+	return out
+
+
+## The stretch between bay `a` and the next bay `b` along one lane of one road when the two are 8
+## to 260 px apart, shortened 4 px at each end; an empty rect otherwise.
+func _between(a: Dictionary, b: Dictionary) -> Rect2:
+	var ra: Rect2 = a["rect"]
+	var rb: Rect2 = b["rect"]
+	var along_x: bool = a["facing"].x != 0.0
+	if a["road"] != b["road"] or a["facing"] != b["facing"]:
+		return Rect2()
+	var same := ra.position.y == rb.position.y if along_x else ra.position.x == rb.position.x
+	var gap := rb.position.x - ra.end.x if along_x else rb.position.y - ra.end.y
+	if not same or gap < 8.0 or gap > 260.0:
+		return Rect2()
+	if along_x:
+		return Rect2(ra.end.x + 4.0, ra.position.y, gap - 8.0, ra.size.y)
+	return Rect2(ra.position.x, ra.end.y + 4.0, ra.size.x, gap - 8.0)
+
+
+## A bay faces the way traffic drives in its lane: where a road tile beside a bay has a lane glyph
+## heading the way the bay faces, the glyph lies in the half of the road on the bay's side.
+func _check_traffic(t: TestContext, label: String, district: Node2D) -> void:
+	var checked := 0
+	var bays := Curbs.curb_bays(district)
+	for piece: Dictionary in DistrictReads.get_district_street(district):
+		if piece["role"] == "road":
+			for glyph: Dictionary in _glyphs(piece):
+				checked += _check_glyph(t, label, glyph, piece["rect"], bays)
+	t.check(checked > 0, "%s: no bay faced a lane glyph" % label)
+
+
+## The bays of `bays` beside the road tile `road` and facing the way `glyph` heads are on the side
+## of the road the glyph's lane is on; how many.
+func _check_glyph(
+	t: TestContext,
+	label: String,
+	glyph: Dictionary,
+	road: Rect2,
+	bays: Array,
+) -> int:
+	var checked := 0
+	for bay: Dictionary in bays:
+		var toward := Curbs.beside(bay["rect"], road, glyph["along_x"])
+		if toward == Vector2.ZERO or bay["facing"] != glyph["heading"]:
+			continue
+		checked += 1
+		t.check(
+			glyph["lower"] == (toward.x + toward.y > 0.0),
+			"%s: the bay at %s faces %s, but that way's lane is on the other side" % [
+				label, (bay["rect"] as Rect2).position, glyph["heading"],
+			],
+		)
+	return checked
+
+
+## The lane glyphs of the road floor `piece`: `[{ heading, lower, along_x }]`, `lower` whether the
+## glyph lies in the half of the road past its middle (lower y, or x).
+func _glyphs(piece: Dictionary) -> Array:
+	var out: Array = []
+	var layer: Node = piece["node"].get_node_or_null("StreetMarks")
+	var entries: Array = piece["node"].marks["glyphs"]
+	var road: Rect2 = piece["rect"]
+	var along_x: bool = piece["node"].marks["along_x"]
+	for i in entries.size():
+		var centre := ((layer.laid("glyph")[i] as Rect2).get_center()) + road.position
+		var middle := road.get_center()
+		out.append({
+			"heading": entries[i]["side"],
+			"lower": (centre.y > middle.y) if along_x else (centre.x > middle.x),
+			"along_x": along_x,
+		})
+	return out

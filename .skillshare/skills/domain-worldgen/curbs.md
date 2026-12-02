@@ -1,6 +1,6 @@
 # Curbside parking on a district's roads (`DistrictCurbs`, `WorldGenCurbConfig`)
 
-Rules and tests: ticket #297 (its rules join `docs/parking.md` with the bays). Off (`WorldGenCurbConfig.enabled`, test switch `worldgen.curbs`) a district is built as without it; the
+Rules and tests: `docs/parking.md` P13 to P22. Off (`WorldGenCurbConfig.enabled`, test switch `worldgen.curbs`) a district is built as without it; the
 pinned worlds (seed-7 nav baseline, seed 98, the civilian indoors probes, `lighting/light_3d_dusk_and_sky`, the district-geometry tests) run with it off.
 
 - **Choice.** Each of the eight roads draws one option from `rng_keyed([seed, "curb", axis, k])` (`axis` `across` or `down`), so no other draw shifts: `none`,
@@ -22,5 +22,27 @@ pinned worlds (seed-7 nav baseline, seed 98, the civilian indoors probes, `light
   With parking on, a junction is one floor up to `junction_tile_max` (720; the widest built is 590), not 2 x 2; with it off, `tile_max` as before.
 - **Crossings.** Every crossing, the lane's too, has its landing (the strip grown by `sidewalk` each side), so over a parked road the union spans the lane.
   The walkway graph is unchanged and its crossing edges only grow longer.
+- **Curb bays** (`DistrictCurbs.plan(seed, across, down, lots, blocks) -> { runs, bays, bands }`, pure data in the layout's frame, beside
+  the floors it adds). Each road side draws from `[seed, "curb_bays", axis, k, toward]`. Its three segments' free stretches
+  (`_free`) are the segment less the junction approach (`crossing_reach` 58 + `approach` 60 at each end) and `_blocked`, each grown by
+  `margin`: the lot driveway mouths (`_gaps`), the strips of every tower's door zones across the lane (`HouseSpawner.door_zones`, the
+  strips the street lamps keep off, found without building the tower) and where a tower's body (rooms grown by the podium band and
+  margin) would be in a bay's door band (`door_band` 55 past the lane's outer edge: a podium nearer than the door's reach stops the
+  door). `fill(free, required, rng)` lays groups of `group_sizes` bays with `gaps` between and the whole slid along the stretch:
+  `required` (the variants the side lacks, shuffled) first where they fit, else by `variant_weights` among those that fit.
+  A bay is `bay_lengths[variant]` along the curb by the whole `lane`; its `facing` is `TRAFFIC[toward]`, the lane's right-hand
+  direction (the lane the glyphs lie in). Records `{ rect, center, facing, variant, kind "curb", block, road }` (`road` 0 to 3 the
+  roads along y, 4 to 7 along x); `bands` one door band `Rect2` per bay. `DistrictLayout.compute` reports them as
+  `bays` and `bay_bands` beside `roads` (built widths) and `curbs` (the choices): interface 1.
+- **Notches.** On a cut-in road each group is an asphalt run (`curb_lane`, `notch`, `faces` the block's side it lies against) in the
+  kerb extension, which stands between notches (curbs on both ends already). The block's sidewalk behind a notch gets its curb:
+  `DistrictLayout._kerbed` cuts its pieces at the notch's ends (`_sliced`) so a slice lies wholly behind the notch (curb kept) or
+  wholly behind the extension (curb dropped).
+- **Paint.** A floor holding bays carries `lines` (layout frame `Rect2`s: `line_width` across the lane at each bay's end, not at a
+  notch's outer ends, and one along the road side); `DistrictStreets` hands them as `marks.bays` (`{ lines, worn false, seed, origin }`,
+  the lots' shape: `StreetMarks` and the street mesh paint them unchanged).
+- **Keepouts.** `DistrictSpawner` puts each bay and its door band in `DistrictKeepouts.bays`: the lamps (`taken.landings + lots +
+  bays`) and the clutter (`clear`) keep out, so they fall in the gaps. The records are shifted by the spawn `delta` and follow the
+  lots' in the `bays` meta (`DistrictReads.get_bays`).
 - **Prewarm.** `DistrictPrewarm.street_requests` adds the driving width (crossing and lane glyph) and the lane's crossing (`SharedTextures.requests`'
   `crossing_widths`) when curbs are on.

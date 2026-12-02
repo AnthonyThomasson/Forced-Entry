@@ -9,8 +9,8 @@ position is world space) carries the metas `WorldGen` and `DistrictReads` read (
 |---|---|
 | `district_layout.gd` (`DistrictLayout.compute(seed, force_plan)`) | Pure data from a seed, before any node: per block its plan, turn, footprint and tower corner; the lots; marked street tiles (`lots.md`); `landings` (each crossing and its end sidewalks); 16 shell rects; street `extent`; `roads` built widths and `curbs`. |
 | `district_spawner.gd` (`DistrictSpawner`) | Builds it: streets, a tower per block, lamps, clutter, the shells. Shifts the layout so the house's front door lands on the entrance. |
-| `district_curbs.gd`, `world_gen_curb_config.gd` | Curbside parking per road: `curbs.md`. |
-| `district_keepouts.gd` (`DistrictKeepouts`) | What street furniture keeps clear of (doorway zones, the crossings' landings, the lots, the towers' bodies and the lamp posts) and `clear(rect)`, the one rule for lamps and clutter. |
+| `district_curbs.gd`, `world_gen_curb_config.gd` | Curbside parking per road, bays and notches: `curbs.md`. |
+| `district_keepouts.gd` (`DistrictKeepouts`) | What street furniture keeps clear of (doorway zones, landings, lots, curb bays, tower bodies, lamp posts) and `clear(rect)`, the one rule for lamps and clutter. |
 | `district_streets.gd` (`DistrictStreets`) | The street floors, the lamps along every block's sidewalks and the sidewalk clutter. |
 | `tower_dressing.gd` (`TowerDressing`) | A tower's street shadow, podium band, door awning and glyph sign. |
 | `district_prewarm.gd` (`DistrictPrewarm`) | Shared pixel-art requests for `WorldGen.prewarm`: `SharedTextures` at each distinct road width, the structure's flat 3D tiles (each catalogue floor, the street's two, the wall cap per plan thickness); `furniture_requests` adds the furniture's (catalogue, podium cuts, lot fences, clutter). |

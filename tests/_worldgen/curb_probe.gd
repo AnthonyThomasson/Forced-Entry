@@ -70,3 +70,24 @@ static func overlap(streets: Array) -> Array:
 ## The floors of `streets` holding `p`.
 static func at(streets: Array, p: Vector2) -> Array:
 	return streets.filter(func(s: Dictionary) -> bool: return (s["rect"] as Rect2).has_point(p))
+
+
+## The curb bays of `district` (`DistrictReads.get_bays`), the lots' left out.
+static func curb_bays(district: Node2D) -> Array:
+	return DistrictReads.get_bays(district).filter(
+		func(bay: Dictionary) -> bool: return bay["kind"] == "curb",
+	)
+
+
+## The side of its road the bay `bay` parks on, the way from the lane toward its kerb: a quarter
+## turn clockwise from the way it faces (right-hand traffic).
+static func kerb_of(bay: Dictionary) -> Vector2:
+	var facing: Vector2 = bay["facing"]
+	return Vector2(-facing.y, facing.x)
+
+
+## The choice (`DistrictCurbs.choose`) of the road the bay `bay` of `layout` lies on: `road` 0 to 3
+## are the roads along y, 4 to 7 those along x.
+static func pick_of(layout: Dictionary, bay: Dictionary) -> Dictionary:
+	var road: int = bay["road"]
+	return layout["curbs"]["down" if road >= 4 else "across"][road % 4]

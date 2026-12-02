@@ -2,9 +2,14 @@ extends "res://tests/navigation/bands_weld_the_floor_test.gd"
 ## `navigation/bands_weld_the_floor` on district seed 23: the layout (and so where the bands'
 ## seams meet walls and holes) comes from the seed.
 ## Built without curbside parking: with it the longest detour over a seam crossing is 4.83 px
-## against `ROUTE_SLACK` (measured), on a block sidewalk 81 px from the nearest tower, 51 px from
-## the nearest hole. No floor of ours is there (the nav bake reads walls and holes only), so it is
-## the baker's corridor across the seam that moved. Seeds 1 and 424242 are checked with parking.
+## against `ROUTE_SLACK` (measured, with the curb bays), on a block sidewalk 81 px from the nearest
+## tower, 51 px from the nearest hole. No floor of ours is there (the nav bake reads walls and
+## holes only), so it is the baker's corridor across the seam that moved.
+## `ROUTE_SLACK` (2.0, from seven seeds at 1.3 at most) is under-calibrated whatever the curbs do:
+## seed 14 fails it with curbside parking OFF (its longest detour is 9.94 px), and seed 3 with
+## parking on measures 16 px. The two seeds pinned off here are kept off so they stay within the
+## slack, not because parking breaks them; the slack is not recalibrated in this ticket.
+## Seeds 1 and 424242 are checked with parking.
 
 const SWEEP_SEED := 23
 

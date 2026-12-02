@@ -22,6 +22,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
+	# The sidewalk's lamps and clutter, in the district without curbside parking.
+	s.switch(&"worldgen.curbs", false)
 	s.von_down()
 	s.actor(&"civ", &"civilian", START)
 	s.actor(&"first", &"puppet", FIRST, { "start_slot": 3 })
