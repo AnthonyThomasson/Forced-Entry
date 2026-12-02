@@ -25,6 +25,9 @@ func configure(s: TestSetup) -> void:
 	s.set_static(NavBakeConfig, &"at_once", 1)
 	s.set_static(NavBakeConfig, &"ring_frames", RING_FRAMES)
 	s.set_static(NavBakeConfig, &"avoid_frames", AVOID_FRAMES)
+	# The avoid count follows the floor's area (`avoid_count_follows_the_district_floor`); this
+	# test's count is the number it sets, whatever floor curbside parking gives the district.
+	s.set_static(NavBakeConfig, &"avoid_area", 1.0e12)
 	s.set_static(NavBakeConfig, &"district_frames", DISTRICT_FRAMES)
 
 
