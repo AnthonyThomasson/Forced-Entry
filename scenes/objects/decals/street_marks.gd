@@ -12,8 +12,9 @@ extends "res://scenes/objects/decals/decal_layer.gd"
 ## number and an arrow on the approach to the junction at `side`, `from` px in from that end and
 ## `length` long, in the lane heading for it). `along_x` says whether the piece's road runs along x;
 ## a piece without it runs along its longer side. A parking lot's asphalt may carry `bays`
-## (`{ lines, slants, worn, seed, origin }`: the rects of the lines painted between its bays and
-## the `slants`, `[from, to]` centre lines of the slanted ones (none: no slanted lines) in the lot's
+## (`{ lines, slants, width, worn, seed, origin }`: the rects of the lines painted between its bays
+## and the `slants`, `[from, to]` centre lines of the slanted ones (none: no slanted lines), `width`
+## wide (none: `ObjectArtBayConfig.slant_width`), in the lot's
 ## frame, this floor `origin` px into it (none: its own frame); worn paint is faded, each line
 ## broken and shortened, and the lot stained with 1-3 oil drips, all seeded by the lot's `seed`
 ## (none: the marks' `seed`), so a lot's floors wear as one). Data only (the 3D render lays the
@@ -36,8 +37,8 @@ var _along_x := true
 var _edges: Array = []
 ## The litter laid so far, so no two pieces overlap.
 var _litter: Array[Rect2] = []
-## What `laid` answers, by kind (`crossing`, `glyph`, `bay`, `slant`, `stain`): rects (a `slant`: a
-## `[from, to]` segment) in this layer's frame.
+## What `laid` answers, by kind (`crossing`, `glyph`, `bay`, `slant`, `slant_paint`, `stain`): rects
+## (a `slant`: a `[from, to]` segment) in this layer's frame.
 var _laid: Dictionary = {}
 
 
@@ -81,8 +82,9 @@ static func lane_width(across: float) -> float:
 
 ## The rects of the `kind` (`crossing`, `glyph` or `bay`: the painted bay lines, the pieces left
 ## of them when worn; `slant`: the `PackedVector2Array([from, to])` centre lines of the slanted bay
-## lines, clipped to this piece, the pieces left of them when worn) marks laid on this piece, in its
-## frame.
+## lines, clipped to this piece, the pieces left of them when worn; `slant_paint`: the same clipped
+## to this piece grown by half the line's width, what the paint of the piece needs) marks laid on
+## this piece, in its frame.
 func laid(kind: String) -> Array:
 	return _laid.get(kind, [])
 
@@ -256,7 +258,11 @@ func _glyphs(rng: RandomNumberGenerator, entries: Array) -> void:
 
 
 ## A parking lot's bay lines (`bays`, see the header): the street mesh paints what is recorded here,
-## so they are no decals. `lines` and `slants` lie in the lot's frame and this floor lies `origin`
+## so they are no decals. A slanted line is recorded twice: as `slant`, the part of its centre line
+## on the floor, and as `slant_paint`, the part within half its width of the floor, which the mesh
+## cuts to the floor, so the strips of the floors a line crosses meet exactly, whatever the cut,
+## even for a line just off a floor (`width`: the paint's, `ObjectArtBayConfig.slant_width` when the
+## lot gives none). `lines` and `slants` lie in the lot's frame and this floor lies `origin`
 ## px into it, so each line is laid where it crosses the floor, in its frame. Worn paint is broken
 ## up line by line, each from its own stream of the lot's `seed` (the marks' seed when it has none),
 ## so a line the floors of a lot cut stays as it is wherever it is cut, and the lot is stained as a
@@ -266,6 +272,8 @@ func _bays(marks_seed: int, bays: Dictionary) -> void:
 	var slants: Array = bays.get("slants", [])
 	var lot_seed := int(bays.get("seed", marks_seed))
 	var floor_rect := Rect2(bays.get("origin", Vector2.ZERO), _size)
+	# Where the centre of a slanted line has paint on this floor: within half its width of it.
+	var reach := floor_rect.grow(float(bays.get("width", ObjectArtBayConfig.slant_width)) * 0.5)
 	var worn: bool = bays.get("worn", false)
 	var rng := RandomNumberGenerator.new()
 	for i in lines.size():
@@ -283,13 +291,17 @@ func _bays(marks_seed: int, bays: Dictionary) -> void:
 			rng.seed = hash([lot_seed, "slant", i])
 			pieces = _worn_slant(rng, slants[i])
 		for piece: PackedVector2Array in pieces:
-			var cut := _clip_segment(piece, floor_rect)
-			if cut.size() == 2:
-				_record("slant", PackedVector2Array([
-					cut[0] - floor_rect.position, cut[1] - floor_rect.position,
-				]))
+			_lay_slant("slant", _clip_segment(piece, floor_rect), floor_rect.position)
+			_lay_slant("slant_paint", _clip_segment(piece, reach), floor_rect.position)
 	if worn:
 		_bay_oil(lot_seed, lines, slants, floor_rect)
+
+
+## Remember the segment `cut` (in the lot's frame, none: not on the floor) under `kind`, in the
+## frame of the floor that lies `corner` px into the lot.
+func _lay_slant(kind: String, cut: PackedVector2Array, corner: Vector2) -> void:
+	if cut.size() == 2:
+		_record(kind, PackedVector2Array([cut[0] - corner, cut[1] - corner]))
 
 
 ## What is left of a worn `line`: pieces along its long side with gaps between, its start frayed

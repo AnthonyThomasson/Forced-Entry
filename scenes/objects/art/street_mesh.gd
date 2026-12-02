@@ -6,7 +6,7 @@ extends RefCounted
 ## repeated from the piece's `tile_offset`), and over the slab, a plain child `Paint` mesh: a kerb
 ## band along the edges that face the road, the lane's dashes down the middle of the road, each
 ## junction's zebra bars and stop line and a parking lot's bay lines (what its `StreetMarks` laid
-## as `bay`, and as `slant` the slanted ones, strips `ObjectArtBayConfig.slant_width` wide), laid
+## as `bay`, and the slanted ones as `slant_paint`, strips the lot's `width` wide), laid
 ## flat. The wear and the lane glyphs lie on it as decals (`wear_mesh.gd`).
 ## The paint's colours are the street painters' own (`ObjectArtStreetConfig`,
 ## `ObjectArtCrossingConfig`, `ObjectArtBayConfig`). A floor is static, so the meshes are built
@@ -40,7 +40,7 @@ static func build(floor_node: Node2D) -> Node3D:
 	if street_marks != null:
 		bays = {
 			"lines": street_marks.call(&"laid", "bay"),
-			"slants": street_marks.call(&"laid", "slant"),
+			"slants": street_marks.call(&"laid", "slant_paint"),
 		}
 	var layer := _paint_layer(size, sidewalk, colour, marks, bays)
 	if layer != null:
@@ -66,6 +66,7 @@ static func _paint_layer(
 	key_opts["edges"] = var_to_str(marks.get("edges", []))
 	key_opts["bays"] = var_to_str(bays.get("lines", []))
 	key_opts["slants"] = var_to_str(bays.get("slants", []))
+	key_opts["slant_width"] = _slant_width(marks)
 	key_opts["worn_bays"] = bool(marks.get("bays", {}).get("worn", false))
 	var paint: Mesh = MeshCache.fetch(
 		MeshCache.key("street_paint", size, colour, key_opts),
@@ -215,33 +216,28 @@ static func _paint(
 	for line: Rect2 in bays.get("lines", []):
 		_flat(kit, line, top, bay_paint)
 	for slant: PackedVector2Array in bays.get("slants", []):
-		_slant(kit, slant, Rect2(Vector2.ZERO, size), top, bay_paint)
+		_slant(kit, slant, Rect2(Vector2.ZERO, size), _slant_width(marks), bay_paint)
 	return kit.build()
 
 
-## The slanted bay line `slant` (`[from, to]`, its centre line) laid flat at height `top` as a strip
-## `ObjectArtBayConfig.slant_width` wide, cut to the piece (`bounds`). An end on the piece's edge
-## is a cut through a longer line, so it runs on past the edge (and is cut there): the strips of
-## the pieces a line crosses meet with no notch between them.
+## The width of a lot's slanted lines: the lot's own (`marks.bays.width`), else the tuned one.
+static func _slant_width(marks: Dictionary) -> float:
+	return float(marks.get("bays", {}).get("width", ObjectArtBayConfig.slant_width))
+
+
+## The slanted bay line `slant` (`[from, to]`, its centre line, what `StreetMarks` laid as
+## `slant_paint`) laid flat on the road as a strip `width` wide, `colour`, cut to the piece
+## (`bounds`).
 static func _slant(
-	kit: MeshKit, slant: PackedVector2Array, bounds: Rect2, top: float, colour: Color
+	kit: MeshKit, slant: PackedVector2Array, bounds: Rect2, width: float, colour: Color
 ) -> void:
 	var along := (slant[1] - slant[0]).normalized()
-	var half := ObjectArtBayConfig.slant_width * 0.5
-	var from := slant[0] - (along * half * 2.0 if _on_edge(slant[0], bounds) else Vector2.ZERO)
-	var to := slant[1] + (along * half * 2.0 if _on_edge(slant[1], bounds) else Vector2.ZERO)
-	var across := along.orthogonal() * half
-	var strip := PackedVector2Array([from - across, to - across, to + across, from + across])
-	for part: PackedVector2Array in Geometry2D.intersect_polygons(strip, _corners(bounds)):
-		kit.extrude(part, top, ObjectStreetMeshConfig.mark_lift, colour)
-
-
-## Whether `point` lies on the border of `bounds`.
-static func _on_edge(point: Vector2, bounds: Rect2) -> bool:
-	return (
-		is_zero_approx(point.x - bounds.position.x) or is_zero_approx(point.x - bounds.end.x)
-		or is_zero_approx(point.y - bounds.position.y) or is_zero_approx(point.y - bounds.end.y)
+	var across := along.orthogonal() * width * 0.5
+	var strip := PackedVector2Array(
+		[slant[0] - across, slant[1] - across, slant[1] + across, slant[0] + across]
 	)
+	for part: PackedVector2Array in Geometry2D.intersect_polygons(strip, _corners(bounds)):
+		kit.extrude(part, -ObjectStreetMeshConfig.kerb, ObjectStreetMeshConfig.mark_lift, colour)
 
 
 ## The four corners of `rect`.

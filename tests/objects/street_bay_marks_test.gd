@@ -288,6 +288,8 @@ func _check_slants(t: TestContext, mirror: MeshCarrier) -> void:
 	await _check_slant_cut(t, mirror)
 	await _check_worn_slants(t, mirror)
 	await _check_worn_cut(t)
+	await _check_slant_seams(t, mirror)
+	await _check_slant_shapes(t, mirror)
 
 
 ## `fresh`'s only line is a `SLANT_WIDTH` wide white strip along `slant`, nowhere else.
@@ -417,13 +419,124 @@ func _check_worn_cut(t: TestContext) -> void:
 	t.expect_eq(stains, _stains(one).size(), "and is stained alike however it is cut")
 
 
+## A lot whose lines are far from its floors' own frame (world-scale coordinates): every slanted
+## line across the seam of two floors is painted whole, in all `width * length` px2, with no notch
+## at the seam, and the sliver of a line just off a floor still shows on it.
+func _check_slant_seams(t: TestContext, mirror: MeshCarrier) -> void:
+	var pairs: Array = []
+	for i in 24:
+		var line := _seg(
+			Vector2(7023.31 + 7.13 * i, 9031.19 + 3.31 * i),
+			Vector2(7690.77 - 5.9 * i, 9340.43 - 2.7 * i),
+		)
+		var at := Vector2(2000 + 800 * (i % 4), 7600 + 400 * floori(i / 4.0))
+		pairs.append([
+			line,
+			_slanted(t, at, [line], { "origin": Vector2(7013.37, 9021.11) }),
+			_slanted(t, at + Vector2(400, 0), [line], { "origin": Vector2(7373.37, 9021.11) }),
+		])
+	# A vertical line 1 px off the seam: 1 px of its strip is on the left floor, 3 px on the right.
+	var near := _seg(Vector2(361, 40), Vector2(361, 300))
+	var one := _slanted(t, Vector2(2000, 6000), [near])
+	var two := _slanted(t, Vector2(2400, 6000), [near], { "origin": Vector2(SIZE.x, 0.0) })
+	await t.frames(3)
+	for pair: Array in pairs:
+		_expect_whole(t, mirror, pair[0], pair[1], pair[2])
+	t.expect_eq(_slants(one), [] as Array, "a line off the floor by 1 px is not laid on it")
+	t.expect_near(_area_on(mirror, one), 260.0, 0.3, "but its strip's sliver is painted")
+	t.expect_near(_area_on(mirror, two), 780.0, 0.3, "and the rest is on the next floor")
+
+
+## `line`'s paint on the floors `left` and `right` of its seam is all of it: `width * length` px2.
+func _expect_whole(
+	t: TestContext, mirror: MeshCarrier, line: PackedVector2Array, left: Node, right: Node
+) -> void:
+	var total := _area_on(mirror, left) + _area_on(mirror, right)
+	var want := line[0].distance_to(line[1]) * SLANT_WIDTH
+	t.expect_near(
+		total,
+		want,
+		0.3,
+		"the line from %s is painted whole between its floors" % line[0],
+	)
+
+
+## Slants running right to left and upward, ending on a floor's edge or corner, and along a seam:
+## laid the way round they were given, and painted whole between the floors that hold them.
+func _check_slant_shapes(t: TestContext, mirror: MeshCarrier) -> void:
+	var lines := [
+		_seg(Vector2(500, 350), Vector2(200, 50)),
+		_seg(Vector2(100, 100), Vector2(360, 100)),
+		_seg(Vector2(200, 200), Vector2(360, 360)),
+		_seg(Vector2(360, 40), Vector2(360, 300)),
+	]
+	var floors: Array[Array] = []
+	for i in 4:
+		var at := Vector2(2000 + 800 * i, 6400)
+		floors.append([
+			_slanted(t, at, [lines[i]]),
+			_slanted(t, at + Vector2(400, 0), [lines[i]], { "origin": Vector2(SIZE.x, 0.0) }),
+		])
+	await t.frames(3)
+	_expect_seg(t, _slants(floors[0][0])[0], _seg(Vector2(360, 210), Vector2(200, 50)), "upward")
+	_expect_seg(t, _slants(floors[0][1])[0], _seg(Vector2(140, 350), Vector2(0, 210)), "and on")
+	for i in [1, 2]:
+		t.expect_eq(
+			_slants(floors[i][0]),
+			[lines[i]] as Array,
+			"a line ending on an edge or corner",
+		)
+		t.expect_eq(_slants(floors[i][1]), [] as Array, "is not laid on the floor it only touches")
+	t.expect_eq(_slants(floors[3][0]).size(), 1, "a line along the seam is laid on the left floor")
+	t.expect_eq(_slants(floors[3][1]).size(), 1, "and on the right one")
+	for i in [0, 1, 3]:
+		_expect_whole(t, mirror, lines[i], floors[i][0], floors[i][1])
+	# A line ending on the corner: its strip's end is cut by the diagonal floor, 2 px2 of it.
+	var corner := _area_on(mirror, floors[2][0]) + _area_on(mirror, floors[2][1])
+	t.expect_near(
+		corner,
+		226.274 * SLANT_WIDTH - 2.0,
+		0.3,
+		"a corner line is painted on its two floors",
+	)
+	t.expect_near(_area_on(mirror, floors[3][0]), 520.0, 0.3, "half of a seam line is on each")
+	await _check_slant_width(t, mirror)
+
+
+## The paint's width is the lot's own (`marks.bays.width`), `ObjectArtBayConfig.slant_width` when
+## it gives none; two widths are two meshes.
+func _check_slant_width(t: TestContext, mirror: MeshCarrier) -> void:
+	var line := _seg(Vector2(60, 300), Vector2(180, 100))
+	var plain := _slanted(t, Vector2(2000, 6800), [line])
+	var wide := _slanted(t, Vector2(2400, 6800), [line], { "width": 6.0 })
+	var narrow := _slanted(t, Vector2(2800, 6800), [line], { "width": 2.5 })
+	await t.frames(3)
+	var length := line[0].distance_to(line[1])
+	t.expect_near(_area_on(mirror, plain), length * SLANT_WIDTH, 0.5, "no width: the default")
+	t.expect_near(_area_on(mirror, wide), length * 6.0, 0.5, "the lot's width is painted")
+	t.expect_near(_area_on(mirror, narrow), length * 2.5, 0.5, "whatever it is")
+	var middle := line[0].lerp(line[1], 0.3)
+	var across := (line[1] - line[0]).normalized().orthogonal()
+	var paint := _paint(mirror, wide)
+	if t.require(paint != null, "a wide line is a Paint mesh"):
+		t.check(_painted(paint, middle + across * 2.7), "the wide strip is painted out to its edge")
+		t.check(not _painted(paint, middle + across * 3.4), "and no further")
+
+
+## The area of `floor_node`'s paint (0: none).
+func _area_on(mirror: MeshCarrier, floor_node: Node) -> float:
+	var paint := _paint(mirror, floor_node)
+	return 0.0 if paint == null else _area(paint)
+
+
 ## `[from, to]` as a `PackedVector2Array`.
 func _seg(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return PackedVector2Array([from, to])
 
 
 ## A lot floor at `at` whose bays have no straight lines and the slanted `slants`. `opts`: `worn`,
-## `origin` (px into the lot, default none), `size` (default `SIZE`) and the lot's `seed` (5).
+## `origin` (px into the lot, default none), `size` (default `SIZE`), the lot's `seed` (5) and
+## `width` (none: the lot gives none).
 func _slanted(t: TestContext, at: Vector2, slants: Array, opts := {}) -> Node:
 	var definition: Dictionary = GeneralCatalog.STREET["asphalt"].duplicate(true)
 	var lines: Array[Rect2] = []
@@ -437,6 +550,8 @@ func _slanted(t: TestContext, at: Vector2, slants: Array, opts := {}) -> Node:
 			"origin": opts.get("origin", Vector2.ZERO),
 		},
 	}
+	if opts.has("width"):
+		definition["marks"]["bays"]["width"] = opts["width"]
 	return FloorFactory.spawn(Rect2(at, opts.get("size", SIZE)), definition, "Lot", t.world)
 
 
