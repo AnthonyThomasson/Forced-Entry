@@ -10,6 +10,10 @@ const SEED := 7
 const WAIT := 12.0
 ## The radius (px) of the hole the avoid map is asked to carve.
 const HOLE := 20.0
+## `NavBuilder.avoid_idle_frames` for the test: an avoid map not asked for this long is swept.
+const IDLE := 20
+## Far from the first house, for a second nav on the same map.
+const FAR := Vector2(3000, 0)
 ## The folder whose scripts hold the statics scanned.
 const NAV_DIR := "res://scenes/navigation"
 ## The one static dictionary keyed by a nav map.
@@ -21,7 +25,9 @@ func describe() -> Dictionary:
 		"name": "A world's nav state ends with its world, in one teardown",
 		"description": "No static dictionary keyed by a nav map but the owner index; freeing the "
 			+ "NavWorld frees the steering, ring and avoid maps, forgets the memos, tells "
-			+ "on_map_gone once and leaves the index; a second teardown does nothing.",
+			+ "on_map_gone once and leaves the index; a second teardown does nothing; the idle "
+			+ "sweep's avoid map leaves the index; the older of two navs on a map leaving first "
+			+ "keeps the newer answering.",
 		"tags": ["navigation", "district", "avoid"],
 		"timeout": 40.0,
 	}
@@ -30,6 +36,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(SEED)
 	s.switch(&"nav.rebake", false)
+	s.set_static(NavBuilder, "avoid_idle_frames", IDLE)
 
 
 func run(t: TestContext) -> void:
@@ -45,6 +52,7 @@ func run(t: TestContext) -> void:
 	var rooms := WorldGen.get_rooms(t.world.house)
 	var from := (rooms[0]["rect"] as Rect2).get_center()
 	var to := (rooms[1]["rect"] as Rect2).get_center()
+	await _check_idle_sweep(t, nav, from)
 	var avoid := NavBuilder.avoid_map(nav.region, "ends", [NavBuilder.body_hole(from, HOLE)])
 	NavBuilder.snap(map, from)
 	NavBuilder.route(map, from, to)
@@ -62,6 +70,31 @@ func run(t: TestContext) -> void:
 	await t.frames(2)
 	await _check_ended(t, state, owned, map, calls["gone"])
 	await _check_region_first(t)
+	await _check_older_first(t)
+
+
+## An avoid map the idle sweep frees (the next ask for another key, once `IDLE` frames have passed
+## unasked) leaves the index and the server, and what the world learned of it goes; the world and
+## its other avoid map stand.
+func _check_idle_sweep(t: TestContext, nav: NavWorld, at: Vector2) -> void:
+	var state := nav.state
+	var hole := [NavBuilder.body_hole(at, HOLE)]
+	var idle := NavBuilder.avoid_map(nav.region, "idle", hole)
+	if not t.require(idle.is_valid(), "premise: an avoid map is made"):
+		return
+	t.check(NavState.of(idle) == state, "premise: the avoid map is in the index")
+	await t.frames(IDLE + 2)
+	var kept := NavBuilder.avoid_map(nav.region, "kept", hole)
+	await t.frames(2)
+	t.check(NavState.of(idle) == null, "the swept avoid map has left the index")
+	t.check(not state.avoid.has("idle"), "and the world's entry")
+	t.check(
+		await t.until(func() -> bool: return not NavigationServer3D.get_maps().has(idle), WAIT),
+		"and the server's maps",
+	)
+	t.check(not state.snaps.holds(idle) and not state.routes.holds(idle), "and holds no memo of it")
+	t.check(NavState.of(kept) == state, "the avoid map just asked for stands in the index")
+	t.check(NavState.of(NavWorld.map_of(t.world.house)) == state, "and so does the world")
 
 
 ## The state of the freed nav keeps and tells nothing, a second teardown too.
@@ -149,3 +182,47 @@ func _check_index(t: TestContext, index: Dictionary, map: RID, owned: Dictionary
 	for key: RID in index:
 		for id: Variant in index[key]:
 			t.check(typeof(id) == TYPE_INT, "the index holds an instance id, nothing else")
+
+
+## Two navs on one planning map: the older leaving first frees its own maps and its own memo and
+## leaves the index, while the newer still owns the map, answers for it and keeps its maps and memo.
+func _check_older_first(t: TestContext) -> void:
+	var viewport := SubViewport.new()
+	viewport.world_2d = World2D.new()
+	viewport.disable_3d = true
+	viewport.size = Vector2i(64, 64)
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	t.world.add_child(viewport)
+	var world := Node2D.new()
+	viewport.add_child(world)
+	var older := _add(world, 5, Vector2.ZERO)
+	var newer := _add(world, 6, FAR)
+	var map := NavWorld.map_of(world)
+	t.check(NavWorld.on(map) == newer, "premise: the newer nav is the map's")
+	var centre: Vector2 = (newer.site.rooms[0]["rect"] as Rect2).get_center()
+	var settled: bool = await t.until(func() -> bool: return newer.settled(), WAIT)
+	if not t.require(settled, "premise: the newer nav is settled"):
+		viewport.queue_free()
+		return
+	NavBuilder.route(map, centre, centre + Vector2(60, 0))
+	var older_steering := older.state.steering
+	var newer_steering := newer.state.steering
+	older.free()
+	t.check(NavWorld.on(map) == newer, "the older leaving first leaves the newer the map's")
+	t.check(NavState.of(map) == newer.state, "its state answers for the planning map")
+	t.check(NavState.of(newer_steering) == newer.state, "and for its steering map")
+	t.check(NavState.of(older_steering) == null, "the older's steering map has left the index")
+	t.check(
+		await t.until(
+			func() -> bool: return not NavigationServer3D.get_maps().has(older_steering), WAIT),
+		"and is freed",
+	)
+	t.check(NavigationServer3D.get_maps().has(newer_steering), "the newer's steering map stands")
+	t.check(newer.state.routes.holds(map), "the newer keeps what it learned of the planning map")
+	t.check(NavBuilder.ready(map), "the planning map still answers, for the newer")
+	viewport.queue_free()
+
+
+func _add(world: Node2D, house_seed: int, entrance: Vector2) -> NavWorld:
+	var house := WorldGen.generate(house_seed, "", entrance, world)
+	return NavWorld.add(world, { "root": house, "rooms": WorldGen.get_rooms(house) })

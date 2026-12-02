@@ -134,11 +134,7 @@ static func _add_steering_tiles(
 
 ## A steering region named `region_name` over `nav_poly`, a child of the planning `region` and on
 ## the steering map of `state`'s world (made with the first one, so it is named from the frame
-## `NavWorld.add` returns; `NavMaps.make` gives it the project's 2D navigation defaults, which are
-## what the world's own map is made with: a freshly made map has the 3D ones, and the server
-## refuses a navmesh baked with another cell size, but for the edge-connection pass, off: the
-## tiles' borders are welded (`NavSeams`), so each change to a tile's polygon costs a sync of
-## ~0.3 ms, not ~10 (`steering-edge-connections.md`)).
+## `NavWorld.add` returns).
 static func _add_steering(
 	region: NavigationRegion3D,
 	state: NavState,

@@ -6,7 +6,11 @@ class_name NavMaps extends RefCounted
 ## made or released here.
 
 
-## A new active map on the bake's cell (`NavSource.tune_map`).
+## A new active map on the bake's cell (`NavSource.tune_map`): a freshly made map has the
+## engine's defaults, and the server refuses a navmesh baked with another cell size. It has the
+## world's own map's settings, edge connections off: the steering tiles' borders are welded
+## (`NavSeams`), so each change to a tile's polygon costs a sync of ~0.3 ms, not ~10
+## (`steering-edge-connections.md`).
 static func make() -> RID:
 	var map := NavigationServer3D.map_create()
 	NavSource.tune_map(map)
