@@ -441,7 +441,7 @@ static func _mark(
 			sides.append(Vector2.DOWN)
 	var reach := WorldGenDistrictConfig.crossing_reach
 	for side: Vector2 in sides:
-		var key := _end_key(tile, side, keys) * 4 + SIDES.find(side)
+		var key := _end_key(tile, counts, side, keys) * 4 + SIDES.find(side)
 		var glyph_rng := rng(district_seed, "glyph", key)
 		tile["crossings"].append({ "side": side, "reach": reach })
 		tile["glyphs"].append({
@@ -453,12 +453,19 @@ static func _mark(
 
 
 ## The mark key, in the district without lots, of the floor at the `side` end of the road `tile`
-## is of: what that end's lane glyph is drawn by.
-static func _end_key(tile: Dictionary, side: Vector2, keys: Dictionary) -> int:
+## (of `counts`) is of: what that end's lane glyph is drawn by. The floor keeps its own place
+## across the road, so a road cut across has a key for each floor of its end.
+static func _end_key(tile: Dictionary, counts: Vector2i, side: Vector2, keys: Dictionary) -> int:
 	var slot: Variant = tile["slot"]
-	var end: Vector2i = (keys[[slot]] as Vector2i) - Vector2i.ONE
+	var plain: Vector2i = keys[[slot]]
+	var at: Vector2i = tile["at"]
+	var end := plain - Vector2i.ONE
 	var x := end.x if side == Vector2.RIGHT else 0
 	var y := end.y if side == Vector2.DOWN else 0
+	if side.x == 0.0:
+		x = _plain_at(at.x, counts.x, plain.x)
+	else:
+		y = _plain_at(at.y, counts.y, plain.y)
 	return keys[[slot, x, y]]
 
 
