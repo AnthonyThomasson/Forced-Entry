@@ -6,8 +6,9 @@ extends GameTest
 ## bay line. A lot is worn as one: its paint breaks up and its 1-3 oil stains lie the same whatever
 ## the cut of its tiles (the same seed built with tiles too big to cut it). An angled lot's slanted
 ## lines (`slants`, centre lines `line_width` wide) reach each of its floors whole, in the frame of
-## `lines`, for Objects to lay the part of on the floor. Seed 30's district has lots of every
-## position.
+## `lines`, for Objects to lay the part of on the floor, and they are painted: over its floors the
+## slants are laid whole (fresh) or broken (worn), each piece on one of the lot's slanted lines.
+## Seed 30's district has lots of every position.
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const SEED := 30
@@ -91,6 +92,7 @@ func run(t: TestContext) -> void:
 	t.check(worn > 0 and worn < lots.size(), "premise: worn and fresh lots (%d worn)" % worn)
 	_check_whole(t, lots, streets)
 	_check_slants(t, lots, streets)
+	_check_slants_painted(t, lots, streets)
 	for piece: Dictionary in streets:
 		if piece["kind"] != "lot":
 			t.check(
@@ -114,6 +116,72 @@ func _check_slants(t: TestContext, lots: Array, streets: Array) -> void:
 				continue
 			_check_floor_slants(t, at, piece, slants)
 	t.check(angled > 0, "premise: the district has an angled lot (%d)" % angled)
+
+
+## The slanted segments (world space) a floor of `piece` lays as `kind` (`slant`).
+func _laid_slants(piece: Dictionary) -> Array:
+	var node: Node2D = piece["node"]
+	var marks := node.find_child("StreetMarks", true, false)
+	var out: Array = []
+	for segment: PackedVector2Array in marks.laid("slant"):
+		out.append([node.global_position + segment[0], node.global_position + segment[1]])
+	return out
+
+
+## Whether the segment `piece` (`[from, to]`) lies along one of the lot's `slants`.
+func _on_a_slant(piece: Array, slants: Array) -> bool:
+	return slants.any(func(slant: PackedVector2Array) -> bool: return _along_slant(piece, slant))
+
+
+## Whether both ends of `piece` lie on the centre line `slant`.
+func _along_slant(piece: Array, slant: PackedVector2Array) -> bool:
+	var way := (slant[1] - slant[0]).normalized()
+	for end: Vector2 in piece:
+		var along := (end - slant[0]).dot(way)
+		var off := absf((end - slant[0]).cross(way))
+		if off > 0.5 or along < -0.5 or along > slant[0].distance_to(slant[1]) + 0.5:
+			return false
+	return true
+
+
+## The length (px) of the segments `pieces` (`[from, to]` each).
+func _length(pieces: Array) -> float:
+	var total := 0.0
+	for piece: Array in pieces:
+		total += (piece[0] as Vector2).distance_to(piece[1])
+	return total
+
+
+## Over an angled lot's floors, its slanted lines are laid whole when fresh and broken when worn,
+## each piece on a slant, and a lot floor of a straight lot lays none.
+func _check_slants_painted(t: TestContext, lots: Array, streets: Array) -> void:
+	var checked := 0
+	for lot: Dictionary in lots:
+		var at := "the lot of block %d (%s degrees)" % [lot["block"], lot["angle"]]
+		var laid: Array = []
+		for piece: Dictionary in streets:
+			if piece["kind"] == "lot" and piece["block"] == lot["block"]:
+				laid.append_array(_laid_slants(piece))
+		if lot["angle"] == 90:
+			t.check(laid.is_empty(), "%s lays %d slanted lines" % [at, laid.size()])
+			continue
+		checked += 1
+		var segments: Array = (lot["slants"] as Array).map(
+			func(slant: PackedVector2Array) -> Array: return [slant[0], slant[1]],
+		)
+		var full := _length(segments)
+		t.check(
+			laid.all(func(piece: Array) -> bool: return _on_a_slant(piece, lot["slants"])),
+			"%s: slanted paint lies off its lines" % at,
+		)
+		if lot["worn"]:
+			t.check(
+				not laid.is_empty() and _length(laid) < full * 0.92,
+				"%s: worn slants are broken (%.0f of %.0f px)" % [at, _length(laid), full],
+			)
+		else:
+			t.expect_near(_length(laid), full, 1.0, "%s: fresh slants are laid whole" % at)
+	t.check(checked > 0, "premise: the district has an angled lot (%d)" % checked)
 
 
 ## The floor `piece` of a lot holds `slants` (the lot's) in the frame of its own `marks`.
