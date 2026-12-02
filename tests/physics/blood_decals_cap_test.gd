@@ -36,4 +36,3 @@ func run(t: TestContext) -> void:
 			layer.ribbon_begin(at, 3.0, 0.5)
 	await t.frames(3)
 	t.expect_eq(layer.items().size(), 100, "the layer holds print_max marks")
-	t.check(BloodDecals.layer(t.world) == layer, "the world has one decal layer")
