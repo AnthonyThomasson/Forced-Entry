@@ -180,6 +180,6 @@ func _check_lines(t: TestContext, lines: PackedStringArray, target: Node) -> voi
 	var last := rx.search(lines[lines.size() - 1])
 	t.expect_eq(
 		float(last.get_string(7)),
-		snappedf(target.health, 0.1),
+		snappedf(target.health.current, 0.1),
 		"the last line holds the target's health",
 	)

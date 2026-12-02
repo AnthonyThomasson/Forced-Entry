@@ -41,7 +41,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(1.0)
 	t.check(standing.is_dead, "the standing hostile in the open is killed")
 	t.check(
-		not ducked.is_dead and ducked.health >= ducked.max_health - 0.01,
+		not ducked.is_dead and ducked.health.current >= ducked.max_health - 0.01,
 		"the ducked one behind the couches is untouched (%.0f / %.0f)"
-			% [ducked.health, ducked.max_health],
+			% [ducked.health.current, ducked.max_health],
 	)

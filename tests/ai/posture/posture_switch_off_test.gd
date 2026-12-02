@@ -38,7 +38,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.6)
 	gunman.shoot()
 	t.check(
-		await t.until(func(): return defender.health < defender.max_health, 3.0),
+		await t.until(func(): return defender.health.current < defender.max_health, 3.0),
 		"the defender was shot",
 	)
 	await t.seconds(4.0)

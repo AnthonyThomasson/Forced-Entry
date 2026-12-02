@@ -267,7 +267,8 @@ func _keep_along(lead: RigidBody3D, normal: Vector2, along: float) -> void:
 ## Post a crash at contact `hit` against `against` (its surface's material, `""` for a wall or none)
 ## at the closing speed `closing`.
 func _post_crash(hit: Dictionary, against: Node, closing: float) -> void:
-	var surface: Dictionary = against.get_surface() if against.has_method("get_surface") else {}
+	var target := Hittable.of(against)
+	var surface: Dictionary = target.get_surface() if target.has_method("get_surface") else {}
 	vehicle.post(
 		&"crash",
 		hit["position"],
@@ -581,7 +582,7 @@ func apply() -> void:
 			VehicleCollisionConfig.harm_min_speed, VehicleCollisionConfig.harm_kill_speed, closing,
 		)
 		if harm > 0.0:
-			body.take_damage(float(body.health) * minf(harm, 1.0))
+			Hittable.of(body).take_damage(float(body.health.current) * minf(harm, 1.0))
 		if body.is_dead:
 			_roll_over_for_good(body)
 

@@ -88,7 +88,7 @@ func _tally(t: TestContext, band: int) -> Dictionary:
 	var out := { "damage": 0.0, "hits": 0, "upper": 0, "feet": 0 }
 	for j in DUMMIES:
 		var victim := t.actor(_id(band, j))
-		out["damage"] += victim.max_health - victim.health
+		out["damage"] += victim.max_health - victim.health.current
 		for e in t.events_of(
 				&"hit",
 				func(d): return d.get("victim") == victim and d.get("outcome") != &"blast",

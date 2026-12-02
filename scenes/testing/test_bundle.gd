@@ -89,9 +89,12 @@ func plain_events(events: Array) -> Array:
 ## brain's decision path and status.
 func _actor_state(a: Node) -> Dictionary:
 	var s := { "position": _vec(a.global_position) if a is Node2D else "" }
-	for prop in ["health", "max_health", "is_dead", "faction"]:
-		if prop in a:
-			s[prop] = _plain(a.get(prop))
+	if a.get("health") is CharacterHealth:
+		s["health"] = _plain(a.health.current)
+		s["max_health"] = _plain(a.health.maximum)
+		s["is_dead"] = _plain(a.health.is_dead)
+	if "faction" in a:
+		s["faction"] = _plain(a.faction)
 	if "movement" in a:
 		s["move_input"] = _plain(a.movement.move_input)
 	for child in a.get_children():

@@ -160,7 +160,7 @@ func _refresh_sweep() -> void:
 ## Record a wound: the damage, the blood debris and the bleeding.
 func wound_by(hit: HitInfo) -> void:
 	deformable.record(hit)
-	Physics.spawn_debris(character.get_parent(), hit, character.get_surface())
+	Physics.spawn_debris(character.get_parent(), hit, character.health.get_surface())
 	wound.record(hit)
 
 

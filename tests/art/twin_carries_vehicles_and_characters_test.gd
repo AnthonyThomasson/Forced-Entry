@@ -234,7 +234,7 @@ func _check_dead(t: TestContext, mirror: MeshCarrier, victim: Node2D) -> void:
 	if not t.require(mesh != null, "premise: the victim has a mesh"):
 		return
 	var count := mirror.count
-	victim.set("health", 1.0)
+	victim.health.current = 1.0
 	victim.call(&"take_damage", 1000.0)
 	await t.seconds(1.0)
 	t.check(is_instance_valid(mesh) and mesh.is_inside_tree(), "a corpse's mesh is still there")

@@ -531,7 +531,7 @@ class Station extends Node2D:
 				out.append(line)
 		out.append("Dead"
 				if _dummy.is_dead
-				else "Health: %d / %d" % [ceili(_dummy.health), roundi(_dummy.max_health)])
+				else "Health: %d / %d" % [ceili(_dummy.health.current), roundi(_dummy.max_health)])
 		return out
 
 	## Draw `text` centred across `at` (its baseline at `at.y`), outlined, rasterised `SHARP` times

@@ -46,7 +46,10 @@ func run(t: TestContext) -> void:
 		(body.global_position - start).dot(front) > 3.0,
 		"the car knocked the character back (%.1f px)" % (body.global_position - start).dot(front),
 	)
-	t.check(body.health < body.max_health, "and hurt it (health %.1f)" % body.health)
+	t.check(
+		body.health.current < body.max_health,
+		"and hurt it (health %.1f)" % body.health.current,
+	)
 	t.check(
 		PlanSpace.plan_of(lead.global_position).distance_to(body.global_position) < 0.1,
 		"its 3D body is where it was knocked to",

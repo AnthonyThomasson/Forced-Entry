@@ -44,13 +44,13 @@ func run(t: TestContext) -> void:
 		return
 	await t.seconds(0.4)
 	t.check(
-		not Probe.blast_hits(t, thrower).is_empty() and thrower.health < thrower.max_health,
+		not Probe.blast_hits(t, thrower).is_empty() and thrower.health.current < thrower.max_health,
 		"the thrower is wounded by its own frag (%.0f / %.0f)"
-			% [thrower.health, thrower.max_health],
+			% [thrower.health.current, thrower.max_health],
 	)
 	t.check(
-		not Probe.blast_hits(t, mate).is_empty() and mate.health < mate.max_health,
-		"so is its teammate (%.0f / %.0f)" % [mate.health, mate.max_health],
+		not Probe.blast_hits(t, mate).is_empty() and mate.health.current < mate.max_health,
+		"so is its teammate (%.0f / %.0f)" % [mate.health.current, mate.max_health],
 	)
 
 	await Probe.throw_at(t, &"thrower", Probe.STUN, AIM)

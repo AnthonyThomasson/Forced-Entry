@@ -206,7 +206,7 @@ func _title_text() -> String:
 func _health_text() -> String:
 	if _npc.is_dead:
 		return "dead"
-	return "%d / %d" % [roundi(_npc.health), roundi(_npc.max_health)]
+	return "%d / %d" % [roundi(_npc.health.current), roundi(_npc.max_health)]
 
 
 ## "Pistol · 7/12  (+2 mags)  reloading…": the held item and its ammo ("—" for an item without),

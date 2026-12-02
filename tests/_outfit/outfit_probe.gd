@@ -218,7 +218,7 @@ static func volley(t: TestContext, lanes: Array) -> Dictionary:
 	for lane: Dictionary in lanes:
 		var target := t.actor(lane["id"])
 		before[lane["id"]] = [
-			target.health,
+			target.health.current,
 			target.damage_taken(),
 			hits_on(t, target).size(),
 			hits_on(t, t.actor(_witness_id(lane))).size(),
@@ -244,7 +244,7 @@ static func volley(t: TestContext, lanes: Array) -> Dictionary:
 		var was: Array = before[lane["id"]]
 		var hits := hits_on(t, target)
 		out[lane["id"]] = {
-			"lost": float(was[0]) - target.health,
+			"lost": float(was[0]) - target.health.current,
 			"wounded": target.damage_taken() > float(was[1]) + 0.001,
 			"through": hits_on(t, t.actor(_witness_id(lane))).size() > int(was[3]),
 			"hit": hits[int(was[2])] if hits.size() > int(was[2]) else {},

@@ -93,8 +93,8 @@ func _check_mid(t: TestContext, blast: Vector2) -> void:
 			"less than the full blast",
 		)
 	t.check(
-		mid.health < mid.max_health and not mid.is_dead,
-		"so it is hurt, not dead (%.0f / %.0f)" % [mid.health, mid.max_health],
+		mid.health.current < mid.max_health and not mid.is_dead,
+		"so it is hurt, not dead (%.0f / %.0f)" % [mid.health.current, mid.max_health],
 	)
 
 

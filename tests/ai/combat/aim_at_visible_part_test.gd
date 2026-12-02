@@ -102,4 +102,4 @@ func _hits(t: TestContext, lane: StringName) -> int:
 
 func _lost(t: TestContext, lane: StringName) -> float:
 	var body := t.actor(StringName("foe_%s" % lane))
-	return body.max_health - body.health
+	return body.max_health - body.health.current

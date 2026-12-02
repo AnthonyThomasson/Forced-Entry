@@ -88,15 +88,15 @@ func run(t: TestContext) -> void:
 	)
 	var hollow_target := t.actor(&"hollow_target")
 	t.check(
-		hollow_target.health < hollow_target.max_health,
+		hollow_target.health.current < hollow_target.max_health,
 		"a pistol round goes on through a hollow door (%.0f / %.0f)"
-			% [hollow_target.health, hollow_target.max_health],
+			% [hollow_target.health.current, hollow_target.max_health],
 	)
 	var steel_target := t.actor(&"steel_target")
 	t.check(
-		steel_target.health == steel_target.max_health,
+		steel_target.health.current == steel_target.max_health,
 		"a pistol round stops in a steel door (%.0f / %.0f)"
-			% [steel_target.health, steel_target.max_health],
+			% [steel_target.health.current, steel_target.max_health],
 	)
 	var ammo: CharacterAmmo = t.actor(&"steel_shooter").weapon.ammo
 	t.check(

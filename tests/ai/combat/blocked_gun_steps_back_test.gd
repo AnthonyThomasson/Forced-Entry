@@ -72,13 +72,13 @@ func run(t: TestContext) -> void:
 			backed_off = true
 	t.check(backed_off, "while blocked, it steps back (drives away from its aim)")
 	t.expect_eq(defender.weapon.ammo.rounds(RIFLE_SLOT), rounds, "and it fires no round meanwhile")
-	t.check(intruder.health == intruder.max_health, "the intruder is untouched")
+	t.check(intruder.health.current == intruder.max_health, "the intruder is untouched")
 
 	# Free to move: it backs off, the barrel clears, and it shoots the intruder.
 	defender.movement.speed = 150.0
-	t.check(await t.until(func(): return intruder.health < intruder.max_health, 14.0),
+	t.check(await t.until(func(): return intruder.health.current < intruder.max_health, 14.0),
 		"once it can move it clears the chair and wounds the intruder (%.0f / %.0f)" % [
-			intruder.health,
+			intruder.health.current,
 			intruder.max_health,
 		])
 	t.check(defender.weapon.ammo.rounds(RIFLE_SLOT) < rounds, "the rifle fired")

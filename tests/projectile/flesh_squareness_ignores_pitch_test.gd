@@ -53,4 +53,4 @@ func run(t: TestContext) -> void:
 
 
 func _lost(t: TestContext, lane: StringName) -> float:
-	return 10_000.0 - t.actor(StringName("body_%s" % lane)).health
+	return 10_000.0 - t.actor(StringName("body_%s" % lane)).health.current

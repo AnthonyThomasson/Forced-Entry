@@ -107,4 +107,4 @@ func _check_ran_clear(t: TestContext, d: Node, boom: Dictionary, path: Array) ->
 		"it ran to get there (%.0f px covered from %s)" % [ran, str(first_pos.round())],
 	)
 	t.check(Probe.blast_hits(t, d).is_empty(), "it took no blast")
-	t.check(not d.is_dead and d.health > 0.0, "and survived (%.0f HP)" % d.health)
+	t.check(not d.is_dead and d.health.current > 0.0, "and survived (%.0f HP)" % d.health.current)

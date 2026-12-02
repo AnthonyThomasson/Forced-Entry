@@ -49,4 +49,4 @@ func run(t: TestContext) -> void:
 		t.happened(&"shot", func(d: Dictionary) -> bool: return d["attacker"] == you),
 		"premise: the player fired",
 	)
-	t.check(civ.is_dead, "the player's rounds kill the civilian (health %.0f)" % civ.health)
+	t.check(civ.is_dead, "the player's rounds kill the civilian (health %.0f)" % civ.health.current)

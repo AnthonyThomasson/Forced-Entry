@@ -33,8 +33,8 @@ func run(t: TestContext) -> void:
 	):
 		return
 	t.check(
-		target.health < target.max_health,
-		"the target lost health (%.0f / %.0f)" % [target.health, target.max_health],
+		target.health.current < target.max_health,
+		"the target lost health (%.0f / %.0f)" % [target.health.current, target.max_health],
 	)
 	t.check(
 		t.happened(&"hit_landed", func(d): return d["actor"] == &"shooter" and d["hand"] == -1),

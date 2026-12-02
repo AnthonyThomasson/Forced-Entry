@@ -57,7 +57,7 @@ func run(t: TestContext) -> void:
 	var lost := {}
 	for id: StringName in [&"bare", &"helmet", &"vest"]:
 		var body := t.actor(id)
-		lost[id] = body.max_health - body.health
+		lost[id] = body.max_health - body.health.current
 	t.expect_near(
 		lost[&"bare"],
 		want,

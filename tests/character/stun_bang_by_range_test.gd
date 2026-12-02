@@ -50,7 +50,7 @@ func run(t: TestContext) -> void:
 		_check_victim(t, id, at)
 	var pb := t.actor(&"point_blank")
 	t.expect_near(
-		100.0 - pb.health,
+		100.0 - pb.health.current,
 		5.0,
 		0.01,
 		"a character within 30 px also takes the 5 point-blank damage",
@@ -102,7 +102,7 @@ func _check_victim(t: TestContext, id: StringName, at: Vector2) -> void:
 	)
 	t.check(Probe.deaf(c) == (want > 0.0), "%s stun.is_deaf() is %s" % [id, want > 0.0])
 	if id != &"point_blank":
-		t.expect_near(c.health, 100.0, 0.01, "%s takes no damage from a stun" % id)
+		t.expect_near(c.health.current, 100.0, 0.01, "%s takes no damage from a stun" % id)
 
 
 ## The bang at `at` reaches the one behind the wall at 0.4 of the open-air time.

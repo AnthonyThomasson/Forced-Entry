@@ -74,7 +74,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.8)
 	await _shoot_zooms(t, "crouched")
 	_character.posture.set_stance(&"stand")
-	_character.health = 1.0
+	_character.health.current = 1.0
 	_character.take_damage(1000.0)
 	await t.seconds(2.5)
 	await _shoot_zooms(t, "fallen")
@@ -102,7 +102,7 @@ func _start(t: TestContext) -> MatchHandle:
 	_character = _first_character(built.world)
 	if not t.require(_character != null, "the match has a living character"):
 		return null
-	_character.health = 1.0e9  # nobody shoots it while the shots are taken
+	_character.health.current = 1.0e9  # nobody shoots it while the shots are taken
 	camera.set_process(false)
 	camera.set_physics_process(false)
 	await t.frames(30)

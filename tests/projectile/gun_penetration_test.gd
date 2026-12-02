@@ -55,16 +55,16 @@ func run(t: TestContext) -> void:
 
 	var rifle_target := t.actor(GUNS[&"rifle"][1])
 	t.check(
-		rifle_target.health < rifle_target.max_health,
+		rifle_target.health.current < rifle_target.max_health,
 		"the rifle's round went through the wall and wounded the target (%.0f / %.0f)"
-			% [rifle_target.health, rifle_target.max_health],
+			% [rifle_target.health.current, rifle_target.max_health],
 	)
 	for gun: StringName in [&"pistol", &"smg"]:
 		var target := t.actor(GUNS[gun][1])
 		t.check(
-			target.health == target.max_health,
+			target.health.current == target.max_health,
 			"the wall stopped the %s's rounds (target at %.0f / %.0f)"
-				% [gun, target.health, target.max_health],
+				% [gun, target.health.current, target.max_health],
 		)
 		t.check(
 			t.actor(GUNS[gun][0]).weapon.ammo.rounds(GUNS[gun][2])

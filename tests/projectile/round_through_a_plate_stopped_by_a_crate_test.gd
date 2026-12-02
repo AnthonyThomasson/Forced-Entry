@@ -75,7 +75,7 @@ func run(t: TestContext) -> void:
 		"and was stopped by the second (%d hits)" % second.size(),
 	)
 	t.check(
-		t.actor(&"target").health == t.actor(&"target").max_health,
+		t.actor(&"target").health.current == t.actor(&"target").max_health,
 		"the puppet behind the crates is unhurt",
 	)
 

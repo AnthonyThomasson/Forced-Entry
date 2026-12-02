@@ -126,4 +126,4 @@ func _lane(i: int) -> float:
 ## The health the body standing in `posture` and shot in `zone` has lost.
 func _lost(t: TestContext, posture: StringName, zone: StringName) -> float:
 	var body := t.actor(_id(posture, zone))
-	return body.max_health - body.health
+	return body.max_health - body.health.current

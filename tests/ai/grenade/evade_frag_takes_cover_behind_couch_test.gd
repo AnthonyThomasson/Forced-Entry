@@ -97,4 +97,4 @@ func run(t: TestContext) -> void:
 	)
 	t.check(GrenadeAi.shielded(t, at, d), "which shields it from the blast")
 	t.check(Probe.blast_hits(t, d).is_empty(), "it took no blast")
-	t.check(not d.is_dead and d.health > 0.0, "and survived (%.0f HP)" % d.health)
+	t.check(not d.is_dead and d.health.current > 0.0, "and survived (%.0f HP)" % d.health.current)

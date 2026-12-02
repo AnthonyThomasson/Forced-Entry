@@ -49,7 +49,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(CharacterMeleeConfig.kick_recover_time + 0.3)
 	t.check(not you.anatomy.is_kicking(), "the kick is over")
 	t.expect_near(
-		victim.health,
+		victim.health.current,
 		100.0 - CharacterMeleeConfig.kick_damage,
 		0.01,
 		"the victim lost exactly kick_damage (once)",

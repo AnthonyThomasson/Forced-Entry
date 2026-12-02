@@ -171,7 +171,7 @@ func _state(npc: Variant) -> String:
 		_point(npc.global_position),
 		_point(NavPlan.plan_of(agent.target_position)) if agent != null else "-",
 		act_text(brain.current_act(), _index_of) if brain != null else "-",
-		npc.get("health"),
+		npc.health.current,
 	]
 
 

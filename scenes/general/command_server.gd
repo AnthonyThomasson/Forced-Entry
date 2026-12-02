@@ -286,7 +286,7 @@ func _match_status() -> String:
 	var lines := PackedStringArray()
 	var combatants := _combatants()
 	for c in combatants:
-		var hp: float = c.health if "health" in c else -1.0
+		var hp: float = c.health.current if "health" in c else -1.0
 		var is_dead: bool = c.get("is_dead") == true
 		lines.append("%s hp=%.0f act=%s alive=%s" % [str(c.name), hp, _act_of(c), str(not is_dead)])
 	var elapsed := (Time.get_ticks_msec() - _match_start_ms) / 1000.0

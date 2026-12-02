@@ -32,7 +32,7 @@ func run(t: TestContext) -> void:
 		shooter.shoot()
 		await t.seconds(0.5)
 	t.check(t.happened(&"shot"), "premise: the shooter fired")
-	if not t.require(civ.is_dead, "the civilian is killed (health %.0f)" % civ.health):
+	if not t.require(civ.is_dead, "the civilian is killed (health %.0f)" % civ.health.current):
 		return
 	var deaths := t.events_of(&"death", func(d: Dictionary) -> bool: return d["character"] == civ)
 	t.expect_eq(deaths.size(), 1, "it dies once, as any character does")

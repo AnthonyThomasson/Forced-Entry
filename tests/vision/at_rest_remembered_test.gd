@@ -84,7 +84,7 @@ func run(t: TestContext) -> void:
 	t.puppet(&"victim").walk(Vector2.RIGHT)
 	await _watch(t, 0.5)
 	_corpse = victim
-	victim.take_damage(victim.health)
+	victim.take_damage(victim.health.current)
 	await _watch(t, 6.0)
 	t.require(
 		victim.anatomy.ragdoll.is_settled(),

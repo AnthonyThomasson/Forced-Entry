@@ -95,8 +95,8 @@ func run(t: TestContext) -> void:
 	await t.seconds(1.0)
 	var target := t.actor(&"target")
 	t.check(
-		target.health < target.max_health,
-		"a round passes the fallen door (%.0f / %.0f)" % [target.health, target.max_health],
+		target.health.current < target.max_health,
+		"a round passes the fallen door (%.0f / %.0f)" % [target.health.current, target.max_health],
 	)
 	await _walk_over(t)
 

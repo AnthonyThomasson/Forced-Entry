@@ -129,14 +129,14 @@ func _shoot(t: TestContext, world: Node2D) -> Array:
 			struck.append({ "position": data["position"], "damage": data["damage"] })
 	EventBus.posted.connect(listener)
 	for _shot in 3:
-		var health: float = walker.health
+		var health: float = walker.health.current
 		struck.clear()
 		_puppet_of(world, &"shooter").shoot()
 		await t.seconds(0.6)
 		shots.append(
 			{
 				"hit": struck[0] if not struck.is_empty() else {},
-				"lost": health - walker.health,
+				"lost": health - walker.health.current,
 				"torso": walker.anatomy.pose.torso_angle,
 			},
 		)

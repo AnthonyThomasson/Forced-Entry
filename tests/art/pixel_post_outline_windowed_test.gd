@@ -288,7 +288,7 @@ func _body_numbers(image: Image) -> Dictionary:
 func _first_character(world: Node) -> Node2D:
 	var bodies := PlanProbe.characters_under(world)
 	for body: Node in bodies:
-		body.set("health", 1.0e9)
+		body.health.current = 1.0e9
 	for body: Node in bodies:
 		if not body.get("is_dead"):
 			return body as Node2D

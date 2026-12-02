@@ -43,11 +43,11 @@ func run(t: TestContext) -> void:
 	var fired := await t.until(func():
 		if defender.weapon.blocked() or defender.movement.move_input.dot(defender.facing) < -0.5:
 			backed_off[0] = true
-		return intruder.health < intruder.max_health, 14.0)
+		return intruder.health.current < intruder.max_health, 14.0)
 	t.check(
 		fired,
 		"the defender's pistol shoots the intruder from against the chair (%.0f / %.0f)"
-			% [intruder.health, intruder.max_health],
+			% [intruder.health.current, intruder.max_health],
 	)
 	t.check(not backed_off[0], "and it never reports a blocked gun or steps back")
 	t.check(defender.weapon.raise() == 0.0, "the pistol is never raised")
