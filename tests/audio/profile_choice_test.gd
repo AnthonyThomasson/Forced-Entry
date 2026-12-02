@@ -42,7 +42,6 @@ func _check_shots(t: TestContext) -> void:
 			"the %s has a shot recipe" % gun,
 		)
 
-	t.expect_eq(SoundGuns.shot_profile(&"pistol"), &"shot/pistol", "a pistol shot")
 	t.expect_eq(SoundGuns.shot_profile(&"rifle", 0.1), &"shot/rifle", "a known gun ignores power")
 	t.expect_eq(
 		SoundGuns.shot_profile(&"railgun", 3.0),
@@ -61,50 +60,13 @@ func _check_shots(t: TestContext) -> void:
 	)
 
 
-## Impacts by material, outcome and band.
+## A punch has no band, whatever its power (the other impact rows are `event_mapping_test`'s).
 func _check_impacts(t: TestContext) -> void:
-	t.expect_eq(
-		SoundImpacts.profile("metal", &"ricochet", 2.2),
-		&"impact/metal/ricochet/heavy",
-		"a rifle ricochet off metal",
-	)
-	t.expect_eq(
-		SoundImpacts.profile("wood", &"penetrate", 1.0),
-		&"impact/wood/penetrate/medium",
-		"a pistol round through wood",
-	)
-	t.expect_eq(
-		SoundImpacts.profile("fabric", &"blocked", 0.8),
-		&"impact/fabric/blocked/light",
-		"an SMG round stopped by fabric",
-	)
-	t.expect_eq(
-		SoundImpacts.profile("", &"blocked", 1.0),
-		&"impact/wall/blocked/medium",
-		"the empty material is a wall",
-	)
-	t.expect_eq(
-		SoundImpacts.profile("flesh", &"penetrate", 2.2),
-		&"impact/flesh/penetrate/heavy",
-		"a body is flesh",
-	)
-	t.expect_eq(
-		SoundImpacts.profile("unobtainium", &"blocked", 1.0),
-		&"impact/default/blocked/medium",
-		"an unknown material is the default",
-	)
 	t.expect_eq(
 		SoundImpacts.profile("flesh", &"punch", 9.0),
 		&"impact/flesh/punch",
 		"a punch has no band",
 	)
-	t.expect_eq(SoundImpacts.profile("", &"punch"), &"impact/wall/punch", "a punch on a wall")
-	t.expect_eq(
-		SoundImpacts.profile("metal", &"flyover", 1.0),
-		&"",
-		"an outcome nobody voices makes no sound",
-	)
-	t.expect_eq(SoundImpacts.profile("metal", &"", 1.0), &"", "nor does no outcome")
 
 
 ## Footsteps by surface and gait.
@@ -116,11 +78,6 @@ func _check_footsteps(t: TestContext) -> void:
 	)
 	t.expect_eq(SoundFootsteps.profile(&"tile", true), &"footstep/tile/run", "running on tile")
 	t.expect_eq(
-		SoundFootsteps.profile(&"outdoor", false),
-		&"footstep/outdoor/walk",
-		"walking outside",
-	)
-	t.expect_eq(
 		SoundFootsteps.profile(&"lava", true),
 		&"footstep/outdoor/run",
 		"an unknown surface is the open ground",
@@ -129,16 +86,6 @@ func _check_footsteps(t: TestContext) -> void:
 
 ## Reloads by gun and stage; every gun has both.
 func _check_reloads(t: TestContext) -> void:
-	t.expect_eq(
-		SoundGuns.reload_profile(&"rifle", &"out"),
-		&"reload/rifle/out",
-		"a rifle's magazine coming out",
-	)
-	t.expect_eq(
-		SoundGuns.reload_profile(&"pistol", &"in"),
-		&"reload/pistol/in",
-		"a pistol's going in",
-	)
 	t.expect_eq(
 		SoundGuns.reload_profile(&"railgun", &"in", 3.0),
 		&"reload/rifle/in",

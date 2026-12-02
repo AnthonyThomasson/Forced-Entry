@@ -42,4 +42,3 @@ func run(t: TestContext) -> void:
 		if baked.get_polygon(i).size() < 3:
 			t.check(false, "polygon %d has %d corners" % [i, baked.get_polygon(i).size()])
 			return
-	t.check(true, "every polygon has three corners or more")
