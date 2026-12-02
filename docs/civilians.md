@@ -2,7 +2,7 @@
 
 The district's bystanders: who they are (CV13 to CV16), how they walk, and how they flee shooting. The tests named under
 each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walkway
-graph (`DistrictWalkways`, interface 1) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning`
+graph (`DistrictWalkways`, interface 1), the parking lots' rects (`DistrictReads.get_lots`) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning`
 (the walk), `CivilianFlightTuning` (the flight).
 
 ## Calm walking
@@ -13,7 +13,7 @@ CV1 to CV6 are a calm civilian's; one fleeing shooting is under "Flight".
 an inner road only inside a crossing's strip (round a seal that shuts it in, CV5, apart). At a node it takes another
 edge at random, never the one it came by while another is open. Walking, its centre stays on a sidewalk or a crossing
 (others' shoves, or its way back after bending round one, can carry it up to 8 px past for a moment), and it enters no
-tower, the house included. Each way along an edge keeps to the walker's own right (`apart` between the two ways): of the
+tower, the house included, and walks on no parking lot's floor (`docs/parking.md` P10: a lot is no sidewalk). Each way along an edge keeps to the walker's own right (`apart` between the two ways): of the
 line along a sidewalk, of the strip's middle over a road.
 
 Tests: `ai/civilian/civilian_keeps_to_walkways`, `ai/civilian/civilian_crosses_by_a_crossing`,
@@ -53,7 +53,9 @@ Tests: `ai/civilian/civilian_steers_round_others`, `ai/civilian/civilian_passes_
 
 **CV5. Back to the walkway.** A civilian off the graph (where it was placed, or shoved or thrown well off its edge) gets
 back along the sidewalk. By a sidewalk edge (within `stray` + 24 px of it) it walks on along one, toward an end nothing
-seals it off from; from further off it first goes straight to the nearest point of a sidewalk edge, through no tower;
+seals it off from; from further off it first goes straight to the nearest point of a sidewalk edge, through no tower and across no
+parking lot (a lot's floor is no sidewalk: it takes the nearest edge the straight way reaches, so a civilian placed deep in
+a block, which angled lots grow, walks round the lot, and a bend round another never takes it onto the floor);
 from inside a tower, out as in CV12 (waiting 2 s when there is no way). It never gets back by a way over a road, nor
 sets out over one from a sidewalk. So a civilian placed on a sidewalk stays on sidewalks and crossings from the start;
 on a block whose sides are all sealed it leaves by a crossing, and at a corner with none it walks what is open to it.
@@ -66,7 +68,7 @@ civilian over the curb on purpose. With no way by even so it stays where it is a
 Tests: `ai/civilian/civilian_rejoins_the_walkway`, `ai/civilian/civilian_picks_its_way_back`,
 `ai/civilian/civilian_leaves_a_sealed_block`, `ai/civilian/civilian_gets_out_from_between_seals`,
 `ai/civilian/civilian_match_start_seed_42`, `ai/civilian/civilian_match_start_seed_77`,
-`ai/civilian/civilian_match_start_seed_98`, `ai/civilian/civilian_match_start_seed_100`,
+`ai/civilian/civilian_match_start_seed_9`, `ai/civilian/civilian_match_start_seed_98`, `ai/civilian/civilian_match_start_seed_100`,
 `ai/civilian/civilian_match_start_seed_109`.
 
 **CV6. No walkways, no walk.** In a world that is no district (a lone house, a test layout) a calm civilian stands

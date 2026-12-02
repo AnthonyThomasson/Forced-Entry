@@ -8,8 +8,8 @@ const SWEEP_SEED := 23
 func configure(s: TestSetup) -> void:
 	super.configure(s)
 	# This seed's angled parking lots break a check on the weld (a seam crossing's detour past
-	# `ROUTE_SLACK`, or a seam edge off the bands' map): a bake problem a separate job is to look
-	# into. The sweep keeps the layout it had with straight lots until then.
+	# `ROUTE_SLACK`, or a seam edge off the bands' map): a bake problem, follow-up ticket #323.
+	# The sweep keeps the layout it had with straight lots until then.
 	s.switch(&"worldgen.lot_angles", false)
 
 

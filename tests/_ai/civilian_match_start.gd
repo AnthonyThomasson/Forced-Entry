@@ -22,13 +22,6 @@ func seed_of() -> int:
 	return 0
 
 
-## Whether the district's parking lots may have angled bays. A seed in which a civilian starts
-## deep in a grown block's sidewalk (`MatchSpawner._civilian_ground`) and its leg to the ring
-## crosses the lot says no.
-func angled_lots() -> bool:
-	return true
-
-
 func describe() -> Dictionary:
 	return {
 		"name": "Civilians start without leaving the sidewalks (seed %d)" % seed_of(),
@@ -41,7 +34,6 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(seed_of())
-	s.switch(&"worldgen.lot_angles", angled_lots())
 	s.von_down()
 	s.declared_match(
 		{ "defenders": { "count": 0 }, "invaders": { "count": 0 }, "civilians": CIVILIANS },

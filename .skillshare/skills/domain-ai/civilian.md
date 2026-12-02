@@ -13,7 +13,7 @@ faction tag is declared once, `AgentHostility.CIVILIAN_FACTION`; `MatchBuilder.C
 | File | Role |
 |---|---|
 | `civilian_controller.gd` | The character's `control` child: empty hands, the death line, `walk_on` / `head_for` (a test's seam), the static `shut_in(ground, at)` `MatchBuilder` places by, writes the intent. |
-| `civilian_walk.gd` | The walk's state: the edge walked, the next node, pauses, the way back onto the sidewalks, the way out from between two seals. |
+| `civilian_walk.gd` | The walk's state: the edge walked, the next node, pauses, the way back onto the sidewalks (round the parking lots: the nearest ring edge its straight way reaches across no lot, and that leg's own lane with only the lots solid, so a bend round another keeps off a lot's floor), the way out from between two seals. |
 | `civilian_lane.gd` | The way along one edge: nearest the kept offset, clear of every solid, within bounds; `sealed` when nothing gets by. |
 | `civilian_steer.gd` | Bending round the character just ahead, waiting, never walking into one it touches; `press_on` lifts that for a while. |
 | `civilian_headway.gd` | Stuck: no headway over the ground for its patience (waits behind one pausing not counted), so it turns back. Held about one spot for `hold_cap`, by anything: turns back and presses on. |
@@ -25,7 +25,7 @@ faction tag is declared once, `AgentHostility.CIVILIAN_FACTION`; `MatchBuilder.C
 | `civilian_dash.gd`, `civilian_doors.gd` | The way along a NavBuilder route: doors in it opened (24, duck-typed), open leaves gone round, people bent past, a fresh route when stuck. |
 | `civilian_flight_tuning.gd` (`CivilianFlightTuning`) | Hearing range, quiet spell, search, budget and re-flight tunables. |
 
-**No AI → World Generation edge:** `MatchBuilder.bind_civilians` (23) reads the walkway graph, the towers' rects, the
+**No AI → World Generation edge:** `MatchBuilder.bind_civilians` (23) reads the walkway graph, the towers' rects, the parking lots' rects (`DistrictReads.get_lots`: a calm civilian walks round a lot, CV1, CV5), the
 streets' solid footprints (the towers' walls among them) and, for a flight, the other towers' room rects, the house's rect
 (a lone house's: its rooms' bounds) and the district's, and hands them over as plain data.
 

@@ -89,8 +89,9 @@ Tests: `worldgen/district_lots_clear`.
 
 **P10. Ground.** A lot is asphalt floor (the street light layer, no sound surface, the district's tile grid) cut to at most
 `tile_max` on a side, inside `district_bounds`, walkable on the baked nav map (a path from the driveway to each bay's centre;
-only a fence and lot lamps carved) and lit by the street layer. A lot is not `sidewalk`, so no civilian starts in it, but
-civilians may walk through it.
+only a fence and lot lamps carved) and lit by the street layer. A lot is not `sidewalk`, so no civilian starts in it, and
+a calm civilian does not walk on its floor either (`docs/civilians.md` CV1): a walkway crosses a driveway on sidewalk, and a
+civilian placed deep in a block's sidewalk walks round the lot to the ring (CV5).
 Tests: `worldgen/district_lots_ground`.
 
 **P11. Reads.** `DistrictReads.get_bays(district)`: per bay `{ rect, center, facing, angle, corners, variant, kind "lot", block }`
@@ -101,8 +102,11 @@ apart from the street lamps.
 Tests: `worldgen/district_lots` (the records against the pieces), `worldgen/district_lots_ground`.
 
 **P12. Walkways and civilians.** The walkway graph and the civilians work with lots: a walkway that crosses a driveway stays on
-the sidewalk, and the district stays within the perf budget.
-Tests: `worldgen/district_walkways` (a walk over a driveway on sidewalk), the civilian tests (`ai/civilian/`), the district perf tests (`tools/run_tests.sh --domain=perf`).
+the sidewalk, a calm civilian walks round a lot and never across its floor (a civilian placed where the straight way to the
+ring crosses a lot goes to a ring edge the straight way reaches, and a bend round another never takes it onto the floor: CV1,
+CV5), and the district stays within the perf budget. Where civilians are placed is no rule of lots.
+Tests: `worldgen/district_walkways` (a walk over a driveway on sidewalk), the civilian tests (`ai/civilian/`; with angled lots, which
+grow a block, `ai/civilian/civilian_match_start_seed_77` and `_seed_9`), the district perf tests (`tools/run_tests.sh --domain=perf`).
 
 ## Angled bays
 
@@ -111,8 +115,7 @@ Tests: `worldgen/district_walkways` (a walk over a driveway on sidewalk), the ci
 straight lot is exactly as P2 to P8 describe, and positions a, b and c may each be angled. A seed reproduces the layout. Test switch
 `worldgen.lot_angles` (`WorldGenLotConfig.angles`) forces every lot straight, for a test whose seeded world must stay as it was:
 `navigation/bands_weld_the_floor_seed_1`, `_seed_7` and `_seed_23` (their angled lots break a check on the bands' weld, a bake
-problem to be taken up apart), `ai/civilian/civilian_match_start_seed_77` (the spawner puts a civilian deep in a grown block's
-sidewalk and its leg to the ring crosses the angled lot), and `civilian_with_no_way_out_leaves_routes_to_others`,
+problem taken up in follow-up ticket #323), and `civilian_with_no_way_out_leaves_routes_to_others`,
 `civilian_flees_a_shot_walking_out` and `civilian_walks_again_after_quiet` (the shared `Walk.SEED` world).
 Tests: `worldgen/district_lots` (a sweep gives every position straight, 45 and 60; the same layout twice; the angle's draw shifts no
 other: each lot as it is with angles off, a straight one the same in every field).

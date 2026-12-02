@@ -16,11 +16,15 @@ const FIRST_STAND_MAX := 1.0
 const LOST := 24.0
 ## A straight way back is checked for entering a building at points this far apart (px).
 const SAMPLE := 8.0
+## How far (px) either side of a straight way back its lane (`_leg`) reaches: all of it.
+const LEG_WIDTH := 1.0e5
 ## With no way back to be had, it looks again this long (s) after.
 const RETRY := 2.0
 
-## `{ nodes, neighbours, blocks, buildings, solids }`: the walkway graph (`DistrictWalkways.of`),
-## the rects it never walks into and the solid footprints on the streets; {} or no node: it stands.
+## `{ nodes, neighbours, blocks, buildings, lots, solids }`: the walkway graph
+## (`DistrictWalkways.of`), the rects it never walks into, the parking lots' rects (it walks round
+## them, never across: no sidewalk) and the solid footprints on the streets; {} or no node: it
+## stands.
 var _ground := {}
 var _rng := RandomNumberGenerator.new()
 ## Its own share of walk speed.
@@ -42,6 +46,10 @@ var _headway := Headway.new()
 var _steer := Steer.new()
 ## The lane along the edge walked.
 var _lane := Lane.new()
+## While it walks straight back to the graph (`_plan_back`), that way as a lane of no bounds in
+## which only the parking lots are solid, so a bend round another never takes it onto a lot's floor;
+## else null.
+var _leg: RefCounted = null
 ## The way out of a building it is in.
 var _out := WayOut.new()
 
@@ -156,7 +164,7 @@ func move(character: Node2D, delta: float) -> Vector2:
 	if held or stuck:
 		_give_up()
 		return Vector2.ZERO
-	var lane: RefCounted = _lane if _to >= 0 else null
+	var lane: RefCounted = _lane if _to >= 0 else _leg
 	return _steer.round_others(character, here.direction_to(_path[_next]), lane) * _pace
 
 
@@ -224,6 +232,7 @@ func _leave_graph() -> void:
 func _new_leg() -> void:
 	_path = PackedVector2Array()
 	_next = 0
+	_leg = null
 	_headway.restart(_rng)
 
 
@@ -243,15 +252,19 @@ func _plan(character: Node2D) -> bool:
 
 ## The way back to the walkway. On foot (a sidewalk edge within `_reach`): on along such an edge,
 ## toward an end nothing shuts it off from. Further off: straight to the nearest point of the
-## nearest sidewalk edge, whence it goes on as on foot. Inside a building: out (`way_out`). Shut
-## in, round a seal (`_escape`). False, and a wait, when there is none to be had.
+## nearest sidewalk edge that the straight walk reaches through no tower and across no parking lot
+## (a lot's floor is no sidewalk), whence it goes on as on foot. Inside a building: out (`way_out`).
+## Shut in, round a seal (`_escape`). False, and a wait, when there is none to be had.
 func _plan_back(character: Node2D) -> bool:
 	var here := character.global_position
 	if _inside(here):
 		return _walk_out(character)
-	var edges := _edges_near(here)
+	var edges := _edges_near(here, true)
 	if not edges.is_empty() and edges[0]["far"] > _reach():
-		_path = PackedVector2Array([edges[_skip % edges.size()]["on"]])
+		var on: Vector2 = edges[_skip % edges.size()]["on"]
+		_leg = Lane.new()
+		_leg.lay(here, on, Vector2(-LEG_WIDTH, LEG_WIDTH), 0.0, _ground.get("lots", []))
+		_path = PackedVector2Array([on])
 		return true
 	var near := edges.filter(func(edge: Dictionary) -> bool: return edge["far"] <= _reach())
 	for edge: Dictionary in near:
@@ -344,14 +357,14 @@ func _sidewalk_edges(here: Vector2) -> Array:
 	return out
 
 
-## Of `_sidewalk_edges`, those with no building straight between here and them, no more than
-## `_reach` further than the nearest of those.
-func _edges_near(here: Vector2) -> Array:
+## Of `_sidewalk_edges`, those with no building straight between here and them (nor, with
+## `off_lots`, a parking lot's floor), no more than `_reach` further than the nearest of those.
+func _edges_near(here: Vector2, off_lots := false) -> Array:
 	var out: Array = []
 	for edge: Dictionary in _sidewalk_edges(here):
 		if not out.is_empty() and edge["far"] > out[0]["far"] + _reach():
 			break
-		if not _enters(here, edge["on"]):
+		if not _enters(here, edge["on"]) and not (off_lots and _crosses_lot(here, edge["on"])):
 			out.append(edge)
 	return out
 
@@ -367,6 +380,17 @@ func _enters(a: Vector2, b: Vector2) -> bool:
 	var steps := maxi(ceili(a.distance_to(b) / SAMPLE), 1)
 	for k in steps + 1:
 		if _inside(a.lerp(b, float(k) / steps)):
+			return true
+	return false
+
+
+## Whether the straight walk from `a` to `b` goes across a parking lot's floor.
+func _crosses_lot(a: Vector2, b: Vector2) -> bool:
+	var lots: Array = _ground.get("lots", [])
+	var steps := maxi(ceili(a.distance_to(b) / SAMPLE), 1)
+	for k in steps + 1:
+		var point := a.lerp(b, float(k) / steps)
+		if lots.any(func(rect: Rect2) -> bool: return rect.has_point(point)):
 			return true
 	return false
 

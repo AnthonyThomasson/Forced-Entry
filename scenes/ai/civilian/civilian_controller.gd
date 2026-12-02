@@ -26,11 +26,12 @@ func _ready() -> void:
 	EventBus.posted.connect(_on_event)
 
 
-## Walk `ground`: `{ nodes, neighbours, blocks, buildings, solids }`, a walkway graph
-## (`DistrictWalkways.of`), the rects never walked into and the footprints of what is solid on the
-## streets; its pace and choices drawn from `walk_seed`. Fleeing, it also reads `{ rooms, house,
-## bounds }` (the rects of the rooms it may hide in, the house's rect and the district's), each
-## empty with none. For `MatchBuilder.bind_civilians`.
+## Walk `ground`: `{ nodes, neighbours, blocks, buildings, lots, solids }`, a walkway graph
+## (`DistrictWalkways.of`), the rects never walked into, the parking lots' rects (walked round,
+## never across) and the footprints of what is solid on the streets; its pace and choices drawn from
+## `walk_seed`. Fleeing, it also reads `{ rooms, house, bounds }` (the rects of the rooms it may
+## hide in, the house's rect and the district's), each empty with none. For
+## `MatchBuilder.bind_civilians`.
 func walk_on(ground: Dictionary, walk_seed: int) -> void:
 	_walk.setup(ground, walk_seed)
 	_flight.setup(ground)
