@@ -31,7 +31,7 @@
    - `FloorFactory.spawn(rect: Rect2, definition: Dictionary, name, parent) -> Node` — a room's floor or a piece of the street (no
 	 collider). Definition: `art`, `color`, `material`, `art_opts`, optionally `sound_surface` (false: registers no `SoundSurface`, the
 	 street), `marks` (`{ seed, lane, edges, crossings, glyphs, along_x, bays }`: the street's world-placed curb and gutter litter, laid by Objects;
-	 `along_x`: runs along x (default: longer side); a lot's `bays` `{ lines, worn, seed, origin }`: painted line rects in the lot's frame,
+	 `along_x`: runs along x (default: longer side); a lot's `bays` `{ lines, slants, worn, seed, origin }`: painted line rects and slants in the lot's frame,
 	 the floor `origin` px into it, `worn` faded, broken and oil-stained from `seed`; a road's `crossings` `[{ side, reach }]` are a worn
 	 zebra crossing with its stop line at the road's end `side`, `reach` px deep, and `glyphs` `[{ side, from, length, text }]` a lane
 	 number and arrow on the approach to the junction at `side`, `from` px in from that end; a tests' read: the floor's `StreetMarks` child's

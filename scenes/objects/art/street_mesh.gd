@@ -6,7 +6,8 @@ extends RefCounted
 ## repeated from the piece's `tile_offset`), and over the slab, a plain child `Paint` mesh: a kerb
 ## band along the edges that face the road, the lane's dashes down the middle of the road, each
 ## junction's zebra bars and stop line and a parking lot's bay lines (what its `StreetMarks` laid
-## as `bay`), laid flat. The wear and the lane glyphs lie on it as decals (`wear_mesh.gd`).
+## as `bay`, and as `slant` the slanted ones, strips `ObjectArtBayConfig.slant_width` wide), laid
+## flat. The wear and the lane glyphs lie on it as decals (`wear_mesh.gd`).
 ## The paint's colours are the street painters' own (`ObjectArtStreetConfig`,
 ## `ObjectArtCrossingConfig`, `ObjectArtBayConfig`). A floor is static, so the meshes are built
 ## once, in a frame whose origin is the piece's corner, shared by every piece of one size and
@@ -35,7 +36,12 @@ static func build(floor_node: Node2D) -> Node3D:
 	)
 	StructureSkin.tile(node, floor_node)
 	var street_marks := floor_node.find_child("StreetMarks", true, false)
-	var bays: Array = [] if street_marks == null else street_marks.call(&"laid", "bay")
+	var bays := {}
+	if street_marks != null:
+		bays = {
+			"lines": street_marks.call(&"laid", "bay"),
+			"slants": street_marks.call(&"laid", "slant"),
+		}
 	var layer := _paint_layer(size, sidewalk, colour, marks, bays)
 	if layer != null:
 		node.add_child(layer)
@@ -50,7 +56,7 @@ static func _paint_layer(
 	sidewalk: bool,
 	colour: Color,
 	marks: Dictionary,
-	bays: Array,
+	bays: Dictionary,
 ) -> MeshInstance3D:
 	var key_opts := _tuning()
 	key_opts["sidewalk"] = sidewalk
@@ -58,7 +64,8 @@ static func _paint_layer(
 	key_opts["along_x"] = _runs_along_x(size, marks)
 	key_opts["crossings"] = var_to_str(marks.get("crossings", []))
 	key_opts["edges"] = var_to_str(marks.get("edges", []))
-	key_opts["bays"] = var_to_str(bays)
+	key_opts["bays"] = var_to_str(bays.get("lines", []))
+	key_opts["slants"] = var_to_str(bays.get("slants", []))
 	key_opts["worn_bays"] = bool(marks.get("bays", {}).get("worn", false))
 	var paint: Mesh = MeshCache.fetch(
 		MeshCache.key("street_paint", size, colour, key_opts),
@@ -149,6 +156,7 @@ static func _tuning() -> Dictionary:
 		"bay_paint": ObjectArtBayConfig.paint_color.to_html(),
 		"bay_opacity": ObjectArtBayConfig.paint_opacity,
 		"worn_bay_opacity": ObjectArtBayConfig.worn_opacity,
+		"slant_width": ObjectArtBayConfig.slant_width,
 		"cross": [
 			ObjectArtCrossingConfig.crossing_line_px, ObjectArtCrossingConfig.crossing_gap_px,
 			ObjectArtCrossingConfig.crossing_bar_px, ObjectArtCrossingConfig.crossing_step_px,
@@ -172,13 +180,14 @@ static func _slab(size: Vector2, sidewalk: bool) -> Mesh:
 
 
 ## The paint over the slab (empty when the piece has none): a pavement's kerb band, a road's lane,
-## junctions and bay lines (`bays`: the rects its `StreetMarks` laid).
+## junctions and bay lines (`bays`: the `lines` rects and `slants` segments its `StreetMarks`
+## laid).
 static func _paint(
 	size: Vector2,
 	sidewalk: bool,
 	colour: Color,
 	marks: Dictionary,
-	bays: Array,
+	bays: Dictionary,
 ) -> Mesh:
 	var kit := MeshKit.new()
 	if sidewalk:
@@ -203,9 +212,44 @@ static func _paint(
 	var worn: bool = marks.get("bays", {}).get("worn", false)
 	var bay_paint := over(colour, ObjectArtBayConfig.paint_color,
 			ObjectArtBayConfig.worn_opacity if worn else ObjectArtBayConfig.paint_opacity)
-	for line: Rect2 in bays:
+	for line: Rect2 in bays.get("lines", []):
 		_flat(kit, line, top, bay_paint)
+	for slant: PackedVector2Array in bays.get("slants", []):
+		_slant(kit, slant, Rect2(Vector2.ZERO, size), top, bay_paint)
 	return kit.build()
+
+
+## The slanted bay line `slant` (`[from, to]`, its centre line) laid flat at height `top` as a strip
+## `ObjectArtBayConfig.slant_width` wide, cut to the piece (`bounds`). An end on the piece's edge
+## is a cut through a longer line, so it runs on past the edge (and is cut there): the strips of
+## the pieces a line crosses meet with no notch between them.
+static func _slant(
+	kit: MeshKit, slant: PackedVector2Array, bounds: Rect2, top: float, colour: Color
+) -> void:
+	var along := (slant[1] - slant[0]).normalized()
+	var half := ObjectArtBayConfig.slant_width * 0.5
+	var from := slant[0] - (along * half * 2.0 if _on_edge(slant[0], bounds) else Vector2.ZERO)
+	var to := slant[1] + (along * half * 2.0 if _on_edge(slant[1], bounds) else Vector2.ZERO)
+	var across := along.orthogonal() * half
+	var strip := PackedVector2Array([from - across, to - across, to + across, from + across])
+	for part: PackedVector2Array in Geometry2D.intersect_polygons(strip, _corners(bounds)):
+		kit.extrude(part, top, ObjectStreetMeshConfig.mark_lift, colour)
+
+
+## Whether `point` lies on the border of `bounds`.
+static func _on_edge(point: Vector2, bounds: Rect2) -> bool:
+	return (
+		is_zero_approx(point.x - bounds.position.x) or is_zero_approx(point.x - bounds.end.x)
+		or is_zero_approx(point.y - bounds.position.y) or is_zero_approx(point.y - bounds.end.y)
+	)
+
+
+## The four corners of `rect`.
+static func _corners(rect: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([
+		rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
+		Vector2(rect.position.x, rect.end.y),
+	])
 
 
 ## The lane's dashes down the middle of a road `size` px, along x or y (`along_x`), `paint`
