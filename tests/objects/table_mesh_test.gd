@@ -9,7 +9,6 @@ extends GameTest
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const ObjectArt := preload("res://scenes/objects/art/object_art.gd")
-const SCRATCH := "user://settings_table_mesh_test.json"
 const DINING_AT := Vector2(260, 180)
 const SECOND_AT := Vector2(520, 300)
 const TABLE_HEIGHT := 31.0
@@ -40,10 +39,6 @@ func configure(s: TestSetup) -> void:
 	s.set_static(RenderConfig, &"unit", 1.0)
 	# Lets the test world restore the height the test retunes below.
 	s.set_static(ObjectMeshConfig, &"table_height", ObjectMeshConfig.table_height)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

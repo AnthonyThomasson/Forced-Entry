@@ -4,7 +4,6 @@ extends GameTest
 ## about that height (the mark stands on the wall, a few px up),
 ## and blood sprayed at a desk's top lands on the top (31 px up).
 
-const SCRATCH := "user://settings_blood_wall_height_test.json"
 ## The chest height (px) the round meets the body at.
 const CHEST := 50.0
 const BODY := Vector2(24, 200)
@@ -36,10 +35,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.switch(&"physics.blood", true)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.object(&"desk", "desk", DESK)
 	s.von_script([])
 

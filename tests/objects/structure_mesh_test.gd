@@ -13,7 +13,6 @@ extends GameTest
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const ObjectArt := preload("res://scenes/objects/art/object_art.gd")
 const Probe := preload("res://tests/_objects/piece_probe.gd")
-const SCRATCH := "user://settings_structure_mesh_test.json"
 const WALL_HEIGHT := 96.0
 const DOOR_HEIGHT := 84.0
 const FLOOR_THICKNESS := 2.0
@@ -61,10 +60,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"physics.debris", false)
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

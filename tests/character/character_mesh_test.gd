@@ -16,7 +16,6 @@ const MainProbe := preload("res://tests/_main/main_probe.gd")
 const Style := preload("res://scenes/character/body/character_style.gd")
 const BodyPainter := preload("res://scenes/character/body/art/body_painter.gd")
 const HandPainter := preload("res://scenes/character/body/art/hand_painter.gd")
-const SCRATCH := "user://settings_character_mesh_test.json"
 ## The how-to's standing character (`meshes.md` heights): px from the floor to the top of the head.
 const STANDING_HEIGHT := 74.0
 const MATCH := {
@@ -43,10 +42,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
 	s.set_static(CharacterPostureConfig, &"change_time", 0.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.actor(&"east", &"puppet", Vector2(150, 100), { "facing": Vector2.RIGHT, "start_slot": 3 })
 	s.actor(&"south", &"puppet", Vector2(350, 100), { "facing": Vector2.DOWN })
 	s.actor(&"crouch", &"puppet", Vector2(150, 250), { "facing": Vector2.RIGHT })

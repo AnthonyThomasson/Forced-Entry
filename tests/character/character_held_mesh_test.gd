@@ -9,7 +9,6 @@ extends GameTest
 ## is judged in a window, `character_held_mesh_windowed_test.gd`.
 
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
-const SCRATCH := "user://settings_character_held_mesh_test.json"
 ## The held art's length (px, butt to muzzle), by item: the config rows' `art_size.y`, copied.
 const LENGTH := { 3: 13.0, 5: 28.0, 6: 36.0, 7: 11.0, 8: 10.0 }
 const ALL := [3, 5, 6, 7, 8]
@@ -31,10 +30,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 700))
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	var x := 150.0
 	for slot: int in ALL:
 		s.actor(StringName("slot%d" % slot), &"puppet", Vector2(x, 200), { "start_slot": slot })

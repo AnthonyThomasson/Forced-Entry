@@ -5,7 +5,6 @@ extends GameTest
 ## settled is built no more. Asserted at the seams: the layer `PhysicsMeshes.install` adds, its
 ## `pools` and the 2D `BloodPool`s it mirrors.
 
-const SCRATCH := "user://settings_blood_pools_turns_mesh_test.json"
 const POOLS := 5
 ## Pools are rebuilt as often as the frame allows, so each frame has five due.
 const INTERVAL := 0.0
@@ -26,10 +25,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.switch(&"physics.blood", true)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.set_static(PhysicsInkConfig, &"pool_interval", INTERVAL)
 	s.set_static(BloodPoolConfig, &"bleed_out_duration", 2.0)
 	s.von_script([])

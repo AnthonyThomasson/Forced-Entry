@@ -8,7 +8,6 @@ extends GameTest
 ## read drops the trim and the outline rows.
 
 const ObjectArt := preload("res://scenes/objects/art/object_art.gd")
-const SCRATCH := "user://settings_structure_skin_test.json"
 const THICKNESS := 12.0
 const TILE := Vector2(48, 12)
 
@@ -40,10 +39,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
 	s.set_static(ArtCanvasConfig, &"pixel_size", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

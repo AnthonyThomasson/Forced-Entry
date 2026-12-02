@@ -7,7 +7,6 @@ extends GameTest
 ## `PhysicsMeshes.install` adds, its `ink` marks and chunks, and the 2D blood it mirrors. The
 ## numbers are pinned here; the look is judged in a window, `physics_mesh_windowed_test.gd`.
 
-const SCRATCH := "user://settings_blood_mesh_test.json"
 const AT := Vector2(300, 300)
 ## The heights (px) the marks lie at: a splat, a print and a smear (`PhysicsInkConfig`'s layers
 ## 5.8 and 6.6 of 0.25 over a decal's float of 0.15), and how much higher a splat's wet highlight
@@ -40,10 +39,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.switch(&"physics.blood", true)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.set_static(BloodSplatConfig, &"dry_time", DRY_TIME)
 	s.set_static(BloodConfig, &"print_dry_time", DRY_TIME)
 	s.set_static(BloodConfig, &"print_max", KEPT)

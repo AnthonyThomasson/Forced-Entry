@@ -7,7 +7,6 @@ extends GameTest
 ## and the 2D `BloodPool` it mirrors. The numbers are pinned here; the look is judged in a window,
 ## `physics_mesh_windowed_test.gd`.
 
-const SCRATCH := "user://settings_blood_pool_mesh_test.json"
 const AT := Vector2(300, 250)
 ## The pool's layer's height over the ground (px: layer 5 of 0.25), a decal's own float over it
 ## (`MeshKitConfig`), and the deep tone (`BloodConfig.color`, the art's sRGB).
@@ -35,10 +34,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.switch(&"physics.blood", true)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.set_static(PhysicsInkConfig, &"pool_upscale", UPSCALE)
 	s.set_static(PhysicsInkConfig, &"pool_interval", INTERVAL)
 	s.set_static(BloodPoolConfig, &"bleed_out_duration", 2.0)

@@ -5,7 +5,6 @@ extends GameTest
 ## cap dropped is not grown; an unknown or stale mark is ignored. Asserted at the seams: the layer
 ## `PhysicsMeshes.install` adds, its `ink` marks and the 2D `BloodDecals` it mirrors.
 
-const SCRATCH := "user://settings_blood_ribbon_mesh_test.json"
 const AT := Vector2(300, 300)
 ## Vertices a segment adds: two triangles.
 const SEGMENT := 6
@@ -27,10 +26,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.switch(&"physics.blood", true)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.set_static(BloodConfig, &"print_max", KEPT)
 	s.von_script([])
 

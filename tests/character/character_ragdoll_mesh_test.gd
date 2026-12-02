@@ -6,7 +6,6 @@ extends GameTest
 ## gun as a `DroppedItem`, a grenade is not drawn). The look is judged in a window,
 ## `character_held_mesh_windowed_test.gd`.
 
-const SCRATCH := "user://settings_character_ragdoll_mesh_test.json"
 ## A standing character is 74 px tall (`meshes.md`); a body on the floor is far under that: the
 ## thickest part resting on it (the trunk), copied from the how-to's proportions with room.
 const LYING_HEIGHT := 24.0
@@ -31,10 +30,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 900, 600))
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.actor(&"dying", &"puppet", Vector2(300, 300), { "max_health": 10.0, "start_slot": 6 })
 	s.actor(&"living", &"puppet", Vector2(600, 300), { "start_slot": 6 })
 	s.von_script([])
