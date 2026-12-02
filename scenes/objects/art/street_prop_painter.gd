@@ -5,7 +5,8 @@ extends RefCounted
 ##   `bench`: a steel frame with wooden slats;
 ##   `bin`: a round bin with a lid and a dark mouth;
 ##   `grate`: a drain grate over a dark pit;
-##   `litter`: flat scraps lying about.
+##   `litter`: flat scraps lying about;
+##   `fence`: a parking lot's low kerb wall, its length across x, a coping cut by joints.
 ## Canonical frame: the front (the street side) toward +y; the catalogue colour is the steel. Knobs:
 ## ObjectArtStreetPropConfig.prop_*, each overridable by `opts` (keyed without the prefix). Run down
 ## (decay.gd): grime and rust.
@@ -31,6 +32,10 @@ static func paint(c: PixelCanvas, base: Color, _material: String, opts: Dictiona
 			_grate(c, base, top, opts)
 		"litter":
 			_litter(c, base, top, opts)
+			return
+		"fence":
+			_fence(c, base, opts)
+			Decay.grime(c)
 			return
 		_:
 			_vending(c, base, top, opts)
@@ -94,6 +99,19 @@ static func _grate(c: PixelCanvas, base: Color, top: Color, opts: Dictionary) ->
 	var step: int = opts.get("grate_step", ObjectArtStreetPropConfig.prop_grate_step)
 	for x in range(inner.position.x + 1, inner.end.x - 1, step):
 		Kit.fill_rect(c, Rect2i(x, inner.position.y, 2, inner.size.y), top)
+
+
+## The kerb wall: a concrete slab, a lighter coping along its middle, a joint every `fence_joint`.
+static func _fence(c: PixelCanvas, base: Color, opts: Dictionary) -> void:
+	var all := Rect2i(0, 0, c.w, c.h)
+	var shape := PixelShape.rounded(all, 0)
+	c.fill(shape, base, 2)
+	c.surface(shape, "stone", base)
+	Kit.fill_rect(c, Rect2i(0, 2, c.w, maxi(1, c.h - 4)), base.lightened(0.12))
+	var joint: int = opts.get("fence_joint", ObjectArtStreetPropConfig.prop_fence_joint)
+	for x in range(joint, c.w, joint):
+		Kit.fill_rect(c, Rect2i(x, 0, 1, c.h), base.darkened(0.35))
+	c.bevel(shape, 1, 1, base.lightened(0.25), base.darkened(0.4))
 
 
 ## Scraps of paper, cans and cloth.

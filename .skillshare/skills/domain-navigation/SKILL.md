@@ -20,13 +20,13 @@ A leaf: it builds the maps; all else pathfinds. Takes plain `rooms` and a Node; 
 | `nav_gather.gd` (`NavGather`), `nav_fuse.gd` | A district's planning re-bake gathered a step a physics frame, swapped in whole (`NavRebake.swap`); `NavFuse`: its fusing on a worker, inline if none began. |
 | `nav_source.gd` (`NavSource`), `nav_border.gd` (`NavBorder`) | `NavSource`, all static: what a bake is gathered from (the walls from the twins, the `job` of polygon and source: 2D plan outlines, projected into the 3D baker's at the bake) and running it (`bake_polygon`, `CELL_SIZE` 4 px). `NavBorder`: the raster of a steering tile's border cells (`runs`). |
 | `nav_rebake.gd` (`NavRebake`) | All static: the updater's re-bakes, the planning one (its `swap` onto a worker thread) and the steering one. |
-| `nav_bake.gd` (`NavBake`), `nav_turns.gd`, `nav_bake_config.gd` | `NavBake`: one planning bake's thread and landing on a fixed `GameClock` frame (not `Engine.get_physics_frames()`: it runs through a pause). `NavTurns`: 3 bake at once, the rest wait. `NavBakeConfig`: the frames per kind of bake. |
+| `nav_bake.gd` (`NavBake`), `nav_turns.gd`, `nav_bake_config.gd` | `NavBake`: one planning bake's thread and landing on a fixed `GameClock` frame (not `Engine.get_physics_frames()`: it runs through a pause). `NavTurns`: 3 bake at once, the rest wait (`bake-turns.md`). `NavBakeConfig`: the frames per kind of bake. |
 | `nav_tiles.gd` (`NavTiles`), `nav_tile_bake.gd`, `nav_tile_burst.gd`, `nav_seams.gd`, `nav_settle.gd` | A district's steering tiles (each baked on a worker thread), the wall cache. `NavTileBake`: a bake in flight. `NavTileBurst`: a tick's tiles started a frame each, landed together. `NavSeams`: border welds. `NavSettle`: settling under 0.1 px is no change. |
 | `nav_ring.gd` (`NavRing`) | A district's planning ring: a small map of the match building. |
 | `nav_ready.gd`, `nav_snaps.gd`, `nav_plan.gd`, `nav_maps.gd` | `NavReady`: does a map answer. `NavSnaps`: what `snap` learned. `NavPlan`: queries. `NavMaps`: makes and releases the domain's own maps. |
 | `nav_routes.gd` (`NavRoutes`) | The exact route answers remembered between planning-map re-bakes, and `iterations(map)`. |
 | `nav_union.gd` (`NavUnion`) | Fuses overlapping footprints. |
-| `nav_merge.gd` (`NavMerge`) | Merges the baker's polygons where their union is convex (`baker.md`). |
+| `nav_merge.gd`, `nav_bands.gd` | `NavMerge`: merges convex unions. `NavBands`: a big floor baked in welded bands (`baker.md`). |
 | `nav_debug.gd` | Draw-only overlay of the holes. |
 
 ## Baking
@@ -101,9 +101,6 @@ planning maps' iteration IDs stand; a repeat returns a copy, either map's re-bak
 drops its entries. The per-map and whole-cache bounds start full caches afresh (`navigation/route_cache_follows_rebake`);
 `iterations(map)` is `[district, ring]` (-1 without a ring), what an answer is valid for: equal to an earlier read while neither took a re-bake in (the lead-walk memo keys on it). Each query guards the unbaked map itself; `avoid_route` also owns the wait for its bake.
 
-## Debug overlay (`nav_debug.gd`)
+## Debug overlay
 
-A draw-only world-space `Node2D` drawing the furniture holes as filled polygons with outlines,
-and the characters' holes in another colour. `NavWorld.add` builds it (`nav.overlay`) and calls its `setup(house)` again on every
-`rebaked`; the holes are snapshotted (only while `show_holes` is on) via `NavBuilder.furniture_holes(house)`, the same selection and
-footprint helpers the bake uses, so it cannot drift from what was carved; its `furniture_holes()` / `character_holes()` read it. `show_holes` toggles it (`MatchBuilder.set_overlay`, the toggle bar's "Navigation holes", with Debug on).
+`nav_debug.gd`, a draw-only overlay of the holes (`nav.overlay`, `show_holes`): `rebake.md`.

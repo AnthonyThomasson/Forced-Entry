@@ -131,6 +131,7 @@ const REAL := {
 	&"drain_grate": [0.0, 0.03],
 	&"litter": [0.0, 0.1],
 	&"podium": [1.3, 1.7],
+	&"lot_fence": [0.4, 0.7],
 	&"rebar": [0.0, 0.4],
 	&"rubble": [0.1, 0.5],
 	&"scaffold": [0.0, 0.5],

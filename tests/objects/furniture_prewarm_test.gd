@@ -6,6 +6,8 @@ extends GameTest
 
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 const ObjectArt := preload("res://scenes/objects/art/object_art.gd")
+## The districts whose art is asked for: seeds 1 to 20.
+const SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 
 
 func describe() -> Dictionary:
@@ -15,7 +17,7 @@ func describe() -> Dictionary:
 			+ "a palette-toned, rotated, side-facing, neon-trimmed or overhanging piece adds no "
 			+ "texture to the cache.",
 		"tags": ["art", "perf", "furniture"],
-		"timeout": 90.0,
+		"timeout": 240.0,
 	}
 
 
@@ -45,13 +47,14 @@ func run(t: TestContext) -> void:
 		PixelArt._cache.size() == before,
 		"no flat texture was painted by the pieces (%d new)" % (PixelArt._cache.size() - before),
 	)
-	_district_paints_no_flat_art(t)
+	await _district_paints_no_flat_art(t)
 
 
 ## A built district (its houses' furniture, the street's, the towers' podiums, awnings and decor)
-## asks for no flat art the warm lacks: the art of every piece with one is already cached.
+## asks for no flat art the warm lacks: the art of every piece with one is already cached. Across
+## `SEEDS` seeds (parking lots on), so the towers stand turned, mirrored and shifted in many ways.
 func _district_paints_no_flat_art(t: TestContext) -> void:
-	for seed_value in [7, 11]:
+	for seed_value in SEEDS:
 		var root := WorldGen.generate_district(seed_value, "", Vector2.ZERO, t.world)
 		var before := PixelArt._cache.keys()
 		var asked := 0
@@ -64,6 +67,8 @@ func _district_paints_no_flat_art(t: TestContext) -> void:
 		for key: String in PixelArt._cache:
 			if key.ends_with("|flat") and not before.has(key):
 				fresh.append(key.get_slice("|", 0).get_file())
+		root.queue_free()
+		await t.frames(1)
 		t.check(asked > 50, "the district %d has furniture (%d pieces)" % [seed_value, asked])
 		t.check(
 			fresh.is_empty(),

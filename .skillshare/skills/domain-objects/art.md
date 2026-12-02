@@ -69,7 +69,7 @@ The tower's and the district's pieces, in the grimy steel family, each `kind` a 
 |---|---|---|
 | `shop`, `noodle`, `stock` | counter, aisle, fridge, snack; bar, stool, booth, menu; crates, pallet, safe | `ObjectArtShopConfig` (`shop_*`, `noodle_*`, `stock_*`) |
 | `awning` | `awning` (striped cloth, neon edge), `hanging` (vertical glyph sign): only as an `overhang` | `ObjectArtAwningConfig` |
-| `street_prop` | vending, bench, bin, grate, litter | `ObjectArtStreetPropConfig` |
+| `street_prop` | vending, bench, bin, grate, litter, fence | `ObjectArtStreetPropConfig` |
 | `podium` | a concrete band segment with pillars | `ObjectArtPodiumConfig` (`podium_*`) |
 | `shell_decor` | rebar, rubble, scaffold, cement, stain | `ObjectArtShellDecorConfig` |
 | `stencil` | the floor text in a hazard border (`DecalFactory`) | `ObjectArtStencilConfig` |

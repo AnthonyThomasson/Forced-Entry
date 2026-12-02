@@ -13,6 +13,8 @@ static var bin_lid: float = 2.0
 ## How high a drain grate's frame and bars stand and how high a scrap of litter lies.
 static var grate_height: float = 0.6
 static var litter_height: float = 1.2
+## A parking lot's kerb wall: low enough to see over (0.57 m).
+static var fence_height: float = 24.0
 ## The podium: its slab, and where the tops of the pillars along its street edge stand.
 static var podium_height: float = 10.0
 static var pillar_height: float = 64.0

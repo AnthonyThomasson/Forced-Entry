@@ -1,6 +1,7 @@
 extends "res://tests/navigation/steering_seams_welded_test.gd"
 ## `navigation/steering_seams_welded` as built on district seed 5 (the sweep of seeds that
-## nothing needs a seam cut in one line with its corners, or more rounds than `NavSeams` has).
+## nothing needs a seam cut in one line with its corners, or more rounds than `NavSeams` has), in
+## its district with its parking lots: it needs 6 rounds, more than the first 4 `NavSeams` had.
 
 const SWEEP_SEED := 5
 

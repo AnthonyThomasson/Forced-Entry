@@ -73,6 +73,11 @@ static var ROWS := {
 			+ "floors stay bare): tableware, books, lamps, boxes and crates.",
 		"static": [[WorldGenItemConfig, &"enabled"]],
 	},
+	&"worldgen.lots": {
+		"description": "A generated district has its parking lots (off = every block is its "
+			+ "tower and sidewalk alone).",
+		"static": [[WorldGenLotConfig, &"enabled"]],
+	},
 	&"nav.rebake": {
 		"description": "The navmesh is re-carved as furniture is shoved around.",
 		"world": { "path": "match_handle:nav:updater", "props": ["enabled"] },

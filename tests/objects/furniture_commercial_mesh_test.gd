@@ -57,6 +57,7 @@ const KINDS := {
 	&"drain_grate": { "art": "street_prop", "top": 0.6, "base": 0.0, "cover": 0.8, "colour": 0.15 },
 	&"litter": { "art": "street_prop", "top": 1.2, "tol": 0.5, "cover": 0.3, "colour": false },
 	&"podium": { "art": "podium", "top": 64.0, "base": 0.0, "cover": 0.95, "colour": false },
+	&"lot_fence": { "art": "street_prop", "top": 24.0, "base": 0.0, "cover": 0.95 },
 	&"rebar": { "art": "shell_decor", "top": 5.6, "base": 0.0, "cover": 0.5, "colour": false },
 	&"rubble": {
 		"art": "shell_decor", "top": 7.0, "tol": 3.0, "cover": 0.5, "colour": false,

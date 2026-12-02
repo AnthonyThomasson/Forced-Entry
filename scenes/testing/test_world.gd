@@ -208,12 +208,14 @@ func _build_squads(setup: TestSetup) -> void:
 	)
 
 
-## Undo every static override (call after freeing the world, or before rebuilding), and release an
-## injected pointer (`Pointer.inject`) so no test leaks one into the next.
+## Undo every static override (call after freeing the world, or before rebuilding), release an
+## injected pointer (`Pointer.inject`) and zero the steering welds' counts (`NavSeams`), so no test
+## leaks one into the next.
 func restore() -> void:
 	AllocationPadding.release()
 	Pointer.release()
 	FadedTwins.clear()
+	NavSeams.reset_counts()
 	_remove_settings_scratch()
 	for i in range(_saved_statics.size() - 1, -1, -1):
 		var s: Array = _saved_statics[i]

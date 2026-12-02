@@ -24,31 +24,13 @@ stopped, set off, appeared or died re-bakes the steering region in place. An at-
   `WorkerThreadPool` task through `NavBake.start`, which takes its result in (assign to the region, `landed`) on the physics
   frame the caller's count says after the thread's start (the ask, unless it waited its turn, below), not when it finishes. A thread not done by then is waited for, which holds that frame (`NavBake.was_late` of that bake, `late_total` of all; the match
   guards log `PERF <label> nav bakes late N of M, gather fusings late K`); on time costs the frame its assignment only. `NavBake.frames_for(site, avoid, ring)`
-  picks the count from `NavBakeConfig`, a district's planning bake `district_frames` 36 (a 120 to 140 ms thread; `perf/ambush_order_stress` sets 50: its frames are 3 ms), its avoid
+  picks the count from `NavBakeConfig`, a district's planning bake `district_frames` 36 (a 110 to 135 ms thread, banded: `baker.md`; `perf/ambush_order_stress` sets 50: its frames are 3 ms), its avoid
   maps `avoid_frames` 22 (the AI waits on a chain), the planning ring `ring_frames` 7
   (a 14 ms thread, an `urgent` job: a high-priority task, never queued behind busy threads), a lone house's bakes `house_frames` 3.
   Remeasure when a bake or a frame changes. A region freed meanwhile is left
   alone and `landed` still called (it is held by a `WeakRef`: a lambda capturing a node freed before it runs logs an engine error,
   `tests/navigation/rebake_outlives_region_test.gd`); a game closing finishes every bake in flight.
-- **A bake waits its turn** (`nav_turns.gd` (`NavTurns`); `navigation/bakes_wait_their_turn`, `crowded_bakes_are_not_late`,
-  `held_bake_nobody_asks_for_is_dropped`, `held_avoid_bake_takes_the_newest_source`, `ring_bake_takes_no_turn`,
-  `freed_waiting_bake_never_starts`). Every bake but the urgent ring's holds one of
-  `NavBakeConfig.at_once` (3) places from start to landing. One asked with none free is not started: it starts at the landing that frees
-  one, **oldest first** (district and avoid alike), and counts from there, so it lands later instead of holding a frame. None starves:
-  with `q` waiting ahead it starts within `q / 3 + 1` times the longest count (plus the one-a-frame slips); with none piled up nothing
-  changes. **A held avoid map can miss its reader:** a hold asks its body maps `WARM_LEAD` (36 frames) ahead and the count is 22,
-  so one held over 14 frames lands late (match guards: held 1 to 32 frames, 22 and 32 among them). The reader then gets -1 for a
-  first bake (one more pulled re-plan, ~0.6 s) or, for a re-bake, the OLD mesh with `ready` true; a dropped re-bake leaves the old
-  mesh answering until asked again. 32 is a sample, not a bound: `q` is uncapped (3 places per 22 frames; a redone planning bake
-  re-queues every map asked again; door-view maps are never dropped; the district's bake waits in the same line).
-  A waiting avoid bake is made from the planning source as it is when it starts (a planning re-bake meanwhile is in it, no second bake). `avoid_map(…, repeats = true)` (a hold's body maps,
-  asked every beat while wanted): a waiting one nobody asked for in `held_ask_frames` (4) when its turn comes is dropped, and the next
-  ask bakes it (without this a burst of moved bodies queued maps nobody read: 168 frames late). A bake whose region is gone holds no
-  place, and a waiting one is never started (nothing carries over from a torn-down world).
-  **The limit:** 3 is the pool's width for normal-priority tasks on a 10 to 13 thread machine (0.3 of the threads, rounded down), a fixed
-  number so every machine lands a bake on the same frame. Below 10 threads (an 8-thread box runs 2, a 4-thread one 1) a started bake can
-  still queue in the pool, as can one on any machine behind the sound and pixel-art pre-warms just after a world starts; its
-  landing then waits for it as before this rule. From 14 threads up the rule is narrower than the pool.
+- **A bake waits its turn** (at most `NavBakeConfig.at_once` (3) bakes run at once, the rest wait oldest first; a held avoid map can miss its reader): `bake-turns.md`.
 - **A map syncs on the main thread** (`project.godot`, `navigation/world/map_use_async_iterations` off; `navigation/map_syncs_without_a_thread`): the server's
   async sync would show a landed bake on a frame that follows the machine's load, so a match was a different fight run to run whatever the landing frames.
   It costs the main thread within 0.4 ms of the async average.
@@ -65,3 +47,10 @@ stopped, set off, appeared or died re-bakes the steering region in place. An at-
 
 Any `NavigationAgent3D` pathfinds against the map automatically; the AI's locomotion sets `target_position` and steers at
 `get_next_path_position()`, and leaves the agent's RVO avoidance off.
+
+## Debug overlay (`nav_debug.gd`)
+
+A draw-only world-space `Node2D` drawing the furniture holes as filled polygons with outlines,
+and the characters' holes in another colour. `NavWorld.add` builds it (`nav.overlay`) and calls its `setup(house)` again on every
+`rebaked`; the holes are snapshotted (only while `show_holes` is on) via `NavBuilder.furniture_holes(house)`, the same selection and
+footprint helpers the bake uses, so it cannot drift from what was carved; its `furniture_holes()` / `character_holes()` read it. `show_holes` toggles it (`MatchBuilder.set_overlay`, the toggle bar's "Navigation holes", with Debug on).

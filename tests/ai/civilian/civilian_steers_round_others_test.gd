@@ -4,9 +4,13 @@ extends GameTest
 ## line: both get past it and each other to the far corner, without shoving it off its spot.
 
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
-## Nothing solid stands within `OPEN` px of the edge walked, `STRETCH` px either way of its middle.
-const OPEN := 18.0
+## Nothing solid (a parking lot's fence among it) stands within `OPEN` px of the edge walked,
+## `STRETCH` px either way of the NPC's spot on it: room for a civilian (28 px across) to pass an
+## NPC on the line either side, and a margin.
+const OPEN := 48.0
 const STRETCH := 170.0
+## The NPC's spots are tried along an edge this far apart (px).
+const SPOT_EVERY := 120.0
 
 
 func describe() -> Dictionary:
@@ -29,12 +33,13 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var graph := DistrictWalkways.of(t.world.district)
-	var edge := _open_edge(t, graph)
-	if not t.require(edge.x >= 0, "premise: an open sidewalk side"):
+	var spot := _open_spot(t, graph)
+	if not t.require(not spot.is_empty(), "premise: an open sidewalk side"):
 		return
+	var edge: Vector2i = spot["edge"]
 	var nodes: PackedVector2Array = graph["nodes"]
 	var along := (nodes[edge.y] - nodes[edge.x]).normalized()
-	var middle := (nodes[edge.x] + nodes[edge.y]) * 0.5
+	var middle: Vector2 = spot["middle"]
 	var npc := t.actor(&"npc")
 	npc.global_position = middle
 	_send(t, &"a", middle - along * 140.0, edge)
@@ -62,24 +67,38 @@ func _gone(t: TestContext, id: StringName, middle: Vector2, along: Vector2) -> f
 	return (t.actor(id).global_position - middle).dot(along)
 
 
-## A sidewalk side with room on both sides of its line: nothing solid within `OPEN` px of the
-## middle of it (a tower-flush side has its podium there).
-func _open_edge(t: TestContext, graph: Dictionary) -> Vector2i:
+## A spot on a sidewalk side with room on both sides of its line: `{ edge, middle }`, nothing solid
+## (a hole of the nav map, a tower's podium or a lot's fence) within `OPEN` px of the line
+## `STRETCH` px either way of `middle`, and the line `STRETCH` px short of each end of the side.
+func _open_spot(t: TestContext, graph: Dictionary) -> Dictionary:
 	var nodes: PackedVector2Array = graph["nodes"]
 	var holes := NavBuilder.furniture_holes(t.world.district)
 	for edge in Walk.sidewalk_edges(graph):
-		var middle := (nodes[edge.x] + nodes[edge.y]) * 0.5
-		var half := (nodes[edge.y] - nodes[edge.x]).normalized() * STRETCH
-		var near := func(hole: PackedVector2Array) -> bool:
-			for point in hole:
-				var on := Geometry2D.get_closest_point_to_segment(
-					point,
-					middle - half,
-					middle + half,
-				)
-				if point.distance_to(on) < OPEN:
-					return true
-			return false
-		if not holes.any(near):
-			return edge
-	return Vector2i(-1, -1)
+		var way := nodes[edge.y] - nodes[edge.x]
+		var at := STRETCH + SPOT_EVERY * 0.5
+		while at <= way.length() - STRETCH - SPOT_EVERY * 0.5:
+			var middle := nodes[edge.x] + way.normalized() * at
+			var half := way.normalized() * STRETCH
+			var crowded := false
+			for hole: PackedVector2Array in holes:
+				crowded = crowded or _near(hole, middle - half, middle + half)
+			if not crowded:
+				return { "edge": edge, "middle": middle }
+			at += SPOT_EVERY
+	return {}
+
+
+## Whether the `hole` polygon comes within `OPEN` px of the segment `from` to `to`.
+func _near(hole: PackedVector2Array, from: Vector2, to: Vector2) -> bool:
+	for i in hole.size():
+		var a := hole[i]
+		var b := hole[(i + 1) % hole.size()]
+		if Geometry2D.segment_intersects_segment(a, b, from, to) != null:
+			return true
+		for point: Vector2 in [a, b]:
+			if point.distance_to(Geometry2D.get_closest_point_to_segment(point, from, to)) < OPEN:
+				return true
+		for point: Vector2 in [from, to]:
+			if point.distance_to(Geometry2D.get_closest_point_to_segment(point, a, b)) < OPEN:
+				return true
+	return false

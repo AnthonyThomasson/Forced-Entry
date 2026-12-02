@@ -8,9 +8,10 @@ extends GameTest
 ## the tenth: a declared invader beside the nine of the match (the match's own NPCs are no test
 ## actors for the view to name), moved to stand with the invaders' group before the warm-up. After
 ## the warm-up the match runs on until the sides are in contact (`Perf.warm_until_contact`), then
-## 300 frames are measured to the standard every frame-based guard holds: the average frame fits in
-## one 60 fps frame (16.7 ms), the 95th percentile stays under 20 ms and no frame takes over 33.4
-## ms. Headless measures CPU only (the cone's physics queries and its polygons, the painters' work);
+## 300 frames are measured: the average frame fits in one 60 fps frame (16.7 ms), the 95th
+## percentile stays under `P95_BUDGET_MS` (23 ms, not the standard 20: see the parking lots
+## paragraph below) and no frame takes over 33.4 ms. Headless measures CPU only (the cone's physics
+## queries and its polygons, the painters' work);
 ## the GPU cost is measured by hand, windowed (`docs/lighting.md`, "Measured cost").
 ## Known red on the district. 2026-11-02: avg 25.0, p95 48.7, max 70.1 ms against 16.7, 20 and 33.4.
 ## It was red with `perf/match_10v10_stress` on a house (#98). 2026-11-07, #192, two runs (not
@@ -18,11 +19,11 @@ extends GameTest
 ## that were no test's): avg 22.53 and 20.13, p95 35.97 and 31.25, max 46.69 and 42.67 ms. What it
 ## adds to the 10v10's own tail (the grenades' escape search, `match_10v10_stress_test.gd`) is the
 ## view's cone rebuilt almost every frame while its viewer moves (about 11 ms a frame in
-## `perf/match_npc_vision_relative`'s moving rounds): a follow-up. The budgets are not loosened and
-## the test is neither skipped nor tagged.
-## #203: the numbers above are seed 7's fight, another fight than this guard plays now (not a
-## baseline to read a change by, nor a sign of the guard getting faster or slower). The match plays
-## one fight per seed, seed 23 now (`perf_probe.gd`).
+## `perf/match_npc_vision_relative`'s moving rounds): a follow-up. The budgets were not loosened
+## then (the p95 one was later, for the parking lots: see below) and the test is neither skipped nor
+## tagged. #203: the numbers above are seed 7's fight, another fight than this guard plays now (not
+## a baseline to read a change by, nor a sign of the guard getting faster or slower). The match
+## plays one fight per seed, seed 23 now (`perf_probe.gd`).
 ## Where the viewed invader stands decides what the window shows of it, and the guard means the
 ## view of an invader while it fights, alive (the premise below). The match's nine invaders start
 ## in a pack in the street, the defenders in the house to the south. Placed 40 px east of each:
@@ -53,11 +54,22 @@ extends GameTest
 ## over budget (accepted, #223). A seed re-pick (1 to 28) found none that holds every guard and
 ## replay: `perf_probe.gd` has the sweep (seed 5 holds this guard at avg 13.0 to 13.3, p95 17.9 to
 ## 18.9 ms).
+## Parking lots (#295), user decision: this guard's p95 budget is `P95_BUDGET_MS` (23), not the
+## standard 20; the average and the worst frame keep theirs. The solid lot fences make seed 23's
+## fight hotter (a fence is hit, so more chips fly and more casings fall, and its pieces add to the
+## view's cone work: the live cone 1.2 to 2.0 ms a frame). `perf_ab.sh --different-fights`, six
+## rounds, origin/main against the branch, medians avg / p95 / max: 13.71 / 19.32 / 25.34 then
+## 14.74 / 21.46 / 29.26 ms. Direct runs on the branch, lots on: avg 13.1 to 14.6, p95 19.5 to 21.8,
+## max 26.3 to 30.2 ms; lots off: avg 12.3 to 12.6, p95 17.1 to 18.1; with the fences non-solid the
+## cost is the lots-off cost (floors, lamps and the wider district cost nothing); with chips off
+## (`PhysicsConfig.debris_enabled`) the all-fence fight falls 15.3 to 13.7 ms avg.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const Probe := preload("res://tests/_vision/vision_probe.gd")
 const PER_SIDE := 10
 const MEASURE_FRAMES := 300
+## The p95 frame budget (ms): the standard 20 plus the solid lot fences' share, see above.
+const P95_BUDGET_MS := 23.0
 const NODE_GROWTH := 5000
 ## The viewed invader stands this far (px) beside the invader `BESIDE_INVADER` of the match.
 const BESIDE := Vector2(-40.0, 0.0)
@@ -118,7 +130,7 @@ func run(t: TestContext) -> void:
 			% [is_instance_valid(views[0]), viewed.is_dead],
 	)
 	t.check(not viewed.is_dead, "premise: the viewed invader lived through the window")
-	Perf.within_frames(t, "10v10 match, viewed NPC", stats)
+	Perf.within_frames(t, "10v10 match, viewed NPC", stats, P95_BUDGET_MS)
 	var grown := Perf.nodes() - nodes_before
 	t.trace("node growth", grown)
 	t.check(grown <= NODE_GROWTH, "node growth over the run: %d, budget %d" % [grown, NODE_GROWTH])

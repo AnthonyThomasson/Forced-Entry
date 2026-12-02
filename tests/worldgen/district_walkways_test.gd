@@ -3,7 +3,8 @@ extends GameTest
 ## its corners and an edge along each of its sides; nodes lie on the sidewalk floors and edges walk
 ## them, leaving the sidewalk only inside a crossing's strip, one edge over each
 ## crossing of the inner roads; none meets a tower (the house among them) or its podium, or a lamp;
-## and the graph hangs together. Read through `DistrictWalkways` against the district's published
+## a walk over a parking lot's driveway stays on the sidewalk (#295); and the graph hangs together.
+## Read through `DistrictWalkways` against the district's published
 ## pieces (`DistrictReads`, `WorldGen.get_streetlights`) and the crossings its floors drew.
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
@@ -211,6 +212,29 @@ func _check_clear(t: TestContext, at: String, edge: Array, district: Node2D) -> 
 		)
 
 
+## Every driveway of a lot is walked over by an edge along its block's sidewalk, on sidewalk all
+## the way across it.
+func _check_driveways(t: TestContext, label: String, edges: Array, district: Node2D) -> void:
+	var lots := DistrictReads.get_lots(district)
+	t.require(not lots.is_empty(), "premise: %s has parking lots" % label)
+	var streets := DistrictReads.get_district_street(district)
+	for lot: Dictionary in lots:
+		var driveway: Rect2 = lot["driveway"]
+		var over := 0
+		var off := 0
+		for edge: Array in edges:
+			var across := Array(_along(edge[0], edge[1])).filter(
+				func(p: Vector2) -> bool: return driveway.has_point(p),
+			)
+			over += 1 if across.size() * STEP >= SIDEWALK else 0
+			off += across.filter(
+				func(p: Vector2) -> bool: return not District.covered(streets, p, "sidewalk"),
+			).size()
+		var at := "%s: the driveway of block %d" % [label, lot["block"]]
+		t.check(over == 1, "%s is crossed by %d walkway edges" % [at, over])
+		t.check(off == 0, "%s: its walk leaves the sidewalk at %d points" % [at, off])
+
+
 ## Every node can be walked to from the first.
 func _check_connected(t: TestContext, label: String, graph: Dictionary) -> void:
 	var neighbours: Array = graph["neighbours"]
@@ -265,7 +289,9 @@ func run(t: TestContext) -> void:
 		var nodes: PackedVector2Array = graph["nodes"]
 		_check_nodes(t, label, nodes, [streets, DistrictReads.get_towers(district)])
 		_check_every_block(t, label, graph, streets)
-		_check_edges(t, label, _edges(t, label, graph), district)
+		var edges := _edges(t, label, graph)
+		_check_edges(t, label, edges, district)
+		_check_driveways(t, label, edges, district)
 		_check_connected(t, label, graph)
 		_check_nearest(t, label, graph)
 		_check_copy(t, label, district)

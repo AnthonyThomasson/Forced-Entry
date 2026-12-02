@@ -15,7 +15,7 @@ Interfaces: 1 (Main → World Generation, incl. `generate_district`, `house_of`,
 |---|---|
 | `world_gen.gd` (`WorldGen`) | `prewarm` hands Objects' shared-district art requests to PixelArt at boot (skipped headless; `prewarm(true)` adds the 3D furniture art, 3D runs only); `generate` picks one `HouseDefinitions.PLANS` floorplan and hands it to `HouseSpawner`; `bounds(rooms)` (the one copy of the rooms' bounding box); `annotate_layout` and the catalogue lookups for outside builders (Testing's arenas and placed pieces). |
 | `house_definitions.gd`, `layout_rules.gd` | The 11 house floorplans; `LayoutRules`, the table of what makes a plan logical (houses and towers alike). |
-| `tower_definitions.gd`, `district_*.gd`, `tower_dressing.gd`, `street_lamps.gd`, `world_gen_{district,tower,shell}_config.gd` | The downtown district: six tower plans, the layout, streets, walkways, tower dressing, shells and their tuning: `district.md`. |
+| `tower_definitions.gd`, `district_*.gd`, `tower_dressing.gd`, `street_lamps.gd`, `world_gen_{district,tower,shell,lot}_config.gd` | The downtown district: six tower plans, the layout, streets, lots, walkways, tower dressing, shells and their tuning: `district.md`. |
 | `categories/doors.gd`, `door_rules.gd`, `house_doors.gd`, `world_gen_door_config.gd` | The doors in a house: `doors.md`. |
 | `house_spawner.gd` | Walls, furnishing, floors, a turn (0 to 3 quarter turns), the elevator lobby's stencil, the street ring and lamps (a switch); `_validate` warns with `LayoutRules.check`. |
 | `room_furnisher.gd`, `room_site.gd`, `room_dresser.gd` | Placement of arrangements; `RoomSite` is what each room hands them (the plan's `room`, `wall_thickness`, the doorway boxes `blocked`, `solids` so far, its `furniture` node, `run_seed`); clutter, neon and wear placement. |
@@ -81,20 +81,8 @@ Interfaces: 1 (Main → World Generation, incl. `generate_district`, `house_of`,
 
 ## The street and its lamps
 
-- `HouseSpawner._street`: a sidewalk ring `WorldGenStreetConfig.sidewalk` deep hugging the rooms' bounds and asphalt out to
-  `reach`, four strips each (top and bottom span the corners), through `FloorFactory` from `GeneralCatalog.STREET`: `sound_surface:
-  false` (footsteps stay `outdoor`) and `light_layer: "street"` (lit only by the street lamps, the flashes and the sky,
-  `docs/lighting.md` L4). Each carries `marks` `{ seed, edges, lane }` and a shared `tile_from`, so slab joints meet.
-- `HouseSpawner._streetlights` (the run and the door rule are `StreetLamps`, which a district's sidewalks share): along the front sidewalk, spaced and jittered by `streetlight_every` / `streetlight_jitter`, each
-  post `streetlight_curb` in from the curb with its arm over the road; every other one is a neon `street_sign`, the rest
-  `streetlight`s: solid `anchored` posts with an `overhang`, spawned through `ObjectFactory` under a `Street Lamps` node of the
-  house, so the nav bake carves them.
-- **The door rule** (`_door_zones`, `_clear_of_doors`, reading each doorway's `outward`): no part of a lamp (post square and
-  overhang) comes within `streetlight_door_clear` of a front or exit doorway's centre or into the strip straight out of one
-  (`streetlight_door_strip_*`). A lamp that would is dropped, not moved. Its own RNG, `hash([run seed, "streetlights"])`
-  (`tests/worldgen/streetlight_placement_test.gd`).
-- The house carries what it placed as metadata, read through interface 1: `rooms`, `openings`, `doors`, and, for tests, `clutter`,
-  `wear`, `street`, `streetlights`, `lobbies` (the `get_*` reads).
+A lone house's street ring (a sidewalk and asphalt round the rooms, through `FloorFactory`) and its lamps along the front sidewalk, with the
+door rule that drops a lamp near a front or exit doorway: `street.md`. A district's streets, lamps and parking lots: `district.md`.
 
 ## To add a room type
 

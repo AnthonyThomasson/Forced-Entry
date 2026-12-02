@@ -23,6 +23,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
+	# BLOCK, DOOR, START and GUNMAN are of the district without parking lots.
+	s.switch(&"worldgen.lots", false)
 	s.von_down()
 	s.actor(&"civ", &"civilian", START)
 	s.actor(&"gunman", &"puppet", GUNMAN, { "start_slot": 3 })

@@ -2,7 +2,8 @@ class_name DistrictStreets
 ## World Generation domain: a district's street grid. Its floors (a sidewalk round each block, the
 ## roads between the junctions and the junctions themselves) are laid through FloorFactory from
 ## `GeneralCatalog.STREET`, as a lone house's street ring is: no sound surface, on the street light
-## layer, one tile grid shared so slab joints meet. Each carries its marks (seeded per piece).
+## layer, one tile grid shared so slab joints meet. Each carries its marks (seeded per piece; a
+## lot's include its bay lines).
 
 ## What a sidewalk is strewn with, `[catalogue key, weight]`.
 const CLUTTER := [
@@ -14,8 +15,8 @@ const CLUTTER := [
 ]
 
 
-## Lay the street floors of `layout` (`DistrictLayout.compute`) under `root`, shifted by `delta`:
-## `[{ kind, role, rect, node, block }]`, `rect` in world space.
+## Lay the street floors of `layout` (`DistrictLayout.compute`) under `root`, shifted by `delta`
+## (the lots' asphalt among them): `[{ kind, role, rect, node, block }]`, `rect` in world space.
 static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_seed: int) -> Array:
 	var origin: Vector2 = (layout["extent"] as Rect2).position + delta
 	var out: Array = []
@@ -27,7 +28,7 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			"sidewalk" if piece["kind"] == "sidewalk" else "asphalt"
 		].duplicate(true)
 		definition["marks"] = {
-			"seed": hash([district_seed, "street", i]),
+			"seed": hash([district_seed, "street", piece["mark_key"]]),
 			"edges": piece["edges"],
 			"lane": piece["lane"],
 			"crossings": piece["crossings"],
@@ -35,6 +36,8 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 		}
 		if piece.has("along_x"):
 			definition["marks"]["along_x"] = piece["along_x"]
+		if piece["kind"] == "lot":
+			definition["marks"]["bays"] = _bays(piece, layout["lots"], district_seed)
 		definition["tile_from"] = origin
 		var node := FloorFactory.spawn(
 			rect,
@@ -52,11 +55,27 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 	return out
 
 
+## The bay paint of the lot floor `piece` (`marks.bays`, interface 2): its lot's `lines` (of `lots`)
+## whole and the floor's corner in their frame (the floor lays the part on it), whether the lot is
+## `worn` and the lot's own seed, so the lot's floors wear as one lot.
+static func _bays(piece: Dictionary, lots: Array, district_seed: int) -> Dictionary:
+	for lot: Dictionary in lots:
+		if lot["block"] == piece["block"]:
+			return {
+				"lines": lot["lines"],
+				"worn": lot["worn"],
+				"seed": hash([district_seed, "bays", piece["block"]]),
+				"origin": (piece["rect"] as Rect2).position,
+			}
+	return { "lines": [], "worn": false }
+
+
 ## The street lamps along the four sides of every block's sidewalk (StreetLamps, every other one a
 ## neon sign), their rows kept `lamp_corner_inset` from the corners, clear of the doorway zones of
-## every tower and of the crossings and their landings (`taken.zones`, `taken.landings`). A lamp
-## that would break either rule is dropped. Each side draws from an RNG of its own (`_sides`).
-## Under a `Street Lamps` node of `root`; returns `[{ pos, node, size }]` (`StreetLamps.place`).
+## every tower, of the crossings and their landings and of the lots' driveways and mouths
+## (`taken.zones`, `taken.landings`, `taken.lots`). A lamp that would break a rule is dropped. Each
+## side draws from an RNG of its own (`_sides`). Under a `Street Lamps` node of `root`; returns
+## `[{ pos, node, size }]` (`StreetLamps.place`).
 static func lamps(
 	pavements: Array,
 	taken: DistrictKeepouts,
@@ -67,9 +86,10 @@ static func lamps(
 	holder.name = "Street Lamps"
 	root.add_child(holder)
 	var out: Array = []
+	var keepouts: Array = taken.landings + taken.lots
 	for side: Dictionary in _sides(pavements, "lamps", district_seed):
 		out.append_array(
-			StreetLamps.place(holder, side["run"], taken.zones, side["rng"], taken.landings),
+			StreetLamps.place(holder, side["run"], taken.zones, side["rng"], keepouts),
 		)
 	return out
 

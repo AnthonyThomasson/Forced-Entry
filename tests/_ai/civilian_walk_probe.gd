@@ -7,6 +7,13 @@ const District := preload("res://tests/_worldgen/district_probe.gd")
 ## The district the walking tests are walked in.
 const SEED := 23
 const PLAN := "garage_home"
+## A side is close by a tower where its podium stands this near (px) the line.
+const FLUSH := 16.0
+## How much of each end of a side is left out when it is timed (px).
+const ENDS := 60.0
+## A district the walking tests that need sides close by a tower are walked in: with its parking
+## lots it has several.
+const TOWER_SEED := 9
 
 
 ## The strips of `district`'s roads that are crossings, as its floors drew them (world space).
@@ -55,3 +62,48 @@ static func _end_strip(rect: Rect2, side: Vector2, reach: float) -> Rect2:
 	elif side == Vector2.DOWN:
 		at.y = rect.end.y - reach
 	return Rect2(at, deep)
+
+
+## Up to `limit` sidewalk sides of the walkway `graph` with a podium within `FLUSH` px of the line
+## (a tower hems the side in), and no bench, vending machine or bin on it (one of those by a lamp
+## can shut the side).
+static func tower_sides(district: Node2D, graph: Dictionary, limit: int) -> Array:
+	var nodes: PackedVector2Array = graph["nodes"]
+	var podiums := _long_footprints(district)
+	var clutter := _solid_clutter(district)
+	var out: Array = []
+	for edge in sidewalk_edges(graph):
+		var from := nodes[edge.x].move_toward(nodes[edge.y], ENDS)
+		var to := nodes[edge.y].move_toward(nodes[edge.x], ENDS)
+		var near := func(at: Vector2) -> float:
+			return at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, to))
+		var flush := podiums.any(
+			func(at: Vector2) -> bool: return near.call(at) < FLUSH + 16.0,
+		)
+		var cluttered := clutter.any(func(at: Vector2) -> bool: return near.call(at) < 40.0)
+		if flush and not cluttered and out.size() < limit:
+			out.append(edge)
+	return out
+
+
+## The middle of each long solid footprint of the district (its podiums).
+static func _long_footprints(district: Node2D) -> Array:
+	var out: Array = []
+	for hole: PackedVector2Array in NavBuilder.furniture_holes(district):
+		var box := Rect2(hole[0], Vector2.ZERO)
+		for point in hole:
+			box = box.expand(point)
+		if maxf(box.size.x, box.size.y) > 80.0:
+			out.append(box.get_center())
+	return out
+
+
+## Where each bench, vending machine and bin stands.
+static func _solid_clutter(district: Node2D) -> Array:
+	var solid := WorldGen.get_clutter(district).filter(
+		func(piece: Dictionary) -> bool:
+			return piece["key"] in ["street_bench", "vending_machine", "street_bin"],
+	)
+	return solid.map(
+		func(piece: Dictionary) -> Vector2: return (piece["node"] as Node2D).global_position,
+	)
