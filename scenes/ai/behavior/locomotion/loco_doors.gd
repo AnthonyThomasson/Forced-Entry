@@ -57,7 +57,7 @@ func _init(locomotion: Node) -> void:
 ## the cap) and put the walk on the avoid map it names, or leave it plain. Asked each frame until it
 ## is decided (while the avoid map is being baked the walk goes the plain way), then every `RECHECK`
 ## s for a walk that is round the views, which keeps the map alive and follows the views as rooms
-## are cleared and their clear lapses. A body in the way still has its way (`_check`
+## are cleared and their clear lapses. A body in the way still has its way (`check`
 ## (locomotion.gd)): the walk goes round it by the steering map or is held, and the guard secures
 ## what views that crosses.
 func update(delta: float) -> void:

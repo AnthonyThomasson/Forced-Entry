@@ -6,5 +6,5 @@ Side file of `behavior-locomotion.md`: `scenes/ai/behavior/locomotion/loco_walk.
 
 - **State** (read by `crowd`, `give_way`, `doors`, `leaves`, `stall`, an entry's approach): `goal` (where the walk is going: the destination, or a free spot beside it), `walk_dest`, `way` (`Way.PLAIN` / `ROUND` / `HELD` / `DOORS`, aliased as `Locomotion.Way`), `agent` (the `loco_agent.gd` seam; null: no nav agent, a straight-line walk), `plan_map` and `character` (handed in by `Locomotion.bind`).
 - **Changes:** `set_way(way)` puts the walk on a way and the agent on its map (a hold starts its clocks); `replan(from, on_goal)` is a held walk's re-plan (a free spot beside a taken destination, else `crowd.take_blocked`); `free_way()` is the way a walk with no body in it goes (the avoid map if it has one, else plain); `clear_on(map, from, resting)` is whether a map's route to the goal passes no body at rest.
-- Locomotion keeps `_begin`, `_check`, `_check_walking` and `_last_stretch`, which `move_to` and `reached` run each frame.
+- Locomotion keeps `_begin` and runs `check`, `check_walking` and `last_stretch` (public, for a test to drive) each frame from `move_to` and `reached`.
 - `tests/ai/ai_parts_free_suite.gd` frees it with the NPC (`loco.walk`).

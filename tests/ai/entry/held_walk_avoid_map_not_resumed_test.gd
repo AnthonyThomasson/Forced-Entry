@@ -98,5 +98,5 @@ func _way_after_check(t: TestContext, map: RID) -> int:
 	loco.doors.map = map
 	loco.walk.way = loco.Way.ROUND
 	loco.crowd.recheck_in = 0.0
-	loco._check_walking(START, [], Vector2.INF, false, 0.1)
+	loco.check_walking(START, [], Vector2.INF, false, 0.1)
 	return loco.walk.way

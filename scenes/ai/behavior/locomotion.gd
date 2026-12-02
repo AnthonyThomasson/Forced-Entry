@@ -189,7 +189,7 @@ func reached(point: Vector2, within := 0.0) -> bool:
 	if walk.agent != null:
 		_begin(point, within)
 		aim.at(walk.agent, walk.goal, tuning.pace.reask_frames)
-		_last_stretch()
+		last_stretch()
 		return (walk.way != Way.HELD and walk.agent.is_navigation_finished()
 				and not leaves.detouring())
 	return walk.character.global_position.distance_to(point) < tuning.pace.arrive_dist
@@ -201,7 +201,7 @@ func reached(point: Vector2, within := 0.0) -> bool:
 ## - a body at rest on the walk is gone round by the steering map, whatever the detour, when that
 ##   map has a way round it (`Way.ROUND`); with none (it seals the way, or the map has not caught up
 ##   with it yet) or with the body standing on the destination, the walk is held short of it
-##   (`STOP_GAP`), waits, and re-plans (`_check`, `walk.replan`);
+##   (`STOP_GAP`), waits, and re-plans (`check`, `walk.replan`);
 ## - a walker coming at the NPC is given way to, unless the NPC has the right of way
 ##   (`give_way.apply`).
 ## Bodies the NPC does not know of are not accounted for: furniture physically on the route (a piece
@@ -218,7 +218,7 @@ func move_to(dest: Vector2, within := 0.0) -> void:
 		return
 	_begin(dest, within)
 	aim.at(walk.agent, walk.goal, tuning.pace.reask_frames)
-	_last_stretch()
+	last_stretch()
 	give_way.kept_off = false
 	give_way.yielding = false
 	if walk.agent.is_navigation_finished() and walk.way != Way.HELD:
@@ -228,7 +228,7 @@ func move_to(dest: Vector2, within := 0.0) -> void:
 	# across a wall. `next` is wall-safe, and for an unreachable target it steps toward the closest
 	# reachable point.
 	var next := walk.agent.get_next_path_position()
-	if _check():
+	if check():
 		# The walk changed map or goal: steer by its new path.
 		next = walk.agent.get_next_path_position()
 	if leaves.work(crowd.step):
@@ -268,7 +268,7 @@ func _begin(destination: Vector2, within := 0.0) -> void:
 					walk.walk_dest,
 				) == Vector2.INF):
 			# Done at the free spot beside it, and nobody stands on the destination now: on to it
-			# (`_check` is not run once a walk is over).
+			# (`check` is not run once a walk is over).
 			walk.goal = walk.walk_dest
 		return
 	walk.walk_dest = dest
@@ -290,7 +290,7 @@ func _begin(destination: Vector2, within := 0.0) -> void:
 ## round: one that ends at the goal, or a new last leg whose plain way passes clear of every known
 ## body at rest (`crowd.goes_round` with `held_leg`), so it never takes one the body holding it, or
 ## another, stands on.
-func _last_stretch() -> void:
+func last_stretch() -> void:
 	var agent := walk.agent
 	var here: Vector2 = walk.character.global_position
 	if walk.way not in [Way.DOORS, Way.ROUND] or not agent.is_navigation_finished() \
@@ -301,7 +301,7 @@ func _last_stretch() -> void:
 	elif crowd.taker(crowd.at_rest(walk.goal, PASS_CLEARANCE), walk.goal) == Vector2.INF:
 		crowd.last_leg = true
 	else:
-		return  # A body stands on the goal: the hold and the free spot beside it are `_check`'s.
+		return  # A body stands on the goal: the hold and the free spot beside it are `check`'s.
 	walk.set_way(Way.PLAIN)
 	aim.at(walk.agent, walk.goal, tuning.pace.reask_frames)
 
@@ -335,7 +335,7 @@ func seals(p: Vector2) -> bool:
 ##   of the doorway views, else the plain map) once nothing known is on it, or round once the
 ##   steering map has a way round (looked for every `RECHECK` s); after `crowd`'s `WAIT` s it
 ##   re-plans (`walk.replan`; `crowd.check_held`).
-func _check() -> bool:
+func check() -> bool:
 	var frame := Engine.get_physics_frames()
 	if frame == crowd.checked_frame:
 		return false
@@ -360,20 +360,20 @@ func _check() -> bool:
 		)
 	match walk.way:
 		Way.PLAIN, Way.ROUND, Way.DOORS:
-			_check_walking(from, resting, blocker, on_goal, delta)
+			check_walking(from, resting, blocker, on_goal, delta)
 		Way.HELD:
 			crowd.check_held(from, resting, blocker, on_goal, delta)
 	return walk.agent.get_navigation_map() != was_map or walk.goal != was_goal
 
 
-## `_check` for a walk under way (plain, round or round the doorway views): a body on its path
+## `check` for a walk under way (plain, round or round the doorway views): a body on its path
 ## (`blocker`) is gone round by the steering map when it can be, else holds the walk; a walk round a
 ## body that keeps out of the doorway views goes back to the avoid map once its route there is
 ## clear (and, for a held stack's member, does not go into the room it keeps out of: the map was
 ## given from where it was, not from here), and one whose route round now goes into the room a held
 ## stack's member keeps out of (the map has carved the walker itself since, D38) back to its free
 ## way, to be held or gone round anew.
-func _check_walking(
+func check_walking(
 	from: Vector2,
 	resting: Array,
 	blocker: Vector2,

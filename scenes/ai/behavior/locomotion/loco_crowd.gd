@@ -17,7 +17,7 @@ const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const BLOCKED_DISTANCE := 24.0
 ## Farthest (px) short of its goal a route round bodies at rest may end when the plain way on from
 ## there passes no body: a goal inside the margins the steering map carves round bodies (a stack
-## slot between two taken ones) is reached by that last leg (`_last_stretch` (locomotion.gd)). The
+## slot between two taken ones) is reached by that last leg (`Locomotion.last_stretch`). The
 ## walk's own number, held on `AgentEntry` (`LAST_LEG`) so the slot prediction reads the same one.
 const LAST_LEG := AgentEntry.LAST_LEG
 ## Seconds a walk is held short before it re-plans (a free spot near a taken destination, else the
@@ -58,7 +58,7 @@ var ignore_id: int = 0
 ## The map with the living characters carved out too, or invalid when the world has none.
 var steering_map: RID
 ## The walk round bodies ended short of a goal no body stands on: it walks the rest plain, held by a
-## body on it (`_last_stretch` (locomotion.gd)).
+## body on it (`Locomotion.last_stretch`).
 var last_leg := false
 ## The body at rest the walk is held short of (INF: not held).
 var blocker := Vector2.INF
@@ -167,7 +167,7 @@ func begin_hold() -> void:
 	_replan_at = WAIT
 
 
-## `_check` (locomotion.gd) for a held walk: it goes its free way once nothing known is on it
+## `Locomotion.check` for a held walk: it goes its free way once nothing known is on it
 ## (`body` INF), else, looked at every `Locomotion.RECHECK` s, round the doorway views once its
 ## avoid map has a way to the goal that passes no known body at rest (a held stack's member, whose
 ## way round the body would go into the room it keeps out of, takes its way round that room so), or
@@ -198,7 +198,7 @@ func check_held(from: Vector2, resting: Array, body: Vector2, on_goal: bool, del
 
 ## Whether the steering map has a way round from `from` to the goal: its route ends at the goal, or
 ## within `LAST_LEG` of it with the plain way on from there passing no known body at rest (the last
-## leg, `_last_stretch` (locomotion.gd): of `resting`, or with `held_leg`, a held last leg looking
+## leg, `Locomotion.last_stretch`: of `resting`, or with `held_leg`, a held last leg looking
 ## again, of every known body at rest, so a new last leg is never one the body holding it, or
 ## another, stands on), and passes no known body at rest (`resting`) closer than
 ## `Locomotion.PASS_CLEARANCE`; for a held stack's member, not into the room it keeps out of (D38:
