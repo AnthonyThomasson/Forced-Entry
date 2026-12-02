@@ -49,7 +49,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
 	s.own_picture()
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

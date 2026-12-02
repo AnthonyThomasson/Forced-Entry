@@ -38,16 +38,16 @@ static func viewport(t: TestContext) -> SubViewport:
 ## Main whole under `parent`, its run's exports (`main.run`) set from `exports` first (Debug off
 ## unless they name `debug_overlays`), its `Player` standing at `player_at` (Main's anchor: the
 ## front entrance is built `run.entrance_distance` above it): it loads the settings
-## (`Settings.path`, which the test points at a scratch file) and opens the setup window, or, with
-## the Engine `skip_setup` meta set while it enters the tree (a scripted restart), builds its match
-## at once. With `hud` it also has the scene's `MatchHUD`, which decides a match and so starts an
-## endless run's next one. Returned once its `_ready` has run.
+## (`Settings.path`, which the test world points at its scratch file) and opens the setup window,
+## or, with the Engine `skip_setup` meta set while it enters the tree (a scripted restart), builds
+## its match at once. With `hud` it also has the scene's `MatchHUD`, which decides a match and so
+## starts an endless run's next one. Returned once its `_ready` has run.
 static func open(
 		parent: Node, exports: Dictionary = {}, player_at := Vector2.ZERO, hud := false,
 ) -> Node2D:
 	# Main loads the settings in its `_ready`: on the live file it would read the developer's own
-	# choices. The runner points `Settings.path` at a scratch file; a test that overrides it back
-	# to the live one is a mistake, loud here.
+	# choices. The test world's settings sandbox points `Settings.path` at a scratch file; a test
+	# that overrides it back to the live one is a mistake, loud here.
 	if Settings.path == LIVE_SETTINGS_PATH:
 		push_error(
 			"MainProbe.open: Settings.path is the live %s; pin a scratch file" % LIVE_SETTINGS_PATH

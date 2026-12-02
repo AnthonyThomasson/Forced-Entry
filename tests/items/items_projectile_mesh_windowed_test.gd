@@ -47,7 +47,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
 	if OS.get_environment("ITEMS_PITCH") != "":
 		s.set_static(RenderConfig, &"pitch_degrees", float(OS.get_environment("ITEMS_PITCH")))
-	s.set_static(Settings, &"debug", false)
 	# A slow, long-fused throw, so the grenade is in the air and lying for a picture each.
 	var rows := GrenadeConfig.grenades.duplicate(true)
 	rows[&"frag"]["throw_speed"] = 160.0

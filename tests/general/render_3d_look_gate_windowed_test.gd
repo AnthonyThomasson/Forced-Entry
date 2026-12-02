@@ -74,7 +74,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"debug", false)
 	s.switch(&"vision.enabled", false)  # the whole scene in view
 	s.lock_interaction([&"camera"])
 	s.von_script([])

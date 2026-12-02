@@ -35,7 +35,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"debug", false)
 	s.set_static(PixelPostConfig, &"supersample", 1)
 	s.set_static(PixelPostConfig, &"turn_supersample", 1)
 	s.set_static(RenderConfig, &"max_lines", 720)

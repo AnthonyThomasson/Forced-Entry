@@ -56,7 +56,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
 	s.own_picture()
-	s.set_static(Settings, &"debug", false)
 	s.switch(&"vision.enabled", false)  # the whole scene in view
 	s.set_static(WallFadeConfig, &"radius", 0.0)  # no wall thins: only the shadow differs
 	s.lock_interaction([&"camera"])
