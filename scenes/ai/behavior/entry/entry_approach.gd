@@ -32,7 +32,7 @@ const HELD_BY_FORMING_CAP := 3.0
 ## How long ago (s) a body at rest out of sight may have been seen for a hold's verdict on the slot
 ## to count it (`_standing_bodies`).
 const SEEN_FRESH := 0.5
-## How long (s) before a reader of the verdict on the slot (`_slot_sealed`: the held walk's re-plan,
+## How long (s) before a reader of the verdict on the slot (`slot_sealed`: the held walk's re-plan,
 ## the end of a wait on the stack forming at `HELD_BY_FORMING_CAP`, a waypoint put back that the
 ## hold sealed) the entry asks for the map the verdict is read from (`_verdict_due`): the bake of an
 ## avoid map lands `NavBakeConfig.avoid_frames` (22 frames, 0.37 s) after its start, which leaves 14
@@ -90,7 +90,7 @@ func reset() -> void:
 ## follows anyway) or whose plain way from where the member stands passes the body holding it
 ## (`Locomotion.seals`), up to the first the hold does not seal (E19's point out from the wall, on
 ## another way), which is the next tried. True when the approach goes on: a waypoint is left, or the
-## hold does not seal the slot for good (`_slot_sealed`: another way reaches it, which the walk is
+## hold does not seal the slot for good (`slot_sealed`: another way reaches it, which the walk is
 ## held until the locomotion takes). False when it does: the sealed rule's.
 func drop_sealed(entry: Entry) -> bool:
 	var spot := state.member.point
@@ -99,7 +99,7 @@ func drop_sealed(entry: Entry) -> bool:
 		waypoints.pop_front()
 		while not waypoints.is_empty() and _sealed_waypoint(waypoints[0], spot):
 			waypoints.pop_front()
-	return not waypoints.is_empty() or not _slot_sealed(entry, spot)
+	return not waypoints.is_empty() or not slot_sealed(entry, spot)
 
 
 ## Whether the hold that blocked the approach seals waypoint `p` too (`drop_sealed`): it lies at
@@ -117,7 +117,7 @@ func _sealed_waypoint(p: Vector2, spot: Vector2) -> bool:
 ## walk goes on, and Locomotion ends it at a free spot beside the slot. A way round there is, though
 ## the steering map does not show it yet (a teammate on its way still crossing it), is no seal. Nor
 ## is one not known yet (its map still being baked): the hold's next re-plan asks again.
-func _slot_sealed(entry: Entry, spot: Vector2, warming := false) -> bool:
+func slot_sealed(entry: Entry, spot: Vector2, warming := false) -> bool:
 	if world.loco.crowd.held_at().distance_to(spot) < Locomotion.PASS_CLEARANCE:
 		return false
 	if not world.loco.seals(spot):
@@ -130,7 +130,7 @@ func _slot_sealed(entry: Entry, spot: Vector2, warming := false) -> bool:
 	return verdict == 0
 
 
-## Whether a reader of the verdict on the slot (`_slot_sealed`) is within `WARM_LEAD` of reading
+## Whether a reader of the verdict on the slot (`slot_sealed`) is within `WARM_LEAD` of reading
 ## it, the walk being held: the walk's re-plan (`crowd.replan_in`), the end of the wait on the stack
 ## forming (`_end_forming_wait`, at `HELD_BY_FORMING_CAP`), or the waypoint the hold sealed put
 ## back (`_redrop_sealed`: it reads the verdict at once).
@@ -147,7 +147,7 @@ func _verdict_due() -> bool:
 				and world.loco.seals(waypoints[0])))
 
 
-## The bodies a hold's verdict on the slot weighs (`_slot_sealed`): the one the walk is held by, and
+## The bodies a hold's verdict on the slot weighs (`slot_sealed`): the one the walk is held by, and
 ## every other body at rest the walk knows of (`Locomotion`'s `crowd.bodies`: the teammates standing
 ## in their slots among them) that it sees now or saw within `SEEN_FRESH` s, but a teammate of this
 ## stack still on its way to its slot (its claim at `claim`), which moves on. A body last seen
@@ -377,7 +377,7 @@ func tick_approach(entry: Entry, team: Array, delta: float) -> void:
 		# Held, and a reader of the verdict near: the map it is read from is asked for now, so it
 		# is baked by then (not before: the bodies it carves move on, and each set asked for is a
 		# district-size bake).
-		_slot_sealed(entry, state.member.point, true)
+		slot_sealed(entry, state.member.point, true)
 	if not team.is_empty() and entry.grenade.due(entry, team, delta):
 		# The rest of the stack is in place: the thrower goes straight to throw, rather than into
 		# its slot first.

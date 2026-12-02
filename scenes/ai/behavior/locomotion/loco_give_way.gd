@@ -67,7 +67,7 @@ func _init(locomotion: Node) -> void:
 ## Near the end of its walk that short look-ahead holds for every walker, the `GIVE_IMMINENT` stop
 ## included.
 func apply() -> void:
-	var character: Node = loco._character
+	var character: Node = loco.walk.character
 	var me: Vector2 = character.global_position
 	var pace := maxf(TwinSpace.real_velocity_of(character).length(), PACE_FLOOR)
 	var mine: Vector2 = character.movement.move_input * pace
@@ -97,7 +97,7 @@ func apply() -> void:
 ## behaviour module takes (`Combat.apply_back_off`).
 func keep_off() -> void:
 	kept_off = false
-	var character: Node = loco._character
+	var character: Node = loco.walk.character
 	var step: Vector2 = character.movement.move_input
 	if step == Vector2.ZERO:
 		return
@@ -124,7 +124,7 @@ func keep_off() -> void:
 ## destination (its walk from there is short). INF when none.
 func free_spot(from: Vector2) -> Vector2:
 	var resting: Array = loco.crowd.at_rest(
-		loco._walk_dest, float(FREE_SPOT_RINGS[-1]) + FREE_SPOT_CLEAR,
+		loco.walk.walk_dest, float(FREE_SPOT_RINGS[-1]) + FREE_SPOT_CLEAR,
 	)
 	for ring in FREE_SPOT_RINGS:
 		var best := _free_on_ring(ring, from, resting)
@@ -136,8 +136,8 @@ func free_spot(from: Vector2) -> Vector2:
 ## The free spot on the ring `r` px round the walk's destination nearest the NPC at `from` (open
 ## floor, clear of `resting` by `FREE_SPOT_CLEAR`, a short walk from the destination), or INF.
 func _free_on_ring(r: float, from: Vector2, resting: Array) -> Vector2:
-	var dest: Vector2 = loco._walk_dest
-	var plan_map: RID = loco._plan_map
+	var dest: Vector2 = loco.walk.walk_dest
+	var plan_map: RID = loco.walk.plan_map
 	var best := Vector2.INF
 	for k in FREE_SPOT_ANGLES:
 		var p: Vector2 = dest + Vector2.from_angle(TAU * k / FREE_SPOT_ANGLES) * r
@@ -198,7 +198,7 @@ func _step_aside(me: Vector2, other: Dictionary) -> bool:
 		_yield_spot = _side_step(me, at, line, off, int(other["id"]))
 	if _yield_spot == Vector2.INF or me.distance_to(_yield_spot) <= 4.0:
 		return false
-	loco._character.movement.move_input = (_yield_spot - me).normalized()
+	loco.walk.character.movement.move_input = (_yield_spot - me).normalized()
 	yielding = true
 	return true
 
@@ -216,12 +216,12 @@ func _converging(gap: Vector2, rel_vel: Vector2, horizon: float) -> bool:
 ## How far (px) the walk under way still goes: along the agent's path from where the NPC stands to
 ## its end.
 func _way_left() -> float:
-	var agent: Agent = loco._agent
+	var agent: Agent = loco.walk.agent
 	var path: PackedVector2Array = agent.get_current_navigation_path()
 	var idx: int = agent.get_current_navigation_path_index()
-	var here: Vector2 = loco._character.global_position
+	var here: Vector2 = loco.walk.character.global_position
 	if idx >= path.size():
-		return here.distance_to(loco._goal)
+		return here.distance_to(loco.walk.goal)
 	var left := here.distance_to(path[idx])
 	for i in range(idx + 1, path.size()):
 		left += path[i - 1].distance_to(path[i])
@@ -233,7 +233,7 @@ func _way_left() -> float:
 ## of two walkers that see each other one gives way; one that does not see the NPC cannot give way
 ## to it, so the NPC gives way.
 func _has_way(b: Dictionary) -> bool:
-	var character: Node = loco._character
+	var character: Node = loco.walk.character
 	var to_me: Vector2 = character.global_position - (b["pos"] as Vector2)
 	var facing: Vector2 = b.get("facing", Vector2.ZERO)
 	var sees := (to_me.length() <= SEES_NEAR
@@ -252,7 +252,7 @@ func _side_step(me: Vector2, at: Vector2, line: Vector2, off: Vector2, walker_id
 		var spot: Vector2 = me + step * (GIVE_CLEARANCE + 6.0 - off.dot(step))
 		if not _off_line(spot, me, at, line):
 			continue
-		if NavBuilder.snap(loco._plan_map, spot).distance_to(spot) > 3.0:
+		if NavBuilder.snap(loco.walk.plan_map, spot).distance_to(spot) > 3.0:
 			continue
 		var crowds := func(b):
 			return (int(b.get("id", 0)) != walker_id

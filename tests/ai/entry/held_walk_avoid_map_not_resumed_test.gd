@@ -92,11 +92,11 @@ func _route(t: TestContext, views: RefCounted, from: Vector2) -> Dictionary:
 ## off, from where the walker stands in the lane: the way it is on after.
 func _way_after_check(t: TestContext, map: RID) -> int:
 	var loco: Node = t.controller(&"walker", &"current_act")._behavior._loco
-	loco._goal = GOAL
+	loco.walk.goal = GOAL
 	loco.doors.keep_out_of("door_840_190", "kitchen")
 	loco.doors.decided = true
 	loco.doors.map = map
-	loco._way = loco.Way.ROUND
+	loco.walk.way = loco.Way.ROUND
 	loco.crowd.recheck_in = 0.0
 	loco._check_walking(START, [], Vector2.INF, false, 0.1)
-	return loco._way
+	return loco.walk.way

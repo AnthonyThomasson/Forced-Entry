@@ -57,9 +57,9 @@ func _init(locomotion: Node) -> void:
 ## the cap) and put the walk on the avoid map it names, or leave it plain. Asked each frame until it
 ## is decided (while the avoid map is being baked the walk goes the plain way), then every `RECHECK`
 ## s for a walk that is round the views, which keeps the map alive and follows the views as rooms
-## are cleared and their clear lapses. A body in the way still has its way (`Locomotion._check`):
-## the walk goes round it by the steering map or is held, and the guard secures what views that
-## crosses.
+## are cleared and their clear lapses. A body in the way still has its way (`_check`
+## (locomotion.gd)): the walk goes round it by the steering map or is held, and the guard secures
+## what views that crosses.
 func update(delta: float) -> void:
 	if views == null or not (avoid_doors or _keeps_out()):
 		_drop_doors()
@@ -72,9 +72,9 @@ func update(delta: float) -> void:
 			return
 	_doors_in = RECHECK
 	if avoid_entering == "" and _keeps_out():
-		_take_route(views.walk_route(loco._goal, _held_entry))
+		_take_route(views.walk_route(loco.walk.goal, _held_entry))
 	else:
-		_take_route(views.walk_route(loco._goal, avoid_entering))
+		_take_route(views.walk_route(loco.walk.goal, avoid_entering))
 
 
 ## Whether the walk stands where it is for now: it keeps out of the held stack's room
@@ -97,9 +97,9 @@ func keep_out_of(opening: String, room: String) -> void:
 
 
 ## Whether the walk's way to the goal stands clear, on the avoid map round the doorway views it is
-## on (none: false), of every known body at rest (`resting`): `Locomotion._clear_on` from `from`.
+## on (none: false), of every known body at rest (`resting`): `walk.clear_on` from `from`.
 func clear_way(from: Vector2, resting: Array) -> bool:
-	return map.is_valid() and loco._clear_on(map, from, resting)
+	return map.is_valid() and loco.walk.clear_on(map, from, resting)
 
 
 ## Whether the walk keeps out of the held stack's room (`_held_room`): its plain way to the goal
@@ -107,10 +107,10 @@ func clear_way(from: Vector2, resting: Array) -> bool:
 func _keeps_out() -> bool:
 	if _held_room == "":
 		return false
-	if loco._goal != _out_goal:
-		_out_goal = loco._goal
-		_out_enters = (loco._goal != Vector2.INF
-				and views.walk_enters(loco._goal, _held_room))
+	if loco.walk.goal != _out_goal:
+		_out_goal = loco.walk.goal
+		_out_enters = (loco.walk.goal != Vector2.INF
+				and views.walk_enters(loco.walk.goal, _held_room))
 	return _out_enters
 
 
@@ -118,7 +118,7 @@ func _keeps_out() -> bool:
 ## `from` (INF: where the NPC stands), goes into the held stack's room it keeps out of
 ## (`_held_room`, D38): no way round a body that does is taken.
 func enters_kept_out(on: RID, from := Vector2.INF) -> bool:
-	return _held_room != "" and views.walk_enters(loco._goal, _held_room, on, from)
+	return _held_room != "" and views.walk_enters(loco.walk.goal, _held_room, on, from)
 
 
 ## A walk that does not keep out of the doorway views: it forgets the avoid map, and one on it goes
@@ -127,8 +127,8 @@ func _drop_doors() -> void:
 	decided = false
 	if map.is_valid():
 		map = RID()
-		if loco._way == loco.Way.DOORS:
-			loco._set_way(loco.Way.PLAIN)
+		if loco.walk.way == loco.Way.DOORS:
+			loco.walk.set_way(loco.Way.PLAIN)
 
 
 ## Put the walk on the way the perception's views part's `route` (`walk_route`) names: the avoid map
@@ -137,12 +137,12 @@ func _take_route(route: Dictionary) -> void:
 	if bool(route["doors"]):
 		decided = true
 		map = route["map"]
-		if loco._way == loco.Way.PLAIN or loco._way == loco.Way.DOORS:
-			loco._set_way(loco.Way.DOORS)
+		if loco.walk.way == loco.Way.PLAIN or loco.walk.way == loco.Way.DOORS:
+			loco.walk.set_way(loco.Way.DOORS)
 	elif not bool(route["pending"]):
 		decided = true
 		map = RID()
-		if loco._way == loco.Way.DOORS:
-			loco._set_way(loco.Way.PLAIN)
+		if loco.walk.way == loco.Way.DOORS:
+			loco.walk.set_way(loco.Way.PLAIN)
 	else:
 		_doors_in = 0.0  # The avoid map is being baked: ask again next frame.

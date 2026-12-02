@@ -59,6 +59,7 @@ func _held(controller: Node) -> Dictionary:
 		"combat": combat, "combat.throw": combat.get("throw"),
 		"loco": loco, "loco.crowd": loco.get("crowd"), "loco.give_way": loco.get("give_way"),
 		"loco.stall": loco.get("stall"), "loco.doors": loco.get("doors"),
+		"loco.walk": loco.get("walk"),
 		"planner": planner, "planner.walk": planner.get("_walk"), "controller.job": job,
 		"controller.job.last": job.last,
 		"controller.cadence": controller.get("_cadence"),
@@ -142,7 +143,7 @@ func test_a_doorway_geometry_and_its_parts_free_themselves() -> void:
 func test_every_npcs_ai_frees_itself_with_the_npc() -> void:
 	for path: String in NPCS:
 		var held := _built_then_freed(path)
-		assert_int(held.size()).is_equal(47)
+		assert_int(held.size()).is_equal(48)
 		for key: String in held:
 			var ref: WeakRef = held[key]
 			assert_object(ref).override_failure_message("%s: no %s" % [path, key]).is_not_null()
