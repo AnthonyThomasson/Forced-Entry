@@ -38,6 +38,8 @@ func configure(s: TestSetup) -> void:
 	s.object(&"second", "dining_table", SECOND_AT)
 	s.object(&"small", "side_table", Vector2(100, 100))
 	s.set_static(RenderConfig, &"unit", 1.0)
+	# Lets the test world restore the height the test retunes below.
+	s.set_static(ObjectMeshConfig, &"table_height", ObjectMeshConfig.table_height)
 	s.set_static(Settings, &"path", SCRATCH)
 	s.set_static(Settings, &"setup", {})
 	s.set_static(Settings, &"overlays", {})
