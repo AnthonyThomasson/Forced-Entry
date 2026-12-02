@@ -56,10 +56,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 300, 300))
 	s.von_script([])
 	s.switch(&"ai.hostile_on_trespass", false)
-	s.set_static(Settings, "path", "user://test_match_nav_ready_settings.json")
-	s.set_static(Settings, "setup", {})
-	s.set_static(Settings, "overlays", {})
-	s.set_static(Settings, "debug", Settings.debug)
 
 
 func run(t: TestContext) -> void:

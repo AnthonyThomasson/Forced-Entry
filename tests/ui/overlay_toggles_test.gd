@@ -6,7 +6,6 @@ extends GameTest
 
 const OverlayToggles := preload("res://scenes/ui/overlays/overlay_toggles.gd")
 const Registry := preload("res://scenes/ui/overlays/overlay_registry.gd")
-const SCRATCH := "user://overlay_toggles_test_settings.json"
 
 var _bar: CanvasLayer
 var _events: Array = []
@@ -22,11 +21,6 @@ func describe() -> Dictionary:
 		"tags": ["overlays", "ui"],
 		"timeout": 5.0,
 	}
-
-
-func configure(s: TestSetup) -> void:
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"overlay_scopes", {})
 
 
 func run(t: TestContext) -> void:
@@ -123,8 +117,6 @@ func _check_scope_row(t: TestContext) -> void:
 ## The chosen scope, saved through `Settings`, comes back from the file on a fresh launch and a
 ## fresh bar starts on it.
 func _check_scope_saved(t: TestContext) -> void:
-	if FileAccess.file_exists(SCRATCH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
 	Settings.set_overlay_scope(Registry.MODE_WATCH, Registry.SCOPE_INVADERS)
 	Settings.set_overlay_scope(Registry.MODE_PLAY, Registry.SCOPE_DEFENDERS)
 	Settings.overlay_scopes = {}
@@ -136,7 +128,6 @@ func _check_scope_saved(t: TestContext) -> void:
 	_bar.setup({}, Settings.overlay_scopes["watch"], Registry.scopes_of(Registry.MODE_WATCH))
 	t.check(_scope_button("Invaders").button_pressed, "a fresh bar starts on the saved scope")
 	_bar.queue_free()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
 
 
 ## Whether the bar shows a label reading exactly `text`.

@@ -9,7 +9,6 @@ extends GameTest
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const Probe := preload("res://tests/_vision/vision_probe.gd")
-const SCRATCH := "user://settings_vision_start_test.json"
 ## The setup window's choice: one NPC a side; the mode is set by each phase.
 const CONFIG := {
 	"seed": 5,
@@ -34,14 +33,10 @@ func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
 	s.switch(&"vision.enabled", true)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", Settings.debug)
 	s.von_script([])
 
 
 func run(t: TestContext) -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
 	var played := await _start(t, "play")
 	if not t.require(played != null, "Start builds a match"):
 		return
@@ -56,7 +51,6 @@ func run(t: TestContext) -> void:
 	if not t.require(watched != null, "Watch builds a match"):
 		return
 	t.check(Probe.views(t).is_empty(), "Watch builds no view (%d found)" % Probe.views(t).size())
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
 
 
 ## Start a match of `mode` ("play" or "watch") in a fresh Main of its own, closing the one before;

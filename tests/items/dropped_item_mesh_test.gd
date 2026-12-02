@@ -6,7 +6,6 @@ extends GameTest
 ## are copied here: a rifle's art is 36 px long, a pistol's 13) and the mirror's write count. What
 ## it looks like is judged in a window, `items_projectile_mesh_windowed_test.gd`.
 
-const SCRATCH := "user://settings_dropped_item_mesh_test.json"
 ## The rifle's and the pistol's length lying (px), `GunConfig`'s `flat_size.y`, copied.
 const RIFLE := 38.0
 const PISTOL := 14.0
@@ -29,9 +28,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 700))
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
 	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 

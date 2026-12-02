@@ -6,7 +6,6 @@ extends GameTest
 ## `SetupMenu.current_config()`. Runs against a scratch file, never the real one.
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
-const SCRATCH := "user://settings_grenades_test.json"
 
 
 func describe() -> Dictionary:
@@ -22,14 +21,9 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.own_picture()
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", Settings.debug)
 
 
 func run(t: TestContext) -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))  # no save yet
 	var defaults := await _window(t)
 	if not t.require(not defaults.is_empty(), "Main opened the setup window"):
 		return
@@ -45,7 +39,6 @@ func run(t: TestContext) -> void:
 	)
 	await _check_old_save(t)
 	await _check_chosen_counts(t)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
 
 
 ## A save from before the grenades: it names the counts of people and guns only.
@@ -111,6 +104,6 @@ func _window(t: TestContext) -> Dictionary:
 
 
 func _write(data: Dictionary) -> void:
-	var f := FileAccess.open(SCRATCH, FileAccess.WRITE)
+	var f := FileAccess.open(Settings.path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
 	f.close()

@@ -24,12 +24,6 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 900, 500))
-	# The settings file is a scratch one, and what Main and the load write into the Settings statics
-	# is put back after the test.
-	s.set_static(Settings, "path", "user://test_lead_rank_settings.json")
-	s.set_static(Settings, "setup", {})
-	s.set_static(Settings, "overlays", {})
-	s.set_static(Settings, "debug", Settings.debug)
 	s.actor(&"npc1", &"puppet", Vector2(200, 250), { "faction": &"invader" })
 	s.actor(&"npc2", &"puppet", Vector2(300, 250), { "faction": &"invader" })
 	s.actor(&"me", &"puppet", Vector2(600, 250), { "faction": &"invader" })
@@ -69,7 +63,6 @@ func run(t: TestContext) -> void:
 	Settings.setup = {}
 	Settings.load_file()
 	t.expect_eq(Settings.setup.get("lead"), true, "and saves it to the settings file")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 	# load_file re-applied the (empty) bindings; leave every action on its default.
 	Keybinds.bindings.reset_all()
 

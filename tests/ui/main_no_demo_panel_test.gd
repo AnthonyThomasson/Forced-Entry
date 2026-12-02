@@ -22,10 +22,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 400, 300))
-	s.set_static(Settings, "path", "user://test_main_no_demo_panel_settings.json")
-	s.set_static(Settings, "overlays", {})
-	s.set_static(Settings, "setup", {})
-	s.set_static(Settings, "debug", Settings.debug)
 	s.von_script([])
 
 
@@ -69,7 +65,6 @@ func _check_live_match(t: TestContext) -> void:
 			"premise: Main's played match is built, the human among its combatants",
 	):
 		await MainProbe.close(t, viewport)
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 		return
 	await t.frames(3)
 	var walked := main.find_children("*", "", true, false)
@@ -82,4 +77,3 @@ func _check_live_match(t: TestContext) -> void:
 			demo.append(str(node.get_path()))
 	t.check(demo.is_empty(), "no live node says 'Top-down demo': %s" % [demo])
 	await MainProbe.close(t, viewport)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))

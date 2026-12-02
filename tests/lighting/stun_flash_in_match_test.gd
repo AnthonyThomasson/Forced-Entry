@@ -14,7 +14,6 @@ extends GameTest
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const Probe := preload("res://tests/_lighting/lighting_3d_probe.gd")
 const CameraScript := preload("res://scenes/general/camera_controller.gd")
-const SCRATCH := "user://settings_stun_flash_in_match_test.json"
 const SIZE := Vector2i(1152, 648)
 const SPEC := {
 	"seed": 2,
@@ -49,10 +48,7 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"path", SCRATCH)
 	s.own_picture()
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
 	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
