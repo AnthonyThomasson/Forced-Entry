@@ -15,11 +15,11 @@ their own (`[seed, "lots"]`, per block `[seed, "lot", block]` and `[seed, "lot_f
 reproduces its lots exactly. `WorldGenLotConfig.enabled` (test switch `worldgen.lots`) turns lots off: a district is then built
 exactly as before. The worlds pinned to a layout run with lots off.
 Tests: `worldgen/district_lots` (2 or 3 lots over a sweep of seeds, one per block, the same twice),
-`navigation/bake_matches_recorded_colliders`, `navigation/steering_seams_welded_seed_5`,
+`navigation/bake_matches_recorded_colliders`,
 `ai/civilian/civilian_hides_in_a_tower`, `ai/civilian/civilian_flees_away_from_a_shot`,
 `ai/civilian/civilian_match_start_seed_98`, `ai/civilian/civilian_never_runs_past_the_shooter`,
 `ai/civilian/civilian_leaves_a_sealed_pocket`, `ai/civilian/civilian_turns_from_a_shot_ahead`,
-`lighting/light_3d_dusk_and_sky` (the last nine run with lots off: their pinned worlds are as before).
+`lighting/light_3d_dusk_and_sky` (the last eight run with lots off: their pinned worlds are as before).
 
 **P2. Where.** Per lot the seed picks one position: **a** beside the tower, on either side, aisle parallel to the front street with
 one row of nose-in bays behind it; **b** beside the tower, aisle running from the front street into the block with a row of
