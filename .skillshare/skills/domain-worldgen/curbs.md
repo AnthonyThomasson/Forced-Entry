@@ -1,6 +1,6 @@
 # Curbside parking on a district's roads (`DistrictCurbs`, `WorldGenCurbConfig`)
 
-Rules and their tests: `docs/parking.md`. Off (`WorldGenCurbConfig.enabled`, test switch `worldgen.curbs`) a district is built as without it; the
+Rules and tests: ticket #297 (its rules join `docs/parking.md` with the bays). Off (`WorldGenCurbConfig.enabled`, test switch `worldgen.curbs`) a district is built as without it; the
 pinned worlds (seed-7 nav baseline, seed 98, the civilian indoors probes, `lighting/light_3d_dusk_and_sky`, the district-geometry tests) run with it off.
 
 - **Choice.** Each of the eight roads draws one option from `rng_keyed([seed, "curb", axis, k])` (`axis` `across` or `down`), so no other draw shifts: `none`,

@@ -50,9 +50,9 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##            beside it (`DistrictCurbs.runs`): a parking lane (`kind` `street`, `role` `curb_lane`,
 ##            the crossings of its junction ends, no glyph) or a kerb extension (`kind` `sidewalk`,
 ##            `role` `kerb`, `block` the block it borders, curbs on the sides that face asphalt, a
-## crossing entry only for its landing). A road tile also carries `along_x`, whether its road runs
-## along x: a wide road's tile may be wider
-##            than long, so its shape does not say. `mark_key` seeds the floor's marks: its index in
+##            crossing entry only for its landing). A road tile also carries `along_x`, whether its
+##            road runs along x: a wide road's tile may be wider than long, so its shape does not
+##            say. `mark_key` seeds the floor's marks: its index in
 ##            the district without lots, so a lot reseeds no other floor (`_plain_keys`).
 ##   landings: the rects no lamp or clutter may stand in: each crossing and the sidewalk at both
 ##            ends of it.
@@ -466,7 +466,8 @@ static func _mark_key(tile: Dictionary, counts: Vector2i, keys: Dictionary, adde
 		return added
 	var slot: Variant = tile["slot"]
 	var at: Vector2i = tile["at"]
-	# A floor the district without lots has no key for keeps one of its own place.
+	# A floor the district without lots has no key for (a parked side, a junction a wider road cuts
+	# up) keeps one of its place. Only a road with parking makes one, so with curbs off none does.
 	var own := hash([slot, at.x, at.y])
 	if not keys.has([slot]):
 		return own
