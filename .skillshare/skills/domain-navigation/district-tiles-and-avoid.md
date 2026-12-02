@@ -36,7 +36,7 @@ baked on a worker thread and landed `NavBake.frames_for` frames after its start 
 `ready(map)` is false until it answers). Asking again returns the same map and marks it asked; once the planning bake is redone it is baked
 again in place, the old mesh answering meanwhile. A map nobody asked for in `avoid_idle_frames` (`GameClock` frames, 1200 = 20 s, so a run
 frees the same maps on the same frame) is freed with its region by the next ask for another key on the same planning map (the sweep runs only
-inside `avoid_map`), (its exit has `NavState.release_avoid` free the map), and every one is freed with its world. The domain's own maps (avoid, steering, ring) are made by `NavMaps.make` and
+inside `avoid_map`; the region's exit has `NavState.release_avoid` free the map), and every one is freed with its world. The domain's own maps (avoid, steering, ring) are made by `NavMaps.make` and
 held on `NavWorld.state`, freed by its teardown (`nav-state.md`; `released_maps_forget_caches`). Invalid when the region has no bake. Tests: `tests/navigation/avoid_map_*`,
 `avoid_route_*`, `body_hole_rings_a_body`, `on_map_gone_fires_once`.
 

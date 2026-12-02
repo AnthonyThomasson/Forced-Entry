@@ -83,6 +83,14 @@ func _check_idle_sweep(t: TestContext, nav: NavWorld, at: Vector2) -> void:
 	if not t.require(idle.is_valid(), "premise: an avoid map is made"):
 		return
 	t.check(NavState.of(idle) == state, "premise: the avoid map is in the index")
+	if not t.require(
+		await t.until(func() -> bool: return NavBuilder.ready(idle), WAIT),
+		"premise: the avoid map answers",
+	):
+		return
+	NavBuilder.snap(idle, at)
+	NavBuilder.route(idle, at, at + Vector2(60, 0))
+	t.check(state.snaps.holds(idle) and state.routes.holds(idle), "premise: it has memos")
 	await t.frames(IDLE + 2)
 	var kept := NavBuilder.avoid_map(nav.region, "kept", hole)
 	await t.frames(2)
@@ -184,7 +192,7 @@ func _check_index(t: TestContext, index: Dictionary, map: RID, owned: Dictionary
 			t.check(typeof(id) == TYPE_INT, "the index holds an instance id, nothing else")
 
 
-## Two navs on one planning map: the older leaving first frees its own maps and its own memo and
+## Two navs on one planning map: the older leaving first frees its own maps, drops its own memo and
 ## leaves the index, while the newer still owns the map, answers for it and keeps its maps and memo.
 func _check_older_first(t: TestContext) -> void:
 	var viewport := SubViewport.new()
@@ -196,18 +204,28 @@ func _check_older_first(t: TestContext) -> void:
 	var world := Node2D.new()
 	viewport.add_child(world)
 	var older := _add(world, 5, Vector2.ZERO)
-	var newer := _add(world, 6, FAR)
 	var map := NavWorld.map_of(world)
-	t.check(NavWorld.on(map) == newer, "premise: the newer nav is the map's")
-	var centre: Vector2 = (newer.site.rooms[0]["rect"] as Rect2).get_center()
-	var settled: bool = await t.until(func() -> bool: return newer.settled(), WAIT)
-	if not t.require(settled, "premise: the newer nav is settled"):
+	if not t.require(
+		await t.until(func() -> bool: return older.settled(), WAIT), "premise: the older is settled"
+	):
 		viewport.queue_free()
 		return
-	NavBuilder.route(map, centre, centre + Vector2(60, 0))
+	_ask_a_route(map, older)
+	var older_state := older.state
+	t.check(older_state.routes.holds(map), "premise: the older learned a route of the map")
+	var newer := _add(world, 6, FAR)
+	t.check(NavWorld.on(map) == newer, "premise: the newer nav is the map's")
+	if not t.require(
+		await t.until(func() -> bool: return newer.settled(), WAIT),
+		"premise: the newer nav is settled",
+	):
+		viewport.queue_free()
+		return
+	_ask_a_route(map, newer)
 	var older_steering := older.state.steering
 	var newer_steering := newer.state.steering
 	older.free()
+	t.check(not older_state.routes.holds(map), "the older's memo of the planning map is dropped")
 	t.check(NavWorld.on(map) == newer, "the older leaving first leaves the newer the map's")
 	t.check(NavState.of(map) == newer.state, "its state answers for the planning map")
 	t.check(NavState.of(newer_steering) == newer.state, "and for its steering map")
@@ -221,6 +239,12 @@ func _check_older_first(t: TestContext) -> void:
 	t.check(newer.state.routes.holds(map), "the newer keeps what it learned of the planning map")
 	t.check(NavBuilder.ready(map), "the planning map still answers, for the newer")
 	viewport.queue_free()
+
+
+## A route inside `nav`'s first room, asked of the planning `map`.
+func _ask_a_route(map: RID, nav: NavWorld) -> void:
+	var from: Vector2 = (nav.site.rooms[0]["rect"] as Rect2).get_center()
+	NavBuilder.route(map, from, from + Vector2(60, 0))
 
 
 func _add(world: Node2D, house_seed: int, entrance: Vector2) -> NavWorld:

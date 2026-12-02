@@ -13,7 +13,7 @@ Everything a world's maps carry is the `NavWorld`'s, as `NavWorld.state` (a `Nav
 | `awaiting` | A `NavReady`: the regions each map has yet to take in. |
 | `snaps`, `routes` | A `NavSnaps` and a `NavRoutes`: what was learned of the maps. |
 
-No static dictionary of the domain is keyed by a nav map. `NavState._owners` is the one static left: a weak index from a map's RID to the instance ids of the `NavWorld`s that own it (planning, steering, ring, each avoid map), no state. `NavState.of(map)` and `owner_of(map)` find a map's world through it: the newest **standing** one (its planning region in the tree), null for a map no world owns, which is answered uncached (`NavReady.plain`, `NavRoutes.plain`, a bare `NavPlan.closest`). `NavWorld.on(map)` answers for the planning map only; `NavWorld.state_holding(region)` reaches the state from the planning region. `NavRoutes.server_queries` stays a process-wide counter.
+The only static keyed by a nav map is `NavState._owners`, an index of ids with no state: a weak map from a map's RID to the instance ids of the `NavWorld`s that own it (planning, steering, ring, each avoid map). `NavState.of(map)` and `owner_of(map)` find a map's world through it: the newest **standing** one (its planning region in the tree), null for a map no world owns, which is answered uncached (`NavReady.plain`, `NavRoutes.plain`, a bare `NavPlan.closest`). `NavWorld.on(map)` answers for the planning map only; `NavWorld.state_holding(region)` reaches the state from the planning region. `NavRoutes.server_queries` stays a process-wide counter.
 
 **One teardown**, `NavWorld._teardown()`, idempotent: the planning region leaving the tree or the `NavWorld` leaving it, whichever comes first, runs `NavState.teardown`:
 

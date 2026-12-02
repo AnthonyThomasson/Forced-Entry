@@ -14,13 +14,14 @@
 	 `root` (read once a physics frame).
 	 - `rebake_now(done := Callable(), steering_only := false) -> Array[NavBake]`: a re-bake now, moved or not, by the tick's path:
 	 planning region and ring on a worker (`done` once landed), steering in the call. `steering_only`: no planning bake, `done` at once.
-	 - Read-only: `region` (the planning `NavigationRegion3D`; null with none), `state` (`NavState`), `site` (`NavSite`: `house` = `root`, `rooms`, `agent_radius`, `bounds`, `focus`), `updater` (	 `enabled`, `timer`, `start()`, signal `rebaked`; for tests `busy()`, `ticking()`, `tiles_in_play()`), `overlay` (`nav_debug.gd`:
+	 - Read-only: `region` (the planning `NavigationRegion3D`; null with none), `state` (`NavState`), `site` (`NavSite`: `house` = `root`, `rooms`, `agent_radius`, `bounds`, `focus`), `updater` (`nav_updater.gd`:
+	 `enabled`, `timer`, `start()`, signal `rebaked`; for tests `busy()`, `ticking()`, `tiles_in_play()`), `overlay` (`nav_debug.gd`:
 	 `furniture_holes()` / `character_holes()`, the polygons it draws, none until shown).
 	 - `NavWorld.on(map) -> NavWorld`: the standing one whose planning region is on `map` (the newest if several share it; null with none, and for any other map);
 	 `NavWorld.site_holding(region) -> NavSite`, `NavWorld.state_holding(region) -> NavState`.
-	 - **State and teardown.** The maps a world makes (steering, ring, avoid), what each awaits and the snaps and routes learned are its `NavWorld.state`,
-	 ended by one idempotent `NavWorld._teardown` (the planning region or the NavWorld leaves the tree): maps freed (the planning map is the `World3D`'s), memos dropped,
-	 `on_map_gone` told. `NavState.of(map) -> NavState` and `owner_of(map) -> NavWorld` find a map's world by a weak id index (the one static; the newest nav of a shared planning map); a map no nav owns is answered uncached.
+	 - **State and teardown.** A world's maps (steering, ring, avoid), what each awaits and the snaps and routes learned are its `NavWorld.state` (`NavState`),
+	 ended by one idempotent `NavWorld._teardown` (the planning region or the NavWorld leaves the tree), which tells `on_map_gone`. `NavState.of(map) -> NavState` and
+	 `owner_of(map) -> NavWorld` find a map's world; a map no nav owns is answered uncached.
 	 **All 3D** (ADR 0016): the region sits at `(root.x, 0, root.y)` on the navigation map of the twin
 	 space's `World3D`: `NavWorld.map_of(node) -> RID`, `NavWorld.map_in(world: World2D) -> RID`. A plan point `(x, y)` is `(x, 0, y)`
 	 (`NavPlan`): signatures here take plan `Vector2`s. Also published: `NavPlan.lift(p)`, `plan_of(v)`,
@@ -33,23 +34,23 @@
    - `NavBuilder.furniture_holes(house) -> Array` — the carved footprints (anchored pieces, open doors and leaning fallen ones, `NavLeaves.fallen_hole`, included) as world-space polygons: what
 	 the overlay draws, the re-baker watches, `clear_of_furniture` keeps off and civilians walk round (23).
    - **Characters at rest are holes too, on a second map.** `NavBuilder.character_holes(parent) -> Array` (footprints of the living characters
-	 at rest among `parent`'s children, none in group `UNCARVED`: civilians; bakes give `root.get_parent()`, so `add`'s `root` sits beside them), `NavBuilder.OBSTACLE_MARGIN` (px every carved footprint is grown by), `NavBuilder.steering_map(planning_map) -> RID` (a map of its own holding the furniture *and*
+	 at rest among `parent`'s children, none in group `UNCARVED`: civilians; bakes give `root.get_parent()`, so `add`'s `root` sits beside them), `NavBuilder.OBSTACLE_MARGIN` (px every carved footprint is grown by; the AI's entry geometry grows a body by it), `NavBuilder.steering_map(planning_map) -> RID` (a map of its own holding the furniture *and*
 	 those holes; named when `add` returns, answering when `ready`; invalid with none and for any map but a planning one),
 	 `steering_region(region)` and `steering_regions(region)` (one region for a lone house, 512 px tiles for a district). The AI plans on the furniture-only world map; its `Locomotion` puts a `NavigationAgent3D` on the steering map for a walk round a body at rest (`domain-ai` (`behavior-locomotion.md`)).
    - **Map queries**, what the AI asks of a baked map: `NavBuilder.ready(map) -> bool` (valid, synchronized, and has taken in
 	 every region `add` put on it: a map still showing the previous navmesh is unbaked), `snap(map, p) -> Vector2` (`p` on the
 	 navmesh; unchanged before the bake), `snap_within(map, p, rect, from) -> Vector2` (the same kept inside `rect`, a room, on floor a
 	 route from `from` reaches, so never the far side of a thin wall nor a walled-off pocket), `route(map, from, to) -> PackedVector2Array` (the navigated waypoints; a straight segment before
-	 the bake or with no path), `path_length(path) -> float`, `iterations(map) -> Array` (`[district, ring]` iteration ids, -1 without a ring: equal while neither took a re-bake in; the lead-walk memo keys on it). A repeat of an exact `(map, from, to)` `route` is answered from the world's bounded cache a re-bake starts afresh (`NavRoutes`).
+	 the bake or with no path), `path_length(path) -> float`, `iterations(map) -> Array` (`[district, ring]` iteration ids, -1 without a ring: equal while neither took a re-bake in; the lead-walk memo keys on it). A repeat of an exact `(map, from, to)` `route` is answered from the world's bounded cache a re-bake starts afresh (`NavRoutes`). Use only these.
    - **A district's planning ring** (`NavRing`, a small map of the `focus` building): unknown to the AI. `snap`, `snap_within` and `route`
 	 answer from it when they can; `ready(map)` waits for it. A lone house has none.
    - **Avoid routes**, for a walk that keeps out of some floor (doorway views, E18; bodies in the way):
 	 `NavBuilder.avoid_route(map, carve, from, to, repeats = false) -> Dictionary` (`map`: the world's map; `carve`: `{ key: String,
-	 holes: Array }`, closed world-space polygons, the same holes the same key): `{}` when
+	 holes: Array }`, closed world-space polygons, the same holes the same key; other entries are ignored): `{}` when
 	 `map` has no planning region; `{ pending: true }` while the avoid map for `key` does not answer (asking starts its bake;
 	 `repeats`: asked every beat while wanted, so a waiting bake no longer asked for drops); else `{ map, path, end_gap }`: the
 	 avoid map, the route on it and how far (px) its end stops from `to` snapped onto the plain `map`. With no
-	 server path the route is the straight `[from, to]`.
+	 server path the route is the straight `[from, to]`. The caller judges.
 	 The avoid map is the planning bake plus the holes.
 	 `NavBuilder.body_hole(pos, radius) -> PackedVector2Array`: a body's hole, a ring of `NavHoles.CIRCLE_SEGMENTS` corners `radius` px (margin included) round `pos`.
    - **A map's end:** `NavBuilder.on_map_gone(map, callable) -> bool` calls `callable` once, at the world's teardown; false, never
