@@ -53,11 +53,22 @@ extends GameTest
 ## over budget (accepted, #223). A seed re-pick (1 to 28) found none that holds every guard and
 ## replay: `perf_probe.gd` has the sweep (seed 5 holds this guard at avg 13.0 to 13.3, p95 17.9 to
 ## 18.9 ms).
+## Parking lots (#295), user decision: this guard's p95 budget is `P95_BUDGET_MS` (23), not the
+## standard 20; the average and the worst frame keep theirs. The solid lot fences make seed 23's
+## fight hotter (a fence is hit, so more chips fly and more casings fall, and its pieces add to the
+## view's cone work: the live cone 1.2 to 2.0 ms a frame). `perf_ab.sh --different-fights`, six
+## rounds, origin/main against the branch, medians avg / p95 / max: 13.71 / 19.32 / 25.34 then
+## 14.74 / 21.46 / 29.26 ms. Direct runs on the branch, lots on: avg 13.1 to 14.6, p95 19.5 to 21.8,
+## max 26.3 to 30.2 ms; lots off: avg 12.3 to 12.6, p95 17.1 to 18.1; with the fences non-solid the
+## cost is the lots-off cost (floors, lamps and the wider district cost nothing); with chips off
+## (`PhysicsConfig.debris_enabled`) the all-fence fight falls 15.3 to 13.7 ms avg.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const Probe := preload("res://tests/_vision/vision_probe.gd")
 const PER_SIDE := 10
 const MEASURE_FRAMES := 300
+## The p95 frame budget (ms): the standard 20 plus the solid lot fences' share, see above.
+const P95_BUDGET_MS := 23.0
 const NODE_GROWTH := 5000
 ## The viewed invader stands this far (px) beside the invader `BESIDE_INVADER` of the match.
 const BESIDE := Vector2(-40.0, 0.0)
@@ -118,7 +129,7 @@ func run(t: TestContext) -> void:
 			% [is_instance_valid(views[0]), viewed.is_dead],
 	)
 	t.check(not viewed.is_dead, "premise: the viewed invader lived through the window")
-	Perf.within_frames(t, "10v10 match, viewed NPC", stats)
+	Perf.within_frames(t, "10v10 match, viewed NPC", stats, P95_BUDGET_MS)
 	var grown := Perf.nodes() - nodes_before
 	t.trace("node growth", grown)
 	t.check(grown <= NODE_GROWTH, "node growth over the run: %d, budget %d" % [grown, NODE_GROWTH])
