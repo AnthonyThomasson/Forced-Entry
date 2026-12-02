@@ -5,7 +5,9 @@ extends RefCounted
 ##
 ## The engine reads no static var's default (`get_property_default_value` is empty for one), so the
 ## defaults come from a second compile of settings.gd's own source, which starts every static at its
-## initializer and leaves the real `Settings` alone.
+## initializer and leaves the real `Settings` alone. So an initializer in settings.gd must be a
+## literal or built from constants: one that names `Settings.` itself would read the real class's
+## live values, not a default.
 
 ## name -> declared default, read once.
 static var _defaults: Dictionary = {}
