@@ -3,11 +3,10 @@ extends GameTest
 ## car to open both front doors, and a large bay for a van to open its front-left door, whatever
 ## is parked beside. Bays laid out from `WorldGenLotConfig` (`DistrictLots.bay_corners`) in an
 ## arena; a car in each neighbouring compact bay (the narrowest neighbours) standing against the
-## line it shares with the bay under test, over its paint to the line's far edge, level with the
-## car along it (`_neighbour_at`: a car may park anywhere against the line, and level is the worst).
-## A puppet boards by the
-## front doors and, each time, only that door opens. Then three controls, each with a neighbour 4 px
-## nearer than that (the bay's slack gone): the car's front-left and front-right doors and the
+## line it shares with the bay under test, over its paint to the line's far edge, and level with
+## the car along it (`_neighbour_at`; the straight row too). A puppet boards by the front doors
+## and, each time, only that door opens. Then three controls, each with a neighbour 4 px nearer
+## than that (the bay's slack gone): the car's front-left and front-right doors and the
 ## van's front-left door do not open.
 
 const Bays := preload("res://tests/_vehicle/bay_probe.gd")
@@ -68,9 +67,11 @@ func _right(angle: int) -> Vector2:
 ## Where a car stands beside the bay under test, `row`'s `side` bay (0 the left, 2 the right): its
 ## side against the shared line, half a line's width past the line's centre, and level with the
 ## middle bay's car along that line, abeam of its doors. In a slanted row the neighbours' bays are
-## staggered along the cars' axis, and a compact neighbour kept inside its own bay (its nose behind
-## the back line) stands 35 to 100 px further down the line than that: it never reaches the door.
-## Level is the worst a car can stand, so a door that opens beside it opens beside any.
+## staggered along the cars' axis: a compact neighbour centred in its own bay stands 126 px behind
+## and 226 ahead of a standard bay's car at 45 degrees (73 behind and 130 ahead at 60), and its
+## bay's back line limits how far it can slide. Level is where a neighbour is nearest the doors,
+## so it covers any position along the line and is stronger than a car parked in its bay, which
+## may stand partly clear of the door; a level car may stand partly outside its own bay.
 func _neighbour_at(row: Array[PackedVector2Array], angle: int, side: int) -> Vector2:
 	var corner := row[1][0] if side == 0 else row[1][1]
 	var out := _right(angle) * (CAR.y * 0.5 - WorldGenLotConfig.line_width * 0.5)
@@ -136,8 +137,8 @@ func _controls(t: TestContext, angle: int) -> bool:
 	)
 
 
-## Premise: the bays are the spec's, each neighbour stands in its own bay's back and mouth and the
-## gap the bay's width makes from the body under test, to within `GAP_WINDOW` (false: ends the
+## Premise: the bays are the spec's parallelograms, and each neighbour stands the gap the bay's
+## width makes from the body under test, to within `GAP_WINDOW`, level with it (false: ends the
 ## test).
 func _premise(t: TestContext, angle: int) -> bool:
 	var standard: float = (WorldGenLotConfig.bay_sizes["standard"] as Vector2).x

@@ -55,9 +55,11 @@ Tests: `vehicle/bay_fit` (bays laid from `WorldGenLotConfig` in an arena; also t
 share with the bay, a car in a standard bay boards by both front doors and a van in a large bay by its front-left door (V1,
 `docs/vehicles.md`), each time opening only that door. The width is self-contained: no rule between neighbours' variants.
 Controls: a neighbour 4 px nearer blocks the car's front-left, the car's front-right and the van's front-left door.
-At 45 and 60 degrees (P14) the neighbours' bays are staggered along the cars' axis, so a compact neighbour kept inside its own bay stands
-35 to 100 px further down the shared line than the door and never reaches it; the test stands each neighbour level with the car along
-the line, the worst a car parked against it can do, so the controls bite and the doors still open.
+At 45 and 60 degrees (P14) the neighbours' bays are staggered along the cars' axis: a compact neighbour centred in its own bay stands
+126 px behind and 226 ahead of a standard bay's car at 45 degrees (73 behind and 130 ahead at 60), and its bay's back line limits how
+far it can slide. The test stands each neighbour level with the car along the shared line (the straight row too), where it is nearest
+the doors: that covers any position along the line and is stronger than a car parked in its bay, which may stand partly clear of the
+door, so the controls bite and the doors still open. A level neighbour may stand partly outside its own bay.
 Tests: `vehicle/bay_doors_open` (straight, 45 and 60 degrees).
 
 ## The ways and the finish
