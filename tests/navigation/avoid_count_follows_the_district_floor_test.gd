@@ -4,7 +4,7 @@ extends GameTest
 ## and the floor is bigger than the one `NavBakeConfig.avoid_frames` was measured on, so the count
 ## is longer (the bake's thread is: 17 frames of a 5v5 match's median against 13 to 14, 11 of 38
 ## late against 7 of 40, and the grenade guard's one late avoid bake held a frame 55 ms: #297).
-## With curbs off the floor is the measured one and the count is `avoid_frames` as it was.
+## Without parking the same floor keeps `avoid_frames` (`avoid_count_follows_curbs_off_floors`).
 
 const SEED := 7
 
@@ -40,6 +40,11 @@ func run(t: TestContext) -> void:
 		frames == ceili(NavBakeConfig.avoid_frames * area / NavBakeConfig.avoid_area)
 			and frames > NavBakeConfig.avoid_frames,
 		"its avoid count follows the area: %d against %d" % [frames, NavBakeConfig.avoid_frames],
+	)
+	t.expect_eq(
+		NavWorld.avoid_frames(NavWorld.map_of(t.world)),
+		frames,
+		"the published read (`NavWorld.avoid_frames`) gives the same count",
 	)
 	t.check(
 		NavBake.frames_for(site) == NavBakeConfig.district_frames,

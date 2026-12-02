@@ -29,13 +29,16 @@ static var district_frames := 36
 ## on the main thread (`navigation/map_syncs_without_a_thread`) the 5v5 guard's contact came the
 ## same every run of a count.
 static var avoid_frames := 22
-## The floor (px squared, the site's bounds) `avoid_frames` was measured on: a district without
-## parking lanes (3556 by 5114). The thread is the floor baked again, so a bigger floor's count is
-## `avoid_frames` in proportion to its area (`NavBake.frames_for`): with curbside parking the
-## floor is 24.7 million and the median avoid bake was done on frame 17 against 13 to 14, 11 of 38
-## late against 7 of 40, and one late bake held a frame of the grenade guard 55 ms (over its 37):
-## at 30 of the 5v5 guard's avoid bakes none held a frame over 26 ms. A planning bake's count is
-## not scaled (its thread was done by frame 24 of 36, and a count over 42 moves the fight).
+## The floor (px squared, the site's bounds) `avoid_frames` was measured on: the match seed's
+## district without parking lanes (3556 by 5114). The thread is the floor baked again, so a bigger
+## floor's count is `avoid_frames` in proportion to its area (`NavBake.frames_for`), with parking
+## or without: a district floor runs 17.5 to 21.2 million without it (22 of 200 seeds are over
+## this) and 17.5 to 29.9 with it (counts 23 to 37; the entry's lead follows the count,
+## `EntryApproach.warm_lead`). With curbside parking the match floor is 24.7 million and the
+## median avoid bake was done on frame 17 against 13 to 14, 11 of 38 late against 7 of 40, and one
+## late bake held a frame of the grenade guard 55 ms (over its 37): at 30 of the 5v5 guard's
+## avoid bakes none held a frame over 26 ms. A planning bake's count is not scaled (its thread was
+## done by frame 24 of 36, and a count over 42 moves the fight).
 static var avoid_area := 18.2e6
 ## The most background bakes (every one but the urgent ring's) between their start and their
 ## landing (`NavBake`): one asked past that waits its turn, the oldest first, and its count runs

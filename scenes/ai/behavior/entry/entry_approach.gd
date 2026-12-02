@@ -35,10 +35,11 @@ const SEEN_FRESH := 0.5
 ## How long (s) before a reader of the verdict on the slot (`slot_sealed`: the held walk's re-plan,
 ## the end of a wait on the stack forming at `HELD_BY_FORMING_CAP`, a waypoint put back that the
 ## hold sealed) the entry asks for the map the verdict is read from (`_verdict_due`): the bake of an
-## avoid map lands `NavBakeConfig.avoid_frames` (22 frames, 0.37 s; 30 on the floor with parking
-## lanes, `NavBake.frames_for`) after its start, which leaves 14 frames of margin (6 there). A bake
-## held longer than that, waiting its turn (`NavTurns`; the wait has no bound), misses the reader:
-## a first bake reads -1, a re-bake the old mesh (`ready`). A verdict
+## avoid map lands `NavBake.frames_for` frames after its start (`NavBakeConfig.avoid_frames`, 22
+## frames, 0.37 s, on a floor up to `avoid_area`, and in proportion to a bigger one: 37 at the
+## biggest of 200 seeds), which `warm_lead` adds to this lead, so a margin of 14 frames holds on
+## every floor. A bake held longer than that, waiting its turn (`NavTurns`; the wait has no bound),
+## misses the reader: a first bake reads -1, a re-bake the old mesh (`ready`). A verdict
 ## read on a map not up yet (-1) pulls the walk's next re-plan in by this much too (`Locomotion`'s
 ## `crowd.pull_replan`), where it is asked for again.
 const WARM_LEAD := 0.6
@@ -73,6 +74,15 @@ var dropped_at := Vector2.INF
 func _init(entry_state: EntryState, entry_world: EntryWorld) -> void:
 	state = entry_state
 	world = entry_world
+
+
+## How long (s) before a reader of the verdict the entry asks for the map: `WARM_LEAD` where the
+## avoid map lands in `NavBakeConfig.avoid_frames` or fewer frames, and longer by the frames it
+## lands after that (`frames`, `NavWorld.avoid_frames`: the count follows the district's floor), so
+## the margin the lead leaves over the bake (14 frames) holds on every floor.
+static func warm_lead(frames: int) -> float:
+	var over := maxi(frames - NavBakeConfig.avoid_frames, 0)
+	return WARM_LEAD + float(over) / Engine.physics_ticks_per_second
 
 
 ## Forget the running entry's approach (`Entry.reset`).
@@ -110,6 +120,11 @@ func _sealed_waypoint(p: Vector2, spot: Vector2) -> bool:
 	return p.distance_to(spot) <= StackClaim.SLOT_REACH or world.loco.seals(p)
 
 
+## `warm_lead` for the avoid maps of the world this NPC stands in.
+func _lead() -> float:
+	return warm_lead(NavWorld.avoid_frames(NavWorld.map_of(world.character)))
+
+
 ## Whether the hold seals the slot (at `spot`) for good: a body between the member and its slot, not
 ## on it. Its plain way passes the body the walk is held by (`Locomotion.seals`) and no way at all
 ## reaches it with that body and each other body standing still in the way at body width
@@ -127,11 +142,11 @@ func slot_sealed(entry: Entry, spot: Vector2, warming := false) -> bool:
 	if verdict == -1 and not warming:
 		# Read on a map not up (the bodies moved since it was asked for): its bake has begun now,
 		# so the walk re-plans (and reads again) when it has landed, not a whole re-plan later.
-		world.loco.crowd.pull_replan(WARM_LEAD)
+		world.loco.crowd.pull_replan(_lead())
 	return verdict == 0
 
 
-## Whether a reader of the verdict on the slot (`slot_sealed`) is within `WARM_LEAD` of reading
+## Whether a reader of the verdict on the slot (`slot_sealed`) is within `_lead()` of reading
 ## it, the walk being held: the walk's re-plan (`crowd.replan_in`), the end of the wait on the stack
 ## forming (`_end_forming_wait`, at `HELD_BY_FORMING_CAP`), or the waypoint the hold sealed put
 ## back (`_redrop_sealed`: it reads the verdict at once).
@@ -140,8 +155,9 @@ func _verdict_due() -> bool:
 	var held: float = crowd.held_time()
 	if held <= 0.0:
 		return false
-	return (crowd.replan_in() <= WARM_LEAD
-			or (forming_wait and held >= HELD_BY_FORMING_CAP - WARM_LEAD)
+	var lead := _lead()
+	return (crowd.replan_in() <= lead
+			or (forming_wait and held >= HELD_BY_FORMING_CAP - lead)
 			or (dropped_at != Vector2.INF
 				and not forming_wait
 				and not waypoints.is_empty()

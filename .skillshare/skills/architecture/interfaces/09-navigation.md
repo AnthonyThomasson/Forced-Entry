@@ -51,7 +51,7 @@
 	 `repeats`: asked every beat while wanted, so a waiting bake no longer asked for drops); else `{ map, path, end_gap }`: the
 	 avoid map, the route on it and how far (px) its end stops from `to` snapped onto the plain `map`. With no
 	 server path the route is the straight `[from, to]`. The caller judges.
-	 The avoid map is the planning bake plus the holes.
+	 The avoid map is the planning bake plus the holes; `NavWorld.avoid_frames(map) -> int`: frames till it lands.
 	 `NavBuilder.body_hole(pos, radius) -> PackedVector2Array`: a body's hole, a ring of `NavHoles.CIRCLE_SEGMENTS` corners `radius` px (margin included) round `pos`.
    - **A map's end:** `NavBuilder.on_map_gone(map, callable) -> bool` calls `callable` once, at the world's teardown; false, never
 	 calling it, when no standing nav has `map` as its planning map. One callable given twice fires once.
