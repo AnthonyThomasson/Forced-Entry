@@ -41,8 +41,9 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##   lots:    the parking lot of each block that has one (`DistrictLots.place`), block by block.
 ##   streets: `{ kind, role, rect, block, edges, lane, crossings, glyphs, mark_key }` per floor,
 ##            none larger than `tile_max` on a side (a parked side's none longer than
-##            `WorldGenCurbConfig.lane_tile_max`): a tile of a block's sidewalk (`kind`
-##            `sidewalk`, `block` its index; those wholly under the tower are left out), of its lot
+##            `WorldGenCurbConfig.lane_tile_max`, a junction's than `junction_tile_max`): a tile
+## of a block's sidewalk (`kind` `sidewalk`, `block` its index; those wholly under the tower are
+## left out), of its lot
 ##            (`kind` and `role` `lot`) or of that lot's driveway (`kind` `sidewalk`, `role`
 ##            `driveway`, no curb), of a road segment between two junctions or a junction (`kind`
 ##            `street`, `role` `road` or `junction`, `block` -1). A road tile at a junction carries
@@ -436,10 +437,13 @@ static func _tiles(pieces: Array, blocks: Array, district_seed: int, keys: Dicti
 	return tiles
 
 
-## The most a floor of `piece` may measure on a side (px): a parked side's has a limit of its own.
+## The most a floor of `piece` may measure on a side (px): a parked side's, and with curbside
+## parking on a junction's, have a limit of their own.
 static func _tile_limit(piece: Dictionary) -> float:
 	if piece["role"] in ["curb_lane", "kerb"]:
 		return WorldGenCurbConfig.lane_tile_max
+	if piece["role"] == "junction" and WorldGenCurbConfig.enabled:
+		return WorldGenCurbConfig.junction_tile_max
 	return WorldGenDistrictConfig.tile_max
 
 

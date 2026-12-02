@@ -43,6 +43,9 @@ const BEFORE := {
 }
 ## The longest a parked side's floor is (px): it is one lane wide, so a block's side is one floor.
 const LANE_TILE_MAX := 720.0
+## The junctions of a district: four roads each way cross in sixteen, each one floor however wide
+## its roads were built (the widest, 590 across, is under the longest a floor may be here).
+const JUNCTIONS := 16
 ## A lane dash lies this near (px) its road tile's middle line.
 const MIDDLE := 6.0
 
@@ -209,6 +212,11 @@ func _check_floors(t: TestContext, district_seed: int, layout: Dictionary) -> vo
 	for tile: Dictionary in parked:
 		_check_parked(t, label, tile, roads, streets)
 	_check_lane_cuts(t, label, parked)
+	var junctions := Curbs.of_role(streets, "junction")
+	t.check(
+		junctions.size() == JUNCTIONS,
+		"%s: %d junction floors, one each is %d" % [label, junctions.size(), JUNCTIONS],
+	)
 
 
 ## No parked-side floor is longer than `LANE_TILE_MAX`, and no two of one side and role lie end to

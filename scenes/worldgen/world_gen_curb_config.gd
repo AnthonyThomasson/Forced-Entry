@@ -21,3 +21,9 @@ static var lane: float = 145.0
 ## block's side and the next, well under the budget of lights a floor may be lit by, and a block's
 ## side is one floor, not two (each floor is a body of the twin space and a node to light).
 static var lane_tile_max: float = 720.0
+## A junction is cut into floors of at most this length (px) on a side, while curbside parking is
+## on: a road built with parking is up to 590 across, and its junction is one floor, not four. Past
+## 3D's cluster lights a floor has no budget of lights (`docs/lighting.md` L4-3D); each floor is a
+## body of the twin space and a node, which is what a district pays for. With parking off a
+## junction is cut at `WorldGenDistrictConfig.tile_max`, as it was.
+static var junction_tile_max: float = 720.0
