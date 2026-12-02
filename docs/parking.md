@@ -1,9 +1,9 @@
 # Parking lots
 
 Surface parking beside the towers of a district (#295): a lot is asphalt inside a block with painted **bays** of three
-variants, an **aisle** and a **driveway** across the sidewalk to the street, and a **finish** (open, lamps or a low fence,
-fresh or worn paint). Parked cars come later (ambient cars); angled bays (#296), curbside parking (#297), loading zones
-(#298) and per-road widths (#294) are other tickets. Rules P1 to P12, each enforced by the tests named under it
+variants, straight or angled (#296), an **aisle** and a **driveway** across the sidewalk to the street, and a **finish** (open,
+lamps or a low fence, fresh or worn paint). Parked cars come later (ambient cars); curbside parking (#297), loading zones
+(#298) and per-road widths (#294) are other tickets. Rules P1 to P17, each enforced by the tests named under it
 (`tools/run_tests.sh <id>`), following the convention of `docs/doors.md`. The code: `DistrictLots` and `DistrictLayout`
 (`.claude/skills/domain-worldgen/lots.md`); tuning `WorldGenLotConfig`. Terms: `GLOSSARY.md` (parking lot, bay, bay variant,
 aisle, driveway, lot finish).
@@ -11,7 +11,8 @@ aisle, driveway, lot finish).
 ## Which blocks, where, how much room
 
 **P1. Which blocks.** Per district the seed picks 2 or 3 of the nine blocks (the house's may be one), from RNG streams of
-their own (`[seed, "lots"]`, per block `[seed, "lot", block]` and `[seed, "lot_finish", block]`), so no other draw shifts. A seed
+their own (`[seed, "lots"]`, per block `[seed, "lot", block]`, `[seed, "lot_angle", block]` and `[seed, "lot_finish", block]`), so no other draw
+shifts. A seed
 reproduces its lots exactly. `WorldGenLotConfig.enabled` (test switch `worldgen.lots`) turns lots off: a district is then built
 exactly as before. The worlds pinned to a layout run with lots off.
 Tests: `worldgen/district_lots` (2 or 3 lots over a sweep of seeds, one per block, the same twice),
@@ -58,7 +59,8 @@ Tests: `vehicle/bay_doors_open`.
 
 ## The ways and the finish
 
-**P7. Aisle and driveway.** Each at least a van's width (125) and a margin, at least 150 px (`aisle` 170, `driveway` 160). The
+**P7. Aisle and driveway.** Each at least a van's width (125) and a margin, at least 150 px (the aisle by the lot's bay angle, P13: 170
+straight, 160 at 45 degrees, 195 at 60; `driveway` 160). The
 driveway is a curb cut: sidewalk paving across the whole sidewalk from the aisle to the street, with no curb on its road side,
 so walkers on it stay on the sidewalk.
 Tests: `worldgen/district_lots_clear` (widths, the driveway the sidewalk's depth, aisle to street), `worldgen/district_lots_ground`
@@ -74,7 +76,7 @@ lit lot's one or two lamp posts stand, apart from the street lamps, off every ba
 (solid, anchored, a twin 17 to 30 px high, carved on the nav map, stops a walker), `worldgen/lot_fence_runs` (runs stood end to end,
 pre-warmed art), `worldgen/district_lots_reach` and `district_lots_reach_a` (fence and lamps carved, every bay reachable).
 
-**P9. Keep clear.** Nothing solid (street lamp, clutter, podium, fence, lot lamp) stands in a lot's bays, aisle or driveway; no
+**P9. Keep clear.** Nothing solid (street lamp, clutter, podium, fence, lot lamp) stands in a lot's bays (an angled bay's parallelogram), aisle or driveway; no
 lamp or clutter in a driveway's mouth (the driveway's width plus `mouth_margin`, across the whole sidewalk).
 Tests: `worldgen/district_lots_clear`.
 
@@ -86,11 +88,50 @@ only a fence and lot lamps carved) and lit by the street layer. A lot is not `si
 civilians may walk through it.
 Tests: `worldgen/district_lots_ground`.
 
-**P11. Reads.** `DistrictReads.get_bays(district)`: per bay `{ rect, center, facing, variant, kind "lot", block }`;
-`DistrictReads.get_lots(district)`: per lot `{ rect, aisle, driveway, mouth, block, position, structure, worn, fence, lamps, ... }`
-(`lots.md`), in world space; lot lamps are apart from the street lamps.
+**P11. Reads.** `DistrictReads.get_bays(district)`: per bay `{ rect, center, facing, angle, corners, variant, kind "lot", block }`
+(`angle` 90, 60 or 45; `corners` its four painted corners, `rect` their bounding box, `center` the parallelogram's centre where a
+vehicle parks, `facing` along the painted angle toward the nose); `DistrictReads.get_lots(district)`: per lot `{ rect, aisle,
+driveway, mouth, block, position, angle, structure, worn, lines, slants, fence, lamps, ... }` (`lots.md`), in world space; lot lamps are
+apart from the street lamps.
 Tests: `worldgen/district_lots` (the records against the pieces), `worldgen/district_lots_ground`.
 
 **P12. Walkways and civilians.** The walkway graph and the civilians work with lots: a walkway that crosses a driveway stays on
 the sidewalk, and the district stays within the perf budget.
 Tests: `worldgen/district_walkways` (a walk over a driveway on sidewalk), the civilian tests (`ai/civilian/`), the district perf tests (`tools/run_tests.sh --domain=perf`).
+
+## Angled bays
+
+**P13. Angle.** Per lot the seed draws one angle for all its bays, from a stream of its own (`[seed, "lot_angle", block]`) by
+`WorldGenLotConfig.angle_weights`: **straight** (90 degrees to the aisle, nose-in) 2, **45** 1, **60** 1. It shifts no other draw, so a
+straight lot is exactly as P2 to P8 describe, and positions a, b and c may each be angled. A seed reproduces the layout. Test switch
+`worldgen.lot_angles` (`WorldGenLotConfig.angles`) forces every lot straight, for a test whose seeded world must stay as it was.
+Tests: `worldgen/district_lots` (a sweep gives every position straight, 45 and 60; the same layout twice; the angle's draw shifts no
+other: each lot as it is with angles off, a straight one the same in every field).
+
+**P14. Shape.** An angled bay is the straight bay of its variant (`bay_sizes`, width W across x depth D along the car) turned to the
+angle: a parallelogram whose sides run along the car's axis (perpendicular width W, side length D + W cot angle) and whose back and
+mouth edges run along the aisle; along the aisle it takes W / sin angle. Its backs line up with the row's; a shallower bay's mouth stops
+short of the aisle, as with straight bays. The block grows its column or row to fit the larger lot. A vehicle fits it as P5 and P6 say
+of a straight bay (P5 and P6 hold unchanged at 45 and 60 degrees).
+Tests: `worldgen/district_lots` (the corners are the turned bay: its width, its side length, backs and mouth along the aisle; big
+enough for what it holds), `vehicle/bay_fit`, `vehicle/bay_doors_open`.
+
+**P15. Lean.** Noses lean away from the driveway, so a car that comes in from it turns in forwards: in an `a` or `c` lot toward the far end
+of the aisle, in a `b` lot (a row each side of an aisle running in from the street) both rows lean into the block, a herringbone. A
+bay's `facing` is the unit vector along its painted angle toward its nose: its sides' direction, at the bay's angle to the aisle.
+Tests: `worldgen/district_lots` (facing along the corners' sides at `angle` to the aisle, leaning away from the driveway).
+
+**P16. Aisle for backing out.** The aisle by angle is 170 straight, 160 at 45 degrees and 195 at 60 (never under 150). A car backing
+straight out of an angled bay's mouth along its own axis has at least a car's length (220) before the aisle's far edge, so aisle /
+sin angle >= 220 (160 / sin 45 = 226, 195 / sin 60 = 225), a shallower bay having more. The lot is sized so that line, and every
+bay's corners, lie inside its band.
+Tests: `worldgen/district_lots` (the line stays in the lot, off every bay, and ends in the aisle), `worldgen/district_lots_clear`
+(and nothing solid stands on it; aisle widths).
+
+**P17. Painted and reachable.** An angled bay is painted with a back line along the aisle (the lot's `lines`) and a slanted line along
+each side, shared by neighbours and as long as the longer of the two (the lot's `slants`, `[from, to]` centre lines `line_width` wide,
+in the frame of `lines`; each lot floor's `marks.bays.slants`); Objects lays them clipped to each floor tile, worn paint faded and
+broken line by line from the lot's seed as the straight lines are. Fences, lot lamps, street lamps and clutter keep off each bay's
+parallelogram, the aisle, the driveway and the mouth, and every angled bay is reachable from the driveway on the nav map.
+Tests: `worldgen/district_lots` (each side has its slant, none through a bay), `worldgen/district_lots_paint` (the slants reach
+each floor), `objects/street_bay_marks`, `worldgen/district_lots_clear`, `_finish`, `_reach`, `_ground`.

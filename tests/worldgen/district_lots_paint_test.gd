@@ -4,8 +4,10 @@ extends GameTest
 ## that lies on it, so over the lot's tiles the lines are laid whole when the paint is fresh; a
 ## worn lot's tiles lay broken pieces of them (and stain them with oil); no other floor lays a
 ## bay line. A lot is worn as one: its paint breaks up and its 1-3 oil stains lie the same whatever
-## the cut of its tiles (the same seed built with tiles too big to cut it). Seed 30's district has
-## lots of every position.
+## the cut of its tiles (the same seed built with tiles too big to cut it). An angled lot's slanted
+## lines (`slants`, centre lines `line_width` wide) reach each of its floors whole, in the frame of
+## `lines`, for Objects to lay the part of on the floor. Seed 30's district has lots of every
+## position.
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const SEED := 30
@@ -88,11 +90,42 @@ func run(t: TestContext) -> void:
 			t.expect_near(_area(laid), full, 1.0, "%s: fresh lines are laid whole" % at)
 	t.check(worn > 0 and worn < lots.size(), "premise: worn and fresh lots (%d worn)" % worn)
 	_check_whole(t, lots, streets)
+	_check_slants(t, lots, streets)
 	for piece: Dictionary in streets:
 		if piece["kind"] != "lot":
 			t.check(
 				_laid(piece).is_empty(),
 				"%s floor at %s lays a bay" % [piece["kind"], piece["rect"]],
+			)
+
+
+## Every floor of a lot is handed the lot's whole `slants` (none for a straight lot), in the frame
+## of its `lines` (the district's before it is moved to its place: `origin` is the floor's corner
+## there), and an angled lot is there to hand them.
+func _check_slants(t: TestContext, lots: Array, streets: Array) -> void:
+	var angled := 0
+	for lot: Dictionary in lots:
+		var at := "the lot of block %d (%s degrees)" % [lot["block"], lot["angle"]]
+		var slants: Array = lot["slants"]
+		angled += 1 if lot["angle"] != 90 else 0
+		t.check((lot["angle"] == 90) == slants.is_empty(), "%s has %d slants" % [at, slants.size()])
+		for piece: Dictionary in streets:
+			if piece["kind"] != "lot" or piece["block"] != lot["block"]:
+				continue
+			_check_floor_slants(t, at, piece, slants)
+	t.check(angled > 0, "premise: the district has an angled lot (%d)" % angled)
+
+
+## The floor `piece` of a lot holds `slants` (the lot's) in the frame of its own `marks`.
+func _check_floor_slants(t: TestContext, at: String, piece: Dictionary, slants: Array) -> void:
+	var bays: Dictionary = piece["node"].marks["bays"]
+	var moved: Vector2 = (piece["rect"] as Rect2).position - bays["origin"]
+	t.check(bays["slants"].size() == slants.size(), "%s: a floor's slants" % at)
+	for i in mini(bays["slants"].size(), slants.size()):
+		for end in 2:
+			t.check(
+				(bays["slants"][i][end] + moved).is_equal_approx(slants[i][end]),
+				"%s: a floor's slant %d is elsewhere" % [at, i],
 			)
 
 

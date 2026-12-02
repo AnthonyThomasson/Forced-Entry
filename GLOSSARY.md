@@ -80,9 +80,16 @@ block, and not sidewalk: no civilian starts in it. Called a **lot** for short (t
 _Avoid_: car park, garage
 
 **Bay**:
-One painted parking space of a lot, nose-in, in one of three bay variants. Published by `DistrictReads.get_bays` with the
-way a parked nose points.
+One painted parking space of a lot, nose-in, in one of three bay variants, straight or angled. Published by
+`DistrictReads.get_bays` with its angle, its four corners and the way a parked nose points.
 _Avoid_: stall, space, slot (a squad's)
+
+**Bay angle**:
+How a lot's bays lie to its aisle, in degrees: 90 (**straight**) or 60 or 45 (**angled**), drawn per lot by the seed. An
+angled bay is the straight bay of its variant turned: a parallelogram whose sides run along the car's axis and whose back
+and mouth run along the aisle, its nose leaning away from the driveway (a herringbone in a lot with a row each side of
+its aisle). Its painted side lines are the lot's **slants**.
+_Avoid_: bay slant, diagonal parking
 
 **Bay variant**:
 A bay's size class: **compact** (a car, tight), **standard** (a car, room to open both front doors whatever is parked
@@ -90,7 +97,9 @@ beside) or **large** (a van, room to open its front-left door). Every lot has on
 _Avoid_: bay type, bay size
 
 **Aisle**:
-The strip of a lot that cars drive along to reach its bays, at least a van's width and a margin.
+The strip of a lot that cars drive along to reach its bays, at least a van's width and a margin; narrower for angled bays
+(160 at 45 degrees, 195 at 60, 170 straight), since a car enters at an angle, but long enough along the axis of a bay for a
+car backing out of it (a car's length).
 _Avoid_: lane (a road's), road
 
 **Driveway**:

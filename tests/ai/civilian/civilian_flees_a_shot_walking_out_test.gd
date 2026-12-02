@@ -23,6 +23,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
+	# START and GUNMAN are coordinates of the district with straight parking lots.
+	s.switch(&"worldgen.lot_angles", false)
 	s.von_down()
 	s.set_static(CivilianFlightTuning, &"quiet_time", QUIET)
 	s.actor(&"civ", &"civilian", START)

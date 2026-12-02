@@ -78,6 +78,11 @@ static var ROWS := {
 			+ "tower and sidewalk alone).",
 		"static": [[WorldGenLotConfig, &"enabled"]],
 	},
+	&"worldgen.lot_angles": {
+		"description": "A generated district's parking lots may have angled bays (off = every lot "
+			+ "is straight, as before angled bays).",
+		"static": [[WorldGenLotConfig, &"angles"]],
+	},
 	&"nav.rebake": {
 		"description": "The navmesh is re-carved as furniture is shoved around.",
 		"world": { "path": "match_handle:nav:updater", "props": ["enabled"] },

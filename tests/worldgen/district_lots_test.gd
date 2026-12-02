@@ -1,9 +1,12 @@
 extends GameTest
-## The parking lots of a district (#295, interface 1): the seed gives 2 or 3 of the nine blocks a
-## lot, the same one every time; every lot has at least one bay of each variant, each big enough
-## for what it holds, facing away from its aisle; a lot lies where its position says; its bays are
-## lined, and what a fence or lamps would stand in keeps off the bays and aisle; over many seeds
-## every position, structure and worn or fresh paint occurs; and a block without a lot keeps its
+## The parking lots of a district (#295, #296, interface 1): the seed gives 2 or 3 of the nine
+## blocks a lot, the same one every time, its bays straight or angled (45 or 60 degrees to the
+## aisle); every lot has at least one bay of each variant, each big enough for what it holds,
+## facing away from its aisle at its painted angle and, angled, leaning away from the driveway,
+## with the aisle clear for a car's length along its axis; a lot lies where its position says; its
+## bays are lined, and what a fence or lamps would stand in keeps off the bays and aisle; over
+## many seeds every position, angle, structure and worn or fresh paint occurs, the angle's draw
+## shifting no other; and a block without a lot keeps its
 ## plan, turn, tower build, sidewalk marks and lamp and clutter draws, its tower against the street
 ## it faces, as in the district built with lots off, and the road's lane glyphs and junctions are
 ## marked as there. Read through `DistrictReads` (`get_lots`, `get_bays`, `get_towers`,
@@ -15,6 +18,15 @@ const SEEDS := 24
 ## The seeds built a second time (reproducible) and beside the district without lots.
 const AGAIN := 6
 const VARIANTS := ["compact", "standard", "large"]
+const ANGLES := [90, 60, 45]
+## A bay of each variant before it is angled (px, `docs/parking.md`): across and nose to tail.
+const SIZES := {
+	"compact": Vector2(126.0, 240.0),
+	"standard": Vector2(226.0, 240.0),
+	"large": Vector2(236.0, 280.0),
+}
+## A car's length (px): what a bay's mouth leaves clear along its axis before the aisle ends.
+const BACK_OUT := 220.0
 ## The least width and depth of a bay (px), from the vehicles' own sizes (a car 220 x 110, a van
 ## 260 x 125) and, for the standard and large ones, the room a front door swings in whatever is
 ## parked beside, a neighbour touching the line's paint (a car's reaches 54.06 px out, a van's
@@ -54,40 +66,94 @@ func _check_count(t: TestContext, label: String, lots: Array, bays: Array) -> vo
 		t.check(blocks.has(bay["block"]), "%s: a bay on block %d, no lot" % [label, bay["block"]])
 
 
-## One lot's bays: each variant at least once, each big enough, inside the lot, off its aisle and
-## the other bays, its nose pointing away from the aisle.
+## One lot's bays: each variant at least once, each big enough, a parallelogram inside the lot, off
+## its aisle and the other bays, its nose pointing away from the aisle.
 func _check_bays(t: TestContext, label: String, lot: Dictionary, bays: Array) -> void:
 	var at := "%s: the lot of block %d" % [label, lot["block"]]
 	var kinds := {}
-	var seen: Array[Rect2] = []
+	var seen: Array[PackedVector2Array] = []
 	for bay: Dictionary in bays:
 		var rect: Rect2 = bay["rect"]
-		var facing: Vector2 = bay["facing"]
 		var one := "%s: the %s bay at %s" % [at, bay["variant"], rect]
 		kinds[bay["variant"]] = true
 		if not t.check(VARIANTS.has(bay["variant"]), "%s is of no variant" % one):
 			continue
+		var corners: PackedVector2Array = bay["corners"]
+		if not t.check(corners.size() == 4, "%s has %d corners" % [one, corners.size()]):
+			continue
+		t.check(bay["angle"] == lot["angle"], "%s is at %s, its lot's %s" % [
+			one, bay["angle"], lot["angle"],
+		])
+		t.check(ANGLES.has(bay["angle"]), "%s is at %s degrees" % [one, bay["angle"]])
+		_check_parallelogram(t, one, bay)
+		_check_size(t, one, bay)
+		var aisle: Rect2 = lot["aisle"]
+		var from_aisle := func(point: Vector2) -> float:
+			return point.distance_to(point.clamp(aisle.position, aisle.end))
+		var shape := Lots.shape(bay)
 		t.check(
-			is_equal_approx(facing.length(), 1.0) and (facing.x == 0.0 or facing.y == 0.0),
-			"%s faces %s, not a unit axis" % [one, facing],
+			from_aisle.call(shape["back"]) > from_aisle.call(shape["mouth"]),
+			"%s stands with its back to the aisle" % one,
 		)
-		var size := Vector2(rect.size.y, rect.size.x) if facing.x == 0.0 else rect.size
-		# `size` is (length along the nose, width across it).
-		var least: Vector2 = LEAST[bay["variant"]]
-		t.check(size.y > least.x and size.x > least.y, "%s is too small (%s)" % [one, size])
-		if bay["variant"] == "compact":
-			t.check(size.y < COMPACT_MOST, "%s is no tight bay" % one)
-		t.check(bay["center"].is_equal_approx(rect.get_center()), "%s: its centre" % one)
-		t.check((lot["rect"] as Rect2).grow(0.5).encloses(rect), "%s is off its lot" % one)
-		t.check(not Lots.meet(rect, lot["aisle"]), "%s stands in the aisle" % one)
+		for corner: Vector2 in corners:
+			t.check((lot["rect"] as Rect2).grow(0.5).has_point(corner), "%s is off its lot" % one)
+		t.check(Lots.shared(Lots.quad(aisle), corners) < 1.0, "%s stands in the aisle" % one)
 		t.check(
-			not seen.any(func(other: Rect2) -> bool: return Lots.meet(rect, other)),
+			not seen.any(
+				func(other: PackedVector2Array) -> bool: return Lots.shared(corners, other) > 1.0,
+			),
 			"%s overlaps another bay" % one,
 		)
-		seen.append(rect)
-		var to_aisle := (lot["aisle"] as Rect2).get_center() - rect.get_center()
-		t.check(facing.dot(to_aisle) < 0.0, "%s noses toward the aisle" % one)
+		seen.append(corners)
 	t.check(kinds.size() == VARIANTS.size(), "%s has only %s bays" % [at, kinds.keys()])
+
+
+## The corners make a parallelogram, `rect` is their box, `center` their middle.
+func _check_parallelogram(t: TestContext, one: String, bay: Dictionary) -> void:
+	var c: PackedVector2Array = bay["corners"]
+	t.check(
+		(c[0] + c[2]).is_equal_approx(c[1] + c[3]),
+		"%s: its corners %s are no parallelogram" % [one, c],
+	)
+	var box := Rect2(c[0], Vector2.ZERO)
+	for corner: Vector2 in c:
+		box = box.expand(corner)
+	t.check(
+		(
+			box.position.is_equal_approx(bay["rect"].position)
+			and box.size.is_equal_approx(bay["rect"].size)
+		),
+		"%s: its rect is not its corners' box" % one,
+	)
+	t.check(bay["center"].is_equal_approx((c[0] + c[2]) * 0.5), "%s: its centre" % one)
+
+
+## The bay is at least as wide across its sides, and as long once the slant of its back is taken
+## off its sides, as what it holds needs.
+func _check_size(t: TestContext, one: String, bay: Dictionary) -> void:
+	var shape := Lots.shape(bay)
+	var radians := deg_to_rad(float(bay["angle"]))
+	var width: float = shape["width"]
+	var depth: float = float(shape["length"]) - width * cos(radians) / sin(radians)
+	var least: Vector2 = LEAST[bay["variant"]]
+	t.check(
+		width > least.x and depth > least.y,
+		"%s is too small (%.1f x %.1f)" % [one, width, depth],
+	)
+	if bay["variant"] == "compact":
+		t.check(width < COMPACT_MOST, "%s is no tight bay" % one)
+	var facing: Vector2 = bay["facing"]
+	t.check(
+		facing.is_equal_approx(-(shape["axis"] as Vector2)),
+		"%s faces %s, off its sides" % [one, facing],
+	)
+	var painted := rad_to_deg(acos(minf(absf(facing.dot(shape["aisle"])), 1.0)))
+	t.check(
+		absf(painted - bay["angle"]) < 0.01,
+		"%s faces %.2f degrees to its aisle, painted at %s" % [one, painted, bay["angle"]],
+	)
+	if bay["angle"] == 90:
+		t.check(facing.x == 0.0 or facing.y == 0.0, "%s faces %s, not a unit axis" % [one, facing])
 
 
 ## The lot lies where its position says: against the sidewalk of its street, `a` and `b` beside the
@@ -140,14 +206,44 @@ func _check_beside_tower(t: TestContext, at: String, lot: Dictionary, tower: Dic
 
 
 ## An `a` or `c` lot has one row of bays nosing away from its street, a `b` lot a row either side
-## of an aisle running in from it.
+## of an aisle running in from it; at an angle, each leans away from the driveway (a `b` lot's into
+## the block from the street) by the angle's cosine.
 func _check_noses(t: TestContext, label: String, lot: Dictionary, bays: Array) -> void:
 	var at := "%s: the lot %s of block %d" % [label, lot["position"], lot["block"]]
 	var street: Vector2 = lot["street"]
 	var across := Vector2.RIGHT if street.y != 0.0 else Vector2.DOWN
+	var radians := deg_to_rad(float(lot["angle"]))
 	var noses := {}
 	for bay: Dictionary in bays:
-		noses[bay["facing"]] = true
+		var facing: Vector2 = bay["facing"]
+		noses[facing] = true
+		# The part of the nose across the aisle (toward the back) and the part along it (the lean).
+		var lean: float
+		if lot["position"] == "b":
+			lean = facing.dot(-street)
+			t.check(
+				absf(absf(facing.dot(across)) - sin(radians)) < 0.0001,
+				"%s: a nose %s is not at %s degrees" % [at, facing, lot["angle"]],
+			)
+		else:
+			var drive: Vector2 = (lot["driveway"] as Rect2).get_center()
+			var toward: float = (drive - bay["center"]).dot(across)
+			lean = facing.dot(across) * -signf(toward)
+			t.check(
+				absf(facing.dot(street) + sin(radians)) < 0.0001,
+				"%s: a nose %s is not at %s degrees" % [at, facing, lot["angle"]],
+			)
+		t.check(
+			absf(lean - cos(radians)) < 0.0001,
+			"%s: a nose %s leans %.3f, wanted %.3f away from the driveway" % [
+				at,
+				facing,
+				lean,
+				cos(radians),
+			],
+		)
+	if lot["angle"] != 90:
+		return
 	if lot["position"] == "b":
 		t.check(
 			noses.size() == 2 and noses.has(across) and noses.has(-across),
@@ -155,6 +251,39 @@ func _check_noses(t: TestContext, label: String, lot: Dictionary, bays: Array) -
 		)
 	else:
 		t.check(noses.keys() == [-street], "%s: its row noses %s" % [at, noses.keys()])
+
+
+## From the mouth of each angled bay the way out along its axis stays inside the lot and off every
+## bay for a car's length and ends in the aisle.
+func _check_way_out(t: TestContext, label: String, lot: Dictionary, bays: Array) -> void:
+	var at := "%s: the lot of block %d" % [label, lot["block"]]
+	for bay: Dictionary in bays:
+		if bay["angle"] == 90:
+			continue
+		var shape := Lots.shape(bay)
+		var from: Vector2 = shape["mouth"]
+		var one := "%s: the %s bay at %s" % [at, bay["variant"], from.round()]
+		for step in range(1, int(BACK_OUT / 5.0) + 1):
+			var point: Vector2 = from + shape["axis"] * 5.0 * step
+			t.check(
+				(lot["rect"] as Rect2).grow(0.5).has_point(point),
+				"%s: %d px out leaves the lot" % [one, 5 * step],
+			)
+			t.check(
+				not _in_a_bay(point, bays),
+				"%s: %d px out is in a bay" % [one, 5 * step],
+			)
+		t.check(
+			(lot["aisle"] as Rect2).grow(0.5).has_point(from + shape["axis"] * BACK_OUT),
+			"%s: backing out is not in the aisle after %.0f px" % [one, BACK_OUT],
+		)
+
+
+## Whether `point` is inside a bay of `bays`.
+func _in_a_bay(point: Vector2, bays: Array) -> bool:
+	return bays.any(
+		func(bay: Dictionary) -> bool: return Geometry2D.is_point_in_polygon(point, bay["corners"]),
+	)
 
 
 ## A fenced lot has two runs, `WorldGenLotConfig.fence_depth` deep, along its sides that face
@@ -182,26 +311,78 @@ func _check_fence_sides(t: TestContext, at: String, lot: Dictionary) -> void:
 	)
 
 
-## Each bay has a painted line along both its sides and its back; a fenced lot's runs and a
-## lamp-lit lot's lamp band lie in the lot off its bays and aisle, and no other lot has either.
-func _check_data(t: TestContext, label: String, lot: Dictionary, bays: Array) -> void:
-	var at := "%s: the lot of block %d" % [label, lot["block"]]
+## Whether `segment` (`[from, to]`) lies along the line from `a` to `b` and covers it.
+func _covers(segment: PackedVector2Array, a: Vector2, b: Vector2) -> bool:
+	var way := (b - a).normalized()
+	var off := func(point: Vector2) -> float: return absf((point - a).cross(way))
+	var past := [(segment[0] - a).dot(way), (segment[1] - a).dot(way)]
+	return (
+		off.call(segment[0]) < 0.5
+		and off.call(segment[1]) < 0.5
+		and minf(past[0], past[1]) < 0.5
+		and maxf(past[0], past[1]) > (b - a).length() - 0.5
+	)
+
+
+## Each bay has a painted line along both its sides and its back (a straight lot's rects, an
+## angled lot's slants for the sides) and none runs through it.
+func _check_lines(t: TestContext, at: String, lot: Dictionary, bays: Array) -> void:
 	var lines: Array = lot["lines"]
+	var slants: Array = lot["slants"]
+	t.check(slants.is_empty() == (lot["angle"] == 90), "%s: %d slanted lines" % [at, slants.size()])
 	for bay: Dictionary in bays:
-		var rect: Rect2 = bay["rect"]
-		var facing: Vector2 = bay["facing"]
-		var across := Vector2(-facing.y, facing.x)
-		for way: Vector2 in [facing, across, -across]:
-			var edge := rect.get_center() + way * (rect.size * 0.5 * way.abs()).length()
+		var one := "%s: the bay at %s" % [at, bay["rect"]]
+		var corners: PackedVector2Array = bay["corners"]
+		for edge: Vector2 in [corners[0], corners[1], Lots.shape(bay)["back"]]:
 			t.check(
 				lines.any(func(line: Rect2) -> bool: return line.grow(0.5).has_point(edge)),
-				"%s: the bay at %s has no line at %s" % [at, rect, edge],
+				"%s has no back line at %s" % [one, edge],
 			)
-		for line: Rect2 in lines:
+		for side: Array in [[0, 3], [1, 2]]:
 			t.check(
-				not Lots.meet(line, rect.grow(-3.0)),
-				"%s: a line %s runs through the bay %s" % [at, line, rect],
+				_lined(lot, bay, corners[side[0]], corners[side[1]]),
+				"%s has no line along its side %s" % [one, side],
 			)
+		var inside := Geometry2D.offset_polygon(corners, -3.0)
+		for piece: PackedVector2Array in inside:
+			for line: Rect2 in lines:
+				t.check(
+					Lots.shared(Lots.quad(line), piece) < 1.0,
+					"%s: %s runs through it" % [one, line],
+				)
+			for seg: PackedVector2Array in slants:
+				t.check(
+					not _crosses(seg, piece),
+					"%s: a slanted line %s runs through it" % [one, seg],
+				)
+
+
+## Whether a painted line of `lot` runs along the side of `bay` from `a` to `b`.
+func _lined(lot: Dictionary, bay: Dictionary, a: Vector2, b: Vector2) -> bool:
+	if bay["angle"] == 90:
+		var middle := (a + b) * 0.5
+		return (lot["lines"] as Array).any(
+			func(line: Rect2) -> bool: return line.grow(0.5).has_point(middle),
+		)
+	return (lot["slants"] as Array).any(
+		func(seg: PackedVector2Array) -> bool: return _covers(seg, a, b),
+	)
+
+
+## Whether `segment` has a point (every 4 px) inside `polygon`.
+func _crosses(segment: PackedVector2Array, polygon: PackedVector2Array) -> bool:
+	var length := segment[0].distance_to(segment[1])
+	for step in range(0, int(length / 4.0) + 1):
+		if Geometry2D.is_point_in_polygon(segment[0].move_toward(segment[1], 4.0 * step), polygon):
+			return true
+	return false
+
+
+## A fenced lot's runs and a lamp-lit lot's lamp band lie in the lot off its bays and aisle, and
+## no other lot has either.
+func _check_data(t: TestContext, label: String, lot: Dictionary, bays: Array) -> void:
+	var at := "%s: the lot of block %d" % [label, lot["block"]]
+	_check_lines(t, at, lot, bays)
 	var fence: Array = lot["fence"]
 	var band: Rect2 = lot["lamp_edge"]
 	t.check(fence.is_empty() != (lot["structure"] == "fence"), "%s: fence %s" % [at, fence])
@@ -209,15 +390,95 @@ func _check_data(t: TestContext, label: String, lot: Dictionary, bays: Array) ->
 	var held: Array = fence.duplicate()
 	if band.has_area():
 		held.append(band)
-	var ways: Array = [lot["aisle"]]
-	ways.append_array(bays.map(func(bay: Dictionary) -> Rect2: return bay["rect"]))
 	for stands: Rect2 in held:
 		t.check(
 			(lot["rect"] as Rect2).grow(0.5).encloses(stands),
 			"%s: %s leaves it" % [at, stands],
 		)
-		for way: Rect2 in ways:
-			t.check(not Lots.meet(stands, way), "%s: %s is in a way %s" % [at, stands, way])
+		t.check(not Lots.meet(stands, lot["aisle"]), "%s: %s is in the aisle" % [at, stands])
+		for bay: Dictionary in bays:
+			t.check(
+				not Lots.in_bay(stands, bay),
+				"%s: %s is in a bay %s" % [at, stands, bay["rect"]],
+			)
+
+
+## The angle is its own draw: with every lot forced straight (`worldgen.lot_angles` off) each
+## block's lot is the same in everything but its angle, and one drawn straight is as it was.
+func _check_draws(t: TestContext, district_seed: int, seen: Dictionary) -> void:
+	var was := WorldGenLotConfig.angles
+	for block in District.GRID * District.GRID:
+		WorldGenLotConfig.angles = true
+		var drawn := DistrictLots.draw(district_seed, block)
+		WorldGenLotConfig.angles = false
+		var straight := DistrictLots.draw(district_seed, block)
+		WorldGenLotConfig.angles = was
+		var at := "seed %d, block %d" % [district_seed, block]
+		t.check(straight["angle"] == 90, "%s: forced straight is at %s" % [at, straight["angle"]])
+		for key: String in ["position", "side", "slide", "structure", "worn"]:
+			t.check(drawn[key] == straight[key], "%s: the angle shifted the lot's %s" % [at, key])
+		t.check(
+			drawn["rows"].map(func(row: Dictionary) -> Array: return row["variants"])
+			== straight["rows"].map(func(row: Dictionary) -> Array: return row["variants"]),
+			"%s: the angle shifted the lot's bays" % at,
+		)
+		if drawn["angle"] == 90:
+			t.check(str(drawn) == str(straight), "%s: a straight lot is not as it was" % at)
+		seen["drawn %d" % drawn["angle"]] = true
+
+
+## `DistrictLots.bay_corners` is one angled bay as the spec has it: the straight bay of its variant
+## (a rectangle) turned, perpendicular width W across its sides, sides D + W cot long, back and
+## mouth edges along the aisle (x), the back on y = 0, the nose leaning with `lean`.
+func _check_corners(t: TestContext) -> void:
+	for variant: String in VARIANTS:
+		var size: Vector2 = SIZES[variant]
+		var straight := DistrictLots.bay_corners(variant, 90)
+		t.check(
+			str(Array(straight)) == str([
+				Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y),
+			]),
+			"a straight %s bay is %s, not its %s rectangle" % [variant, straight, size],
+		)
+		for angle in [45, 60]:
+			var radians := deg_to_rad(float(angle))
+			for lean in [1.0, -1.0]:
+				var c := DistrictLots.bay_corners(variant, angle, lean)
+				var one := "the %s bay at %d degrees leaning %s (%s)" % [variant, angle, lean, c]
+				var side := c[3] - c[0]
+				t.expect_near(
+					side.length(),
+					size.y + size.x / tan(radians),
+					0.01,
+					"%s: its sides" % one,
+				)
+				t.expect_near(
+					absf((c[1] - c[0]).cross(side.normalized())),
+					size.x,
+					0.01,
+					"%s: its width" % one,
+				)
+				t.check(
+					c[0] == Vector2.ZERO and is_zero_approx(c[1].y),
+					"%s: its back is off y = 0" % one,
+				)
+				t.check(
+					c[1].x > 0.0 and is_equal_approx(c[2].y, c[3].y) and c[3].y > 0.0,
+					"%s: its mouth" % one,
+				)
+				t.check((c[2] - c[1]).is_equal_approx(side), "%s: not a parallelogram" % one)
+				t.expect_near(
+					absf(rad_to_deg(side.angle_to(c[1] - c[0]))),
+					180.0 - angle if lean > 0.0 else float(angle),
+					0.01,
+					"%s: its angle" % one,
+				)
+				var facing := DistrictLots.bay_facing(angle, lean)
+				t.check(facing.is_equal_approx(-side.normalized()), "%s: faces %s" % [one, facing])
+				t.check(
+					signf(facing.x) == lean and facing.y < 0.0,
+					"%s: its nose leans %s" % [one, facing],
+				)
 
 
 ## What one district adds to what the sweep has seen.
@@ -226,6 +487,7 @@ func _note(seen: Dictionary, lots: Array) -> void:
 	for lot: Dictionary in lots:
 		seen["position %s" % lot["position"]] = true
 		seen["position %s side %d" % [lot["position"], lot["side"]]] = true
+		seen["angle %d position %s" % [lot["angle"], lot["position"]]] = true
 		seen["structure %s" % lot["structure"]] = true
 		seen["worn %s" % lot["worn"]] = true
 
@@ -236,8 +498,12 @@ func _check_seen(t: TestContext, seen: Dictionary) -> void:
 	for position in ["a", "b", "c"]:
 		wanted.append("position %s side 1" % position)
 		wanted.append("position %s side -1" % position)
+		for angle in ANGLES:
+			wanted.append("angle %d position %s" % [angle, position])
 	for structure in ["open", "lamps", "fence"]:
 		wanted.append("structure %s" % structure)
+	for angle in ANGLES:
+		wanted.append("drawn %d" % angle)
 	for key: String in wanted:
 		t.check(seen.has(key), "no %s in %d seeds" % [key, SEEDS])
 
@@ -416,6 +682,7 @@ func _check_lots(t: TestContext, label: String, district: Node2D, seen: Dictiona
 		var own := Lots.bays_of(bays, lot["block"])
 		_check_bays(t, label, lot, own)
 		_check_noses(t, label, lot, own)
+		_check_way_out(t, label, lot, own)
 		_check_position(t, label, lot, towers[lot["block"]], streets)
 		_check_data(t, label, lot, own)
 		_check_fence_sides(t, "%s: the lot of block %d" % [label, lot["block"]], lot)
@@ -425,8 +692,10 @@ func _check_lots(t: TestContext, label: String, district: Node2D, seen: Dictiona
 func run(t: TestContext) -> void:
 	var seen := {}
 	var compared := {}
+	_check_corners(t)
 	for district_seed in range(1, SEEDS + 1):
 		var label := "seed %d" % district_seed
+		_check_draws(t, district_seed, seen)
 		var district := WorldGen.generate_district(district_seed, "", District.ENTRANCE, t.world)
 		_check_lots(t, label, district, seen)
 		if district_seed <= AGAIN:

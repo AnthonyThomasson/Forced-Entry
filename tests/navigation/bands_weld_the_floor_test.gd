@@ -55,6 +55,9 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(_seed())
+	# Where the bands' seams meet walls and holes is the district's layout as it was with straight
+	# parking lots; angled lots are bigger and move every seam.
+	s.switch(&"worldgen.lot_angles", false)
 	s.switch(&"nav.rebake", false)
 
 

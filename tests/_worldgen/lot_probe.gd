@@ -114,3 +114,57 @@ static func across(rect: Rect2, way: Vector2) -> float:
 ## How deep `rect` is along `way`.
 static func along(rect: Rect2, way: Vector2) -> float:
 	return rect.size.y if way.x == 0.0 else rect.size.x
+
+
+## `rect` as a polygon.
+static func quad(rect: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([
+		rect.position,
+		Vector2(rect.end.x, rect.position.y),
+		rect.end,
+		Vector2(rect.position.x, rect.end.y),
+	])
+
+
+## The area (px squared) of a polygon.
+static func area(polygon: PackedVector2Array) -> float:
+	var twice := 0.0
+	for i in polygon.size():
+		twice += polygon[i].cross(polygon[(i + 1) % polygon.size()])
+	return absf(twice) * 0.5
+
+
+## The area `a` and `b` (polygons) share once both are drawn in by a rounding's width (1 px): two
+## that touch along an edge share none.
+static func shared(a: PackedVector2Array, b: PackedVector2Array) -> float:
+	var total := 0.0
+	for inner_a: PackedVector2Array in Geometry2D.offset_polygon(a, -1.0):
+		for inner_b: PackedVector2Array in Geometry2D.offset_polygon(b, -1.0):
+			for piece: PackedVector2Array in Geometry2D.intersect_polygons(inner_a, inner_b):
+				total += area(piece)
+	return total
+
+
+## Whether `rect` and the bay's painted parallelogram overlap by more than a rounding's width.
+static func in_bay(rect: Rect2, bay: Dictionary) -> bool:
+	return shared(quad(rect), bay["corners"]) > 1.0
+
+
+## The shape of a bay's `corners` (the two on its back first, then the mouth corner beside the
+## second and the one beside the first), read as the spec draws it: `{ axis, aisle, width, length,
+## back, mouth }`: the unit vector of its sides from back to mouth and of its back edge, the
+## perpendicular distance between its sides, the length of its sides and the middle of its back
+## and its mouth edge.
+static func shape(bay: Dictionary) -> Dictionary:
+	var c: PackedVector2Array = bay["corners"]
+	var side := c[3] - c[0]
+	var run := c[1] - c[0]
+	var axis := side.normalized()
+	return {
+		"axis": axis,
+		"aisle": run.normalized(),
+		"width": absf(run.cross(axis)),
+		"length": side.length(),
+		"back": (c[0] + c[1]) * 0.5,
+		"mouth": (c[2] + c[3]) * 0.5,
+	}

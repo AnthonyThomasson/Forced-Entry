@@ -24,6 +24,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(SEED, Walk.PLAN)
+	# SEALED, FREE and DOOR are coordinates of the district with straight parking lots.
+	s.switch(&"worldgen.lot_angles", false)
 	s.von_down()
 	s.actor(&"stuck", &"civilian", SEALED)
 	s.actor(&"free", &"civilian", FREE)

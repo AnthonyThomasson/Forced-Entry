@@ -34,14 +34,16 @@ static func _check_carved(t: TestContext, map: RID, at: String, lot: Dictionary)
 	return checked
 
 
-## A path on the baked map from the driveway's road end to the centre of every bay of `lot`.
+## A path on the baked map from the driveway's road end to the centre of every bay of `lot`: how
+## many angled bays were routed.
 static func _check_routes(
 	t: TestContext,
 	map: RID,
 	at: String,
 	lot: Dictionary,
 	bays: Array,
-) -> void:
+) -> int:
+	var angled := 0
 	var in_reach := Lots.SIDEWALK * 0.5 - 4.0
 	var from: Vector2 = (lot["driveway"] as Rect2).get_center() + lot["street"] * in_reach
 	for bay: Dictionary in Lots.bays_of(bays, lot["block"]):
@@ -52,6 +54,8 @@ static func _check_routes(
 				and way[way.size() - 1].distance_to(to) < ARRIVES,
 			"%s: no path to the %s bay at %s" % [at, bay["variant"], to.round()],
 		)
+		angled += 1 if bay["angle"] != 90 else 0
+	return angled
 
 
 ## Wait for the nav map, then check every lot of the test world's district:
@@ -65,6 +69,7 @@ static func check_district(t: TestContext) -> Dictionary:
 		return {}
 	var bays := DistrictReads.get_bays(district)
 	var finished := 0
+	var angled := 0
 	var seen := {}
 	for lot: Dictionary in DistrictReads.get_lots(district):
 		var at := "the lot %s of block %d" % [lot["position"], lot["block"]]
@@ -72,6 +77,7 @@ static func check_district(t: TestContext) -> Dictionary:
 		finished += carved
 		if carved > 0:
 			seen["%s %s" % [lot["position"], lot["structure"]]] = true
-		_check_routes(t, map, at, lot, bays)
+		angled += _check_routes(t, map, at, lot, bays)
 	t.require(finished >= 3, "premise: %d fences and lamps checked" % finished)
+	t.require(angled >= 3, "premise: %d angled bays routed" % angled)
 	return seen

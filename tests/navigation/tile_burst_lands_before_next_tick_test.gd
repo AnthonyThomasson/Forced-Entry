@@ -34,6 +34,9 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(SEED)
+	# The tiles the burst touches are those of the district with straight parking lots; angled lots
+	# are bigger and move them.
+	s.switch(&"worldgen.lot_angles", false)
 	s.switch(&"nav.rebake", true)
 	s.actor(&"a", &"puppet", Vector2.ZERO)
 	s.actor(&"b", &"puppet", Vector2.ZERO)
