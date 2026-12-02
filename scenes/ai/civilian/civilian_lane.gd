@@ -48,7 +48,15 @@ func lay(a: Vector2, b: Vector2, bounds: Vector2, keep: float, solids: Array) ->
 	_near = []
 	var corridor := Rect2(-LEAD, bounds.x, _length + LEAD * 2.0, bounds.y - bounds.x)
 	for solid: Rect2 in solids:
-		var local := Rect2(_local(solid.position), Vector2.ZERO).expand(_local(solid.end))
+		# Every corner: the two opposite ones span the rect only along an axis-aligned edge.
+		var local := Rect2(_local(solid.position), Vector2.ZERO)
+		for corner: Vector2 in [
+			solid.end, Vector2(
+				solid.end.x,
+				solid.position.y,
+			), Vector2(solid.position.x, solid.end.y),
+		]:
+			local = local.expand(_local(corner))
 		local = local.grow(CLEAR)
 		if local.intersects(corridor):
 			_near.append(local)

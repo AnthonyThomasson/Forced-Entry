@@ -104,7 +104,7 @@ Tests: `worldgen/district_lots` (the records against the pieces), `worldgen/dist
 **P12. Walkways and civilians.** The walkway graph and the civilians work with lots: a walkway that crosses a driveway stays on
 the sidewalk, a calm civilian walks round a lot and never across its floor (a civilian placed where the straight way to the
 ring crosses a lot goes to a ring edge the straight way reaches, and a bend round another never takes it onto the floor: CV1,
-CV5), and the district stays within the perf budget. Where civilians are placed is no rule of lots.
+CV5; one put on a lot walks out of it), and the district stays within the perf budget. Where civilians are placed is no rule of lots.
 Tests: `worldgen/district_walkways` (a walk over a driveway on sidewalk), the civilian tests (`ai/civilian/`; with angled lots, which
 grow a block, `ai/civilian/civilian_match_start_seed_77` and `_seed_9`), the district perf tests (`tools/run_tests.sh --domain=perf`).
 
@@ -115,7 +115,7 @@ grow a block, `ai/civilian/civilian_match_start_seed_77` and `_seed_9`), the dis
 straight lot is exactly as P2 to P8 describe, and positions a, b and c may each be angled. A seed reproduces the layout. Test switch
 `worldgen.lot_angles` (`WorldGenLotConfig.angles`) forces every lot straight, for a test whose seeded world must stay as it was:
 `navigation/bands_weld_the_floor_seed_1`, `_seed_7` and `_seed_23` (their angled lots break a check on the bands' weld, a bake
-problem taken up in follow-up ticket #323), and `civilian_with_no_way_out_leaves_routes_to_others`,
+problem; #323 tracks the weld at these seeds), and `civilian_with_no_way_out_leaves_routes_to_others`,
 `civilian_flees_a_shot_walking_out` and `civilian_walks_again_after_quiet` (the shared `Walk.SEED` world).
 Tests: `worldgen/district_lots` (a sweep gives every position straight, 45 and 60; the same layout twice; the angle's draw shifts no
 other: each lot as it is with angles off, a straight one the same in every field).

@@ -16,7 +16,7 @@ const FIRST_STAND_MAX := 1.0
 const LOST := 24.0
 ## A straight way back is checked for entering a building at points this far apart (px).
 const SAMPLE := 8.0
-## How far (px) either side of a straight way back its lane (`_leg`) reaches: all of it.
+## The bounds across a straight way back's lane (`_leg`): unbounded.
 const LEG_WIDTH := 1.0e5
 ## With no way back to be had, it looks again this long (s) after.
 const RETRY := 2.0
@@ -253,17 +253,21 @@ func _plan(character: Node2D) -> bool:
 ## The way back to the walkway. On foot (a sidewalk edge within `_reach`): on along such an edge,
 ## toward an end nothing shuts it off from. Further off: straight to the nearest point of the
 ## nearest sidewalk edge that the straight walk reaches through no tower and across no parking lot
-## (a lot's floor is no sidewalk), whence it goes on as on foot. Inside a building: out (`way_out`).
-## Shut in, round a seal (`_escape`). False, and a wait, when there is none to be had.
+## (a lot's floor is no sidewalk; one put on a lot walks out of it by the nearest edge), whence it
+## goes on as on foot; with no such edge, the nearest the lot is no bar to (a way across a lot's
+## floor beats standing for ever). Inside a building: out (`way_out`). Shut in, round a seal
+## (`_escape`). False, and a wait, when there is none to be had.
 func _plan_back(character: Node2D) -> bool:
 	var here := character.global_position
 	if _inside(here):
 		return _walk_out(character)
 	var edges := _edges_near(here, true)
+	var off_lots := not edges.is_empty()
+	if not off_lots:
+		edges = _edges_near(here)
 	if not edges.is_empty() and edges[0]["far"] > _reach():
 		var on: Vector2 = edges[_skip % edges.size()]["on"]
-		_leg = Lane.new()
-		_leg.lay(here, on, Vector2(-LEG_WIDTH, LEG_WIDTH), 0.0, _ground.get("lots", []))
+		_leg = _lane_off_lots(here, on) if off_lots else null
 		_path = PackedVector2Array([on])
 		return true
 	var near := edges.filter(func(edge: Dictionary) -> bool: return edge["far"] <= _reach())
@@ -384,15 +388,31 @@ func _enters(a: Vector2, b: Vector2) -> bool:
 	return false
 
 
-## Whether the straight walk from `a` to `b` goes across a parking lot's floor.
+## Whether the straight walk from `a` to `b` goes across a parking lot's floor: on one it starts
+## on, only after it has left it.
 func _crosses_lot(a: Vector2, b: Vector2) -> bool:
 	var lots: Array = _ground.get("lots", [])
+	var leaving := lots.filter(func(rect: Rect2) -> bool: return rect.has_point(a))
 	var steps := maxi(ceili(a.distance_to(b) / SAMPLE), 1)
 	for k in steps + 1:
 		var point := a.lerp(b, float(k) / steps)
-		if lots.any(func(rect: Rect2) -> bool: return rect.has_point(point)):
-			return true
+		for rect: Rect2 in lots:
+			if not rect.has_point(point):
+				leaving.erase(rect)
+			elif not leaving.has(rect):
+				return true
 	return false
+
+
+## The straight way from `a` to `b` as a lane in which only the parking lots `a` is not on are
+## solid (`_leg`).
+func _lane_off_lots(a: Vector2, b: Vector2) -> RefCounted:
+	var lots: Array = _ground.get("lots", []).filter(
+		func(rect: Rect2) -> bool: return not rect.has_point(a),
+	)
+	var lane := Lane.new()
+	lane.lay(a, b, Vector2(-LEG_WIDTH, LEG_WIDTH), 0.0, lots)
+	return lane
 
 
 ## Pass every point of the way reached or gone by; true at its end.

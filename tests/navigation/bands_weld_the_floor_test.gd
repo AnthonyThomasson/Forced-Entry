@@ -18,7 +18,7 @@ extends GameTest
 const Seams := preload("res://tests/_navigation/seam_probe.gd")
 ## A seed whose angled parking lots the bands weld to one floor. On some seeds they do not yet:
 ## the seam crossings' detour passes `ROUTE_SLACK` (4.84 px against 2.0), or a seam edge is off the
-## bands' map. That is a bake problem apart from the lots, follow-up ticket #323.
+## bands' map. That is a bake problem apart from the lots; #323 tracks the weld at those seeds.
 const SEED := 2
 ## What a straight walk across a seam may differ by (px) between the two bakes: half a cell of the
 ## bake's grid (measured: 1.3 at most over seven seeds).
