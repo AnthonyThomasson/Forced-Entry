@@ -1,14 +1,15 @@
 13. **Testing → every domain** (a second composition root, like `main.gd`; the domain is `domain-testing`)
     `scenes/testing/` builds a test's world and drives it through the other interfaces only. Nothing depends on Testing.
     - **World:** WorldGen (1), or an arena / hand-laid layout from the three factories (2, with `WallFactory.openings_for`), staged by the
-      match builder (23): `MatchBuilder.stage` runs the bake (9) and the
-      wait until both nav maps are `ready` before any actor enters. Each enters by `MatchBuilder.enter` (bound before the tree).
+      match builder (23): `MatchBuilder.stage` bakes the world's nav and waits until it is `settled` (9), before any actor enters. Each enters by `MatchBuilder.enter` (bound before the tree).
       `t.world.match_handle` is the staged `MatchHandle` (23) in every world, and the world's `house`, `district`, `rooms`,
       `openings`, `squads` and `player_stack` are read-only getters over it. `TestSetup.declared_match` runs `MatchBuilder.populate`
       over it; `TestSetup.squads` runs `MatchBuilder.squads_over` (read `t.world.squad(faction)`, `t.world.player_stack`).
+    - **Nav:** `t.world.match_handle.nav` (9): `rebake_now`, `settled`, `region`, the `updater` (its `timer`) and the `overlay`'s holes. Never find
+      them by child-node name.
     - **A district world:** `TestSetup.district(seed, plan := "", entrance := Vector2.ZERO)` declares `{ kind: "district", seed, plan,
-      entrance }` (the runner's `--seed=N` pins its seed as it does a house's). `TestWorld` builds no district itself: it hands the spec
-      to `MatchBuilder.stage` (23), which generates it (1) and bakes it over every tower and street. `t.world.district` is the district
+      entrance }` (`--seed=N` pins its seed too). `TestWorld` builds no district itself:
+      `MatchBuilder.stage` (23) generates (1) and bakes it. `t.world.district` is the district
       root (null in any other world); `t.world.house`, `rooms` and `openings` are the centre tower's, so every injected NPC is bound as in a
       house. A district world takes no placed objects (a `push_error`); the tower reads are `DistrictReads` (1).
     - **Actors:** character scenes plus the controller contract (7): a puppet `ScriptedController` or `player_controller.gd` on
@@ -38,16 +39,16 @@
       sends its own through `TestContext.inject`, which the lock lets through. The runner builds the UI's `PerformanceOverlay` for the
       bar's `PERF` toggle and hands every other toggle to the world's `set_overlay`, which routes by the match's one rule
       (`MatchBuilder.set_overlay`; the bar is 22): any NPC flag reaches the NPCs in the bar's scope, and its "Show on" row (`OverlayRegistry.scopes_of(MODE_PLAY)`: `defenders`,
-      `invaders`, `all`, default `all`) reaches the world's `set_overlay_scope(scope)`, which re-applies every toggle at once by `MatchBuilder.set_overlay_scope`. Its scene carries General's camera (`general/camera_controller.gd`; `GameTestSuite`
+      `invaders`, `all`, default `all`) reaches the world's `set_overlay_scope(scope)`, applied by `MatchBuilder.set_overlay_scope`. Its scene carries General's camera (`general/camera_controller.gd`; `GameTestSuite`
       makes one of its own): `frame(targets, within)` points it at the setup's camera targets (every actor by default); clear `pan_enabled` where a
       human-driven player walks on WASD or the test locks the camera.
     - **Pointer:** `Pointer.inject(screen)` (26) stands a screen point in for the mouse wherever its position is polled (the player's aim,
       the camera's look-ahead, the command menu's non-mouse fallback) until `Pointer.release()`, and never warps the real mouse; the test
       re-injects each frame to hold a world point under the pointer while the camera eases. `TestWorld.restore` releases it after each test.
-    - **Sandboxes** (`sandboxes/`) may draw through Art (12: their own painter on `PixelCanvas`, rendered by `PixelArt.render_flat`) and render a sound with `SoundBank.recipe_for(profile)` / `SoundSynth.render(recipe, seed_value) ->
-      AudioStreamWAV`, played on their own `AudioStreamPlayer2D`; the `Sound` service hears nothing of it (16).
-    - **Main ↔ Testing:** Main reaches Testing only by changing scene to `testing/test_browser.tscn`; the browser's Back changes scene
-      back to `main.tscn`. Beyond that Testing knows only the match builder (23). The UI widgets it shows (`test_browser_window.gd`,
+    - **Sandboxes** (`sandboxes/`) may draw through Art (12: `PixelCanvas`, `PixelArt.render_flat`) and render a sound with `SoundBank.recipe_for(profile)` / `SoundSynth.render(recipe, seed_value) ->
+      AudioStreamWAV`, played on their own `AudioStreamPlayer2D` (not the `Sound` service, 16).
+    - **Main ↔ Testing:** Main reaches Testing only by changing scene to `testing/test_browser.tscn`; the browser's Back returns
+      to `main.tscn`. Beyond that Testing knows only the match builder (23). The UI widgets it shows (`test_browser_window.gd`,
       `test_browser_list.gd`, `test_result_hud.gd`, and the `TestBrowserState` value object) take plain dicts and emit signals.
     - **gdUnit4** (`addons/gdUnit4/`, v5.1.1) is Testing's one outward dependency: `GameTestSuite` and `UnitSuite` extend
       `GdUnitTestSuite`, and the session hook `test_report_hook.gd` (named in `project.godot`'s `[gdunit4]`) writes a run's report; no

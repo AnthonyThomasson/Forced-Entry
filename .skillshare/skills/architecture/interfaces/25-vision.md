@@ -24,4 +24,4 @@
       `cone_rays`, `bubble_rays`, `corner_offset`, `far_depth`, `far_bleed`, `rebuild_every`) and `VisionSliceConfig` (`slice_units`, the cost of a cone job's physics tick; `restart_cap`; `jump_px`; the unit prices); what a character sees by is Character's
       `CharacterVisionConfig` (7). The Testing switch `vision.enabled` sets `VisionConfig.enabled`.
     - **Owners of the moving and overlay bits** (11): Character, Items, Projectile, Physics and Vehicles put what they own on `MOVING` and back
-      on `WORLD` at rest; the AI's debug overlays, Navigation's `NavDebug` and the UI's markers are overlays (`ViewLayers.overlay`: `GroundLayer` lays them flat on the ground over the picture).
+      on `WORLD` at rest; the AI's debug overlays, Navigation's holes overlay and the UI's markers are overlays (`ViewLayers.overlay`: `GroundLayer` lays them flat on the ground over the picture).

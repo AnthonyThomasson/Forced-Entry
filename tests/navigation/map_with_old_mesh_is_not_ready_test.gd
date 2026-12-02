@@ -25,14 +25,14 @@ func run(t: TestContext) -> void:
 	var world := Node2D.new()
 	viewport.add_child(world)
 	var first := WorldGen.generate(5, "", Vector2.ZERO, world)
-	NavBuilder.build(first, WorldGen.get_rooms(first), world)
+	NavWorld.add(world, { "root": first, "rooms": WorldGen.get_rooms(first) })
 	var map := NavWorld.map_of(world)
 	t.require(
 		await t.until(func(): return NavBuilder.ready(map), 3.0), "the first house's map is ready",
 	)
 	var second := WorldGen.generate(6, "", FAR, world)
 	var rooms := WorldGen.get_rooms(second)
-	NavBuilder.build(second, rooms, world)
+	NavWorld.add(world, { "root": second, "rooms": rooms })
 	t.check(NavWorld.map_of(world) == map, "the second house joins the same map")
 	t.check(
 		NavPlan.iteration(map) != 0,

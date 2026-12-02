@@ -125,7 +125,7 @@ class Stager:
 
 	## Stage the world, then count the re-baker's ticks.
 	func begin() -> void:
-		await MatchBuilder.stage(spec, world)
+		var handle: MatchHandle = await MatchBuilder.stage(spec, world)
 		returned = Engine.get_physics_frames()
-		var timer := world.get_node("NavUpdater/RebakeTimer") as Timer
+		var timer: Timer = handle.nav.updater.timer
 		timer.timeout.connect(func() -> void: ticks.append(Engine.get_physics_frames()))

@@ -22,7 +22,7 @@ _Avoid_: config (the setup window's choices, which are read into a spec), match 
 
 **Match handle**:
 What building a match returns, the typed record of the match as built (`MatchHandle`): its world, house, rooms and
-doorways (the house's alone), every room of the site, the district when one was generated, its debug overlays and twin
+doorways (the house's alone), every room of the site, the district when one was generated, its nav, debug overlay and twin
 space, its combatants and civilians, its squads by side, the human, and the human's stack radio and view. Main wires its
 HUDs onto it; a test reads it.
 _Avoid_: match state, match object
@@ -112,6 +112,12 @@ _Avoid_: lot wall, barrier
 One of the one or two lamp posts of a lamp-lit lot, on its back edge, off its bays, aisle and driveway. Published apart from the
 street lamps (`get_lot_lamps`).
 _Avoid_: parking lamp
+
+**NavWorld** (a world's nav):
+The one node that owns a world's navigation (Navigation): what its maps are baked from (the root read, its rooms, the
+focus, the bounds), those maps (planning, steering, a district's ring), the holes overlay and the re-baker. A world is
+baked by adding one, and is **settled** when its planning and steering maps answer with this world's navmesh.
+_Avoid_: nav manager, navigation server (Godot's), nav map (one of its maps)
 
 **Steering tile**:
 One 512 px region of a district's steering map (`NavTiles`), re-baked only when what reaches it changed. A tick that finds several due tiles starts their bakes a physics frame each on worker threads, never two on a frame (the tiles holding a walker, a living character moving at `REST_SPEED` or more, first, nearest first, then the grid's order), and lands them all together `NavBakeConfig.tile_frames` after the last: the steering map synchronises once a tick, not once a tile (its edge-connection pass is off: ~0.3 ms, it was ~12 ms). A tile's polygon edges along a border are split at the vertices its neighbour has there (the **seam weld**, `NavSeams`), so both sides hold the same edges to the server; the tiles lie on the bake's 4 px cells (`NavTiles.on_cells`).

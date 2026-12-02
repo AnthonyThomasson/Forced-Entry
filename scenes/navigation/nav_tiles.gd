@@ -9,7 +9,7 @@ class_name NavTiles extends RefCounted
 ## the grid lies on the bake's cells, `on_cells`, and `NavSeams` splits each border edge at the
 ## vertices its neighbour has there, so the server joins them by the edge they share and the map
 ## needs no edge-connection pass).
-## `NavBuilder` builds the tiles and hands each tick's footprints to `rebake`.
+## `NavBuilder` builds the tiles; `NavRebake` hands each tick's footprints to `rebake`.
 
 ## A tile's side, px.
 const SIZE := 512.0

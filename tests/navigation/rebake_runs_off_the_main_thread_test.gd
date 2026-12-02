@@ -1,5 +1,5 @@
 extends GameTest
-## A re-bake of the nav map runs on the NavigationServer's worker thread: `NavRebake.rebake_async`
+## A re-bake of the nav map runs on the NavigationServer's worker thread: `NavWorld.rebake_now`
 ## returns before the region's polygon changes, the new polygon is in place by the time its `done`
 ## callback runs, and the re-baker (`nav_updater.gd`) still re-carves a shoved piece's hole at its
 ## new spot, so a path that had to bend around it straightens once the bake lands.
@@ -8,7 +8,7 @@ extends GameTest
 func describe() -> Dictionary:
 	return {
 		"name": "The re-bake runs off the main thread",
-		"description": "rebake_async returns before the map changes and delivers the new polygon "
+		"description": "rebake_now returns before the map changes and delivers the new polygon "
 			+ "through its callback; the re-baker still re-carves a moved bookshelf.",
 		"tags": ["navigation", "bake", "rebake", "furniture"],
 		"timeout": 15.0,
@@ -27,15 +27,14 @@ func run(t: TestContext) -> void:
 		_path_length(t) > 520.0,
 		"the first bake already carves the shelf out (%.1f px; 480 is straight)" % _path_length(t),
 	)
-	var region: NavigationRegion3D = t.world.find_children(
-		"*", "NavigationRegion3D", true, false,
-	)[0]
+	var nav: NavWorld = t.world.match_handle.nav
+	var region := nav.region
 	var before: NavigationPolygon = NavPlan.polygon_of(region)
 	var landed := [false]  # a lambda captures a bool by value
-	NavRebake.rebake_async(region, t.world.house, t.rooms, 14.0, func() -> void: landed[0] = true)
+	nav.rebake_now(func() -> void: landed[0] = true)
 	t.check(
 		NavPlan.polygon_of(region) == before,
-		"rebake_async returns before the region's polygon changes",
+		"rebake_now returns before the region's polygon changes",
 	)
 	t.check(not landed[0], "its callback has not run yet when it returns")
 	if not t.require(await t.until(func(): return landed[0], 5.0), "the bake lands and calls back"):

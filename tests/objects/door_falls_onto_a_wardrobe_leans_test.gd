@@ -58,9 +58,7 @@ func run(t: TestContext) -> void:
 	var middle := Vector2.ZERO
 	for corner in ring:
 		middle += corner / ring.size()
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
 	var map := region.get_navigation_map()
 	t.check(
 		await t.until(

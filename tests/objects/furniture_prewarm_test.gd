@@ -6,7 +6,6 @@ extends GameTest
 
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 const ObjectArt := preload("res://scenes/objects/art/object_art.gd")
-const SharedTextures := preload("res://scenes/objects/shared_textures.gd")
 ## The districts whose art is asked for: seeds 1 to 20.
 const SEEDS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 
@@ -82,7 +81,7 @@ func _district_paints_no_flat_art(t: TestContext) -> void:
 ## (`WorldGen.prewarm(true)`; a no-op headless).
 func _two_d_boot_warms_no_furniture(t: TestContext) -> void:
 	var structure := DistrictPrewarm.structure_requests()
-	var shared := SharedTextures.requests()
+	var shared := DistrictPrewarm.street_requests()
 	var flat := DistrictPrewarm.requests().filter(
 		func(request: Dictionary) -> bool:
 			return (

@@ -29,8 +29,8 @@
       bool }`, a missing flag taking its default; `scopes` the "Show on" choices from `OverlayRegistry.scopes_of(mode)`, none: no row; `scope` the one chosen), signals `overlay_toggled(flag, on)` and `scope_changed(scope)`
       (Main's `set_overlay_scope` saves it per mode with `Settings.set_overlay_scope`, 14, and applies it: a spectator match through the inspector's `set_scope`, a played one through `MatchBuilder.set_overlay_scope`, 23), `RESERVED_WIDTH`. Main's `set_overlay` saves a
       toggle with `Settings.set_overlay` and applies it: `PERF` to `PerformanceOverlay.set_shown(on)`; in a spectator match any NPC flag
-      to the inspector's `set_flag`; the rest to the match by `MatchBuilder.set_overlay` (23): `NAV_HOLES` to the `nav_debug.gd`
-      overlay's `show_holes`, `LEADERS` to the `LeaderOverlay`'s `show_leaders` (21), any other to the NPCs in the scope.
+      to the inspector's `set_flag`; the rest to the match by `MatchBuilder.set_overlay` (23): `NAV_HOLES` to the match's
+      `nav.show_holes` (9), `LEADERS` to the `LeaderOverlay`'s `show_leaders` (21), any other to the NPCs in the scope.
       `OverlayRegistry` (static): `defaults() -> Dictionary` (`{ flag: bool }`), `is_global(flag)`, `apply(npc, flags)` (sets each `show_<x>`
       on every child of the NPC that has it, 7), `GLOBAL` and the global flags `NAV_HOLES`, `LEADERS`, `PERF`; the scope: `SCOPES` (`SCOPE_SELECTED`, `SCOPE_DEFENDERS`, `SCOPE_INVADERS`, `SCOPE_ALL`), the modes
       `MODE_PLAY` and `MODE_WATCH`, `DEFAULT_SCOPES`, `default_scope(mode)`, `scopes_of(mode) -> Array` (`selected` in `watch` only), `side_of(faction) -> String` (`defender` / `invader`) and `in_scope(npc, scope) -> bool` (`all`, or the

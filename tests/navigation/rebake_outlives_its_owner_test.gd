@@ -26,14 +26,9 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	var found := t.world.find_children("*", "Node", true, false).filter(
-		func(n: Node) -> bool:
-			var script := n.get_script() as Script
-			return script != null and script.resource_path.ends_with("nav_updater.gd")
-	)
-	if not t.require(found.size() == 1, "the world has its updater"):
+	var updater: Node = t.world.match_handle.nav.updater
+	if not t.require(updater != null, "the world has its updater"):
 		return
-	var updater: Node = found[0]
 	var shelf: Node2D = t.object(&"shelf")
 	shelf.global_position = Vector2(300, 40)
 	var started := await t.until(func(): return updater.get("_baking") == true, 10.0)

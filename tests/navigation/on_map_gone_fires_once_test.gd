@@ -23,9 +23,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	var map := NavWorld.map_of(t.world)
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
 	var other := NavBuilder.steering_map(map)
 	if not t.require(other.is_valid(), "premise: there is a map with no planning region"):
 		return

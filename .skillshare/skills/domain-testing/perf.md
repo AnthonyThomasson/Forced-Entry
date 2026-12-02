@@ -5,7 +5,7 @@ tests that load other domains, so they live apart from them. Read `tests/perf/*_
 whole-match guard built as Main builds one (5v5, 5v5 with 100 civilians, 10v10, and a 10v10 with the player's view on an NPC), a re-bake landing in a 5v5 match, a grenade fight (P1) and burst (P2) (`docs/grenades.md`,
 "Performance"), an NPC crowd, automatic fire, hit overload, a crowd's deaths, a furniture pile, and one-shot work (nav
 re-bake, world-gen of houses and of a district, the sound library's cold render). The re-bake and world-gen guards run on a district; the re-bake
-guard measures the planning bake whole, what a frame pays to start one and a steering re-bake (the tile a character stops in).
+guard times a whole planning and ring bake (150 ms), `rebake_now`'s main-thread part (60 ms) and a `steering_only` one (10 ms).
 
 - **Run:** `tools/run_tests.sh --domain=perf --quiet --summary` (add `--verbose` for the `PERF` lines). The pre-commit hook
   leaves the domain out (`--skip-domain=perf`): its frame-time budgets fail on a busy machine, so run it on its own before

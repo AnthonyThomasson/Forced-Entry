@@ -46,7 +46,7 @@ func run(t: TestContext) -> void:
 	agent.set_navigation_map(map)
 	_walk(t, agent, to, expected)
 	t.check(
-		_on_the_polygon(NavBuilder.planning_region(map), expected),
+		_on_the_polygon(NavWorld.on(map).region, expected),
 		"the route's waypoints lie on the plan polygon the mesh was made from",
 	)
 	# A target off the mesh: the route ends short of it, and the agent says it cannot reach it.

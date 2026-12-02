@@ -2,7 +2,7 @@ class_name NavReady extends RefCounted
 ## Navigation domain: whether a map answers yet. A map synchronizes on a worker thread, a frame or
 ## more after a region joins it, and at a match's start the world's map is live with the previous
 ## navmesh (the menu's, the last match's) and takes the new house in only a frame or so later: until
-## a region answers a query, a query still answers from the old mesh. `NavBuilder.build` notes each
+## a region answers a query, a query still answers from the old mesh. `NavWorld.add` notes each
 ## region it adds with a probe point, and `NavBuilder.ready` (the one rule every caller uses) is
 ## true only once each has answered.
 

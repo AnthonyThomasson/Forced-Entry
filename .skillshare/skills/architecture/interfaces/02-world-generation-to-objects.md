@@ -1,9 +1,8 @@
 2. **World Generation → Objects** (the only way world-gen makes entities)
    - What an emptied piece carries (`PieceCarries`, the prop palette): `interfaces/28-piece-heights.md`.
-   - `SharedTextures.requests() -> Array` — the complete PixelArt request dictionaries every district shares:
-	 road glyphs, crossings, podiums, awnings and glyph signs, shell decor, and the tower shadows derived from the supplied
-	 `{ size, half, length, depth, podium }` footprints (`podium`: the segment lengths a plan stands with). `WorldGen.prewarm` hands these to Art; no nodes are built. `ObjectArt.flat_request(art, size, color, opts)` and `tile_flat_request(art, color, material, opts)` are the flat (`"flat": true`, no `facing`) twins of a request, for the 3D render's textures (`flat`, `tile_flat` paint them; empty for an unknown art id).
-   - `FurnitureArt.requests(art, sizes, colors, opts, overhang := Vector2.ZERO) -> Array` and `ObjectArt.neon_variants(art, opts) -> Array` — the flat (`"flat": true`) PixelArt requests of a piece's 3D art (canonical footprint sizes, its colours, painter options, the overhang part's size), and the neon trims a kind can take; `DistrictPrewarm.furniture_requests` walks the catalogue, the podium plans, `LotFence`'s lengths and the clutter through them for `WorldGen.prewarm(true)`.
+   - `SharedTextures.requests(road_widths: Array, crossing_reach: float, glyph_length: float) -> Array` — the PixelArt request dictionaries of the street decals every district shares:
+	 at each distinct `road_widths` (px), the worn crossings (width x `crossing_reach`), then the lane glyphs (one lane x `glyph_length`). `DistrictPrewarm` hands in `WorldGenDistrictConfig`'s; `WorldGen.prewarm` hands them to Art; no nodes are built. `ObjectArt.flat_request(art, size, color, opts)` and `tile_flat_request(art, color, material, opts)` are the flat (`"flat": true`, no `facing`) twins of a request, for the 3D render's textures (`flat`, `tile_flat` paint them; empty for an unknown art id).
+   - `FurnitureArt.requests(art, sizes, colors, opts, overhang := Vector2.ZERO) -> Array` and `ObjectArt.neon_variants(art, opts) -> Array` — the flat (`"flat": true`) PixelArt requests of a piece's 3D art (canonical sizes, colours, painter options, overhang size), and the neon trims a kind can take; `DistrictPrewarm.furniture_requests` walks the catalogue, podium plans, `LotFence`'s lengths and clutter through them for `WorldGen.prewarm(true)`.
    - `DoorFactory.spawn(opening: Dictionary, definition: Dictionary, parent: Node) -> Door` — a hinged door in a doorway (interface 24).
 	 `definition` (`DoorCatalog`, via `WorldGen.door_definition`): `name`, `material` (`hollow` / `solid` / `steel` / `glass`, a key of
 	 `DoorMaterialConfig.materials`), `style` (`flush`, `panelled`, `plank`, `riveted`, `peephole`, `panes`), `color`. `opening`: `pos` (the
@@ -31,10 +30,12 @@
 	 the rooms laid before.
    - `FloorFactory.spawn(rect: Rect2, definition: Dictionary, name, parent) -> Node` — a room's floor or a piece of the street (no
 	 collider). Definition: `art`, `color`, `material`, `art_opts`, optionally `sound_surface` (false: registers no `SoundSurface`, the
-	 street), `marks` (`{ seed, lane, edges, crossings, glyphs, bays }`: the street's curb and gutter litter, a road's zebra `crossings`
-	 and lane `glyphs`, a lot's `bays` `{ lines, worn, seed, origin }` (painted line rects in the lot's frame, the floor `origin` px
-	 into it; `worn`: faded, broken, oil-stained, from the lot's `seed`); fields, the floor's `StreetMarks` child and its `laid(kind)`: `domain-objects`
-	 (`wear-meshes.md`)), `tile_from` (the
+	 street), `marks` (`{ seed, lane, edges, crossings, glyphs, along_x, bays }`: the street's world-placed curb and gutter litter, laid by Objects;
+	 `along_x`: runs along x (default: longer side); a lot's `bays` `{ lines, worn, seed, origin }`: painted line rects in the lot's frame,
+	 the floor `origin` px into it, `worn` faded, broken and oil-stained from `seed`; a road's `crossings` `[{ side, reach }]` are a worn
+	 zebra crossing with its stop line at the road's end `side`, `reach` px deep, and `glyphs` `[{ side, from, length, text }]` a lane
+	 number and arrow on the approach to the junction at `side`, `from` px in from that end; a tests' read: the floor's `StreetMarks` child's
+	 `laid(kind)`), `tile_from` (the
 	 point in `parent`'s space its repeating tile starts from, so neighbouring pieces share a grid) and `light_layer` (`"street"`: the
 	 piece is lit by the street's lights only, interface 20).
    - `DecalFactory` (`objects/decals/decal_factory.gd`): decals on the floor, no collider, nothing registered; World-Gen gives

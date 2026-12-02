@@ -736,10 +736,11 @@ static func way_round(
 		return "starts in the doorway's view: no way round asked of it"
 	if not _route_in_view(t, f, [from] + Array(plain)):
 		return ""
-	var region := NavBuilder.planning_region(map)
-	if region == null:
+	var nav := NavWorld.on(map)
+	if nav == null:
 		return "no planning region to measure a way round on"
-	var avoid := NavBuilder.avoid_map(region, "reach_test_%s>%s" % [f["id"], f["room_key"]], [poly])
+	var avoid := NavBuilder.avoid_map(
+		nav.region, "reach_test_%s>%s" % [f["id"], f["room_key"]], [poly])
 	var waited := 0
 	while not NavBuilder.ready(avoid) and waited < 240:
 		await t.frames(1)
@@ -778,8 +779,8 @@ static func keep_out_route(
 		}
 	if Geometry2D.is_point_in_polygon(from, view) and Entry.outward(f, from) > 0.0:
 		return { "why": "it is timed from inside the doorway's view, so no route keeps out of it" }
-	var region := NavBuilder.planning_region(map)
-	if region == null:
+	var nav := NavWorld.on(map)
+	if nav == null:
 		return { "why": "no planning region to measure a way round on" }
 	var room_poly := PackedVector2Array([
 		room.position,
@@ -788,7 +789,7 @@ static func keep_out_route(
 		Vector2(room.position.x, room.end.y),
 	])
 	var avoid := NavBuilder.avoid_map(
-		region,
+		nav.region,
 		"reach_budget_%s>%s" % [f["id"], f["room_key"]],
 		[view, room_poly],
 	)

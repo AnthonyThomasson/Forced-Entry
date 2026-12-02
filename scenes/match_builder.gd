@@ -5,13 +5,13 @@ extends RefCounted
 ## plain dict `spec` fills with defaults: the house's `seed` / `plan` / `entrance`, or a `house`
 ## already built, each side's `count`, `loadout` and optional `at`, the `human`, `wait_nav`,
 ## `spawn_clearance`, `invader_margin`, `overlays`) and a match handle comes out (`MatchHandle`).
-## `build` is its two stages: `stage`, the world stage (the house, its navigation map with the
-## holes overlay and the re-baker, interface 9, then, when asked, a wait until both navigation maps
-## answer with this house; the 3D view lights the world, not the stage), and `populate` (each side
-## placed through the match spawner, the human joined, everyone armed, styled and ranked, one squad
-## per side and the squad-leaders overlay over them). `enter` is the one way an NPC comes into a
-## match: placed, handed the house (`bind_npc`) and only then added to the tree. `bind_squad` /
-## `bind_player` / `callout_ttl_of` are the squad's and the human's (interfaces 17, 21).
+## `build` is its two stages: `stage`, the world stage (the house and its nav, `NavWorld`,
+## interface 9, started, when asked, once its maps answer with this house; the 3D view lights the
+## world, not the stage), and `populate` (each side placed through the match spawner, the human
+## joined, everyone armed, styled and ranked, one squad per side and the squad-leaders overlay over
+## them). `enter` is the one way an NPC comes into a match: placed, handed the house (`bind_npc`)
+## and only then added to the tree. `bind_squad` / `bind_player` / `callout_ttl_of` are the squad's
+## and the human's (interfaces 17, 21).
 ## `set_overlay` is the one rule a debug overlay's toggle reaches a match by (interface 22).
 ## `spec_from_setup` reads the setup window's choices into a spec, `random_spec` draws an endless
 ## run's next one.
@@ -60,12 +60,6 @@ const INVADER_LOADOUT := {
 ## default, a random gun with its own magazine and spares, no grenades, and
 ## `LoadoutConfig.default_outfit`'s plain clothes (a t-shirt, jeans and shoes).
 const DEFENDER_LOADOUT := {}
-## Draw-only overlay for the baked navmesh's holes, furniture and characters at rest (Navigation
-## domain).
-const NAV_DEBUG := preload("res://scenes/navigation/nav_debug.gd")
-## Periodic navmesh re-baker: re-carves furniture holes as pieces are shoved around (Navigation
-## domain).
-const NAV_UPDATER := preload("res://scenes/navigation/nav_updater.gd")
 ## The human's side of the entry radio: it reserves the human a slot in an AI stack near it
 ## (`docs/tactical-entry.md` E16).
 const PLAYER_STACK := preload("res://scenes/ai/team/player_stack.gd")
@@ -75,9 +69,6 @@ const OVERLAY_REGISTRY := preload("res://scenes/ui/overlays/overlay_registry.gd"
 const LEADER_OVERLAY := preload("res://scenes/ui/overlays/leader_overlay.gd")
 ## The keys of a side's loadout the setup window chooses (its per-side config, beside `count`).
 const SETUP_LOADOUT_KEYS := ["weapon", "magazine", "spares", "stuns", "frags", "outfit"]
-## Most wall-clock ms `stage` waits for the navigation maps to answer with the house's navmesh (a
-## map synchronizes on a worker thread, so a loaded machine is slow in real time, not in frames).
-const NAV_SYNC_MS := 5000
 ## The `claim_ttl` (`SquadsSpec`) that `build_squads` and `squads_over` read as "as long as the
 ## side's NPCs keep a callout" (`callout_ttl_of`): any negative value.
 const CLAIM_TTL_OF_NPCS := -1.0
@@ -608,12 +599,11 @@ static func _build_leader_overlay(world: Node, squads: Dictionary) -> Node2D:
 
 
 ## Turn the debug overlay `flag` (an `OverlayRegistry` row) on or off on the match `handle` (null:
-## no match, so only `extra`): the navigation holes on its `nav_debug` (redrawn, since a paused
-## overlay's own `_process` may not run), the squad leaders on its `leader_overlay` (a world with no
-## squads has none: nothing happens), and any NPC's own overlay on each NPC among its `combatants`
-## and `extra` (the caller's own, beside the match's) by the rule of `apply_overlays`, on the NPCs
-## of `scope` only: the rest stay off. The performance flag is the caller's own overlay: nothing
-## here.
+## no match, so only `extra`): the navigation holes on its `nav` (`NavWorld.show_holes`), the
+## squad leaders on its `leader_overlay` (a world with no squads has none: nothing happens), and
+## any NPC's own overlay on each NPC among its `combatants` and `extra` (the caller's own, beside
+## the match's) by the rule of `apply_overlays`, on the NPCs of `scope` only: the rest stay off. The
+## performance flag is the caller's own overlay: nothing here.
 static func set_overlay(
 	handle: MatchHandle,
 	flag: String,
@@ -622,9 +612,8 @@ static func set_overlay(
 	extra: Array = [],
 ) -> void:
 	if flag == OVERLAY_REGISTRY.NAV_HOLES:
-		if handle != null and is_instance_valid(handle.nav_debug):
-			handle.nav_debug.show_holes = on
-			handle.nav_debug.queue_redraw()
+		if handle != null and is_instance_valid(handle.nav):
+			handle.nav.show_holes(on)
 	elif flag == OVERLAY_REGISTRY.LEADERS:
 		if handle != null and is_instance_valid(handle.leader_overlay):
 			handle.leader_overlay.show_leaders = on
@@ -666,15 +655,14 @@ static func apply_overlays(npcs: Array, flags: Dictionary, scope: String) -> voi
 ## overlay's start). With no `house` it generates one (`WorldGen.generate` from the spec's `seed`,
 ## `plan` and front `entrance`); a caller that built its own (a hand-laid layout or an arena, its
 ## objects already placed so the bake carves them) names it, and it is moved under `world` when it
-## stands elsewhere. Then the nav map (`NavBuilder.build`), its holes overlay and its re-baker.
+## stands elsewhere. Then its nav (`NavWorld.add`, which bakes the maps in the call), started.
 ## `world` is also registered as the match's world (`WorldRng`, 11: its random stream seeded by
-## `seed`, its characters' spawn order). With `wait_nav` the world is stepped two physics frames
-## (the walls' twins go live on a step), then until `NavBuilder.ready` holds on the planning map and
-## on the steering map, so an NPC placed afterwards never plans or walks on a map still showing
-## another navmesh (at most `NAV_SYNC_MS` of real time; an error past it). The stage lights nothing:
-## the 3D view does (interface 20). A coroutine: await it. Returns the match handle with `world`,
-## `house`, `rooms`, `site_rooms`, `openings`, `nav_debug`, `twins` and, when the world is a
-## district, `district`; or null when `world` was freed during the wait (the match torn down).
+## `seed`, its characters' spawn order). With `wait_nav` the nav's start waits until its maps are
+## settled (`NavWorld.start`), so an NPC placed afterwards never plans or walks on a map still
+## showing another navmesh. The stage lights nothing: the 3D view does (interface 20). A coroutine:
+## await it. Returns the match handle with `world`, `house`, `rooms`, `site_rooms`, `openings`,
+## `nav`, `twins` and, when the world is a district, `district`; or null when `world` was freed
+## during the wait (the match torn down).
 static func stage(match_spec: Dictionary, world: Node2D) -> MatchHandle:
 	match_spec = spec(match_spec)
 	WorldRng.register(world, int(match_spec["seed"]))
@@ -688,56 +676,19 @@ static func stage(match_spec: Dictionary, world: Node2D) -> MatchHandle:
 	handle.site_rooms = site["site_rooms"]
 	# Before the nav bake: it reads the twins, not the 2D colliders.
 	handle.twins = _twin_space(world)
-	var nav_region := NavBuilder.build(
-		root,
-		handle.site_rooms,
-		world,
-		NavBuilder.AGENT_RADIUS,
-		site["bounds"],
-	)
-	if handle.district != null and nav_region != null:
-		# A district plans in the building the match is fought in, on a small map of its own.
-		NavBuilder.plan_ring(nav_region, root, handle.rooms)
-	handle.nav_debug = NAV_DEBUG.new()
-	handle.nav_debug.name = "NavDebug"
-	world.add_child(handle.nav_debug)
-	handle.nav_debug.setup(root)
+	handle.nav = NavWorld.add(world, {
+		"root": root,
+		"rooms": handle.site_rooms,
+		"focus": handle.rooms,
+		"bounds": site["bounds"],
+	})
 	var holes := bool((match_spec["overlays"] as Dictionary).get(OVERLAY_REGISTRY.NAV_HOLES, false))
 	set_overlay(handle, OVERLAY_REGISTRY.NAV_HOLES, holes, OVERLAY_REGISTRY.SCOPE_ALL)
-	var nav_updater := _rebaker(world, nav_region, root, handle.site_rooms, handle.nav_debug)
-	await _settle(match_spec, world, nav_updater)
+	await handle.nav.start(bool(match_spec["wait_nav"]))
 	if not is_instance_valid(world):
 		return null
 	handle.openings = WorldGen.get_openings(handle.house)
 	return handle
-
-
-## The re-baker that keeps `world`'s navmesh in step with shoved furniture and refreshes the
-## `nav_debug` overlay, set up over `nav_region` and not yet ticking (`_settle` starts it).
-static func _rebaker(
-	world: Node2D,
-	nav_region: NavigationRegion3D,
-	root: Node2D,
-	site_rooms: Array,
-	nav_debug: Node2D,
-) -> Node:
-	var nav_updater: Node = NAV_UPDATER.new()
-	nav_updater.name = "NavUpdater"
-	world.add_child(nav_updater)
-	nav_updater.setup(nav_region, root, site_rooms, nav_debug)
-	return nav_updater
-
-
-## With `wait_nav`, wait until `world`'s navigation maps answer (`_wait_nav`); then start its
-## re-baker's ticks. That is the frame the match's bodies are placed on, a continuation of a physics
-## step's signal whatever point of a frame the stage began at, so the ticks fall the same against
-## the fight in every run (`NavUpdater.start`). Without `wait_nav` they start at once, in the phase
-## the stage began in.
-static func _settle(match_spec: Dictionary, world: Node2D, nav_updater: Node) -> void:
-	if bool(match_spec["wait_nav"]):
-		await _wait_nav(world)
-	if is_instance_valid(world):
-		nav_updater.start()
 
 
 ## The twin space of `world` (`TwinSpace`, interface 29): a 3D twin of every solid body under it,
@@ -787,27 +738,6 @@ static func _build_site(match_spec: Dictionary, world: Node2D) -> Dictionary:
 		"site_rooms": WorldGen.district_rooms(district),
 		"bounds": WorldGen.district_bounds(district),
 	}
-
-
-## Step `world` two physics frames, then until its navigation map and the steering map that goes
-## with it (`NavBuilder.steering_map`, when it has one) are `NavBuilder.ready`, at most
-## `NAV_SYNC_MS` of real time. Ends early when `world` leaves the tree or is freed.
-static func _wait_nav(world: Node2D) -> void:
-	for i in 2:
-		if not (is_instance_valid(world) and world.is_inside_tree()):
-			return
-		await world.get_tree().physics_frame
-	var deadline := Time.get_ticks_msec() + NAV_SYNC_MS
-	while is_instance_valid(world) and world.is_inside_tree():
-		var map: RID = NavWorld.map_of(world)
-		var steering := NavBuilder.steering_map(map)
-		if NavBuilder.ready(map) and (not steering.is_valid() or NavBuilder.ready(steering)):
-			return
-		if Time.get_ticks_msec() > deadline:
-			push_error("MatchBuilder: the navigation maps did not take in the house within %d ms"
-					% NAV_SYNC_MS)
-			return
-		await world.get_tree().physics_frame
 
 
 ## The squads of the match `handle` over `squads_spec` (its `members`, a match's characters in

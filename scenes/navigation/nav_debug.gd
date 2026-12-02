@@ -4,10 +4,10 @@ extends Node2D
 ## added as obstructions, so paths route around them — and, in another colour, the holes the
 ## characters at rest leave in the steering map. It snapshots the holes via
 ## `NavBuilder.furniture_holes` (in `setup`), so the drawing matches the navmesh exactly. The
-## snapshot follows the furniture: the match builder builds this once after the initial bake, and
-## `nav_updater.gd` calls `setup` again after each re-bake so the overlay re-snapshots at the
-## pieces' current positions. A single world-space node (the map is global, not per-NPC). It reads
-## nothing back and feeds nothing in. Toggle with `show_holes`.
+## snapshot follows the furniture: `NavWorld` builds this once after the initial bake, and calls
+## `setup` again after each re-bake so the overlay re-snapshots at the pieces' current positions. A
+## single world-space node (the map is global, not per-NPC). It reads nothing back and feeds nothing
+## in. Toggle with `show_holes` (`NavWorld.show_holes`).
 
 ## Whether to draw the hole overlay at all, furniture and characters at rest. Off by default.
 ## Turning it on takes the snapshot of the moment (a district's measuring is a few ms a re-bake, so
@@ -28,8 +28,8 @@ extends Node2D
 
 ## The carved holes, each a closed world-space polygon, snapshotted once at bake time.
 var _holes: Array = []
-## The holes the characters at rest carve in the steering map (the node's parent is the world they
-## stand in).
+## The holes the characters at rest carve in the steering map (those of the characters in the world
+## the house stands in, its parent).
 var _character_holes: Array = []
 ## The house `setup` was given, whose holes the overlay snapshots.
 var _house: Node2D = null
@@ -41,7 +41,7 @@ func _init() -> void:
 
 
 ## Draw each carved hole as a filled polygon + outline. Redraws on a toggle and whenever `setup`
-## re-snapshots the holes (the initial bake, then each re-bake by nav_updater.gd).
+## re-snapshots the holes (the initial bake, then each re-bake).
 func _draw() -> void:
 	if not show_holes:
 		return
@@ -50,14 +50,25 @@ func _draw() -> void:
 
 
 ## Capture the holes a bake of `house` carved, at the furniture's and the characters' current
-## positions. Called by the match builder right after the initial bake and again by `nav_updater.gd`
-## after each re-bake, so the overlay stays matched to the live navmesh. The node sits at the world
-## origin so the world-space polygons draw as-is.
+## positions. Called by `NavWorld` right after the initial bake and again after each re-bake, so the
+## overlay stays matched to the live navmesh. The node sits at the world origin so the world-space
+## polygons draw as-is.
 func setup(house: Node2D) -> void:
 	_house = house
 	if show_holes:
 		_snapshot()
 		queue_redraw()
+
+
+## The furniture holes drawn, each a closed world-space polygon, as of the last snapshot (none was
+## taken while `show_holes` stayed off).
+func furniture_holes() -> Array:
+	return _holes.duplicate()
+
+
+## The holes of the characters at rest drawn, as `furniture_holes` is.
+func character_holes() -> Array:
+	return _character_holes.duplicate()
 
 
 ## Take the holes of the house `setup` was given as they stand now.

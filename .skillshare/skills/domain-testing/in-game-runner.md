@@ -35,7 +35,7 @@ Tests in a window. The headless runs are `SKILL.md`'s "Running tests".
 - **Pause and overlays:** the banner's **Pause / Resume** (and Space, unless the test has a `player` actor, where Space
   is INTERACT) freezes the world; the test clock (`ctx.time`: waits and the timeout) stops with the tree. The runner keeps
   **Performance** (its own panel) and hands every other overlay toggle to `TestWorld.set_overlay`, which routes it by
-  the match's one rule (`MatchBuilder.set_overlay`): Navigation holes to the world's `NavDebug`, Squad leaders to the
+  the match's one rule (`MatchBuilder.set_overlay`): Navigation holes to the world's `nav.show_holes`, Squad leaders to the
   `LeaderOverlay` of a world that declares squads or a match (none otherwise: the toggle does nothing), any NPC flag to
   the NPCs in the bar's scope, the actors' and a declared match's. The bar's **Show on** row offers `defenders`, `invaders` and `all` (default `all`; no `selected`: the runner has no detail card) and
   reaches `TestWorld.set_overlay_scope`, which re-applies every toggle at once.

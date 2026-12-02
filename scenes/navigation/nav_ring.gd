@@ -7,14 +7,11 @@ class_name NavRing extends RefCounted
 ## outdoor ring (`NavBuilder.BOUNDS_PAD`) round them, baked from the same walls and furniture as
 ## the district map. `NavBuilder` answers a query whose points all lie well inside it from this
 ## map (`map_for`), else from the district's, which stays the map the AI is handed. Walking,
-## steering and the streets stay on the district's maps. `NavBuilder.plan_ring` builds the region,
-## `NavBuilder`'s re-bakes hand each tick's footprints to `job`.
+## steering and the streets stay on the district's maps. `NavWorld.add` builds the region (`add`),
+## `NavRebake`'s re-bakes hand each tick's footprints to `job`.
 
 ## The ring region's name: a child of the planning region, on a map of its own.
 const NAME := "NavRing"
-## The meta on the planning region that keeps the ring: `{ rooms, rect }`, the match building's
-## rooms and the ring's walkable rect (world space), so every re-bake bakes the same map.
-const META := "nav_ring"
 ## How far (px) inside the ring's rect a point must lie to be weighed on the ring map: the bake
 ## erodes the rect's edge by the agent radius, so a point nearer the edge would snap inward where
 ## the district map leaves it.
@@ -25,47 +22,38 @@ const MARGIN := 32.0
 static var _rings: Dictionary = {}
 
 
-## Give the planning `region` of a district over `house` its ring round `focus` (the match
-## building's rooms, world space), as `NavBuilder.plan_ring`: a region on a map of its own, baked
-## from the walls and the furniture that reach the building and its outdoor ring, freed with the
-## region. Nothing when the region covers no explicit footprint or `focus` has no area.
-static func add(
-	region: NavigationRegion3D,
-	house: Node2D,
-	focus: Array,
-	agent_radius: float,
-) -> void:
-	var bounds: Rect2 = region.get_meta(NavBuilder.BOUNDS_META, Rect2())
-	var rect := rect_of(focus, bounds)
+## Give the planning `region` of a district's `site` its ring round the site's `focus` (the match
+## building's rooms, world space): a region on a map of its own, baked from the walls and the
+## furniture that reach the building and its outdoor ring, freed with the region. Nothing when the
+## site has no explicit footprint (a lone house) or its focus has no area.
+static func add(region: NavigationRegion3D, site: NavSite) -> void:
+	var rect := rect_of(site.focus, site.bounds)
 	if not rect.has_area():
 		return
-	region.set_meta(META, { "rooms": focus, "rect": rect })
-	var site := NavSite.new(house, [], agent_radius, bounds)
-	var baked := job(region, site, NavBuilder.furniture_holes(house), {})
+	var baked := _job_of(
+		_reach(region, _ring_site(site), NavBuilder.furniture_holes(site.house), {}))
 	if baked.is_empty():
-		region.remove_meta(META)  # no ring: a re-bake must not look for its region
-		return
-	var map := NavSource.new_map()
+		return  # no ring region, so no re-bake looks for one
+	var map := NavMaps.make()
 	var ring := NavigationRegion3D.new()
 	ring.name = NAME
-	NavPlan.assign(ring, NavSource.bake(baked, house.position))
+	NavPlan.assign(ring, NavSource.bake(baked, site.house.position))
 	ring.set_navigation_map(map)
 	region.add_child(ring)
 	var planning_map := NavWorld.map_of(region)
 	_rings[planning_map] = { "map": map, "covered": covered(rect) }
 	ring.tree_exited.connect(_on_exited.bind(planning_map, map), CONNECT_ONE_SHOT)
-	NavReady.await_region(map, ring, (focus[0]["rect"] as Rect2).get_center())
+	NavReady.await_region(map, ring, (site.focus[0]["rect"] as Rect2).get_center())
 
 
-## The ring region left the tree: free its map and forget what was learned on it.
+## The ring region left the tree: release its map.
 static func _on_exited(planning_map: RID, map: RID) -> void:
 	if _rings.get(planning_map, {}).get("map", RID()) == map:
 		_rings.erase(planning_map)
-	NavSnaps.forget(map)
-	NavigationServer3D.free_rid(map)
+	NavMaps.release(map)
 
 
-## The ring region of `region` (the planning region `NavBuilder.build` returned): null for a lone
+## The ring region of the planning region `region`: null for a lone
 ## house, which plans on its one map.
 static func region_of(region: NavigationRegion3D) -> NavigationRegion3D:
 	return region.get_node_or_null(NAME) as NavigationRegion3D
@@ -130,28 +118,39 @@ static func job(
 	furniture: Array,
 	walls: Dictionary,
 ) -> Dictionary:
-	var reach := reach_of(region, site, furniture, walls)
-	if reach.is_empty():
-		return {}
-	var baked := NavSource.job(reach["site"], reach["holes"], [], reach["walls"])
-	baked["urgent"] = true
-	return baked
+	return _job_of(reach_of(region, site, furniture, walls))
 
 
 ## What the ring's job is made of, gathered (the cheap part of `job`, on the main thread): `{ site,
 ## walls, holes }`, the ring's own site, the walls that reach it and the footprints of the
 ## furniture that does, `holes` still to be fused (`job` fuses them in the call; `NavGather` has a
-## worker fuse them: `finish`). {} when the region has no ring.
+## worker fuse them: `finish`). The ring is round `site`'s focus, inside its bounds. {} when the
+## region has no ring.
 static func reach_of(
 	region: NavigationRegion3D,
 	site: NavSite,
 	furniture: Array,
 	walls: Dictionary,
 ) -> Dictionary:
-	var kept: Dictionary = region.get_meta(META, {})
-	if kept.is_empty():
+	if region_of(region) == null:
 		return {}
-	var ring := NavSite.new(site.house, kept["rooms"], site.agent_radius, kept["rect"])
+	return _reach(region, _ring_site(site), furniture, walls)
+
+
+## The ring's own site: the house and agent radius of `site`, with its focus as the rooms and the
+## ring's rect round them as the bounds.
+static func _ring_site(site: NavSite) -> NavSite:
+	return NavSite.new(
+		site.house, site.focus, site.agent_radius, rect_of(site.focus, site.bounds))
+
+
+## `reach_of`'s gather for the ring site `ring` (`_ring_site`).
+static func _reach(
+	region: NavigationRegion3D,
+	ring: NavSite,
+	furniture: Array,
+	walls: Dictionary,
+) -> Dictionary:
 	var reaches: Array[Rect2] = [ring.footprint().grow(NavTiles.BORDER)]
 	var outlines: Array = (
 		walls["obstruction"] if not walls.is_empty()
@@ -162,6 +161,15 @@ static func reach_of(
 		"walls": NavSource.walls(NavTiles.bin(outlines, reaches, Vector2.ZERO)[0]),
 		"holes": NavTiles.bin(furniture, reaches, ring.house.position)[0],
 	}
+
+
+## The ring's job from `reach` (`reach_of`), its holes fused in the call. {} when `reach` is.
+static func _job_of(reach: Dictionary) -> Dictionary:
+	if reach.is_empty():
+		return {}
+	var baked := NavSource.job(reach["site"], reach["holes"], [], reach["walls"])
+	baked["urgent"] = true
+	return baked
 
 
 ## The ring's job (as `job` makes it) from `reach` (`reach_of`) and its holes fused and prepared

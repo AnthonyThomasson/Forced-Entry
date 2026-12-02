@@ -14,7 +14,6 @@ const MOVED := 0.5
 
 var _district: Node2D
 var _region: NavigationRegion3D
-var _rooms: Array
 var _site: NavSite
 
 
@@ -37,10 +36,10 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	_district = t.world.get("district") as Node2D
-	_region = t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	_rooms = WorldGen.district_rooms(_district)
-	_site = NavBuilder.site_of(_region, _district, _rooms)
-	NavRebake.rebake_steering(_region, _district, _rooms)
+	_region = t.world.match_handle.nav.region
+	var nav: NavWorld = t.world.match_handle.nav
+	_site = nav.site
+	nav.rebake_now(Callable(), true)
 	var furniture := NavBuilder.furniture_holes(_district)
 	var characters := NavBuilder.character_holes(_district.get_parent())
 	if not t.require(furniture.size() > 10, "premise: the district has furniture holes"):

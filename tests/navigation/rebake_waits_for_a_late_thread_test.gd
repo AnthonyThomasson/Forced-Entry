@@ -26,18 +26,13 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
-	var district: Node2D = t.world.district
-	var rooms := WorldGen.district_rooms(district)
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
+	var nav: NavWorld = t.world.match_handle.nav
+	var region := nav.region
 	var before := NavPlan.polygon_of(region)
+	nav.rebake_now(Callable(), true)  # the tiles up to date: no steering bake inside the window
 	var started := Engine.get_physics_frames()
 	var landed_at := [-1]  # a lambda captures an int by value
-	var bakes := NavRebake.rebake_async(
-		region, district, rooms, NavBuilder.AGENT_RADIUS,
-		func() -> void: landed_at[0] = Engine.get_physics_frames(),
-	)
+	var bakes := nav.rebake_now(func() -> void: landed_at[0] = Engine.get_physics_frames())
 	var planning_at := -1  # the frame the planning region's polygon changed
 	for _frame in 20:
 		await t.frames(1)

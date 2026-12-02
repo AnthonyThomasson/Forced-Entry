@@ -1,8 +1,8 @@
 extends GameTest
 ## Interface 9 and the match's world stage (`MatchBuilder.stage`): with `wait_nav` the stage waits
 ## until both navigation maps (the planning map and the steering map, `NavBuilder.steering_map`)
-## answer with the new house, so on the frame the first NPC enters the tree both are
-## `NavBuilder.ready` and each map's closest point to a room's centre belongs to the house's own
+## answer with the new house, so on the frame the first NPC enters the tree the nav is
+## `NavWorld.settled` and each map's closest point to a room's centre belongs to the house's own
 ## region; and no NPC's first walk target lies off the house's navmesh as it plans it (an NPC that
 ## plans on a map still showing no navmesh snaps nothing and walks to points off it). The mesh is
 ## read on the frame the walk's path is set: later the re-baker carves what moves (a piece an
@@ -140,30 +140,28 @@ func _note_target(watch: Dictionary, npc: Node, agent: NavigationAgent3D) -> voi
 	watch["targets"][npc.name] = { "point": point, "off": off }
 
 
-## How the maps of `viewport`'s world stand on the frame `npc` enters: `{ npc, planning, steering,
-## planning_house, steering_house }` (`*_house`: the map's closest point to a room's centre belongs
-## to the house's own region).
+## How the maps of `viewport`'s world stand on the frame `npc` enters:
+## `{ npc, settled, planning_house, steering_house }`. `settled`: the world's nav is, with a
+## steering map to wait for. The `*_house` pair: whether that map's closest point to a room's centre
+## belongs to the house's own region.
 func _maps_now(viewport: SubViewport, npc: Node) -> Dictionary:
 	var map: RID = NavWorld.map_of(viewport)
 	var steering := NavBuilder.steering_map(map)
-	var region := _find_region(viewport)
+	var nav := NavWorld.on(map)
+	var region: NavigationRegion3D = null
 	var steering_regions: Array[NavigationRegion3D] = []
-	if region != null:
-		steering_regions = NavBuilder.steering_regions(region)
 	var centre := Vector2.INF
-	var world := region.get_parent() if region != null else null
-	if world != null:
-		for child in world.get_children():
-			# The match's house: the district's centre tower, or the lone house.
-			var house: Node2D = WorldGen.house_of(child) if child is Node2D else null
-			var rooms := WorldGen.get_rooms(house if house != null else child as Node2D) \
-				if child is Node2D else []
-			if not rooms.is_empty():
-				centre = (rooms[0]["rect"] as Rect2).get_center()
+	if nav != null:
+		region = nav.region
+		steering_regions = NavBuilder.steering_regions(region)
+		# The match's house: the district's centre tower, or the lone house.
+		var house: Node2D = WorldGen.house_of(nav.site.house)
+		var rooms := WorldGen.get_rooms(house if house != null else nav.site.house)
+		if not rooms.is_empty():
+			centre = (rooms[0]["rect"] as Rect2).get_center()
 	return {
 		"npc": String(npc.name),
-		"planning": NavBuilder.ready(map),
-		"steering": steering.is_valid() and NavBuilder.ready(steering),
+		"settled": nav != null and steering.is_valid() and nav.settled(),
 		"planning_house": _answers_with(map, [region], centre),
 		"steering_house": _answers_with(steering, steering_regions, centre),
 	}
@@ -179,17 +177,6 @@ func _answers_with(map: RID, regions: Array, centre: Vector2) -> bool:
 	return regions.any(
 		func(r: NavigationRegion3D) -> bool: return r != null and r.get_rid() == owner,
 	)
-
-
-## The first NavigationRegion3D under `node` (the planning region the bake added), else null.
-func _find_region(node: Node) -> NavigationRegion3D:
-	for child in node.get_children():
-		if child is NavigationRegion3D:
-			return child
-		var found := _find_region(child)
-		if found != null:
-			return found
-	return null
 
 
 ## Main as a scripted restart starts it, in `viewport`: a Watch match of `DEFENDERS` and `INVADERS`
@@ -225,9 +212,8 @@ func _judge(t: TestContext, watch: Dictionary, what: String) -> void:
 		return
 	var first: Dictionary = entries[0]
 	t.check(
-		first["planning"] and first["steering"],
-		"%s: both maps are NavBuilder.ready as the first NPC (%s) enters (planning %s, steering %s)"
-			% [what, first["npc"], first["planning"], first["steering"]],
+		first["settled"],
+		"%s: the world's nav is settled as the first NPC (%s) enters" % [what, first["npc"]],
 	)
 	t.check(
 		first["planning_house"] and first["steering_house"],

@@ -5,11 +5,15 @@ class_name WorldGenDistrictConfig
 ## `class_name` holder of `static var`s, read as `WorldGenDistrictConfig.<name>`; there is no
 ## instance and no autoload.
 
-## The asphalt between two blocks and round the grid (px across) and the sidewalk round each block
-## (px deep, past the block's edge: a tower's front wall stands on the block's edge, so this is the
-## pavement in front of its door).
-static var street_width: float = 200.0
+## The sidewalk round each block (px deep, past the block's edge: a tower's front wall stands on the
+## block's edge, so this is the pavement in front of its door).
 static var sidewalk: float = 80.0
+## The asphalt of each road (px across it). `road_widths_across`: the four met going across the
+## district, west to east, each running north-south. `road_widths_down`: the four met going down it,
+## north to south, each running west-east. Four each. A road wider than `tile_max` would be cut
+## across, into two floors side by side, each marked as a road of its own: keep each at most that.
+static var road_widths_across: Array[float] = [200.0, 200.0, 200.0, 200.0]
+static var road_widths_down: Array[float] = [200.0, 200.0, 200.0, 200.0]
 ## A street floor is no larger than this on a side (px): a floor is lit as one item, and Godot
 ## lights an item with at most 15 point lights, so a floor the lamps of a whole block reach would
 ## drop some.

@@ -139,10 +139,11 @@ func _check_approach(t: TestContext, walk: Dictionary) -> void:
 ## test's own polygon) runs through the kitchen; else why not, in words.
 func _view_only_route_crosses(t: TestContext, f: Dictionary, from: Vector2, to: Vector2) -> String:
 	var map: RID = NavWorld.map_of(t.world)
-	var region := NavBuilder.planning_region(map)
-	if region == null:
+	var nav := NavWorld.on(map)
+	if nav == null:
 		return "no planning region to measure on"
-	var avoid := NavBuilder.avoid_map(region, "keep_out_test_view_%s" % f["id"], [View.polygon(f)])
+	var avoid := NavBuilder.avoid_map(
+		nav.region, "keep_out_test_view_%s" % f["id"], [View.polygon(f)])
 	var waited := 0
 	while not NavBuilder.ready(avoid) and waited < 240:
 		await t.frames(1)

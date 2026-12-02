@@ -44,9 +44,9 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	var district := t.world.get("district") as Node2D
-	var region := t.world.find_children("NavRegion", "NavigationRegion3D", true, false)[0]
-	var updater := t.world.get_node("NavUpdater")
-	_tiles = NavBuilder.steering_regions(region as NavigationRegion3D)
+	var region: NavigationRegion3D = t.world.match_handle.nav.region
+	var updater: Node = t.world.match_handle.nav.updater
+	_tiles = NavBuilder.steering_regions(region)
 	var front := WorldGen.district_bounds(district).position + Vector2(CORNER_IN, CORNER_IN)
 	var stopped: Array[Node2D] = [t.actor(&"a"), t.actor(&"b"), t.actor(&"c")]
 	for i in stopped.size():
@@ -59,7 +59,7 @@ func run(t: TestContext) -> void:
 	t.actor(&"w").global_position = district.to_global(
 		(below.get_meta(NavTiles.RECT_META) as Rect2).get_center())
 	await t.seconds(2.0)  # the ticks that take them in
-	(updater.get_node("RebakeTimer") as Timer).wait_time = INTERVAL
+	updater.timer.wait_time = INTERVAL
 	var home := stopped[0].global_position
 	var baked := NavTiles.baked_total
 	for puppet in stopped:
@@ -75,7 +75,7 @@ func run(t: TestContext) -> void:
 		return
 	stopped[0].global_position = home  # back to what its tile landed with
 	var probe := TickProbe.new()
-	probe.watch(updater, district, region as NavigationRegion3D)
+	probe.watch(updater, district, region)
 	await t.until(func() -> bool: return probe.ticks >= 1, 1.0)
 	t.check(probe.ticks >= 1, "a tick came while the burst was open")
 	await t.until(func() -> bool: return probe.checked, 2.0)
@@ -124,7 +124,7 @@ class TickProbe extends RefCounted:
 		_updater = updater
 		_district = district
 		_region = region
-		(updater.get_node("RebakeTimer") as Timer).timeout.connect(_on_tick)
+		updater.timer.timeout.connect(_on_tick)
 
 	func _on_tick() -> void:
 		ticks += 1
@@ -135,7 +135,7 @@ class TickProbe extends RefCounted:
 		if _updater.ticking() or checked:
 			return
 		checked = true
-		var site := NavBuilder.site_of(_region, _district, WorldGen.district_rooms(_district))
+		var site := NavWorld.on(NavWorld.map_of(_district)).site
 		var in_play: Array[NavigationRegion3D] = _updater.tiles_in_play()
 		var due := NavTiles.due_tiles(
 			_region, site, NavBuilder.furniture_holes(_district),

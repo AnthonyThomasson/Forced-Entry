@@ -10,7 +10,7 @@ Tests: `tests/ui/overlay_toggles_test.gd` (the "Show on" row, `scope_changed`, t
 
 - `ENTRIES` rows are `{ flag, label, group, default }`; `flag` is the overlay node's `show_<x>` property name. The toggle bar, Main, `MatchBuilder.set_overlay`,
   the test runner and the Testing world all read the table. **A new overlay is one row here, its draw script in `scenes/ai/debug/` and a node in `scenes/ai/npc.tscn`.**
-- Three flags are global, not per NPC (`GLOBAL`, `is_global(flag)`): `NAV_HOLES` (`show_nav_holes`, the match's single `NavDebug`), `LEADERS` (`show_leaders`,
+- Three flags are global, not per NPC (`GLOBAL`, `is_global(flag)`): `NAV_HOLES` (`show_nav_holes`, the match's one holes overlay, `nav.overlay`), `LEADERS` (`show_leaders`,
   the single `LeaderOverlay`) and `PERF` (`show_perf`, the performance overlay).
 - `apply(npc, flags)` is the one loop that sets each `show_<x>` (or any other property by name: `text_in_world`, `brain_labels`) on the NPC's children that have it and
   redraws them. The spectator inspector applies a selection through it; `MatchBuilder` reaches it only through its scope gate (`domain-main`).
@@ -30,7 +30,7 @@ Tests: `tests/ui/overlay_toggles_test.gd` (the "Show on" row, `scope_changed`, t
   `scope_changed(scope)` announces the scope chosen, not the old button un-pressing. An **All (n/N)** button and each group header flip a whole set (all on unless already all on, then all off); every changed flag emits its own
   `overlay_toggled(flag, on)`, so no bulk path exists downstream. `RESERVED_WIDTH` is the screen width it occupies from the right edge; other widgets keep clear of it.
 - Routing of `overlay_toggled` in Main's `set_overlay` (which also saves the flip): `show_perf` goes to the `PerformanceOverlay`; in spectator mode an NPC flag goes to
-  `SpectatorInspector.set_flag`, so the selected NPC follows; the rest goes to `MatchBuilder.set_overlay` (interface 23: `show_nav_holes` → the `NavDebug`, `show_leaders`
+  `SpectatorInspector.set_flag`, so the selected NPC follows; the rest goes to `MatchBuilder.set_overlay` (interface 23: `show_nav_holes` → `nav.show_holes`, `show_leaders`
   → the `LeaderOverlay`, any other → the NPCs of the caller's scope through `OverlayRegistry.apply`). The Testing world's `set_overlay` routes the runner bar through the same function.
 - `scope_changed` reaches Main's `set_overlay_scope(scope)`, which saves it per mode in `Settings.overlay_scopes` and applies it at once, also paused: a spectator match through
   `SpectatorInspector.set_scope`, a played one through `MatchBuilder.set_overlay_scope(handle, flags, scope)` (Main keeps the scope; the handle holds none). The runner bar's reaches `TestWorld.set_overlay_scope` the same way.

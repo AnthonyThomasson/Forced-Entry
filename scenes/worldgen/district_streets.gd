@@ -34,6 +34,8 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			"crossings": piece["crossings"],
 			"glyphs": piece["glyphs"],
 		}
+		if piece.has("along_x"):
+			definition["marks"]["along_x"] = piece["along_x"]
 		if piece["kind"] == "lot":
 			definition["marks"]["bays"] = _bays(piece, layout["lots"], district_seed)
 		definition["tile_from"] = origin

@@ -24,10 +24,8 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.seconds(0.5)  # the first bake is applied a frame or two after the build
-	var region: NavigationRegion3D = t.world.find_children(
-		"NavRegion", "NavigationRegion3D", true, false,
-	)[0]
-	var map := region.get_navigation_map()
+	var nav: NavWorld = t.world.match_handle.nav
+	var map := nav.region.get_navigation_map()
 	if not t.require(NavBuilder.ready(map), "premise: the map answers"):
 		return
 	var blocked := NavBuilder.snap(map, SPOT)
@@ -43,7 +41,7 @@ func run(t: TestContext) -> void:
 	)
 	t.object(&"chair").global_position = Vector2(100, 100)
 	await t.frames(2)  # the chair's twin, which the holes are cut from, follows its body
-	NavRebake.rebake(region, t.world.house, t.rooms)
+	nav.rebake_now()
 	t.check(
 		await t.until(func(): return NavBuilder.snap(map, SPOT).distance_to(SPOT) < 1.0, 2.0),
 		"with the chair gone and the map re-baked the point snaps to itself",

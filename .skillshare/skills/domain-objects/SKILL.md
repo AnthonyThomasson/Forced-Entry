@@ -105,7 +105,7 @@ grid). `decal_layer.gd` is a plain holder of `[texture, rect, kind]` marks; the 
   carpet wears bald, concrete cracks and takes oil; grid marks snap to the painter's own numbers, `FloorPainter.row_px` /
   `cell_px` / `parquet_strip`), and with `ObjectArtWearConfig.wall_chance` a mark on the free stretch of wall beside it. Two layers,
   `FloorWear` and `WallWear`, built after every room's floor and walls so they draw over them; one node per room.
-- **The street's marks** (`street_marks.gd`, from the definition's `marks` `{ seed, lane, edges, crossings, glyphs, bays }`): sidewalk slabs,
+- **The street's marks** (`street_marks.gd`, from the definition's `marks` `{ seed, lane, edges, crossings, glyphs, along_x, bays }`): sidewalk slabs,
   cracks, stains, gum, weeds and the curb along `edges`; on a road the lane dashes, cracks, patches, oil, and gutter litter and puddles,
   and at a junction's end a worn zebra crossing with its stop line (`crossings`) and a lane number with an arrow (`glyphs`); a
   lot's bay lines (`bays`: `wear-meshes.md`). `laid(kind)` says where they went.

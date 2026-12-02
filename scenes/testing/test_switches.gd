@@ -6,7 +6,8 @@ extends RefCounted
 ##           in place of `child` targets the actor's controller child (the one with `control`,
 ##           interface 7); a prop may be an indexed path (`tuning:senses:vision_enabled`, set with
 ##           `set_indexed`);
-##   world:  { node, props }  — set each of `props` to `on` on that node of the built world;
+##   world:  { path, props }  — set each of `props` to `on` on the object found by reading the
+##           `:`-separated properties of `path` in turn from the built world;
 ##   static: [[Script, prop], …] — set each static var to `on`, restored after the test; a row
 ##           `[Script, prop, off_value]` is for a non-bool knob: on keeps its tuning, off sets
 ##           off_value.
@@ -79,7 +80,7 @@ static var ROWS := {
 	},
 	&"nav.rebake": {
 		"description": "The navmesh is re-carved as furniture is shoved around.",
-		"world": { "node": "NavUpdater", "props": ["enabled"] },
+		"world": { "path": "match_handle:nav:updater", "props": ["enabled"] },
 	},
 	&"audio.sound": {
 		"description": "Shots, impacts, footsteps and reloads make sound.",

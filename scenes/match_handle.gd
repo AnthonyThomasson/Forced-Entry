@@ -16,8 +16,8 @@ var rooms: Array = []
 var site_rooms: Array = []
 ## The house's doorways (`WorldGen.get_openings`).
 var openings: Array = []
-## The navigation-holes debug overlay.
-var nav_debug: Node2D = null
+## The world's nav (`NavWorld`, interface 9): its maps, holes overlay and re-baker.
+var nav: NavWorld = null
 ## The world's twin space (interface 29).
 var twins: TwinSpace = null
 ## Every character in the match in spawn order, the human last; the civilians are never among them.

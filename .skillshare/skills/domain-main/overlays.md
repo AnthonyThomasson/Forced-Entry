@@ -18,7 +18,7 @@ The overlay bar (`domain-ui` (`overlays.md`)) and Main's code behind it: `scenes
 
 ## Routing in `MatchBuilder`
 
-- `set_overlay(handle, flag, on, scope, extra := [])`: `NAV_HOLES` to the handle's `nav_debug` (`show_holes`, redrawn), `LEADERS` to its `leader_overlay` (`show_leaders`; a world with no squads has none), any other non-global flag to the
+- `set_overlay(handle, flag, on, scope, extra := [])`: `NAV_HOLES` to the handle's `nav` (`show_holes`), `LEADERS` to its `leader_overlay` (`show_leaders`; a world with no squads has none), any other non-global flag to the
   handle's `combatants` and `extra` through the one shared gate; `PERF` is not the match's.
 - `set_overlay_scope(handle, flags, scope, extra := [])` applies `flags` at once to the same NPCs. Neither stores `scope` (`all`, `defenders` or `invaders`): the caller keeps it and passes it each time.
 - **One gate:** `apply_overlays(npcs, flags, scope)`, which both route through, gives an NPC in the caller's `scope` `OverlayRegistry.apply` as given, every other NPC all-off,
