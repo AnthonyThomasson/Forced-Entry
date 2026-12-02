@@ -4,6 +4,7 @@ extends UnitSuite
 ## leaves the NPC on its beat, and each clause set alone wakes it. Dropping any one clause from the
 ## function fails the case that sets only it.
 
+const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 const Gait := preload("res://scenes/ai/behavior/behavior_gait.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
@@ -13,8 +14,8 @@ const DOORWAY := Vector2(500, 300)
 ## A gait on a resting behaviour: no leaf, the NPC far from the doorway.
 func _rest() -> Array:
 	var behavior: FakeBehavior = auto_free(FakeBehavior.new())
-	auto_free(behavior._character)
-	behavior._character.global_position = DOORWAY + Vector2(1000, 0)
+	auto_free(behavior.host.character)
+	behavior.host.character.global_position = DOORWAY + Vector2(1000, 0)
 	return [Gait.new(behavior), behavior]
 
 
@@ -45,11 +46,11 @@ func test_a_throw_wakes_it() -> void:
 
 
 func test_a_door_being_worked_wakes_it() -> void:
-	assert_bool(_wakes(func(b): b._loco.leaves.door = true)).is_true()
+	assert_bool(_wakes(func(b): b.host.loco.leaves.door = true)).is_true()
 
 
 func test_a_detour_round_a_refused_door_wakes_it() -> void:
-	assert_bool(_wakes(func(b): b._loco.leaves.detour = true)).is_true()
+	assert_bool(_wakes(func(b): b.host.loco.leaves.detour = true)).is_true()
 
 
 func test_a_grenade_evade_wakes_it() -> void:
@@ -61,14 +62,14 @@ func test_a_primed_ambusher_wakes_it() -> void:
 
 
 func test_a_blind_npc_wakes_it() -> void:
-	assert_bool(_wakes(func(b): b._character.stun.blind = true)).is_true()
+	assert_bool(_wakes(func(b): b.host.character.stun.blind = true)).is_true()
 
 
 func test_an_entry_approach_wakes_it_within_two_hundred_px_of_its_doorway() -> void:
 	var near := func(away: float) -> bool:
 		return _wakes(func(b):
 			b.task.primitive = &"entry"
-			b._character.global_position = DOORWAY + Vector2(away, 0)
+			b.host.character.global_position = DOORWAY + Vector2(away, 0)
 		)
 	assert_bool(near.call(Gait.ENTRY_FAR - 1.0)).is_true()
 	assert_bool(near.call(Gait.ENTRY_FAR + 1.0)).is_false()
@@ -154,27 +155,30 @@ class FakeEntry:
 		state.geo = { "pos": DOORWAY }
 
 
-## The character the gait reads: where it stands and its stun.
+## The character and the locomotion the gait reads (both nodes): where it stands, its stun and the
+## locomotion's leaves.
 class FakeCharacter:
 	extends Node2D
 	var stun := Part.new()
+	var leaves: Part
 
 
 ## The behaviour's side of the gait: the parts it reaches, all at rest.
-@warning_ignore("unused_private_class_variable")  # the gait under test reads them from outside
 class FakeBehavior:
 	extends Node
 	var task := RunningLeaf.new()
-	var _character := FakeCharacter.new()
+	var host := BehaviorHost.new()
 	var entry_run := FakeEntryRun.new()
-	var _loco := Part.new()
 	var grenades := Part.new()
 	var orders := Part.new()
 	var committed_now := false
 
 
 	func _init() -> void:
-		_loco.leaves = Part.new()
+		host.character = FakeCharacter.new()
+		host.loco = FakeCharacter.new()
+		host.loco.leaves = Part.new()
+		add_child(host.loco)
 
 
 	func committed() -> bool:

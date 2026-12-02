@@ -15,6 +15,8 @@ const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 const Orders := preload("res://scenes/ai/behavior/behavior_orders.gd")
 ## The entry claim's wire format (whether an entry leaf is a join).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
+## What its parts reach: the body, perception, locomotion, combat, watch.
+const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 ## The longest (s) an entry waits for the nav map its doorway's slots are laid on (`Entry.laid`),
 ## and the read of an ordered entry's way (the guard's `detour_first`) for the map round the
 ## doorway views, to be baked.
@@ -22,6 +24,8 @@ const ROUTE_WAIT := 2.0
 
 ## The behaviour it belongs to.
 var behavior: Node
+## What it reaches of the behaviour's body and modules; see behavior_host.gd.
+var host: BehaviorHost
 ## The doorway's choreography (`entry.gd`).
 var entry: RefCounted
 ## An ENTER leaf was adopted and its entry starts on the next tick (`tick`).
@@ -40,6 +44,7 @@ var _route_wait := 0.0
 
 func _init(npc_behavior: Node, npc_entry: RefCounted) -> void:
 	behavior = npc_behavior
+	host = npc_behavior.host
 	entry = npc_entry
 
 
@@ -139,7 +144,7 @@ func wait_for_map(delta: float, baking: bool) -> bool:
 	if not baking or _route_wait >= ROUTE_WAIT:
 		return false
 	_route_wait += delta
-	behavior._character.movement.move_input = Vector2.ZERO
+	host.character.movement.move_input = Vector2.ZERO
 	return true
 
 
@@ -203,7 +208,7 @@ func _begin_pending(delta: float) -> bool:
 		if StackClaim.is_join(task.params):
 			# No slot in its leader's stack (a dead end, E20): the join is refused and it follows
 			# again (LD24, LD25).
-			behavior._perception.orders.end(task.params.get("order_id"), "refused")
+			host.perception.orders.end(task.params.get("order_id"), "refused")
 		_finish()
 		return true
 	entry.hold_claim_back(paused == null
@@ -251,7 +256,7 @@ func _resume() -> void:
 	leaf.held = detour_leaf.held
 	leaf.tactic_timer = detour_leaf.tactic_timer
 	# The order's cap runs from here: the entry took the time it took.
-	leaf.commit_timer = behavior.tuning.decision.max_commit_time
+	leaf.commit_timer = host.tuning.decision.max_commit_time
 	behavior.task = leaf
 	pending = leaf.primitive == &"entry"
 	if leaf.primitive == &"throw":

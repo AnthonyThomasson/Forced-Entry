@@ -15,7 +15,7 @@ then ran; no run was marked `loaded`. Tails of two runs: `(load 3.30, 1 busy God
   copies, one 17-key `duplicate` per remembered character: 1.5 us), `react_to_grenades` 0.65 (0.58 is the escape plan: a spike on the
   frames a grenade is live, not a fixed cost), `follow_squad` 0.2, `process_events` 0.14, `house.take_in` 0.17.
 - `act`: `set_up_walk` 0.6 (`walk_bodies` 0.43: its `visible_points` rays), `apply_follow` 0.5 to 0.7 and `apply_move` 0.36 (the 4 to 5 walkers a frame:
-  100 to 160 us each, the nav agent's query, `_check` 19 us, `travel_point` 14 us), `entries.guard` 0.19, `apply_engage` 0.17.
+  100 to 160 us each, the nav agent's query, `check` 19 us, `travel_point` 14 us), `entries.guard` 0.19, `apply_engage` 0.17.
 - `anatomy.step` 1.9: `pose.update` 0.7 (arms 0.22, springs 0.19), `legs.update` 0.7 (`Rig.new` 0.4, the leg sweeps 0.26), the near-solid query 0.16,
   footsteps 0.15. `Hands._physics_process` 0.34 (17 us each) runs apart from the controller.
 - Not per NPC: the nav tick 0.28 (2 ms every 7th frame), the lighting `_process` 0.11, projectiles 0.05.
