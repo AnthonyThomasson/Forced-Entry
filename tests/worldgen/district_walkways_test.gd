@@ -8,6 +8,7 @@ extends GameTest
 ## pieces (`DistrictReads`, `WorldGen.get_streetlights`) and the crossings its floors drew.
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
+const Curbs := preload("res://tests/_worldgen/curb_probe.gd")
 ## `[seed, forced house plan]`.
 const WORLDS := [[1, ""], [2, ""], [3, "garage_home"]]
 ## A tower's body past its rooms: its wall (6) and the podium band (20).
@@ -24,6 +25,9 @@ const PAST := 8.0
 const SIDEWALK := 80.0
 ## A block's corners in turn round it, as fractions of its pavement's size.
 const CORNERS := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+
+## How many inner crossings, over all the worlds, run over a parking lane and over a kerb extension.
+var _parked := { "curb_lane": 0, "kerb": 0 }
 
 
 func describe() -> Dictionary:
@@ -198,6 +202,7 @@ func _check_edges(t: TestContext, label: String, edges: Array, district: Node2D)
 		"premise: %s has %d inner crossings" % [label, crossings.size()],
 	):
 		return
+	_note_parked(t, label, streets, crossings)
 	var carried := {}
 	for edge: Array in edges:
 		var used := {}
@@ -220,6 +225,28 @@ func _check_edges(t: TestContext, label: String, edges: Array, district: Node2D)
 			carried.get(strip, 0) == 1,
 			"%s: the crossing %s carries %d edges" % [label, strip, carried.get(strip, 0)],
 		)
+
+
+## Counts the `crossings` that run over a parking lane or a kerb extension (a floor of `streets`
+## with that role under it); each is one strip over the whole road and its parked side at least:
+## the road's driving width and a lane.
+func _note_parked(t: TestContext, label: String, streets: Array, crossings: Array) -> void:
+	for strip: Rect2 in crossings:
+		var over := streets.filter(
+			func(piece: Dictionary) -> bool: return (piece["rect"] as Rect2).intersects(strip),
+		)
+		for role: String in _parked:
+			if over.any(func(piece: Dictionary) -> bool: return piece["role"] == role):
+				_parked[role] += 1
+				_check_wide(t, "%s: the crossing %s over a %s" % [label, strip, role], strip)
+
+
+## The crossing `strip` is its road's driving width and a lane across at the least.
+func _check_wide(t: TestContext, at: String, strip: Rect2) -> void:
+	t.check(
+		maxf(strip.size.x, strip.size.y) >= Curbs.DRIVING + Curbs.LANE - 0.5,
+		"%s is not its road and lane wide" % at,
+	)
 
 
 ## The straight walk of `edge` enters no tower and passes no lamp closer than `LAMP_CLEAR`.
@@ -327,3 +354,5 @@ func run(t: TestContext) -> void:
 		_check_copy(t, label, district)
 		district.queue_free()
 		await t.frames(2)
+	for role: String in _parked:
+		t.check(_parked[role] > 0, "premise: the worlds cross a road with a %s" % role)

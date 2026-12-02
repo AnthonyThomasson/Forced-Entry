@@ -12,6 +12,7 @@ extends GameTest
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const Curbs := preload("res://tests/_worldgen/curb_probe.gd")
+const Digest := preload("res://tests/_worldgen/layout_digest.gd")
 const StreetMarks := preload("res://scenes/objects/decals/street_marks.gd")
 ## The seeds whose choices are swept, and the ones whose layouts and floors are checked.
 const SWEEP := 40
@@ -26,6 +27,22 @@ const BLOCK_SIDE := {
 	["down", 0]: Vector2.DOWN,
 	["down", 3]: Vector2.UP,
 }
+## The digest (`layout_digest.gd`) of each seed's whole layout as it was built before this ticket
+## (recorded from `cd74b57f`, the commit before it): with curbs off every one is built again.
+const BEFORE := {
+	1: 3_890_819_634,
+	2: 206_799_787,
+	3: 2_646_498_536,
+	4: 3_601_233_116,
+	5: 1_462_843_407,
+	7: 3_777_084_788,
+	8: 2_362_579_589,
+	11: 1_319_931_308,
+	16: 3_835_792_730,
+	33: 1_783_100_019,
+}
+## The longest a parked side's floor is (px): it is one lane wide, so a block's side is one floor.
+const LANE_TILE_MAX := 720.0
 ## A lane dash lies this near (px) its road tile's middle line.
 const MIDDLE := 6.0
 
@@ -191,6 +208,31 @@ func _check_floors(t: TestContext, district_seed: int, layout: Dictionary) -> vo
 		)
 	for tile: Dictionary in parked:
 		_check_parked(t, label, tile, roads, streets)
+	_check_lane_cuts(t, label, parked)
+
+
+## No parked-side floor is longer than `LANE_TILE_MAX`, and no two of one side and role lie end to
+## end unless together they are (a block's side that fits one floor is one).
+func _check_lane_cuts(t: TestContext, label: String, parked: Array) -> void:
+	for a: Dictionary in parked:
+		var length := Curbs.across(a["rect"], not a["along_x"])
+		t.check(
+			length <= LANE_TILE_MAX + 0.5,
+			"%s: a %s floor %s long" % [label, a["role"], length],
+		)
+		for b: Dictionary in parked:
+			if a["role"] != b["role"] or a["along_x"] != b["along_x"] or a == b:
+				continue
+			if Curbs.beside(a["rect"], b["rect"], a["along_x"]) != Vector2.ZERO:
+				continue
+			var joined := (a["rect"] as Rect2).merge(b["rect"])
+			var ends := Curbs.across(joined, not a["along_x"])
+			var whole := Curbs.across(joined, a["along_x"]) <= Curbs.LANE + 0.5
+			if whole and is_equal_approx(ends, length + Curbs.across(b["rect"], not a["along_x"])):
+				t.check(
+					ends > LANE_TILE_MAX,
+					"%s: two %s floors end to end make %s, one would do" % [label, a["role"], ends],
+				)
 
 
 ## The parked-side floor `tile`: its road tile, its width, the sidewalk past it and its curbs.
@@ -347,8 +389,15 @@ func _check_same_draws(
 		)
 
 
-## With the switch off no road is parked or widened and no floor is a lane or extension.
+## With the switch off no road is parked or widened and no floor is a lane or extension, and the
+## whole layout (every floor's rect, edges, marks and mark key, the lots, landings, shells) is the
+## one built before this ticket.
 func _check_off(t: TestContext) -> void:
+	for district_seed: int in BEFORE:
+		t.check(
+			Digest.of(_without_curbs(district_seed)) == BEFORE[district_seed],
+			"seed %d: curbs off, the layout is not the one built before" % district_seed,
+		)
 	for district_seed in [1, 2, 3, 5]:
 		var layout := _without_curbs(district_seed)
 		for axis: String in ["across", "down"]:
@@ -402,13 +451,15 @@ func _check_mouth(t: TestContext, district_seed: int, lot: Dictionary, streets: 
 ## (the tile's own halves), a parked side has no dash or glyph but its crossing over its width, and
 ## every crossing and glyph laid is a size the pre-warm paints.
 func _check_marks(t: TestContext, label: String, district: Node2D) -> void:
-	var tally := { "dashes": 0, "crossings": 0, "cold": {} }
+	var tally := { "dashes": 0, "crossings": 0, "kerb": 0, "cold": {} }
 	for piece: Dictionary in DistrictReads.get_district_street(district):
 		var layer: Node = piece["node"].get_node_or_null("StreetMarks")
-		if layer == null or not piece["role"] in ["road", "curb_lane"]:
+		if layer == null or not piece["role"] in ["road", "curb_lane", "kerb"]:
 			continue
 		var at := "%s: the %s at %s" % [label, piece["role"], piece["node"].position]
-		if piece["role"] == "curb_lane":
+		if piece["role"] == "kerb":
+			tally["kerb"] += _check_lane(t, at, piece["node"], layer)
+		elif piece["role"] == "curb_lane":
 			tally["crossings"] += _check_lane(t, at, piece["node"], layer)
 		elif Curbs.across_size(
 			piece["node"].size,
@@ -418,11 +469,13 @@ func _check_marks(t: TestContext, label: String, district: Node2D) -> void:
 		_note_cold(piece["node"], layer, tally["cold"])
 	t.check(tally["dashes"] > 0, "%s: no lane dashes on a parked road" % label)
 	t.check(tally["crossings"] > 0, "%s: no crossing over a parking lane" % label)
+	t.check(tally["kerb"] > 0, "%s: no zebra over a kerb extension" % label)
 	t.check(tally["cold"].is_empty(), "%s: painted cold: %s" % [label, tally["cold"].keys()])
 
 
-## The parking-lane floor `node` (marks `layer`) has no centre line or glyph and every crossing the
-## lane's width by the reach; how many crossings.
+## The parking-lane or kerb-extension floor `node` (marks `layer`) has no centre line or glyph and
+## every crossing the lane's width by the reach, painted (a kerb extension's zebra too, kerb to
+## kerb); how many crossings. A floor with a crossing entry has as many painted.
 func _check_lane(t: TestContext, at: String, node: Node2D, layer: Node) -> int:
 	var along_x: bool = node.marks["along_x"]
 	t.check(layer.laid("glyph").is_empty(), "%s has a lane glyph" % at)
@@ -433,7 +486,9 @@ func _check_lane(t: TestContext, at: String, node: Node2D, layer: Node) -> int:
 				and is_equal_approx(Curbs.across(mark, not along_x), Curbs.REACH),
 			"%s: its crossing is %s" % [at, mark.size],
 		)
-	return layer.laid("crossing").size()
+	var entries: Array = node.marks["crossings"]
+	t.expect_eq(layer.laid("crossing").size(), entries.size(), "%s: its zebras laid" % at)
+	return entries.size()
 
 
 ## Every crossing and glyph laid on `node` (marks `layer`) that the pre-warm does not paint is

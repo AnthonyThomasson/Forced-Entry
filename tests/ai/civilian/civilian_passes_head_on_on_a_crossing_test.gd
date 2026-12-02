@@ -4,9 +4,10 @@ extends GameTest
 
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 const CROSSINGS := 6
-## The seconds each crossing may take: the widest road of the district, with its parking lanes, is
-## about 600 px across.
-const CROSS_TIME := 20.0
+## The seconds each crossing may take. Measured over the six: 3.4 to 3.7 s over a plain road (280 px
+## of walk, sidewalk to sidewalk) and 6.9 to 9.1 s over a road with parking (525 to 670 px, its
+## lane or kerb extension and the sidewalk beyond); 12 s leaves a third over the longest.
+const CROSS_TIME := 12.0
 
 
 func describe() -> Dictionary:
@@ -15,7 +16,7 @@ func describe() -> Dictionary:
 		"description": "Two civilians walk at each other over six crossings in turn: both get "
 			+ "over each time, neither goes back, neither leaves the crossing.",
 		"tags": ["ai", "civilian", "district", "walkway", "crossing", "steering"],
-		"timeout": 200.0,
+		"timeout": 90.0,
 	}
 
 

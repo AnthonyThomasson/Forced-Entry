@@ -40,7 +40,8 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##            lot's design (`DistrictLots.draw`), if it has one.
 ##   lots:    the parking lot of each block that has one (`DistrictLots.place`), block by block.
 ##   streets: `{ kind, role, rect, block, edges, lane, crossings, glyphs, mark_key }` per floor,
-##            none larger than `tile_max` on a side: a tile of a block's sidewalk (`kind`
+##            none larger than `tile_max` on a side (a parked side's none longer than
+##            `WorldGenCurbConfig.lane_tile_max`): a tile of a block's sidewalk (`kind`
 ##            `sidewalk`, `block` its index; those wholly under the tower are left out), of its lot
 ##            (`kind` and `role` `lot`) or of that lot's driveway (`kind` `sidewalk`, `role`
 ##            `driveway`, no curb), of a road segment between two junctions or a junction (`kind`
@@ -50,9 +51,9 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##            beside it (`DistrictCurbs.runs`): a parking lane (`kind` `street`, `role` `curb_lane`,
 ##            the crossings of its junction ends, no glyph) or a kerb extension (`kind` `sidewalk`,
 ##            `role` `kerb`, `block` the block it borders, curbs on the sides that face asphalt, a
-##            crossing entry only for its landing). A road tile also carries `along_x`, whether its
-##            road runs along x: a wide road's tile may be wider than long, so its shape does not
-##            say. `mark_key` seeds the floor's marks: its index in
+##            a crossing entry at each junction end). A road tile also carries `along_x`, whether
+##            its road runs along x: a wide road's tile may be wider than long, so its shape does
+##            not say. `mark_key` seeds the floor's marks: its index in
 ##            the district without lots, so a lot reseeds no other floor (`_plain_keys`).
 ##   landings: the rects no lamp or clutter may stand in: each crossing and the sidewalk at both
 ##            ends of it.
@@ -423,7 +424,7 @@ static func _piece(kind: String, role: String, rect: Rect2, block: int, edges: A
 static func _tiles(pieces: Array, blocks: Array, district_seed: int, keys: Dictionary) -> Array:
 	var tiles: Array = []
 	for piece: Dictionary in pieces:
-		var counts := _counts(piece["rect"])
+		var counts := _counts(piece["rect"], _tile_limit(piece))
 		for tile: Dictionary in _cut(piece, counts):
 			if _under_tower(tile, blocks):
 				continue
@@ -435,11 +436,18 @@ static func _tiles(pieces: Array, blocks: Array, district_seed: int, keys: Dicti
 	return tiles
 
 
-## How many floors along x and y a piece on `rect` is cut into.
-static func _counts(rect: Rect2) -> Vector2i:
+## The most a floor of `piece` may measure on a side (px): a parked side's has a limit of its own.
+static func _tile_limit(piece: Dictionary) -> float:
+	if piece["role"] in ["curb_lane", "kerb"]:
+		return WorldGenCurbConfig.lane_tile_max
+	return WorldGenDistrictConfig.tile_max
+
+
+## How many floors along x and y a piece on `rect` is cut into, none longer than `limit`.
+static func _counts(rect: Rect2, limit := WorldGenDistrictConfig.tile_max) -> Vector2i:
 	return Vector2i(
-		maxi(1, ceili(rect.size.x / WorldGenDistrictConfig.tile_max)),
-		maxi(1, ceili(rect.size.y / WorldGenDistrictConfig.tile_max)),
+		maxi(1, ceili(rect.size.x / limit)),
+		maxi(1, ceili(rect.size.y / limit)),
 	)
 
 
@@ -460,21 +468,29 @@ static func _cut(piece: Dictionary, counts: Vector2i) -> Array:
 
 
 ## The mark key of `tile` of `counts`: that of its floor in the district without lots (`keys`), the
-## ends of a piece to the ends of that one's; `added` for a floor that district has not.
+## ends of a piece to the ends of that one's; `added` for a floor that district has not. Two kinds
+## of floor take a key of their place instead (`_own_key`): a parked side, which that district has
+## no slot for, and a junction a wider road cuts into more floors. Neither is made with curbs off.
 static func _mark_key(tile: Dictionary, counts: Vector2i, keys: Dictionary, added: int) -> int:
 	if not tile.has("slot"):
 		return added
 	var slot: Variant = tile["slot"]
-	var at: Vector2i = tile["at"]
-	# A floor the district without lots has no key for (a parked side, a junction a wider road cuts
-	# up) keeps one of its place. Only a road with parking makes one, so with curbs off none does.
-	var own := hash([slot, at.x, at.y])
 	if not keys.has([slot]):
-		return own
+		return _own_key(tile)
 	var plain: Vector2i = keys[[slot]]
+	var at: Vector2i = tile["at"]
 	var x := _plain_at(at.x, counts.x, plain.x)
 	var y := _plain_at(at.y, counts.y, plain.y)
-	return keys.get([slot, x, y], own)
+	var key: Variant = keys.get([slot, x, y])
+	if key != null:
+		return key
+	return _own_key(tile) if tile["role"] == "junction" else added
+
+
+## A key from the place of `tile` alone: its slot and which of its slot's floors it is.
+static func _own_key(tile: Dictionary) -> int:
+	var at: Vector2i = tile["at"]
+	return hash([tile["slot"], at.x, at.y])
 
 
 ## Which of `plain` floors along an axis floor `at` of `count` (never fewer) stands for: the last

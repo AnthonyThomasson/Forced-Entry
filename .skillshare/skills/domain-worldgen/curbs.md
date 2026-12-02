@@ -15,8 +15,10 @@ pinned worlds (seed-7 nav baseline, seed 98, the civilian indoors probes, `light
   Each parked side is a floor of its own beside it (`DistrictCurbs.runs`), `block` -1, `beside` the block it borders, along the same stretch of the road as
   the road tile. A **parking lane**: `kind` `street`, `role` `curb_lane`, a gutter on its sidewalk side (the road tile has none along it), the zebra over its
   width at each junction end (`marks.crossings`), no glyph. A **kerb extension** (`cut_in`): `kind` `sidewalk`, `role` `kerb`, a curb on the road side and at
-  an end by asphalt, a `crossings` entry that makes its landing only (a sidewalk draws none); the block's sidewalk drops its curb along a side the extension
+  an end by asphalt, a `crossings` entry at each junction end (its zebra is painted over the extension, kerb to kerb, and makes its landing); the block's sidewalk drops its curb along a side the extension
   covers whole. Across a lot driveway's mouth a `cut_in` is `curb_lane` asphalt, with a curb at each end of the extension (`_gaps`).
+- **Cut.** A parked side is cut at `WorldGenCurbConfig.lane_tile_max` (720), not `tile_max`: one lane wide, a block's side is one floor, not two (floors
+  cost per frame in a match: the civilian match's p95 measured 19.4 to 19.7 ms against 20.7 with the 360 cut, and 18.6 with curbs off).
 - **Crossings.** Every crossing, the lane's too, has its landing (the strip grown by `sidewalk` each side), so over a parked road the union spans the lane.
   The walkway graph is unchanged and its crossing edges only grow longer.
 - **Prewarm.** `DistrictPrewarm.street_requests` adds the driving width (crossing and lane glyph) and the lane's crossing (`SharedTextures.requests`'

@@ -16,3 +16,8 @@ static var driving_width: float = 300.0
 ## A parked side adds this much (px) beside the driving lanes: a parking lane, or the kerb
 ## extension of a cut-in road.
 static var lane: float = 145.0
+## A parked side is cut into floors of at most this length (px), not `WorldGenDistrictConfig`'s
+## `tile_max`: it is one lane wide, so a floor this long lies between the sidewalks' lamps of one
+## block's side and the next, well under the budget of lights a floor may be lit by, and a block's
+## side is one floor, not two (each floor is a body of the twin space and a node to light).
+static var lane_tile_max: float = 720.0

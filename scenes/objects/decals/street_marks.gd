@@ -8,17 +8,18 @@ extends "res://scenes/objects/decals/decal_layer.gd"
 ## patches and oil, and litter and puddles gathered in the gutter along `edges` (the sides by the
 ## sidewalk), the odd puddle out on the road. A road's marks may also carry `crossings`
 ## (`[{ side, reach }]`: a worn zebra crossing with its stop line at the road's end `side`, `reach`
-## px deep, the end a junction lies at) and `glyphs` (`[{ side, from, length, text }]`: a lane
-## number and an arrow on the approach to the junction at `side`, `from` px in from that end and
-## `length` long, in the lane heading for it). `along_x` says whether the piece's road runs along x;
-## a piece without it runs along its longer side. A parking lot's asphalt may carry `bays`
-## (`{ lines, worn, seed, origin }`: the rects of the lines painted between its bays in the lot's
-## frame, this floor `origin` px into it (none: its own frame); worn paint is faded, each line
-## broken and shortened, and the lot stained with 1-3 oil drips, all seeded by the lot's `seed`
-## (none: the marks' `seed`), so a lot's floors wear as one). Data only (the 3D render lays the
-## marks, `wear_mesh.gd`; the kerb and the bay lines are the street mesh's own), registers nothing;
-## `laid` says where the crossings, glyphs, bay lines and bay stains went. Tuning:
-## ObjectArtStreetConfig, ObjectArtCrossingConfig, ObjectArtRoadGlyphConfig, ObjectArtBayConfig.
+## px deep, the end a junction lies at; a kerb extension's strip beside a road carries them too) and
+## `glyphs` (`[{ side, from, length, text }]`: a lane number and an arrow on the approach to the
+## junction at `side`, `from` px in from that end and `length` long, in the lane heading for it).
+## `along_x` says whether the piece's road runs along x; a piece without it runs along its longer
+## side. A parking lot's asphalt may carry `bays` (`{ lines, worn, seed, origin }`: the rects of the
+## lines painted between its bays in the lot's frame, this floor `origin` px into it (none: its own
+## frame); worn paint is faded, each line broken and shortened, and the lot stained with 1-3 oil
+## drips, all seeded by the lot's `seed` (none: the marks' `seed`), so a lot's floors wear as one).
+## Data only (the 3D render lays the marks, `wear_mesh.gd`; the kerb and the bay lines are the
+## street mesh's own), registers nothing; `laid` says where the crossings, glyphs, bay lines and bay
+## stains went. Tuning: ObjectArtStreetConfig, ObjectArtCrossingConfig, ObjectArtRoadGlyphConfig,
+## ObjectArtBayConfig.
 
 const ObjectArt = preload("res://scenes/objects/art/object_art.gd")
 ## Litter gathers within this many px of the curb.
@@ -58,6 +59,7 @@ func setup_marks(
 	if _sidewalk:
 		_slabs(rng, tile_offset)
 		_walk_wear(rng)
+		_crossings(rng, marks.get("crossings", []))
 	else:
 		if marks.get("lane", false):
 			_lane(rng)
