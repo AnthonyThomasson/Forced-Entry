@@ -1,25 +1,46 @@
 extends GameTest
 ## A floor of a district's size is baked in bands side by side on threads (`NavBands`), and the
-## bands make one floor: the same area as a bake in one piece, the same routes (a route may differ
-## by a cell: the baker cuts the floor into regions a different way near a seam, and a contour's
-## corner moves by up to 0.8 cells), and a seam is welded: two polygon edges that overlap along it
-## are one edge to the server (the same two ends), so a walker crosses it where both bands'
-## floors are walkable, with no pass joining free edges (`NavSource.tune_map`).
+## bands make one floor: the same area as a bake in one piece (to a few millionths: a contour's
+## corner moves by up to 0.8 cells), a seam is welded (two polygon edges that overlap along it
+## are one edge to the server, the same two ends, so a walker crosses it where both bands' floors
+## are walkable, with no pass joining free edges: `NavSource.tune_map`), every point of the floor
+## answers a closest-point query with itself (a polygon the weld re-fanned still holds its inside:
+## `NavMerge.fan_first`), and no route one map walks is lost on the other.
+## The server's A* picks a corridor of polygons by their edges' middles, so two meshes of one floor
+## (the baker cuts it into regions another way near a seam) answer the same question with routes
+## about 10 to 30% apart, either way, where the corridors differ: a route that crosses a seam
+## crosses it at one of the pieces its edge was split into, which is not always where the straight
+## line does (a 500 to 850 px walk across a seam came out 5 to 27% longer in one of the seeds; the
+## 12 px crossings every 48 px along the seams are the same walk, `_check_crossings`). So the
+## length of a route between two rooms has only a loose bound, a sanity check on the weld, and the
+## strict checks are the ones a corridor cannot move.
 
 const Seams := preload("res://tests/_navigation/seam_probe.gd")
 const SEED := 424_242
-## What a straight walk across a seam may differ by (px) between the two bakes: a cell of the
-## bake's grid.
-const ROUTE_SLACK := 4.0
-## The most a route between rooms may differ by between the two bakes, as a part of its length.
-const ROUTE_RATIO := 1.1
+## What a straight walk across a seam may differ by (px) between the two bakes: half a cell of the
+## bake's grid (measured: 1.3 at most over seven seeds).
+const ROUTE_SLACK := 2.0
+## What a route between two rooms may differ by between the two bakes, as a part of its length: a
+## sanity bound on the corridor's spread (measured: 0.86 to 1.32), not a check of the weld.
+const ROUTE_RATIO := 1.4
 ## How many room middles routes are asked between (every ordered pair is a route).
 const SPOTS := 24
 ## How far apart (px) along a seam the probes crossing it are, and how far each stands from it.
 const PROBE_STEP := 48.0
 const PROBE_OUT := 12.0
-## The most the two bakes' areas may differ by, as a part of the one-piece bake's.
-const AREA_SLACK := 0.002
+## The most the two bakes' areas may differ by, as a part of the one-piece bake's (measured: 7e-5
+## at most over seven seeds).
+const AREA_SLACK := 0.0002
+## How near (px) a point is to be to its own closest point on the map, to be on it, and how far
+## (px) into a polygon from its seam edge a point is put.
+const ON_MAP := 0.5
+const INSET := 1.0
+
+## The maps of the one-piece bake and of the bands' (`_map_of`), and where the plan's origin is
+## in the world.
+var _one: RID
+var _many: RID
+var _origin: Vector2
 
 
 func describe() -> Dictionary:
@@ -33,8 +54,13 @@ func describe() -> Dictionary:
 
 
 func configure(s: TestSetup) -> void:
-	s.district(SEED)
+	s.district(_seed())
 	s.switch(&"nav.rebake", false)
+
+
+## The district's seed.
+func _seed() -> int:
+	return SEED
 
 
 func run(t: TestContext) -> void:
@@ -54,7 +80,13 @@ func run(t: TestContext) -> void:
 	var lines := NavBands.lines_of(box, count)
 	_check_area(t, whole, banded)
 	_check_welded(t, banded, lines)
-	await _check_routes(t, planning, whole, banded, lines)
+	_one = _map_of(planning, whole)
+	_many = _map_of(planning, banded)
+	await t.frames(3)
+	_origin = NavPlan.global_of(planning, Vector2.ZERO)
+	_check_on_the_map(t, banded, lines)
+	_check_routes(t, WorldGen.district_rooms(district))
+	_check_crossings(t, planning, lines)
 
 
 ## A bake of the district's planning job in `bands` bands (0: as many as it wants).
@@ -145,22 +177,65 @@ func _edges_on(
 				below.append(edge)
 
 
-## The same routes on the two bakes: between room middles, and across each seam.
-func _check_routes(
-	t: TestContext,
-	planning: NavigationRegion3D,
-	whole: NavigationPolygon,
-	banded: NavigationPolygon,
-	lines: PackedFloat64Array,
+## Every polygon's middle, and a point just inside each seam edge, is on the bands' map: a query
+## there answers with the point itself. (A polygon the weld re-fanned that the server's fan from its
+## first vertex loses part of would answer with a point on the map's edge.)
+func _check_on_the_map(
+	t: TestContext, banded: NavigationPolygon, lines: PackedFloat64Array,
 ) -> void:
-	var rooms := WorldGen.district_rooms(t.world.district)
-	var one := _map_of(planning, whole)
-	var many := _map_of(planning, banded)
-	await t.frames(3)
+	var middles := 0
+	var inset := 0
+	var off: Array[Vector2] = []
+	var vertices := banded.vertices
+	for i in banded.get_polygon_count():
+		var ring := banded.get_polygon(i)
+		var middle := Vector2.ZERO
+		for index in ring:
+			middle += vertices[index] / ring.size()
+		middles += 1
+		if not _on_map(middle):
+			off.append(middle)
+		for k in ring.size():
+			var p := vertices[ring[k]]
+			var q := vertices[ring[(k + 1) % ring.size()]]
+			if _seam_of(lines, p, q) < 0:
+				continue
+			inset += 1
+			var near := (p + q) * 0.5 + (middle - (p + q) * 0.5).normalized() * INSET
+			if not _on_map(near):
+				off.append(near)
+	t.check(
+		middles > 100 and inset > 10,
+		"premise: points to ask about (%d, %d)" % [middles, inset],
+	)
+	t.check(
+		off.is_empty(),
+		"every polygon's middle and a point inside each seam edge is on the bands' map; not: %s"
+			% [off.slice(0, 4)],
+	)
+
+
+## The inner line of `lines` that the edge `p` to `q` lies on, -1 for none.
+func _seam_of(lines: PackedFloat64Array, p: Vector2, q: Vector2) -> int:
+	for i in range(1, lines.size() - 1):
+		if absf(p.y - lines[i]) < 0.01 and absf(q.y - lines[i]) < 0.01:
+			return i
+	return -1
+
+
+## Whether the bands' map has `point` (a plan point of the region) on it.
+func _on_map(point: Vector2) -> bool:
+	var world := _origin + point
+	return NavPlan.closest(_many, world).distance_to(world) < ON_MAP
+
+
+## The same routes on the two bakes, between room middles: none is lost, and the lengths are the
+## same within the corridor's spread (`ROUTE_RATIO`).
+func _check_routes(t: TestContext, rooms: Array) -> void:
 	var spots: Array[Vector2] = []
 	for i in range(0, rooms.size(), maxi(1, int(rooms.size() / float(SPOTS)))):
-		spots.append(NavPlan.closest(one, (rooms[i]["rect"] as Rect2).get_center()))
-	var asked := _ratios(Seams.all_pairs(one, spots), Seams.all_pairs(many, spots))
+		spots.append(NavPlan.closest(_one, (rooms[i]["rect"] as Rect2).get_center()))
+	var asked := _ratios(Seams.all_pairs(_one, spots), Seams.all_pairs(_many, spots))
 	t.check(
 		asked["reach"] == 0
 		and asked["worst"] <= ROUTE_RATIO
@@ -169,13 +244,19 @@ func _check_routes(
 			% [spots.size() * spots.size(), asked["reach"]]
 		+ "%.3f to %.3f of the one-piece bake's length" % [asked["best"], asked["worst"]],
 	)
-	var crossings := _crossings(one, planning, lines)
+
+
+## Straight crossings of each seam are walked alike by the two maps.
+func _check_crossings(
+	t: TestContext, planning: NavigationRegion3D, lines: PackedFloat64Array,
+) -> void:
+	var crossings := _crossings(_one, planning, lines)
 	if not t.require(
 		crossings.size() > 10,
 		"premise: probes cross the seams (%d)" % crossings.size(),
 	):
 		return
-	var walked := Seams.compare(Seams.both_ways(one, crossings), Seams.both_ways(many, crossings))
+	var walked := Seams.compare(Seams.both_ways(_one, crossings), Seams.both_ways(_many, crossings))
 	t.check(
 		walked["reach"] == 0 and walked["detour"] <= ROUTE_SLACK,
 		"%d crossings of a seam: %d reached by one bake only, the longest detour %.2f px"
@@ -185,9 +266,7 @@ func _check_routes(
 
 ## How the answers `many` compare with `one`: `{ reach, best, worst }`, how many one finds a path
 ## to the end for and the other does not, and the least and the greatest length of a route in
-## `many` as a part of the same route's in `one`. Which polygons a route goes through is the
-## server's search over the mesh, so it differs from a mesh to the other by a few percent either
-## way, though both are the floor's shortest path to within that.
+## `many` as a part of the same route's in `one`.
 func _ratios(one: Array[PackedVector2Array], many: Array[PackedVector2Array]) -> Dictionary:
 	var out := { "reach": 0, "best": 1.0, "worst": 1.0 }
 	for i in one.size():

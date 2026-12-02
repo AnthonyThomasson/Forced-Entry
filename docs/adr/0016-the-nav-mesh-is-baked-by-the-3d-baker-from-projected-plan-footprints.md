@@ -4,7 +4,7 @@
 of the walls' and holes' outlines, on a 1 px map cell grid (the 2D baker's). The sim's walls and pieces are 3D twins now ([ADR 0014](0014-twin-staging-and-plan-space.md)) and the
 nav domain reads their plan footprints ([ADR 0010](0010-doors-are-driven-bodies-left-out-of-the-nav-bake.md), `domain-navigation` `twins.md`), but the bake itself stayed 2D.
 
-**Decision.** Every bake (planning, steering tile, ring, avoid map) is made by `NavigationServer3D.bake_from_source_geometry_data` (`NavSource.bake_polygon`): the
+**Decision.** Every bake (planning, steering tile, ring, avoid map) is made by `NavigationServer3D.bake_from_source_geometry_data` (`NavSource.bake_polygon`; a floor over 6e6 px² is baked as 2 to 4 bands side by side on threads and welded along the seams, `NavBands`, #295: the voxel baker's cost grows with the floor's area, 142 of a lots district's ~190 ms): the
 walkable outlines are the floor of a plan-space world `(x, 0, z)`, each wall or hole footprint is a *projected obstruction* standing on it, so no height of a
 lintel, a door or a piece can close a doorway or leave a walkable top. The voxel grid is 4 px (`NavSource.CELL_SIZE`) laid on the world's grid, and the map's
 `3d/default_cell_size` is 4 so the server merges the mesh's edges by the same cell. The regions, the maps and every query (`ready`, `snap`, `route`,

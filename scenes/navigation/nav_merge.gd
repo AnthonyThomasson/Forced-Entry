@@ -122,7 +122,7 @@ static func _union(
 	else:
 		ring.append_array(b.slice(first))
 		ring.append_array(b.slice(0, nb - 2 - (nb - first)))
-	if _fan_start(vertices, ring) < 0:
+	if fan_start(vertices, ring) < 0:
 		return PackedInt32Array()
 	return ring
 
@@ -150,7 +150,7 @@ static func _turns(
 ## `ring` turned to start where the server's fan from the first vertex has no flat triangle, or
 ## `ring` as it is when no start does.
 static func fan_first(vertices: PackedVector2Array, ring: PackedInt32Array) -> PackedInt32Array:
-	var start := _fan_start(vertices, ring)
+	var start := fan_start(vertices, ring)
 	if start <= 0:
 		return ring
 	return ring.slice(start) + ring.slice(0, start)
@@ -162,7 +162,7 @@ static func fan_first(vertices: PackedVector2Array, ring: PackedInt32Array) -> P
 ## before the first is straight (a point 8 px inside a 12-corner polygon was 8 px off the map, and
 ## which start is flat shows in a standalone mesh of that ring: only the ones whose first three
 ## vertices are on a line). A start is good when both its neighbours are real corners.
-static func _fan_start(vertices: PackedVector2Array, ring: PackedInt32Array) -> int:
+static func fan_start(vertices: PackedVector2Array, ring: PackedInt32Array) -> int:
 	var n := ring.size()
 	for i in n:
 		if _corner(vertices, ring, (i + 1) % n) and _corner(vertices, ring, (i + n - 1) % n):

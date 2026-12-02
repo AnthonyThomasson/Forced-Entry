@@ -110,8 +110,8 @@ static func _give_back(helping: int) -> void:
 
 ## The bands' meshes (`parts`, in band order, cut at `lines`) as one: vertices concatenated, the
 ## ones of two bands on a seam made one, and every polygon edge on a seam split at all the
-## vertices that seam has (a polygon so changed is turned to where the server's fan wants it,
-## `NavMerge.fan_first`). `{ vertices, polygons }`.
+## vertices that seam has (a polygon so changed is cut into pieces the server's fan takes whole,
+## `_pieces`). `{ vertices, polygons }`.
 static func join(parts: Array, lines: PackedFloat64Array) -> Dictionary:
 	var pooled := _pooled(parts, lines)
 	var vertices := PackedVector2Array(pooled["vertices"])
@@ -120,7 +120,10 @@ static func join(parts: Array, lines: PackedFloat64Array) -> Dictionary:
 	var polygons: Array[PackedInt32Array] = []
 	for ring: PackedInt32Array in pooled["rings"]:
 		var split := _split(vertices, seam_of, pooled["seen"], cuts, ring)
-		polygons.append_array(_capped(vertices, seam_of, split))
+		if split.size() == ring.size():
+			polygons.append(ring)
+		else:
+			polygons.append_array(_pieces(vertices, split))
 	return { "vertices": vertices, "polygons": polygons }
 
 
@@ -184,39 +187,67 @@ static func _seam_at(lines: PackedFloat64Array, y: float) -> int:
 	return -1
 
 
-## `ring` as it is when it has no more than `NavMerge.MAX_CORNERS` vertices, else convex pieces of
-## it that have: each is the vertex farthest from the seam it lies on and a run of the others, so
-## none is flat. (A seam edge split at many vertices is what makes a ring so long.)
-static func _capped(
-	vertices: PackedVector2Array,
-	seam_of: PackedInt32Array,
-	ring: PackedInt32Array,
+## `ring` as it is (turned to where the server's fan wants it: `NavMerge.fan_first`) when it has no
+## more than `NavMerge.MAX_CORNERS` vertices and some start of it has no flat triangle, else convex
+## pieces of it that have: it is cut along a chord, each side again if need be. (A seam edge split
+## at many vertices makes a long ring, and a rectangle with straight runs of vertices on two of its
+## sides has no start at all: the server loses such a polygon, a point inside it answers with one on
+## the seam.)
+static func _pieces(
+	vertices: PackedVector2Array, ring: PackedInt32Array,
 ) -> Array[PackedInt32Array]:
 	var pieces: Array[PackedInt32Array] = []
-	if ring.size() <= NavMerge.MAX_CORNERS:
-		pieces.append(ring)
+	var chord := Vector2i(-1, -1)
+	if ring.size() > 3 and (
+		ring.size() > NavMerge.MAX_CORNERS or NavMerge.fan_start(vertices, ring) < 0
+	):
+		chord = _chord(vertices, ring)
+	if chord.x < 0:
+		pieces.append(NavMerge.fan_first(vertices, ring))
 		return pieces
-	var line := 0.0
-	for index in ring:
-		if seam_of[index] >= 0:
-			line = vertices[index].y
-	var apex := 0
-	for i in ring.size():
-		if absf(vertices[ring[i]].y - line) > absf(vertices[ring[apex]].y - line):
-			apex = i
-	var turned := ring.slice(apex) + ring.slice(0, apex)
-	var from := 1
-	while from < turned.size() - 1:
-		var to := mini(from + NavMerge.MAX_CORNERS - 2, turned.size() - 1)
-		var piece := PackedInt32Array([turned[0]])
-		piece.append_array(turned.slice(from, to + 1))
-		pieces.append(NavMerge.fan_first(vertices, piece))
-		from = to
+	pieces.append_array(_pieces(vertices, ring.slice(chord.x, chord.y + 1)))
+	pieces.append_array(_pieces(vertices, ring.slice(chord.y) + ring.slice(0, chord.x + 1)))
 	return pieces
 
 
-## `ring` with the seam vertices in `cuts` inserted into each of its edges that lies on a seam,
-## else `ring` itself. `seen` holds the seam vertices' indexes (by position).
+## The positions `(i, j)` in `ring` of the ends of the chord that cuts it most evenly in two,
+## leaving out a chord that runs along a straight side; (-1, -1) for none.
+static func _chord(vertices: PackedVector2Array, ring: PackedInt32Array) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var widest := ring.size()
+	var n := ring.size()
+	for i in n:
+		for j in range(i + 2, n):
+			if j - i > n - 2:
+				continue
+			var larger := maxi(j - i + 1, n - (j - i) + 1)
+			if larger < widest and not _straight(vertices, ring, i, j):
+				widest = larger
+				best = Vector2i(i, j)
+	return best
+
+
+## Whether the vertices of `ring` from position `i` to `j`, or from `j` round to `i`, lie on one
+## straight line (the chord `i`-`j` is a side of the polygon, not a cut across it).
+static func _straight(
+	vertices: PackedVector2Array, ring: PackedInt32Array, i: int, j: int,
+) -> bool:
+	var a := vertices[ring[i]]
+	var b := vertices[ring[j]]
+	var inside := true
+	var outside := true
+	for k in ring.size():
+		var off := absf((b - a).cross(vertices[ring[k]] - a))
+		if off > NavMerge.STRAIGHT:
+			if k > i and k < j:
+				inside = false
+			else:
+				outside = false
+	return inside or outside
+
+
+## `ring` with the seam vertices in `cuts` inserted into each of its edges that lies on a seam
+## (`ring` itself, as a copy, when none is). `seen` holds the seam vertices' indexes (by position).
 static func _split(
 	vertices: PackedVector2Array,
 	seam_of: PackedInt32Array,
@@ -232,9 +263,7 @@ static func _split(
 		out.append(a)
 		if seam_of[a] >= 0 and seam_of[a] == seam_of[b]:
 			out.append_array(_between(vertices, seen, cuts[seam_of[a]], a, b))
-	if out.size() == n:
-		return ring
-	return NavMerge.fan_first(vertices, out)
+	return out
 
 
 ## The indexes of the seam vertices in `xs` strictly between vertices `a` and `b` (both on that
