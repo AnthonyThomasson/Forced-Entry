@@ -28,8 +28,11 @@ pinned worlds (seed-7 nav baseline, seed 98, the civilian indoors probes, `light
   `margin`: the lot driveway mouths (`_gaps`), the strips of every tower's door zones across the lane (`HouseSpawner.door_zones`, the
   strips the street lamps keep off, found without building the tower) and where a tower's body (rooms grown by the podium band and
   margin) would be in a bay's door band (`door_band` 55 past the lane's outer edge: a podium nearer than the door's reach stops the
-  door). `fill(free, required, rng)` lays groups of `group_sizes` bays with `gaps` between and the whole slid along the stretch:
-  `required` (the variants the side lacks, shuffled) first where they fit, else by `variant_weights` among those that fit.
+  door). `fill(free, required, rng, ahead)` lays groups of `group_sizes` bays with `gaps` between and the whole slid along the stretch:
+  `required` (the variants the side lacks, shuffled) first where they fit, else by `variant_weights` among those that fit. It keeps
+  the room for what `required` still holds in this stretch and the `ahead` ones (`_placeable`: a group runs on past its drawn size,
+  a gap shrinks to its least, when it must), so a side whose stretches can hold one bay of each variant has all three
+  (`docs/parking.md` P16; `bay_sides` in the layout: `{ road, toward, free, variants }`).
   A bay is `bay_lengths[variant]` along the curb by the whole `lane`; its `facing` is `TRAFFIC[toward]`, the lane's right-hand
   direction (the lane the glyphs lie in). Records `{ rect, center, facing, variant, kind "curb", block, road }` (`road` 0 to 3 the
   roads along y, 4 to 7 along x); `bands` one door band `Rect2` per bay. `DistrictLayout.compute` reports them as

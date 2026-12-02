@@ -7,8 +7,9 @@ extends "res://tests/navigation/bands_weld_the_floor_test.gd"
 ## holes only), so it is the baker's corridor across the seam that moved.
 ## `ROUTE_SLACK` (2.0, from seven seeds at 1.3 at most) is under-calibrated whatever the curbs do:
 ## seed 14 fails it with curbside parking OFF (its longest detour is 9.94 px), and seed 3 with
-## parking on measures 16 px. The two seeds pinned off here are kept off so they stay within the
-## slack, not because parking breaks them; the slack is not recalibrated in this ticket.
+## parking on measures 16 px (both measured by hand: no test runs seeds 14 or 3). This seed stays
+## off so it stays within the slack, not because parking breaks it; the slack is not recalibrated
+## in this ticket. Seed 7 ran pinned off too and passes with parking now.
 ## Seeds 1 and 424242 are checked with parking.
 
 const SWEEP_SEED := 23

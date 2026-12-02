@@ -40,8 +40,6 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
-	# The lots alone: the curb bays have their own tests (`worldgen/district_curbs_clear`).
-	s.switch(&"worldgen.curbs", false)
 
 
 ## 2 or 3 lots on different blocks, and every bay one of some lot's.
@@ -313,7 +311,8 @@ func _check_unchanged(
 	compared: Dictionary,
 ) -> void:
 	t.check(
-		DistrictReads.get_lots(plain).is_empty() and DistrictReads.get_bays(plain).is_empty(),
+		(DistrictReads.get_lots(plain).is_empty()
+				and Lots.lot_bays(DistrictReads.get_bays(plain)).is_empty()),
 		"%s: lots off still has lots" % label,
 	)
 	var taken: Array = DistrictReads.get_lots(district).map(
@@ -410,7 +409,7 @@ func _check_kept(
 ## Every lot of `district` and its bays; what it has is noted in `seen`.
 func _check_lots(t: TestContext, label: String, district: Node2D, seen: Dictionary) -> void:
 	var lots := DistrictReads.get_lots(district)
-	var bays := DistrictReads.get_bays(district)
+	var bays := Lots.lot_bays(DistrictReads.get_bays(district))
 	_check_count(t, label, lots, bays)
 	var towers := DistrictReads.get_towers(district)
 	var streets := DistrictReads.get_district_street(district)
@@ -435,10 +434,14 @@ func run(t: TestContext) -> void:
 			var again := WorldGen.generate_district(district_seed, "", District.ENTRANCE, t.world)
 			_check_same(t, label, district, again)
 			again.queue_free()
-			var plain := Lots.without_lots(district_seed, "", t.world)
-			_check_unchanged(t, label, district, plain, compared)
-			_check_road_marks(t, label, [district, plain])
+			# Parking is laid round a lot's driveway, so what lots alone change is compared
+			# between two districts built without it.
+			var lots_only := Lots.built(district_seed, "", t.world, true, false)
+			var plain := Lots.without_lots(district_seed, "", t.world, false)
+			_check_unchanged(t, label, lots_only, plain, compared)
+			_check_road_marks(t, label, [lots_only, plain])
 			plain.queue_free()
+			lots_only.queue_free()
 		district.queue_free()
 		await t.frames(2)
 	_check_seen(t, seen)

@@ -12,9 +12,16 @@ static func meet(a: Rect2, b: Rect2) -> bool:
 	return a.grow(-0.5).intersects(b.grow(-0.5))
 
 
-## The bays of `bays` (`DistrictReads.get_bays`) on `block`.
+## The lots' bays among `bays` (`DistrictReads.get_bays`, which also holds the roads' curb bays,
+## `kind` "curb", `docs/parking.md` P13): a lot's rules read these.
+static func lot_bays(bays: Array) -> Array:
+	return bays.filter(func(bay: Dictionary) -> bool: return bay["kind"] == "lot")
+
+
+## The lot bays of `bays` (`DistrictReads.get_bays`) on `block`: a road's curb bay beside the block
+## is not its lot's.
 static func bays_of(bays: Array, block: int) -> Array:
-	return bays.filter(func(bay: Dictionary) -> bool: return bay["block"] == block)
+	return lot_bays(bays).filter(func(bay: Dictionary) -> bool: return bay["block"] == block)
 
 
 ## The pavement of block `block`: the bounds of every street piece of that block.
@@ -26,17 +33,39 @@ static func pavement(streets: Array, block: int) -> Rect2:
 	return out
 
 
-## The district of `district_seed` built under `parent` with lots off.
-static func without_lots(district_seed: int, force_plan: String, parent: Node) -> Node2D:
-	var was := WorldGenLotConfig.enabled
-	WorldGenLotConfig.enabled = false
+## The district of `district_seed` built under `parent` with lots off, and with the curbside
+## parking `curbs` says (a lot's rules compare a district with its lots against one without them,
+## and parking is laid round a lot's driveways, so that comparison is made without it).
+static func without_lots(
+	district_seed: int,
+	force_plan: String,
+	parent: Node,
+	curbs := true,
+) -> Node2D:
+	return built(district_seed, force_plan, parent, false, curbs)
+
+
+## The district of `district_seed` built under `parent` with its lots on or off (`lots`) and its
+## curbside parking on or off (`curbs`), the switches put back.
+static func built(
+	district_seed: int,
+	force_plan: String,
+	parent: Node,
+	lots: bool,
+	curbs: bool,
+) -> Node2D:
+	var lots_were := WorldGenLotConfig.enabled
+	var curbs_were := WorldGenCurbConfig.enabled
+	WorldGenLotConfig.enabled = lots
+	WorldGenCurbConfig.enabled = curbs
 	var district := WorldGen.generate_district(
 		district_seed,
 		force_plan,
 		District.ENTRANCE,
 		parent,
 	)
-	WorldGenLotConfig.enabled = was
+	WorldGenLotConfig.enabled = lots_were
+	WorldGenCurbConfig.enabled = curbs_were
 	return district
 
 

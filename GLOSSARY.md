@@ -117,6 +117,11 @@ otherwise. A parked road is built wider by a parking lane per parked side; the r
 driving width alone.
 _Avoid_: road width (the built width, with the parking lanes)
 
+**Door band**:
+The strip of sidewalk past a curb bay, the bay's length by 55 px (`door_band`): a parked car's kerb-side door reaches 54 px out and
+whoever steps out stands within it. Lamps and clutter keep out of it, and a bay whose band would meet a tower's body is not laid.
+_Avoid_: door zone (a tower doorway's, `StreetLamps.door_zones`)
+
 **Junction approach**:
 The stretch of a road segment at each end that no curb bay stands in: the crossing (58 px) plus `approach` (60 px) from the
 junction, so a bay never blocks a crossing or a turn.

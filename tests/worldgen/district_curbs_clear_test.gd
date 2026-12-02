@@ -20,6 +20,8 @@ const LENGTHS := { "compact": 250.0, "standard": 280.0, "large": 320.0 }
 const APPROACH := 118.0
 ## A car's kerb-side door reaches 54.06 px out; the band over the sidewalk is a little more.
 const DOOR_BAND := 55.0
+## The seeds the variant guarantee is swept over (P16): every parked side of each.
+const VARIANT_SWEEP := 80
 ## The room a side's three variants take with the widest gap between two groups, and so the
 ## room `fill` surely lays all three in (a gap of 180 between the groups of two bays).
 const ROOM_FOR_ALL := 1400.0
@@ -58,6 +60,7 @@ func run(t: TestContext) -> void:
 	t.check(seen["mouths"] > 0, "premise: no driveway mouth by a parked side in %d seeds" % SWEEP)
 	_check_controls(t)
 	_check_fill(t)
+	_check_variants(t)
 	for district_seed: int in BUILT:
 		var district := WorldGen.generate_district(district_seed, "", District.ENTRANCE, t.world)
 		_check_built(t, "seed %d" % district_seed, district)
@@ -213,6 +216,52 @@ func _check_fill(t: TestContext) -> void:
 		DistrictLayout.rng_keyed(["curb-fill-short"]),
 	)
 	t.check(short.is_empty(), "a bay laid along 249 px: %s" % [short])
+
+
+## P16, the guarantee: every parked side whose free stretches can hold one bay of each variant (the
+## three lengths split over the stretches, each stretch's share side by side in one group) has all
+## three, whatever the groups' gaps (80 seeds; a side that cannot is not held to it, and some do).
+func _check_variants(t: TestContext) -> void:
+	var allowed := 0
+	var lacking := 0
+	for district_seed in range(1, VARIANT_SWEEP + 1):
+		var layout := DistrictLayout.compute(district_seed, "")
+		for side: Dictionary in layout["bay_sides"]:
+			if not _holds_all(side["free"]):
+				continue
+			allowed += 1
+			var missing := LENGTHS.keys().filter(
+				func(variant: String) -> bool: return not (side["variants"] as Array).has(variant),
+			)
+			lacking += 1 if not missing.is_empty() else 0
+			t.check(
+				missing.is_empty(),
+				"seed %d: road %d side %s lacks %s in stretches %s" % [
+					district_seed, side["road"], side["toward"], missing, side["free"],
+				],
+			)
+	t.check(allowed > 0, "premise: no side with room for all three variants in the sweep")
+	GameLog.say("curb variants: %d sides with room for all three, %d lacking" % [allowed, lacking])
+
+
+## Whether the three variants can be shared out over the stretches `free` (lengths): each stretch
+## takes the variants given to it side by side, so their lengths sum to no more than the stretch.
+func _holds_all(free: Array) -> bool:
+	var lengths: Array = LENGTHS.values()
+	for code in int(pow(free.size(), lengths.size())):
+		var used := []
+		used.resize(free.size())
+		used.fill(0.0)
+		var rest := code
+		for length: float in lengths:
+			used[rest % free.size()] += length
+			rest /= free.size()
+		var fits := true
+		for i in free.size():
+			fits = fits and used[i] <= free[i] + 0.001
+		if fits:
+			return true
+	return false
 
 
 ## The checks catch what they should: a rect across a bay is found in it, and one on a junction's

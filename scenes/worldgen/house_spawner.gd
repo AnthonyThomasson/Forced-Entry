@@ -91,12 +91,9 @@ static func spawn(
 ## the front door stands in them (from their top-left corner). A district sizes its blocks from
 ## these.
 static func footprint(plan_key: String, rng_seed: int, turn: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = rng_seed
-	var laid := _mirrored(plan_of(plan_key), rng)
+	var laid := _laid_out(plan_key, rng_seed, turn)
 	var rooms: Array = laid["rooms"]
 	var openings: Array = laid["openings"]
-	_turn(rooms, openings, turn)
 	var front: Dictionary = openings.filter(_is_front)[0]
 	var bounds := WorldGen.bounds(rooms)
 	return { "size": bounds.size, "front": (front["pos"] as Vector2) - bounds.position }
@@ -106,12 +103,9 @@ static func footprint(plan_key: String, rng_seed: int, turn: int) -> Dictionary:
 ## turned `turn`, as `footprint` lays it: `{ pos, strip }`, in the frame of the rooms' top-left, so
 ## a tower whose footprint stands at `corner` has them at `corner` plus each.
 static func door_zones(plan_key: String, rng_seed: int, turn: int) -> Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = rng_seed
-	var laid := _mirrored(plan_of(plan_key), rng)
+	var laid := _laid_out(plan_key, rng_seed, turn)
 	var rooms: Array = laid["rooms"]
 	var openings: Array = laid["openings"]
-	_turn(rooms, openings, turn)
 	var origin := WorldGen.bounds(rooms).position
 	return StreetLamps.door_zones(rooms, openings).map(
 		func(zone: Dictionary) -> Dictionary:
@@ -120,6 +114,17 @@ static func door_zones(plan_key: String, rng_seed: int, turn: int) -> Array:
 				"strip": Rect2((zone["strip"] as Rect2).position - origin, zone["strip"].size),
 			},
 	)
+
+
+## The rooms and openings (`{ rooms, openings }`) `spawn` would lay out for plan `plan_key` with an
+## rng seeded `rng_seed`, turned `turn` quarter turns: the prelude `footprint` and `door_zones`
+## share.
+static func _laid_out(plan_key: String, rng_seed: int, turn: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	var laid := _mirrored(plan_of(plan_key), rng)
+	_turn(laid["rooms"], laid["openings"], turn)
+	return laid
 
 
 ## A copy of `plan`'s rooms and openings, mirrored left to right when `rng`'s next draw says (half

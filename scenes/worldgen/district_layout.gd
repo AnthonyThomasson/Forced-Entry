@@ -67,7 +67,8 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##   curbs:   `{ across, down }`, each road's `DistrictCurbs.choose`: `{ option, sides, lead }`.
 ##   bays:    the curb bays of the parked sides (`DistrictCurbs.plan`): `{ rect, center, facing,
 ##            variant, kind "curb", block, road }`; `bay_bands` the door band of each, the sidewalk
-##            past it (its keepout).
+##            past it (its keepout); `bay_sides` one `{ road, toward, free, variants }` per parked
+##            side: the lengths of its free stretches and the variant of each bay on it.
 static func compute(district_seed: int, force_plan: String) -> Dictionary:
 	var blocks: Array = []
 	var parked := DistrictLots.blocks_of(district_seed, GRID * GRID)
@@ -105,6 +106,7 @@ static func compute(district_seed: int, force_plan: String) -> Dictionary:
 		"curbs": curbs,
 		"bays": parking["bays"],
 		"bay_bands": parking["bands"],
+		"bay_sides": parking["sides"],
 	}
 
 

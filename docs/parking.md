@@ -129,12 +129,16 @@ lane and an extension), `ai/civilian/civilian_crosses_by_a_crossing`, `ai/civili
 **P16. Curb bays.** A parked side holds **curb bays**, parallel to the curb in the three variants: compact 250 (a car, tight),
 standard 280 (a car with room before and behind) and large 320 (a van) along the curb, 145 across (`bay_lengths`, `lane`). They
 stand in **groups** of one to three side by side with a gap of 80 to 180 between two groups, from a stream of its own per road side
-(`[seed, "curb_bays", axis, k, toward]`). A side holds at least one bay of each variant where its run allows, the rest drawn by
-`variant_weights`. Each bay lies wholly on parking-lane asphalt (a lane's floor or a notch's), and its `facing` is along the curb,
+(`[seed, "curb_bays", axis, k, toward]`). The guarantee: a parked side (its three segments' free stretches together) whose stretches
+can hold one bay of each variant, the three lengths shared out over them with each stretch's share side by side in one group
+(250 + 280 + 320 = 850 px in one stretch), holds all three; `fill` keeps the room for the variants still wanted (a group runs on
+past its drawn size, and a gap shrinks to its 80, when it must), and the rest are drawn by `variant_weights`. A side whose stretches
+cannot hold all three has as many as fit, the first it lacks first, with no promise. Each bay lies wholly on parking-lane asphalt (a lane's floor or a notch's), and its `facing` is along the curb,
 the way traffic drives in its lane (right-hand: the lane the lane glyphs lie in), so a vehicle parked in it has its kerb-side doors
 toward the sidewalk.
 Tests: `worldgen/district_curbs_clear` (variants, sizes, inside the lane or notch, groups of one to three and their gaps, `fill`
-lays one of each variant), `worldgen/district_curbs` (facing against the road's lane glyphs, the bay's block and road).
+lays one of each variant, and over 80 seeds every side that can hold all three has them: the layout's `bay_sides`),
+`worldgen/district_curbs` (facing against the road's lane glyphs, the bay's block and road).
 
 **P17. Keep clear.** A bay keeps off every crossing and landing and off the **junction approach**: it starts at least the crossing
 (58) plus `approach` (60) from its segment's junction end. It keeps off a lot driveway's mouth extended across the parking lane,
@@ -160,8 +164,8 @@ the lane at the end of each bay (not at a notch's outer ends, which curbs close)
 gaps. `DistrictReads.get_bays(district)` returns the curb bays after the lots' as `{ rect, center, facing, variant, kind "curb",
 block, road }`, in world space: `block` is the block whose sidewalk the bay borders and `road` the road's index (0 to 3 the roads
 along y left to right, 4 to 7 those along x top to bottom).
-Tests: `worldgen/district_curbs` (the records against the layout and the floors, the paint laid, none in a gap),
-`objects/street_bay_marks`.
+Tests: `worldgen/district_curbs` (the records against the layout and the floors, the curb paint laid on the lane and notch floors,
+none in a gap); `objects/street_bay_marks` covers the lots' floors only, the lines `StreetMarks` lays from `marks.bays`.
 
 **P21. A vehicle takes a curb bay.** A real car parked in a compact and in a standard curb bay, and a real van in a large one, lies
 inside the bay and not across into the driving lane, and boards by its kerb-side doors over the sidewalk.

@@ -105,7 +105,7 @@ static func plan(
 	lots: Array,
 	blocks: Array,
 ) -> Dictionary:
-	var out := { "runs": [], "bays": [], "bands": [] }
+	var out := { "runs": [], "bays": [], "bands": [], "sides": [] }
 	var parked := false
 	for axis: Dictionary in [across, down]:
 		for pick: Dictionary in axis.get("curbs", []):
@@ -139,9 +139,10 @@ static func _plan_axis(
 				side["road"] = k + (DistrictLayout.GRID + 1 if horizontal else 0)
 				sides.append(side)
 			var rng := DistrictLayout.rng_keyed([ctx["seed"], "curb_bays", axis, k, toward])
-			var groups := _lay(sides, ctx, rng)
+			var laid := _lay(sides, ctx, rng)
 			for i in sides.size():
-				_publish(sides[i], groups[i], ctx["lots"], out)
+				_publish(sides[i], laid["groups"][i], ctx["lots"], out)
+			out["sides"].append(_record(sides[0], laid))
 
 
 ## Where block pavement `n` of `along` lies along it: `Vector2(start, length)`.
@@ -195,22 +196,48 @@ static func _towers(blocks: Array) -> Array:
 
 
 ## The groups of bays of each of `sides` (the three segments of one parked side of one road, in
-## order), `[[{ from, to, variants }]]`: one of each variant first where the room allows (`fill`),
-## the variants drawn from `rng`.
-static func _lay(sides: Array, ctx: Dictionary, rng: RandomNumberGenerator) -> Array:
+## order): `{ groups, free }`, `groups` `[[{ from, to, variants }]]` per segment and `free` the
+## length of each free stretch of the side, in order. One of each variant is laid where the
+## stretches allow it (`fill`: the room for the variants still wanted is kept, in this stretch and
+## the later ones), the variants drawn from `rng`.
+static func _lay(sides: Array, ctx: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var required := VARIANTS.duplicate()
 	for i in range(required.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var held: Variant = required[i]
 		required[i] = required[j]
 		required[j] = held
-	var out: Array = []
+	var stretches: Array = []
 	for side: Dictionary in sides:
-		var groups: Array = []
-		for free: Vector2 in _free(side, ctx):
-			groups.append_array(fill(free, required, rng))
-		out.append(groups)
-	return out
+		stretches.append(_free(side, ctx))
+	var left: Array = []
+	for frees: Array in stretches:
+		left.append_array(frees)
+	var groups: Array = []
+	var free: Array[float] = []
+	for frees: Array in stretches:
+		var laid: Array = []
+		for stretch: Vector2 in frees:
+			left.pop_front()
+			laid.append_array(fill(stretch, required, rng, left))
+			free.append(stretch.y - stretch.x)
+		groups.append(laid)
+	return { "groups": groups, "free": free }
+
+
+## The record of the parked side `side` (any of its segments) laid as `laid` (`_lay`): `{ road,
+## toward, free, variants }`, the lengths of its free stretches and the variant of each bay on it.
+static func _record(side: Dictionary, laid: Dictionary) -> Dictionary:
+	var variants: Array = []
+	for groups: Array in laid["groups"]:
+		for group: Dictionary in groups:
+			variants.append_array(group["variants"])
+	return {
+		"road": side["road"],
+		"toward": side["toward"],
+		"free": laid["free"],
+		"variants": variants,
+	}
 
 
 ## The groups of bays laid along the free stretch `free` (`Vector2(from, to)` along the curb):
@@ -218,23 +245,33 @@ static func _lay(sides: Array, ctx: Dictionary, rng: RandomNumberGenerator) -> A
 ## groups, the whole slid along the stretch by a draw. A bay is the first of `required` (the
 ## variants the side still lacks: taken from it) that fits, else one drawn by `variant_weights` of
 ## those that fit; the stretch is filled until none does.
-static func fill(free: Vector2, required: Array, rng: RandomNumberGenerator) -> Array:
-	var sizes := WorldGenCurbConfig.group_sizes
+## The room for what `required` still holds is kept: when the variants wanted can be laid in this
+## stretch and the `ahead` ones (`Vector2`s, the side's later stretches), no bay or gap is laid
+## that would leave them without a place (`_placeable`, the gap at its least). So a side whose
+## stretches can hold one of each variant has all three.
+static func fill(
+	free: Vector2,
+	required: Array,
+	rng: RandomNumberGenerator,
+	ahead: Array = [],
+) -> Array:
 	var groups: Array = []
 	var at := free.x
+	var keep := _placeable(
+		required, [Vector2(free.y - free.x, WorldGenCurbConfig.group_sizes.y)] + _fresh(ahead)
+	)
 	while true:
-		var variants: Array = []
-		var length := 0.0
-		for _i in rng.randi_range(sizes.x, sizes.y):
-			var variant := _take(required, free.y - at - length, rng)
-			if variant == "":
-				break
-			variants.append(variant)
-			length += float(WorldGenCurbConfig.bay_lengths[variant])
+		var kept: Variant = null
+		if keep:
+			kept = ahead
+		var variants := _group(Vector2(at, free.y), required, rng, kept)
 		if variants.is_empty():
 			break
+		var length := 0.0
+		for variant: String in variants:
+			length += float(WorldGenCurbConfig.bay_lengths[variant])
 		groups.append({ "from": at, "to": at + length, "variants": variants })
-		at += length + rng.randf_range(WorldGenCurbConfig.gaps.x, WorldGenCurbConfig.gaps.y)
+		at += length + _gap(free.y - at - length, required, ahead, keep, rng)
 	if not groups.is_empty():
 		var slide := rng.randf() * maxf(free.y - float(groups.back()["to"]), 0.0)
 		for group: Dictionary in groups:
@@ -243,19 +280,127 @@ static func fill(free: Vector2, required: Array, rng: RandomNumberGenerator) -> 
 	return groups
 
 
+## The variants of the group that starts at `at.x` along the stretch ending at `at.y`: a size drawn
+## from `group_sizes`, more while the variants `required` still holds need the room (`_must_go_on`).
+## `ahead`, the side's later stretches, null when the room for `required` is not kept (it cannot
+## all be laid): then the first of `required` that fits, else one by weight.
+static func _group(
+	at: Vector2,
+	required: Array,
+	rng: RandomNumberGenerator,
+	ahead: Variant,
+) -> Array:
+	var sizes := WorldGenCurbConfig.group_sizes
+	var count := rng.randi_range(sizes.x, sizes.y)
+	var variants: Array = []
+	var length := 0.0
+	for i in sizes.y:
+		var room := at.y - at.x - length
+		if i >= count and not (ahead != null and _must_go_on(required, room, ahead)):
+			break
+		var after: Array = []
+		if ahead != null:
+			after = [Vector2(0.0, sizes.y - i - 1)] + _fresh(ahead)
+		var variant := _take(required, room, rng, after)
+		if variant == "":
+			break
+		variants.append(variant)
+		length += float(WorldGenCurbConfig.bay_lengths[variant])
+	return variants
+
+
+## Whether a group of its drawn size, with `room` left along the stretch, must take another bay:
+## the variants `required` still holds would have no place if it ended here (a gap, then a group).
+static func _must_go_on(required: Array, room: float, ahead: Array) -> bool:
+	return not _placeable(required, [Vector2(room, 0.0)] + _fresh(ahead))
+
+
+## The later stretches `ahead` as bins for `_placeable`: whole, a group of the largest size to
+## start.
+static func _fresh(ahead: Array) -> Array:
+	return ahead.map(
+		func(stretch: Vector2) -> Vector2:
+			return Vector2(stretch.y - stretch.x, WorldGenCurbConfig.group_sizes.y),
+	)
+
+
+## The gap after a group with `room` left along its stretch: drawn from `gaps`, the least when a
+## bigger one would leave the variants `required` still holds without a place.
+static func _gap(
+	room: float,
+	required: Array,
+	ahead: Array,
+	keep: bool,
+	rng: RandomNumberGenerator,
+) -> float:
+	var gaps := WorldGenCurbConfig.gaps
+	var drawn := rng.randf_range(gaps.x, gaps.y)
+	if not keep or required.is_empty():
+		return drawn
+	var bins := [Vector2(room - drawn, WorldGenCurbConfig.group_sizes.y)] + _fresh(ahead)
+	if _placeable(required, bins):
+		return drawn
+	return gaps.x
+
+
+## Whether the variants `wanted` can all be laid in `bins` (`Vector2(room left, places left in the
+## group being laid)`): a bay takes its length of a bin and a place of its group, and when none is
+## left a new group, after a gap of at least `gaps.x`, has the largest group's places.
+static func _placeable(wanted: Array, bins: Array) -> bool:
+	if wanted.is_empty():
+		return true
+	var length: float = WorldGenCurbConfig.bay_lengths[wanted[0]]
+	var rest := wanted.slice(1)
+	for i in bins.size():
+		var bin: Vector2 = bins[i]
+		var places := int(bin.y)
+		var room := bin.x
+		if places == 0:
+			room -= WorldGenCurbConfig.gaps.x
+			places = int(WorldGenCurbConfig.group_sizes.y)
+		if room < length:
+			continue
+		var next := bins.duplicate()
+		next[i] = Vector2(room - length, places - 1)
+		if _placeable(rest, next):
+			return true
+	return false
+
+
 ## A variant that fits in `room` px: the first of `required` (taken out of it), else one drawn by
-## weight; "" when none does.
-static func _take(required: Array, room: float, rng: RandomNumberGenerator) -> String:
+## weight; "" when none does. With `after` (the bins the rest of the stretches offer once this bay
+## is laid: `_placeable`) only a variant that leaves what `required` still holds a place counts.
+static func _take(
+	required: Array,
+	room: float,
+	rng: RandomNumberGenerator,
+	after: Array = [],
+) -> String:
 	var lengths: Dictionary = WorldGenCurbConfig.bay_lengths
 	for i in required.size():
-		if lengths[required[i]] <= room:
+		if lengths[required[i]] <= room and _leaves(
+				required, after, i, room - lengths[required[i]]):
 			var variant: String = required[i]
 			required.remove_at(i)
 			return variant
 	var fitting := (WorldGenCurbConfig.variant_weights as Array).filter(
-		func(row: Array) -> bool: return lengths[row[0]] <= room,
+		func(row: Array) -> bool:
+			return lengths[row[0]] <= room and _leaves(required, after, -1, room - lengths[row[0]]),
 	)
 	return "" if fitting.is_empty() else WeightedPick.pick(rng, fitting)
+
+
+## Whether what `required` holds, but for its entry `taken` (-1: none), can still be laid in the
+## bins `after` once the stretch has `room` left (`_placeable`); true with no `after`.
+static func _leaves(required: Array, after: Array, taken: int, room: float) -> bool:
+	if after.is_empty():
+		return true
+	var wanted := required.duplicate()
+	if taken >= 0:
+		wanted.remove_at(taken)
+	var bins := after.duplicate()
+	bins[0] = Vector2(room, (after[0] as Vector2).y)
+	return _placeable(wanted, bins)
 
 
 ## The stretches of `side`'s segment a bay may stand along, `[Vector2(from, to)]` in order, none
