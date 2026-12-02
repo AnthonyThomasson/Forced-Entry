@@ -6,18 +6,14 @@
 	  still while the tree is paused. `GameClock.msec() -> int` (frames × 1000 / `Engine.physics_ticks_per_second`: deterministic under
 	  `--fixed-fps`), `GameClock.seconds() -> float`, `GameClock.frame() -> int`. Every
 	  AI ttl, timer and age reads it (`docs/leadership.md` LD1), so a pause expires nothing; only what measures real time
-	  stays on `Time`.
+	  stays on `Time` (the Von launcher's boot timeout, the planner's per-level `ms`). A per-frame key that measures
+	  no age may read `Engine.get_physics_frames()`.
     - `WorldRng` (`general/world_rng.gd`, statics): a world's chance, order and frames; the AI keys on it, not on an instance id.
 	  `register(root, match_seed)` (Main's stage), `of(node) -> RandomNumberGenerator`, `enrol(node) -> int` (a character's place,
 	  from 0), `order_of(id) -> int`, `before(a, b) -> bool` (spawned first), `frame_of(node) -> int` (`GameClock` frames its world
-	  has run, still while paused).
-    - `WeightedPick` (`general/weighted_pick.gd`, static holder): the one weighted roll, one `rng.randf()` over the total of the weights,
-	  each entry in order taking the next stretch. `WeightedPick.pick(rng, rows, key_index := 0, weight_index := 1, strict := false)` (the
-	  drawn row's `key_index` value), `key(rng, weights: Dictionary, strict := false)` (a key by its weight), `index(rng, rows,
-	  weight_index := 1, strict := false) -> int`. `strict` is the caller's edge rule (false: a roll on a stretch's end takes that entry,
-	  one past them all the last; true: the next entry, one past them all the first). World-Gen, Objects, Lighting and the Character's
-	  style draw through it (`domain-general`).
-    - `Hittable.of(body: Object) -> Object` (`general/hittable.gd`): a character's `health`, else `body`; what a striker calls (3).
+	  has run, still while paused). `domain-general`.
+    - `WeightedPick` (`general/weighted_pick.gd`, static holder): the one weighted roll, `WeightedPick.pick(rng, rows, key_index := 0, weight_index := 1, strict := false)`; `key`, `index` and the edge rule: `weighted-pick.md`.
+    - `Hittable.of(body: Object) -> Object` (`general/hittable.gd`): the body's `health` if it takes a hit, else `body`; what a striker calls (3).
     - `MatchVerdict` (`general/match_verdict.gd`, static holder): the one rule for who has won. `MatchVerdict.decide(combatants) ->
 	  Dictionary`: `{}` while every side (faction) still has someone alive; once a side is wiped out `{ winner (the faction left standing,
 	  null for a draw: nobody, or more than one side, left), survivors (the living combatants), sides (faction -> how many it fields) }`.

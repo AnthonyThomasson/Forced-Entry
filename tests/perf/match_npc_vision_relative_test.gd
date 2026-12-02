@@ -158,7 +158,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	Perf.configure_match(s, PER_SIDE)
 	s.switch(&"vision.enabled", true)
-	s.actor(&"viewed", &"puppet", Vector2.ZERO, { "health:maximum": HEALTH, "health": HEALTH })
+	s.actor(&"viewed", &"puppet", Vector2.ZERO, { "health:maximum": HEALTH })
 	s.view(&"viewed")
 
 

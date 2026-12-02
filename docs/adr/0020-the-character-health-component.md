@@ -17,7 +17,8 @@ and `died` emission, in the same order. The body sets `current` to `maximum` whe
 (`c.health.is_dead`, `c.health.died.connect(...)`).
 
 The hittable contract (interface 3) holds through a General static, `Hittable.of(body: Object) -> Object`: the body's
-`health` component when it has one (`"health" in body` and it is a `CharacterHealth`), else the body itself. Every striker
+`health` when that is an object with a `take_hit` (duck-typed: General names no Character class, so there is no
+General to Character edge), else the body itself. Every striker
 reaches what it strikes through it: the projectile, `Explosion`, a vehicle's contacts, the melee strikes and a door's
 `take_damage`. An object, a wall, a door and a vehicle still implement the contract on themselves, and a body with no
 `health` is struck as before. A duck-typed check on an arbitrary node reads `"health" in node and node.health.is_dead`.

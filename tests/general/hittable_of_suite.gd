@@ -33,6 +33,11 @@ func test_a_non_node_object_resolves_to_itself() -> void:
 	assert_object(Hittable.of(thing)).is_same(thing)
 
 
+func test_a_body_whose_health_is_an_object_without_take_hit_resolves_to_itself() -> void:
+	var held: Node = auto_free(_Held.new())
+	assert_object(Hittable.of(held)).is_same(held)
+
+
 func test_a_plain_node_with_no_health_resolves_to_itself() -> void:
 	var node: Node = auto_free(Node.new())
 	assert_object(Hittable.of(node)).is_same(node)
@@ -48,6 +53,12 @@ class _Character:
 class _Counted:
 	extends Node2D
 	var health := 3.0
+
+
+## A body whose `health` is an object that cannot take a hit.
+class _Held:
+	extends Node2D
+	var health := RefCounted.new()
 
 
 ## A body with the contract on itself (a piece, a wall, a door, a vehicle).

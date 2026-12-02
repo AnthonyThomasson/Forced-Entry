@@ -30,20 +30,14 @@ under it `BloodPrintConfig.footprints_enabled`, `BloodSmearConfig.enabled`, `Blo
   render, `PhysicsFxHook.splat_made`). Nothing sees a splat half-built:
   `BloodField.wetness_at` first runs `BloodSplat.finish_pending`, and a splat freed early waits for its task as it leaves the
   tree. Pinned by `blood_spray_side_by_side_matches_whole_test.gd` and `blood_spray_does_not_wait_test.gd`;
-  `spray_side_by_side` off builds each whole.
+  `spray_side_by_side` off builds each whole. A drip is built whole.
 - Drips: damage adds `ceil(damage * drips_per_damage)` to a budget (cap `max_pending_drips`); while it lasts, one drop falls every
   `BloodDripConfig.interval_min..max` s from the host's `health.blood_origin()` keeping the host's `velocity` for `fall_time`, so a
   walker's drops land ahead. `stop()` on death ends them. A body keeps at most `max_splats_per_body` splats (oldest freed) in an
   advancing-head FIFO, so eviction and removal of an externally freed oldest splat do not shift the whole list
   (`blood_wound_evicts_oldest_splat_test.gd` holds it to a plain capped array).
 - **Where it lands (D12):** a spray or exit splat is traced as a parcel through the twin 3D space and lands on a wall's face or a piece's top at its real height: `blood-landing.md`.
-- A splat is built once in `setup` and then static: one conservative whole-extent shape query (a floor disc of `BloodSplat.clear_radius(core radius)`) first skips every clipping ray when
-  nothing on `twin_mask` can reach any possible core, spike, tail or satellite; near geometry the exact centre-to-feature rays remain
-  (`blood_splat_open_matches_rays_test.gd` pins identical outlines and RNG draws, with a wall just beyond and just inside the radius). Shapes are merged into opaque outlines so overlaps
-  do not darken (`Geometry2D.merge_polygons`, skipped for outlines whose boxes are
-  apart; `blood_splat_merge_fast_path_test.gd`), shown by the 3D render as one mesh. About 1 splat in 100,000 unions into a polygon the
-  engine cannot triangulate; `BloodSplat.drawable` swaps it for its convex hull (or drops it) instead of logging an error
-  (`blood_splat_shapes_valid_test.gd`). It dries to `dried_color` over `BloodSplatConfig.dry_time`.
+- A splat is built once in `setup` and then static; its clipping rays, merged outlines and drying: `blood-landing.md`.
 
 ## Bleed-out and the floor
 

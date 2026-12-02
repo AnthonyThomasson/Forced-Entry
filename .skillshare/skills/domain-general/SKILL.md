@@ -23,7 +23,7 @@ Autoloads (`project.godot`): `Keybinds`, `Despawner`, `EventBus`, `GameClock`, p
 | `pointer.gd`, `faded_twins.gd` | `Pointer` (26; `pointer.md`), `FadedTwins` (which twins the wall fade holds faded: Art writes, Pointer reads; 27) |
 | `ground_layer.gd` | `GroundLayer`: flat 3D overlays (`camera3d.md`) |
 | `physics_layers.gd`, `view_layers.gd` | shared ids |
-| `world_rng.gd` | each world's random stream and its characters' spawn order (`helpers.md`) |
+| `world_rng.gd` | each world's random stream and its characters' spawn order (`world-rng.md`) |
 | `weighted_pick.gd`, `match_verdict.gd`, `sight_ray.gd`, `seen_area.gd` | shared helpers (`helpers.md`) |
 | `body_heights.gd`, `plan_space.gd` | `BodyHeights` (real posture heights, 42.3 px a metre), `PlanSpace` (plan `Vector2` <-> 3D): `heights.md` |
 | `twin_worlds.gd` | `TwinWorlds` (the twin space beside a `World2D`; `twins.md`) |
@@ -74,12 +74,10 @@ All input goes through `Keybinds`; gameplay never hard-codes action strings or `
 
 ## Camera
 
-`camera_controller.gd` follows its exported `target_path`, or **frames** a list (`frame(targets, within := Rect2())`: the midpoint of the live targets, zoomed to fit plus `frame_margin`, dropping any `health.is_dead` and any outside `within`, the test host's world ground; the spectator view). `pan_enabled` removes hand pan; the test runner turns it off for a human-driven player, where WASD walks.
+`camera_controller.gd` follows its exported `target_path`, or **frames** a list (`frame(targets, within := Rect2())`: the midpoint of the live targets, zoomed to fit plus `frame_margin`, dropping any `health.is_dead` and any outside `within`, the test host's world ground; the spectator view). `pan_enabled` (per instance) removes hand pan; the test runner turns it off for a human-driven player, where WASD walks.
 
 - **Zoom** (both modes; 3D: whole steps, `camera3d.md`): the wheel, or a trackpad's `InputEventPanGesture` (macOS sends no wheel events; not rebindable), scales a lasting `_zoom_bias` that multiplies the automatic zoom `_base_zoom`, so it works the same in both modes and may pass the fit's `min_zoom`/`max_zoom` (limited by `wheel_min_zoom`/`wheel_max_zoom`). Both are read through `Keybinds.scroll_notches(event)`, in `_unhandled_input`, so scrolling UI gets the wheel first, and a door held by Space takes the event before it (`_input` of the player's controller).
-- **Hand pan** (framing only): camera keys, or the mouse within `edge_pan_margin` of an edge (only once the pointer was seen moving over the window, cleared on mouse-exit / focus-out), set `_manual`, which suspends the framing position; `manual_hold` seconds without panning eases back in. Test: `tests/general/camera_manual_pan_test.gd`.
-- **Driving zoom-out**: `_drive_zoom_out` reads `who.use.vehicle().view_zoom_out()` duck-typed (interface 19) and never `VehicleDriveConfig`. Test: `camera_zooms_out_driving_test.gd`.
-- **Explosion shake** (`&"explosion"`): trauma from the kind's strength and nearness, applied through `Camera2D.offset` only, never `global_position`, so following and framing are unchanged. Test: `camera_shakes_on_explosion_test.gd`.
+- **Hand pan, driving zoom-out, explosion shake:** `camera.md`.
 
 ## The 3D camera rig
 
@@ -95,7 +93,7 @@ Global cap (`max_scene_objects`) for transient bodies: domains hand their spawns
 
 ## Shared helpers
 
-`WorldRng`, `WeightedPick`, `Hittable`, `MatchVerdict`, and the player's view's shared rules `ViewLayers`, `SightRay` and `SeenArea`: `helpers.md`.
+`WorldRng` (`world-rng.md`), `WeightedPick`, `Hittable`, `MatchVerdict`, and the player's view's shared rules `ViewLayers`, `SightRay` and `SeenArea`: `helpers.md`.
 
 ## Spectator mode
 

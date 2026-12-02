@@ -29,10 +29,10 @@ A folded sub-domain is a side file `<skill>/<name>.md`.
 | UI | `ui/` | `domain-ui` (`menus.md`, `hud.md`, `command.md`, `overlays.md`, `testing.md`; `ui/<folder>/`) | Every HUD and menu. |
 | AI | `ai/` | `domain-ai` (`perception.md`, `snapshot.md`, `decision.md`, `behavior.md`, `combat.md`, `coverage.md`, `watch.md`, `entry.md`, `debug.md`, `team.md`) | NPC brains: one controller per NPC, five sub-domains, `ai/team/` (stack, squads); civilians' (`ai/civilian/`). |
 | Vehicles | `vehicle/` | `domain-vehicle` | Cars and vans (sandbox only): driving, doors, seats, getting in and out, collisions, dents. |
-| Testing | `testing/` | `domain-testing` | Game tests: a second composition root that builds a declared world and asserts on it; the test browser and runner; gdUnit4 suites. |
+| Testing | `testing/` | `domain-testing` | Game tests: a second composition root that builds a declared world and asserts on it; the test browser and runner; gdUnit4 suites. Cases live in `tests/<domain>/`, sandboxes in `sandboxes/`. |
 | Main | `main.gd`, `match_builder.gd`, `match_spawner.gd` | `domain-main` | The composition root, no domain: it builds a match. |
 
-**Composition root.** `scenes/main.gd` (`main.tscn`) and the Testing runner (13) are the only code that knows every domain. A match is built by `MatchBuilder` (23): a match spec in (`Main.start_match(spec)`), a typed `MatchHandle` out. Main's flow and the endless run: `domain-main`. Autoloads (`project.godot`): `Keybinds`, `Despawner`, `EventBus`, `GameClock` (General) and `Sound` (Audio); `GameLog` and the other General helpers are `class_name` statics.
+**Composition root.** `scenes/main.gd` (`main.tscn`) and the Testing runner (13) are the only code that knows every domain. A match is built by `MatchBuilder` (`scenes/match_builder.gd`, 23): a match spec in (`Main.start_match(spec)`), a typed `MatchHandle` out. Main's flow and the endless run: `domain-main`. Autoloads: `dependency-notes.md`.
 
 ## The cross-domain interfaces
 
@@ -40,7 +40,7 @@ Everything not listed here is private to its domain. A signature lives only in i
 
 1. **Main → World Generation** (through `MatchBuilder`). Read to generate a house or district, or use the catalogue and street: `interfaces/01-main-to-world-generation.md`
 2. **World Generation → Objects.** Read to spawn a piece, wall, floor, wear or decal: `interfaces/02-world-generation-to-objects.md`
-3. **The "hittable" contract** (Objects, a character's `health`, Vehicles; strikers reach a body by `Hittable.of`). Read to hit something or make something hittable: `interfaces/03-hittable-contract.md`
+3. **The "hittable" contract** (Objects, Character's `health`, Vehicles; strikers via `Hittable.of`). Read to hit something or make something hittable: `interfaces/03-hittable-contract.md`
 4. **Objects / Character / Vehicles → Physics.** Read for knockback, deformation, debris, particles, ragdoll, blood, an explosion's look: `interfaces/04-physics.md`
 5. **The "pushable" contract** (Objects, Vehicles, Character). Read to shove a body: `interfaces/05-pushable-contract.md`
 6. **Items ↔ Character** (+ Projectile). Read for an item's API, guns and ammo, grenades, the loadout, outfits: `interfaces/06-items-and-character.md`
@@ -94,8 +94,8 @@ every domain ──▶ general
 
 ## Cross-cutting conventions
 
-- **Layered control / animate / draw.** Within an entity the three verbs live in separate files wired by the scene tree. Scene scripts have no `class_name` (a typed component's has); cross-file calls resolve through `$` / `get_parent()`. A draw file sits on its own child `Node2D` (only `CanvasItem`s draw). A parent's `_physics_process` runs first. Exceptions: a primed ambusher runs at `process_physics_priority` 1 (`docs/leadership.md` D37, interface 7), a `Vehicle` at -1, and the `TwinSpace` at -100 (29); Character's children keep none.
-- **Runtime shapes.** Collision shapes are built in code in `_ready()`. The editor's "no shape" warning is expected; keep scene shapes out.
+- **Layered control / animate / draw.** Within an entity the three verbs live in separate files wired by the scene tree. Scene scripts have no `class_name` (a typed component's has); cross-file calls resolve through `$` / `get_parent()`. A draw file sits on its own child `Node2D` (only `CanvasItem`s draw). A parent's `_physics_process` runs first. Exceptions: a primed ambusher runs at `process_physics_priority` 1 (`docs/leadership.md` D37, interface 7), a `Vehicle` at -1 (it moves before the characters it strikes), and the `TwinSpace` at -100 (29); Character's children keep none.
+- **Runtime shapes.** Collision shapes are built in code in `_ready()`. The editor's "no shape" warning in `character_base.tscn` is expected; keep scene shapes out.
 - **Typed components.** A body too big for one file splits into typed components held as public properties (`character.movement`, `character.inventory`, …), each one topic, ≤ 15 vars and 20 public methods (gdstyle's `max-class-variables`, `max-public-methods`). Callers name the component; no forwarders (`character.health`: 0020). A polymorphic base splits per concern into small bases its kinds subclass (`item.art`, `item.ammo`); per-kind data goes in the kind's config row. ADRs 0004 to 0008, 0020. The AI's parts, owner references and the shell: `typed-components.md`.
 - **Tuning** lives in `class_name` static holders, one per topic, ≤ 15 vars (ADR 0003); there is no `Config` autoload: `tuning-holders.md`.
 

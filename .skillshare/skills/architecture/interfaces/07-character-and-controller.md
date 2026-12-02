@@ -54,22 +54,4 @@
    **The player's controller** (`player_controller.gd`) is the one *gameplay* file touching `Keybinds` (Interact: 24); observers read one action
    each (Main `MENU`, inspector `PAUSE`, command menu `COMMAND`, camera its pan and zoom; runner `MENU`, `PAUSE`).
 
-   **The AI controller** (`ai/goal_controller.gd`, orchestrating `domain-ai`'s sub-domains):
-   - Its node in `ai/npc.tscn` authors the group `npc_controllers` (held before it joins the tree). HUDs find it
-     as the NPC's child in that group.
-   - The other sanctioned one is a civilian's (`ai/civilian/`, `docs/civilians.md`): brainless, outside that group, handed
-     its walk by `walk_on` (23).
-   - Every NPC is one goal-driven agent: `ai/npc_defender.tscn` and `ai/npc_invader.tscn` inherit
-     `ai/npc.tscn` (from the controller-less `character/character_base.tscn`) and differ only in scene data: `goal`
-     and the tunables of its `tuning` (`NpcTuning`, `ai/tuning/`: the `Tuning` child, a node per topic, `tuning.<topic>.<name>`; a
-     preset overrides them). A composer or test sets one by path (`set_indexed("tuning:entry:enabled", …)`)
-     before it joins the tree.
-   - A composer injects only `rooms`, `openings` and `entry_point` by `MatchBuilder.bind_npc`, before it joins the
-     tree (23), and its side's squad by `MatchBuilder.bind_squad` (21).
-   - Observers: `current_act()` (live decision path ids, e.g. `combat/t_12/flank/side_left`), `debug_status()` (as labels),
-     `debug_state() -> Dictionary` (deep: the command server's `ai` dump), `debug_zones() -> Array` (the spectator inspector's pick points;
-     `debug_focus` rings one on the tactics overlay, `Vector2.INF` clears it), `known_contacts_for_display()`, and the overlays' `debug_*`
-     getters (`debug_entry_view()`, `debug_grenades()`).
-   - Each overlay is a child of the NPC with a `show_<x>` export named in the UI's `OverlayRegistry`; `MatchBuilder.set_overlay` and `set_overlay_scope`
-     (Main, Testing; 23), the spectator inspector and Testing's actor spawn set those flags by that name, so an overlay's export
-     is part of this surface, as are its words (`text_in_world`, `card_lines()`, `brain_labels`: 22).
+   **The AI controller** (`ai/goal_controller.gd`): `ai-controller.md`.

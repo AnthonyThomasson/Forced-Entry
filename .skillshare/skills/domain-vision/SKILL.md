@@ -13,7 +13,7 @@ domain's own).
 
 A **leaf**, like Lighting: it imports General, Godot and Art's `ToonMask`, reads the viewer duck-typed (`global_position`, `facing`,
 `sight()`, `health.is_dead`, the signals `health.died` and `tree_exiting`) and the world through the physics space and `get_surface()`. Its one
-caller is `MatchBuilder` (`PlayerView.watch(world, character)`); nothing in
+caller is `MatchBuilder` (`PlayerView.watch(world, character)`, for Main's human and the Testing world's viewer); nothing in
 another domain knows `PlayerView`. Character, Items, Projectile, Physics and Vehicles set their own `ViewLayers` bits; the AI's
 debug overlays, Navigation and the UI are overlays (`ViewLayers.overlay`); General holds `SightRay` and `SeenArea`.
 
@@ -97,10 +97,7 @@ read through `character.sight()`: any character can be the viewer.
   `Geometry2D.is_point_in_polygon`, which says inside for points well outside a cone with many collinear corners along a wall
   (`tests/vision/view_sees_suite.gd` holds a counterexample). The test that judges what lies outside the cone
   (`vision/unseen_keeps_running`) keeps an even-odd copy of its own, so that it does not check the rule by itself.
-- **The reference cone is a frozen yardstick:** `tests/_vision/reference_view_cone.gd` is the plainest form of the cone (it keeps
-  nothing from one build to the next, reads every shape and coverage anew and casts every ray plainly); the tests compare the live
-  cone to it vertex for vertex, so change it only with the spec (`docs/player-vision.md`, "Measured cost").
-  Its far-face pick and corner dedupe do not depend on which overlapping shape the engine names, as the live cone's.
+- **The reference cone is a frozen yardstick** (`tests/_vision/reference_view_cone.gd`): `cone-job.md`.
 - **A viewport nested in another logs an engine error**: the live and seen viewports are siblings under the view's `Ground`.
 - **The view costs the CPU of the cone and the masks' draw on request** (budgets: `docs/player-vision.md`, "Measured
   cost"; the guards `perf/match_npc_vision` and `perf/match_npc_vision_relative`, `domain-testing` (`perf.md`)).
