@@ -8,9 +8,10 @@ extends GameTest
 ## the tenth: a declared invader beside the nine of the match (the match's own NPCs are no test
 ## actors for the view to name), moved to stand with the invaders' group before the warm-up. After
 ## the warm-up the match runs on until the sides are in contact (`Perf.warm_until_contact`), then
-## 300 frames are measured to the standard every frame-based guard holds: the average frame fits in
-## one 60 fps frame (16.7 ms), the 95th percentile stays under 20 ms and no frame takes over 33.4
-## ms. Headless measures CPU only (the cone's physics queries and its polygons, the painters' work);
+## 300 frames are measured: the average frame fits in one 60 fps frame (16.7 ms), the 95th
+## percentile stays under `P95_BUDGET_MS` (23 ms, not the standard 20: see the parking lots
+## paragraph below) and no frame takes over 33.4 ms. Headless measures CPU only (the cone's physics
+## queries and its polygons, the painters' work);
 ## the GPU cost is measured by hand, windowed (`docs/lighting.md`, "Measured cost").
 ## Known red on the district. 2026-11-02: avg 25.0, p95 48.7, max 70.1 ms against 16.7, 20 and 33.4.
 ## It was red with `perf/match_10v10_stress` on a house (#98). 2026-11-07, #192, two runs (not
@@ -18,11 +19,11 @@ extends GameTest
 ## that were no test's): avg 22.53 and 20.13, p95 35.97 and 31.25, max 46.69 and 42.67 ms. What it
 ## adds to the 10v10's own tail (the grenades' escape search, `match_10v10_stress_test.gd`) is the
 ## view's cone rebuilt almost every frame while its viewer moves (about 11 ms a frame in
-## `perf/match_npc_vision_relative`'s moving rounds): a follow-up. The budgets are not loosened and
-## the test is neither skipped nor tagged.
-## #203: the numbers above are seed 7's fight, another fight than this guard plays now (not a
-## baseline to read a change by, nor a sign of the guard getting faster or slower). The match plays
-## one fight per seed, seed 23 now (`perf_probe.gd`).
+## `perf/match_npc_vision_relative`'s moving rounds): a follow-up. The budgets were not loosened
+## then (the p95 one was later, for the parking lots: see below) and the test is neither skipped nor
+## tagged. #203: the numbers above are seed 7's fight, another fight than this guard plays now (not
+## a baseline to read a change by, nor a sign of the guard getting faster or slower). The match
+## plays one fight per seed, seed 23 now (`perf_probe.gd`).
 ## Where the viewed invader stands decides what the window shows of it, and the guard means the
 ## view of an invader while it fights, alive (the premise below). The match's nine invaders start
 ## in a pack in the street, the defenders in the house to the south. Placed 40 px east of each:
