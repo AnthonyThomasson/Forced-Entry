@@ -5,14 +5,15 @@ class_name Settings
 ## `Settings.<name>`; there is no instance and no autoload.
 ##
 ## Main loads it once at startup (`load_file()`). A test that puts Main in the tree would read the
-## developer's real file, so the test runner points `path` at a scratch file before every test
-## (`TestWorld`). The settings page's changes come back through
-## the mutators here (`set_debug`, `set_setup`, `set_overlay`, `rebind`, `reset`,
-## `reset_all`), each of which saves at once.
+## developer's real file, so the test world gives every test a sandbox (`TestWorld`): each static
+## below, found by reflection, back at the default its declaration gives, `path` on a scratch file.
+## A new static here needs no test edit; its initializer is its one default.
+## The settings page's changes come back through the mutators here (`set_debug`, `set_setup`,
+## `set_overlay`, `rebind`, `reset`, `reset_all`), each of which saves at once.
 ## Bindings live in `Keybinds.bindings`; this file only persists them and reshapes them for the
 ## page.
 
-## Where the settings are stored. The test runner points it at a scratch file (a test may pin its
+## Where the settings are stored. The test world points it at a scratch file (a test may pin its
 ## own).
 static var path: String = "user://settings.json"
 ## Master switch for the AI debug overlays and their in-game toggle bar. Main seeds it from its own
