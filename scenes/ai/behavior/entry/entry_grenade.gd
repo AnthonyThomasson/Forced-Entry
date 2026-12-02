@@ -19,6 +19,8 @@ enum Plan {
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
+## The throw part, whose `Stage` the throw in hand is read by.
+const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
 const EntryWorld := preload("res://scenes/ai/behavior/entry/entry_world.gd")
 ## Where an entry's grenade is aimed and may land in the room: the perception's doorway geometry's
 ## rule, which an ambush post is shielded by too (`BANG_DEPTHS`, `BANG_ACROSS`, `BANG_MIN_DEPTH`).
@@ -431,7 +433,7 @@ func _bang_go(entry: Entry, delta: float) -> void:
 ## grenade leaves its hand it walks back, and a frag is kept to radio as "frag out" (LD14,
 ## `Entry.take_thrown`).
 func _bang_throw(entry: Entry, delta: float) -> void:
-	if world.combat.throw.stage != "away" and world.combat.throw.step(delta) == &"failed":
+	if world.combat.throw.stage != Throw.Stage.AWAY and world.combat.throw.step(delta) == &"failed":
 		world.combat.throw.end()
 		give_up_bang(entry)
 		entry.approach.set_phase("stack")

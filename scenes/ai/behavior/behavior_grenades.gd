@@ -8,6 +8,8 @@ extends RefCounted
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+## The throw part, whose `Stage` the throw in hand is read by.
+const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
 ## Seconds past a grenade's fuse that the thrower waits for the burst before it gives up waiting.
 const THROW_WAIT_MARGIN := 1.0
 ## How close (px) an evade walks into its safe spot: the spot is out of the burst's line with only a
@@ -57,7 +59,7 @@ func throw_target() -> int:
 
 ## Where a throw stands: walking to its throw spot, throwing, or waiting for the grenade to go off.
 func throw_progress() -> String:
-	if behavior._combat.throw.stage == "walk":
+	if behavior._combat.throw.stage == Throw.Stage.WALK:
 		return "walking to the throw spot"
 	return "throwing it" if throw_wait < 0.0 else "waiting for it to go off"
 
@@ -87,7 +89,8 @@ func begin_throw_order() -> void:
 ## ends and the NPC re-decides (G17).
 func throw_target_gone() -> bool:
 	var task: RunningLeaf = behavior.task
-	if task.primitive != &"throw" or behavior._combat.throw.stage in ["windup", "away"]:
+	if (task.primitive != &"throw"
+			or behavior._combat.throw.stage in [Throw.Stage.WINDUP, Throw.Stage.AWAY]):
 		return false
 	var id := int(task.params.get("target_id", 0))
 	return (id != 0
@@ -108,8 +111,8 @@ func apply_throw(delta: float) -> void:
 	var character: Node = behavior._character
 	var perception: Node = behavior._perception
 	var combat: RefCounted = behavior._combat
-	if combat.throw.stage != "away":
-		var blocked: bool = (combat.throw.stage == "aim"
+	if combat.throw.stage != Throw.Stage.AWAY:
+		var blocked: bool = (combat.throw.stage == Throw.Stage.AIM
 				and not perception.grenades.throw_clear(character.global_position, _throw_spot))
 		if blocked or combat.throw.step(delta) == &"failed":
 			end_throw()
@@ -164,10 +167,10 @@ func throw_plan() -> Dictionary:
 	var task: RunningLeaf = behavior.task
 	var character: Node = behavior._character
 	var combat: RefCounted = behavior._combat
-	if task.primitive != &"throw" or combat.throw.stage == "away":
+	if task.primitive != &"throw" or combat.throw.stage == Throw.Stage.AWAY:
 		return {}
 	var from: Vector2 = (task.params.get("from", character.global_position)
-			if combat.throw.stage == "walk"
+			if combat.throw.stage == Throw.Stage.WALK
 			else character.global_position)
 	return {
 		"from": from,
@@ -210,7 +213,9 @@ func set_evade(plan: Dictionary) -> void:
 			evade = {}
 			task.resolved = true
 		return
-	if evade.is_empty() and task.primitive == &"throw" and behavior._combat.throw.stage == "windup":
+	if (evade.is_empty()
+			and task.primitive == &"throw"
+			and behavior._combat.throw.stage == Throw.Stage.WINDUP):
 		# Its own grenade is about to leave the hand, toward the spot: thrown first, then the run.
 		return
 	if (evade.is_empty() and task.primitive == &"entry"

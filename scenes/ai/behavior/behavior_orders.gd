@@ -7,6 +7,8 @@ extends RefCounted
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+## The throw part, whose `Stage` the throw in hand is read by.
+const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
 ## The entry's state (what it is doing, `EntryState.Doing`).
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The entry claim's wire format (whether an entry leaf is a join).
@@ -249,5 +251,5 @@ func walk_pending() -> bool:
 		&"move", &"engage":
 			return not task.arrived
 		&"throw":
-			return behavior._combat.throw.stage == "walk"
+			return behavior._combat.throw.stage == Throw.Stage.WALK
 	return false

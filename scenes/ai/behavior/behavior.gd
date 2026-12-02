@@ -39,6 +39,8 @@ extends Node
 
 const Locomotion := preload("res://scenes/ai/behavior/locomotion.gd")
 const Combat := preload("res://scenes/ai/behavior/combat.gd")
+## The throw part, whose `Stage` the throw in hand is read by.
+const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
 const SearchCoverage := preload("res://scenes/ai/behavior/search_coverage.gd")
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const EntryRun := preload("res://scenes/ai/behavior/entry_run.gd")
@@ -292,7 +294,7 @@ func debug_state() -> Dictionary:
 ## cannot be called back). The controller holds every re-decision until it is through.
 func committed() -> bool:
 	return ((task.primitive == &"entry" and entry_run.entry.committed())
-			or (task.primitive == &"throw" and _combat.throw.stage == "windup"))
+			or (task.primitive == &"throw" and _combat.throw.stage == Throw.Stage.WINDUP))
 
 
 ## Read-only: the movement-progress sample (seconds stalled, recent trail) for the stuck overlay.
@@ -538,7 +540,7 @@ func _walking() -> bool:
 		&"defend", &"ambush", &"follow":
 			return not task.arrived
 		&"throw":
-			return _combat.throw.stage == "walk"
+			return _combat.throw.stage == Throw.Stage.WALK
 		&"interact":
 			return (not errand.in_interaction
 					and errand.target_obj != null
@@ -558,7 +560,7 @@ func _way_blocked() -> void:
 	if task.primitive in [&"move", &"engage", &"melee", &"interact", &"defend", &"ambush"]:
 		task.resolved = true
 		task.resolve_reason = "way blocked"
-	elif task.primitive == &"throw" and _combat.throw.stage in ["walk", "aim"]:
+	elif task.primitive == &"throw" and _combat.throw.stage in [Throw.Stage.WALK, Throw.Stage.AIM]:
 		grenades.end_throw()
 		task.resolve_reason = "way blocked"
 	elif task.primitive == &"entry" and entry_run.way_blocked():

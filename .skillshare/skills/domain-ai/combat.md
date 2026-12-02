@@ -23,7 +23,7 @@ How an NPC fights with its hands: `scenes/ai/behavior/combat.gd` (`Combat`, shot
 
 ## Throw part (`combat_throw.gd`, `combat.throw`)
 
-The hands of the `throw` primitive (G17, `docs/grenades.md`) and of the bang entry's thrower (E17, LD14): `begin`, `step`, `released`, `end`, with `stage` `""` / `"walk"` / `"aim"` / `"windup"` / `"away"`.
+The hands of the `throw` primitive (G17, `docs/grenades.md`) and of the bang entry's thrower (E17, LD14): `begin`, `step`, `released`, `end`, with `stage`, the typed `CombatThrow.Stage` enum (`IDLE` / `WALK` / `AIM` / `WINDUP` / `AWAY`; callers preload the part and compare `Throw.Stage.X`, never a string). Everything else the part holds (`_slot`, `_spot`, `_clock`, …) is private; `begin` / `step` / `released` / `end` are its whole seam.
 
 - Given a throw spot `from` it first walks there, gun in hand (the lob was judged from there; `SPOT_REACH`), then stands, selects the grenade slot, aims at the spot and clicks `weapon.shoot()` once `Combat.faces` holds. `weapon.shoot()` answers true when the throw STARTS.
 - It never reads the contact: it throws onto the spot it was handed. `Behavior` keeps the order when the contact ages out and ends it when that hostile dies before the wind-up.

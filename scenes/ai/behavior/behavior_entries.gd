@@ -10,6 +10,8 @@ extends RefCounted
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+## The throw part, whose `Stage` the throw in hand is read by.
+const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
 ## The orders part (whether an entry leaf is an ordered stack's, `Orders.ordered_entry`).
 const Orders := preload("res://scenes/ai/behavior/behavior_orders.gd")
 ## How far (px of walking) the entry debug view looks ahead along the walk for the next uncleared
@@ -144,7 +146,7 @@ func keeps_out_of_views() -> bool:
 	if task.primitive == &"entry":
 		return behavior.entry_run.doing() == EntryState.Doing.APPROACHING
 	if task.primitive == &"throw":
-		return behavior._combat.throw.stage == "walk"
+		return behavior._combat.throw.stage == Throw.Stage.WALK
 	return (task.primitive in [&"move", &"engage", &"interact", &"defend", &"ambush"]
 			and bool(task.params.get("entry_guard", true)))
 
@@ -325,7 +327,7 @@ func _walk_guarded() -> bool:
 		&"engage", &"interact":
 			pass
 		&"throw":
-			if behavior._combat.throw.stage != "walk":
+			if behavior._combat.throw.stage != Throw.Stage.WALK:
 				return false  # Throwing where it stands: no walk to guard.
 		_:
 			return false
