@@ -10,6 +10,8 @@ extends RefCounted
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 ## The throw part, whose `Stage` the throw in hand is read by.
 const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
+## What its parts reach: the body, perception, locomotion, combat, watch.
+const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 ## Seconds past a grenade's fuse that the thrower waits for the burst before it gives up waiting.
 const THROW_WAIT_MARGIN := 1.0
 ## How close (px) an evade walks into its safe spot: the spot is out of the burst's line with only a
@@ -19,6 +21,8 @@ const EVADE_REACH := 6.0
 
 ## The behaviour it belongs to.
 var behavior: Node
+## What it reaches of the behaviour's body and modules; see behavior_host.gd.
+var host: BehaviorHost
 ## The plan to get clear of a live grenade being carried out ({} = none); see `set_evade`.
 var evade := {}
 ## The evade reached its safe spot.
@@ -38,6 +42,7 @@ var _throw_seen := false
 
 func _init(npc_behavior: Node) -> void:
 	behavior = npc_behavior
+	host = npc_behavior.host
 
 
 ## The hostile a running throw order was offered on (its `target_id`), also while an entry detour
@@ -45,7 +50,7 @@ func _init(npc_behavior: Node) -> void:
 ## `contacts.lost_hostiles()` drops the dead); 0 for none. The throw is aimed at that hostile's
 ## last-known spot and keeps it when the contact ages out on the way (G17).
 func throw_target() -> int:
-	var perception: Node = behavior._perception
+	var perception: Node = host.perception
 	var now: Dictionary = behavior.entry_run.order()
 	var id := 0
 	if now["primitive"] == &"throw":
@@ -59,7 +64,7 @@ func throw_target() -> int:
 
 ## Where a throw stands: walking to its throw spot, throwing, or waiting for the grenade to go off.
 func throw_progress() -> String:
-	if behavior._combat.throw.stage == Throw.Stage.WALK:
+	if host.combat.throw.stage == Throw.Stage.WALK:
 		return "walking to the throw spot"
 	return "throwing it" if throw_wait < 0.0 else "waiting for it to go off"
 
@@ -76,11 +81,11 @@ func begin_throw_order() -> void:
 	var from: Vector2 = (task.params.get("from", Vector2.INF)
 			if task.params.get("walk", false)
 			else Vector2.INF)
-	behavior._combat.throw.begin(
+	host.combat.throw.begin(
 		int(task.params.get("slot", -1)),
 		_throw_spot,
-		behavior._perception.grenades.reach(_throw_kind),
-		Vector2.INF if from == Vector2.INF else behavior._loco.reachable(from),
+		host.perception.grenades.reach(_throw_kind),
+		Vector2.INF if from == Vector2.INF else host.loco.reachable(from),
 	)
 
 
@@ -90,7 +95,7 @@ func begin_throw_order() -> void:
 func throw_target_gone() -> bool:
 	var task: RunningLeaf = behavior.task
 	if (task.primitive != &"throw"
-			or behavior._combat.throw.stage in [Throw.Stage.WINDUP, Throw.Stage.AWAY]):
+			or host.combat.throw.stage in [Throw.Stage.WINDUP, Throw.Stage.AWAY]):
 		return false
 	var id := int(task.params.get("target_id", 0))
 	return (id != 0
@@ -108,9 +113,9 @@ func throw_target_gone() -> bool:
 ## since the spot was offered closes in on it (`Combat`'s `throw.step`) instead; once the wind-up
 ## has begun the throw is committed, standing where it is.
 func apply_throw(delta: float) -> void:
-	var character: Node = behavior._character
-	var perception: Node = behavior._perception
-	var combat: RefCounted = behavior._combat
+	var character: Node = host.character
+	var perception: Node = host.perception
+	var combat: RefCounted = host.combat
 	if combat.throw.stage != Throw.Stage.AWAY:
 		var blocked: bool = (combat.throw.stage == Throw.Stage.AIM
 				and not perception.grenades.throw_clear(character.global_position, _throw_spot))
@@ -135,9 +140,9 @@ func apply_throw(delta: float) -> void:
 ## radios its frag the same way, the tick after it left the hand (`Entry.take_thrown`).
 func poll_throw() -> void:
 	var task: RunningLeaf = behavior.task
-	if task.primitive == &"throw" and behavior._combat.throw.released():
+	if task.primitive == &"throw" and host.combat.throw.released():
 		_throw_calls.append({ "kind": _throw_kind, "point": _throw_spot })
-		throw_wait = behavior._perception.grenades.fuse(_throw_kind) + THROW_WAIT_MARGIN
+		throw_wait = host.perception.grenades.fuse(_throw_kind) + THROW_WAIT_MARGIN
 	elif task.primitive == &"entry":
 		var thrown: Dictionary = behavior.entry_run.entry.take_thrown()
 		if not thrown.is_empty():
@@ -147,7 +152,7 @@ func poll_throw() -> void:
 ## The throw is over (the burst, or it could not be made): the NPC re-decides.
 func end_throw() -> void:
 	var task: RunningLeaf = behavior.task
-	behavior._combat.throw.end()
+	host.combat.throw.end()
 	task.primitive = &"hold"
 	throw_wait = -1.0
 	task.resolved = true
@@ -165,8 +170,8 @@ func take_throw_calls() -> Array:
 ## left the hand, or when the NPC is not throwing), for the grenade overlay.
 func throw_plan() -> Dictionary:
 	var task: RunningLeaf = behavior.task
-	var character: Node = behavior._character
-	var combat: RefCounted = behavior._combat
+	var character: Node = host.character
+	var combat: RefCounted = host.combat
 	if task.primitive != &"throw" or combat.throw.stage == Throw.Stage.AWAY:
 		return {}
 	var from: Vector2 = (task.params.get("from", character.global_position)
@@ -195,7 +200,7 @@ func evade_spot() -> Vector2:
 ## roll, handed in the tick it goes blind. False: it holds its fire (no gun round, no burst carried
 ## on) until it can see.
 func set_blind_fire(on: bool) -> void:
-	behavior._combat.blind_fire = on
+	host.combat.blind_fire = on
 
 
 ## Take the perception's plan to get clear of a live grenade (`{}`: nothing threatens the NPC),
@@ -215,7 +220,7 @@ func set_evade(plan: Dictionary) -> void:
 		return
 	if (evade.is_empty()
 			and task.primitive == &"throw"
-			and behavior._combat.throw.stage == Throw.Stage.WINDUP):
+			and host.combat.throw.stage == Throw.Stage.WINDUP):
 		# Its own grenade is about to leave the hand, toward the spot: thrown first, then the run.
 		return
 	if (evade.is_empty() and task.primitive == &"entry"
@@ -253,14 +258,14 @@ func evade_crouches() -> bool:
 ## to the grenade (`Watch.fight_threat`); caught by a stun with no spot, it keeps its back turned to
 ## the bang.
 func apply_evade(delta: float) -> void:
-	var character: Node = behavior._character
-	var loco: Node = behavior._loco
+	var character: Node = host.character
+	var loco: Node = host.loco
 	if character.use.is_busy():
 		# Up off the chair: a grenade outranks what it was doing, whoever started it.
 		character.use.end_interaction()
 		behavior.errand.in_interaction = false
-	behavior._watch.threat = {}
-	behavior._watch.gaze = "evade"
+	host.watch.threat = {}
+	host.watch.gaze = "evade"
 	var spot: Vector2 = evade_spot()
 	var here: Vector2 = character.global_position
 	var away: Vector2 = here - (evade["point"] as Vector2)
@@ -277,7 +282,7 @@ func apply_evade(delta: float) -> void:
 	# Its back to the burst all the way, running or holding: a flash blinds the face.
 	character.movement.aim_point = here + away * 100.0
 	if _evade_arrived or (spot == Vector2.INF and evade.get("kind") == &"frag"):
-		behavior._watch.fight_threat(behavior)  # Safe as it can be: a threat in sight is fought.
+		host.watch.fight_threat(behavior)  # Safe as it can be: a threat in sight is fought.
 	character.movement.run_input = running
 	behavior.entries.guard_clock += delta
 	behavior.gait.apply_posture(delta)
@@ -289,7 +294,7 @@ func apply_evade(delta: float) -> void:
 ## Whether the evade runs to its spot: running is on and a run can go on or start (stamina
 ## `tuning.pace.run_start_fraction`).
 func _evade_runs() -> bool:
-	var movement: CharacterMovement = behavior._character.movement
-	return (behavior.tuning.pace.run_enabled
+	var movement: CharacterMovement = host.character.movement
+	return (host.tuning.pace.run_enabled
 			and (movement.is_running()
-					or movement.stamina_fraction() >= behavior.tuning.pace.run_start_fraction))
+					or movement.stamina_fraction() >= host.tuning.pace.run_start_fraction))

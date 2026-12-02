@@ -71,7 +71,7 @@ func run(t: TestContext) -> void:
 		views.plain_enters(START, GOAL, far["map"], "kitchen"),
 		"the avoid map given from far off routes the walk from the lane through the kitchen",
 	)
-	var loco: Node = t.controller(&"walker", &"current_act")._behavior._loco
+	var loco: Node = t.controller(&"walker", &"current_act")._behavior.host.loco
 	t.check(
 		_way_after_check(t, far["map"]) != loco.Way.DOORS,
 		"a held walk round a body does not go back to the avoid map that goes through the kitchen",
@@ -91,7 +91,7 @@ func _route(t: TestContext, views: RefCounted, from: Vector2) -> Dictionary:
 ## `Locomotion`'s check of a walk on its way round a body, held, with the avoid map `map` from far
 ## off, from where the walker stands in the lane: the way it is on after.
 func _way_after_check(t: TestContext, map: RID) -> int:
-	var loco: Node = t.controller(&"walker", &"current_act")._behavior._loco
+	var loco: Node = t.controller(&"walker", &"current_act")._behavior.host.loco
 	loco.walk.goal = GOAL
 	loco.doors.keep_out_of("door_840_190", "kitchen")
 	loco.doors.decided = true

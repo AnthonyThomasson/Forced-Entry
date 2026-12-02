@@ -7,6 +7,7 @@ extends UnitSuite
 ## begin, a real `Entry` where what goes out on the radio is the point.
 
 const EntryRun := preload("res://scenes/ai/behavior/entry_run.gd")
+const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 const Entries := preload("res://scenes/ai/behavior/behavior_entries.gd")
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
@@ -21,9 +22,9 @@ const COMMIT_CAP := 9.0
 ## An `EntryRun` over a resting stand-in behaviour and `entry`: `[run, behavior]`.
 func _run(entry: RefCounted = null) -> Array:
 	var behavior: FakeBehavior = auto_free(FakeBehavior.new())
-	auto_free(behavior._character)
-	behavior.tuning = auto_free(NpcTuning.defaults())
-	behavior.tuning.decision.max_commit_time = COMMIT_CAP
+	auto_free(behavior.host.character)
+	behavior.host.tuning = auto_free(NpcTuning.defaults())
+	behavior.host.tuning.decision.max_commit_time = COMMIT_CAP
 	behavior.entry_run = EntryRun.new(behavior, entry if entry != null else FakeEntry.new())
 	behavior.entries = Entries.new(behavior)
 	return [behavior.entry_run, behavior]
@@ -444,26 +445,25 @@ class FakeNode:
 
 ## The behaviour's side of the entry run: the running leaf and the parts the run and its guard
 ## reach.
-@warning_ignore("unused_private_class_variable")  # the run under test reads them from outside
 class FakeBehavior:
 	extends Node
 	var task := RunningLeaf.new()
-	var tuning: NpcTuning
 	var entry_run: RefCounted
 	var entries: RefCounted
 	var orders := Part.new()
 	var grenades := Part.new()
 	var rooms: Array = []
 	var committed_now := false
-	var _character := FakeCharacter.new()
-	var _perception := FakeNode.new()
-	var _loco := FakeNode.new()
+	var host := BehaviorHost.new()
 
 
 	func _init() -> void:
 		grenades.behavior = self
-		add_child(_perception)
-		add_child(_loco)
+		host.character = FakeCharacter.new()
+		host.perception = FakeNode.new()
+		host.loco = FakeNode.new()
+		add_child(host.perception)
+		add_child(host.loco)
 
 
 	func committed() -> bool:

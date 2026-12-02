@@ -46,6 +46,7 @@ const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const EntryRun := preload("res://scenes/ai/behavior/entry_run.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 const Watch := preload("res://scenes/ai/behavior/watch.gd")
 ## The parts (`fight`, `errand`, `gait`, `grenades`, `orders`, `entries`).
 const Fight := preload("res://scenes/ai/behavior/behavior_fight.gd")
@@ -55,9 +56,6 @@ const Grenades := preload("res://scenes/ai/behavior/behavior_grenades.gd")
 const Orders := preload("res://scenes/ai/behavior/behavior_orders.gd")
 const Entries := preload("res://scenes/ai/behavior/behavior_entries.gd")
 
-## The NPC's tunables (its topic nodes, `NpcTuning`), handed in by `setup`: the behaviour and its
-## modules read them live (`tuning.decision.max_commit_time`, `tuning.pace.run_enabled`, ...).
-var tuning: NpcTuning
 ## The running leaf: its primitive, params, path and labels, destination and arrival, commitment and
 ## tactic clocks, and whether it is resolved; see running_leaf.gd.
 var task := RunningLeaf.new()
@@ -84,59 +82,52 @@ var entry_run: EntryRun
 var rooms: Array = []:
 	set(value):
 		rooms = value
-		if _loco != null:
-			_loco.rooms = value
-## The NPC's body, handed in once by `bind`: what every primitive drives.
-var _character: Node
-## The perception sub-domain (contacts, combat geometry, engagement memory).
-var _perception: Node
-## The Locomotion child (pathing, rooms).
-var _loco: Node
-## Shots, punches, bursts and the peek-and-cover cycle; see combat.gd.
-var _combat: RefCounted
-## The threat that takes the eyes and the doors a resting NPC watches; see watch.gd.
-var _watch: RefCounted
+		if host.loco != null:
+			host.loco.rooms = value
+## What the parts reach: the NPC's body (handed in by `bind`), perception, Locomotion child, combat,
+## watch and tunables, as public typed fields; see behavior_host.gd.
+var host := BehaviorHost.new()
 
 
 ## Build the Locomotion child and capture the perception sub-domain and the NPC's `npc_tuning`. The
 ## controller calls this once in its _ready(); it then calls apply_config(), which hands in the
 ## side's squad (here and again each decision).
 func setup(perception: Node, nav_agent: NavigationAgent3D, npc_tuning: NpcTuning) -> void:
-	_perception = perception
-	tuning = npc_tuning
+	host.perception = perception
+	host.tuning = npc_tuning
 	fight = Fight.new(self)
 	errand = Errand.new(self)
 	gait = Gait.new(self)
 	grenades = Grenades.new(self)
 	orders = Orders.new(self)
 	entries = Entries.new(self)
-	_loco = Locomotion.new()
-	_loco.setup(nav_agent, tuning)
-	_loco.rooms = rooms
-	_loco.doors.views = perception.views
-	_loco.leaves.house = perception.house
-	add_child(_loco)
+	host.loco = Locomotion.new()
+	host.loco.setup(nav_agent, host.tuning)
+	host.loco.rooms = rooms
+	host.loco.doors.views = perception.views
+	host.loco.leaves.house = perception.house
+	add_child(host.loco)
 	errand.coverage = SearchCoverage.new()
-	errand.coverage.setup(_loco, perception, tuning)
-	_combat = Combat.new()
-	_combat.setup(_loco, perception, tuning)
-	_combat.dry.connect(fight.on_dry)
-	_watch = Watch.new()
-	_watch.setup(_loco, perception, tuning)
+	errand.coverage.setup(host.loco, perception, host.tuning)
+	host.combat = Combat.new()
+	host.combat.setup(host.loco, perception, host.tuning)
+	host.combat.dry.connect(fight.on_dry)
+	host.watch = Watch.new()
+	host.watch.setup(host.loco, perception, host.tuning)
 	var entry := Entry.new()
-	entry.world.tuning = tuning
-	entry.setup(_loco, perception, errand.coverage, _watch, _combat)
+	entry.world.tuning = host.tuning
+	entry.setup(host.loco, perception, errand.coverage, host.watch, host.combat)
 	entry_run = EntryRun.new(self, entry)
 
 
 ## Hand in the NPC's body, which the behaviour and its modules drive from then on. The controller
 ## calls this once it knows which character it drives.
 func bind(character: Node) -> void:
-	_character = character
-	_loco.bind(character)
+	host.character = character
+	host.loco.bind(character)
 	errand.coverage.bind(character)
-	_watch.bind(character)
-	_combat.bind(character)
+	host.watch.bind(character)
+	host.combat.bind(character)
 	entry_run.entry.bind(character)
 
 
@@ -218,7 +209,7 @@ func debug_status() -> String:
 		line += "  · " + state
 	if gait.posture != &"stand":
 		line += "  · " + "crouching"
-	if _perception != null and _perception.under_fire():
+	if host.perception != null and host.perception.under_fire():
 		line += "  ⚠ under fire"
 	return line
 
@@ -255,7 +246,7 @@ func debug_state() -> Dictionary:
 		"act": current_act(),
 		"labels": " - ".join(task.labels),
 		"primitive": String(task.primitive),
-		"params": _json_safe(task.params),
+		"params": json_safe(task.params),
 		"arrived": task.arrived,
 		"running": gait.running,
 		"posture": String(gait.posture),
@@ -263,28 +254,28 @@ func debug_state() -> Dictionary:
 		"engage": str(fight.engage_node.name) if is_instance_valid(fight.engage_node) else "",
 		"engage_id": fight.engage_id,
 		"engage_inside": fight.engage_inside,
-		"combat_phase": _combat.phase,
-		"holds_fire": _combat.holds_fire() if _character != null else false,
+		"combat_phase": host.combat.phase,
+		"holds_fire": host.combat.holds_fire() if host.character != null else false,
 		"hold_ground": fight.hold_ground,
 		"hostiles_known": fight.hostiles.size(),
 		"gaze": {
-			"mode": _watch.gaze,
-			"threat": str(_watch.threat["node"].name)
-				if not _watch.threat.is_empty() and is_instance_valid(_watch.threat["node"])
+			"mode": host.watch.gaze,
+			"threat": str(host.watch.threat["node"].name)
+				if not host.watch.threat.is_empty() and is_instance_valid(host.watch.threat["node"])
 				else "",
 		},
 		"in_interaction": errand.in_interaction,
-		"evade": _json_safe(grenades.evade) if not grenades.evade.is_empty() else {},
+		"evade": json_safe(grenades.evade) if not grenades.evade.is_empty() else {},
 		"timers": {
 			"commit": task.commit_timer,
 			"tactic": task.tactic_timer,
 			"interaction": errand.interaction_timer,
-			"fire": _combat.fire_timer,
-			"cover": _combat.cover_timer,
-			"combat_dest": _combat.dest_timer,
+			"fire": host.combat.fire_timer,
+			"cover": host.combat.cover_timer,
+			"combat_dest": host.combat.dest_timer,
 		},
-		"entry": _json_safe(entries.debug()),
-		"loco": _loco.debug_state(),
+		"entry": json_safe(entries.debug()),
+		"loco": host.loco.debug_state(),
 		"order": orders.order_leaf(),
 		"interrupted": String(entry_run.interrupted),
 	}
@@ -294,16 +285,16 @@ func debug_state() -> Dictionary:
 ## cannot be called back). The controller holds every re-decision until it is through.
 func committed() -> bool:
 	return ((task.primitive == &"entry" and entry_run.entry.committed())
-			or (task.primitive == &"throw" and _combat.throw.stage == Throw.Stage.WINDUP))
+			or (task.primitive == &"throw" and host.combat.throw.stage == Throw.Stage.WINDUP))
 
 
 ## Read-only: the movement-progress sample (seconds stalled, recent trail) for the stuck overlay.
 func debug_progress() -> Dictionary:
-	return _loco.stall.debug_progress()
+	return host.loco.stall.debug_progress()
 
 
 ## A params dict with points as [x, y] and objects as names, so an observer can serialize it.
-func _json_safe(d: Dictionary) -> Dictionary:
+func json_safe(d: Dictionary) -> Dictionary:
 	var out := {}
 	for k in d:
 		var v = d[k]
@@ -354,15 +345,17 @@ func _adopt(leaf: Dictionary) -> void:
 	task.leaf_ms = GameClock.msec()
 	task.arrived = false
 	task.act_armed = false
-	task.commit_timer = tuning.decision.max_commit_time
+	task.commit_timer = host.tuning.decision.max_commit_time
 	task.look_around = bool(task.params.get("look_around", false))
 	# Room sample points are built on arrival, once we know which room we're in.
 	errand.coverage.reset()
-	_watch.reset()
-	task.point = _loco.reachable(task.params["point"]) if task.params.has("point") else Vector2.ZERO
+	host.watch.reset()
+	task.point = Vector2.ZERO
+	if task.params.has("point"):
+		task.point = host.loco.reachable(task.params["point"])
 	task.via = task.params.get("via", Vector2.INF)
 	errand.target_obj = null
-	_combat.throw.end()
+	host.combat.throw.end()
 	grenades.throw_wait = -1.0
 	fight.engage_id = 0
 	var target_id: int = task.params.get("target_id", 0)
@@ -374,9 +367,9 @@ func _adopt(leaf: Dictionary) -> void:
 				task.primitive = &"hold"  # The target was lost while deciding; re-decide.
 				task.resolved = true
 				return
-			_combat.begin_fight()
-			task.tactic_timer = tuning.decision.tactic_interval
-			_perception.note_engaged()  # Commit to the fight (refreshed by firing).
+			host.combat.begin_fight()
+			task.tactic_timer = host.tuning.decision.tactic_interval
+			host.perception.note_engaged()  # Commit to the fight (refreshed by firing).
 		&"interact":
 			errand.target_obj = task.params.get("object")
 			errand.interact_id = task.params.get("id", "")
@@ -385,7 +378,8 @@ func _adopt(leaf: Dictionary) -> void:
 		&"throw":
 			grenades.begin_throw_order()
 		&"defend", &"ambush":
-			task.point = _loco.reachable(task.params.get("spot", _character.global_position))
+			var spot: Vector2 = task.params.get("spot", host.character.global_position)
+			task.point = host.loco.reachable(spot)
 		&"follow":
 			orders.follow_to = Vector2.INF
 	# (Refused: an order kept and held, no room for it.)
@@ -477,10 +471,10 @@ func wants_decision(decide_timer_elapsed: bool) -> bool:
 
 ## Carry out the running primitive this tick.
 func apply(delta: float) -> void:
-	_loco.crowd.step = delta
+	host.loco.crowd.step = delta
 	if task.primitive != &"follow":
 		gait.catching_up = false
-	_combat.tick(delta)
+	host.combat.tick(delta)
 	errand.set_up_walk(delta)
 	if not grenades.evade.is_empty():
 		grenades.apply_evade(delta)
@@ -497,7 +491,7 @@ func apply(delta: float) -> void:
 		&"reload":
 			fight.apply_reload()
 		&"entry":
-			entry_run.tick(delta, not _watch.threat.is_empty(), entries.hostile_in_view())
+			entry_run.tick(delta, not host.watch.threat.is_empty(), entries.hostile_in_view())
 		&"throw":
 			grenades.apply_throw(delta)
 		&"defend", &"ambush":
@@ -508,20 +502,20 @@ func apply(delta: float) -> void:
 			errand.apply_hold()
 	if orders.awaiting and not committed() and _walking():
 		# The order is being decided on: stop the walk it replaces, as an arrived move stands.
-		_character.movement.move_input = Vector2.ZERO
-	if _loco.crowd.take_blocked():
+		host.character.movement.move_input = Vector2.ZERO
+	if host.loco.crowd.take_blocked():
 		_way_blocked()
-	_watch.apply(self, delta)
-	_loco.leaves.face()
+	host.watch.apply(self, delta)
+	host.loco.leaves.face()
 	entries.guard_clock += delta
 	entries.guard()
-	_combat.continue_burst()
-	_character.movement.run_input = gait.should_run()
-	_combat.apply_back_off(delta)
+	host.combat.continue_burst()
+	host.character.movement.run_input = gait.should_run()
+	host.combat.apply_back_off(delta)
 	gait.apply_posture(delta)
-	gait.running = _character.movement.is_running()
-	gait.posture = _character.posture.stance()
-	fight.reloading = _character.weapon.ammo.is_reloading()
+	gait.running = host.character.movement.is_running()
+	gait.posture = host.character.posture.stance()
+	fight.reloading = host.character.weapon.ammo.is_reloading()
 
 
 ## Whether the running primitive is on a walk an order replaces (LD6): a move that is not chosen
@@ -540,7 +534,7 @@ func _walking() -> bool:
 		&"defend", &"ambush", &"follow":
 			return not task.arrived
 		&"throw":
-			return _combat.throw.stage == Throw.Stage.WALK
+			return host.combat.throw.stage == Throw.Stage.WALK
 		&"interact":
 			return (not errand.in_interaction
 					and errand.target_obj != null
@@ -560,7 +554,8 @@ func _way_blocked() -> void:
 	if task.primitive in [&"move", &"engage", &"melee", &"interact", &"defend", &"ambush"]:
 		task.resolved = true
 		task.resolve_reason = "way blocked"
-	elif task.primitive == &"throw" and _combat.throw.stage in [Throw.Stage.WALK, Throw.Stage.AIM]:
+	elif (task.primitive == &"throw"
+			and host.combat.throw.stage in [Throw.Stage.WALK, Throw.Stage.AIM]):
 		grenades.end_throw()
 		task.resolve_reason = "way blocked"
 	elif task.primitive == &"entry" and entry_run.way_blocked():

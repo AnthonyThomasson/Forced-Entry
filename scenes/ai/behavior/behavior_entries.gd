@@ -14,12 +14,16 @@ const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
 ## The orders part (whether an entry leaf is an ordered stack's, `Orders.ordered_entry`).
 const Orders := preload("res://scenes/ai/behavior/behavior_orders.gd")
+## What its parts reach: the body, perception, locomotion, combat, watch.
+const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 ## How far (px of walking) the entry debug view looks ahead along the walk for the next uncleared
 ## doorway.
 const GUARD_PREVIEW_RANGE := 2000.0
 
 ## The behaviour it belongs to.
 var behavior: Node
+## What it reaches of the behaviour's body and modules; see behavior_host.gd.
+var host: BehaviorHost
 ## Seconds the guard has been watching (sim time), for the re-arm of a given-up doorway.
 var guard_clock := 0.0
 ## Doorway id -> `guard_clock` before which the guard leaves it alone.
@@ -28,6 +32,7 @@ var _guard_off := {}
 
 func _init(npc_behavior: Node) -> void:
 	behavior = npc_behavior
+	host = npc_behavior.host
 
 
 ## Whether the running entry turned from quiet to a bang since the last call (E17, a late reason):
@@ -61,15 +66,15 @@ func debug() -> Dictionary:
 ## Computed only when asked; nothing reads it back.
 func debug_view() -> Dictionary:
 	var task: RunningLeaf = behavior.task
-	var perception: Node = behavior._perception
-	var loco: Node = behavior._loco
+	var perception: Node = host.perception
+	var loco: Node = host.loco
 	var paused: RunningLeaf = behavior.entry_run.paused
 	var guard_view := {
 		"detour": task.primitive == &"entry" and paused != null,
 		"resume_point": paused.point if paused != null else Vector2.INF,
 		"resume_label": " - ".join(paused.labels) if paused != null else "",
 		"rearm": [],
-		"range": behavior.tuning.entry_guard.reach,
+		"range": host.tuning.entry_guard.reach,
 		"ahead": {},
 		"cleared_rooms": [],
 		"views": [],
@@ -124,10 +129,10 @@ func guards(leaf: Dictionary, into: String) -> bool:
 	var prim: StringName = leaf.get("primitive", &"hold")
 	var walks: bool = (prim in [&"move", &"engage", &"interact", &"defend", &"ambush"]
 			or (prim == &"throw" and bool(params.get("walk", false))))
-	return (behavior.tuning.entry_guard.enabled
+	return (host.tuning.entry_guard.enabled
 			and walks
 			and bool(params.get("entry_guard", true))
-			and (not behavior._perception.under_fire() or behavior.fight.into_the_shots(into)))
+			and (not host.perception.under_fire() or behavior.fight.into_the_shots(into)))
 
 
 ## Whether the walk the running primitive is on keeps out of the doorway views (E18): the walks the
@@ -137,16 +142,16 @@ func guards(leaf: Dictionary, into: String) -> bool:
 ## whatever `tuning.entry.enabled` says (D4).
 func keeps_out_of_views() -> bool:
 	var task: RunningLeaf = behavior.task
-	var perception: Node = behavior._perception
-	if (not behavior.tuning.entry_guard.enabled
-			or not (behavior.tuning.entry.enabled or behavior.orders.ordered_stack())
+	var perception: Node = host.perception
+	if (not host.tuning.entry_guard.enabled
+			or not (host.tuning.entry.enabled or behavior.orders.ordered_stack())
 			or not behavior.grenades.evade.is_empty()
 			or perception.under_fire()):
 		return false
 	if task.primitive == &"entry":
 		return behavior.entry_run.doing() == EntryState.Doing.APPROACHING
 	if task.primitive == &"throw":
-		return behavior._combat.throw.stage == Throw.Stage.WALK
+		return host.combat.throw.stage == Throw.Stage.WALK
 	return (task.primitive in [&"move", &"engage", &"interact", &"defend", &"ambush"]
 			and bool(task.params.get("entry_guard", true)))
 
@@ -164,8 +169,8 @@ func keeps_out_of_views() -> bool:
 ## detouring or waits (`EntryRun.wait_for_map`) for a map round the views to be baked; false when
 ## the way is clear and the claim is due.
 func detour_first(delta: float) -> bool:
-	var perception: Node = behavior._perception
-	if not behavior.tuning.entry_guard.enabled or perception.under_fire():
+	var perception: Node = host.perception
+	if not host.tuning.entry_guard.enabled or perception.under_fire():
 		return false
 	var opening: String = behavior.entry_run.entry.state.opening
 	var into: String = behavior.entry_run.entry.state.into
@@ -202,7 +207,7 @@ func detour_first(delta: float) -> bool:
 ## `threshold_ahead`), or {}: not the doorway the entry stacks at, a doorway into the room it
 ## enters, or one the guard leaves alone for now (`_guard_off`).
 func _other_threshold(path: PackedVector2Array, index: int, reach: float) -> Dictionary:
-	var gate: Dictionary = behavior._perception.views.threshold_ahead(path, index, reach)
+	var gate: Dictionary = host.perception.views.threshold_ahead(path, index, reach)
 	if gate.is_empty():
 		return gate
 	var state: RefCounted = behavior.entry_run.entry.state
@@ -217,10 +222,10 @@ func _other_threshold(path: PackedVector2Array, index: int, reach: float) -> Dic
 ## the doorway, so nobody leaves the way to it to cover a doorway on the way (E15, as for a stack
 ## others claim).
 func _recipients_coming() -> bool:
-	var held: Dictionary = behavior._perception.orders.current()
+	var held: Dictionary = host.perception.orders.current()
 	if str(held.get("id", "")) != str(behavior.task.params.get("order_id", "")):
 		return false
-	var character: Node = behavior._character
+	var character: Node = host.character
 	return (held.get("to", []) as Array).any(
 		func(m): return is_instance_valid(m) and m != character and m.get("is_dead") != true,
 	)
@@ -232,10 +237,10 @@ func _recipients_coming() -> bool:
 ## seen but behind a wall or out of range (nothing to engage it with from outside), does not hold an
 ## entry outside.
 func hostile_in_view() -> bool:
-	return (not behavior._watch.threat.is_empty()
-			and (bool(behavior._watch.threat["visible"])
-					or float(behavior._watch.threat["age"]) <= behavior.tuning.watch.lost_gaze)
-			and behavior._combat.has_line_of_fire(behavior._watch.threat))
+	return (not host.watch.threat.is_empty()
+			and (bool(host.watch.threat["visible"])
+					or float(host.watch.threat["age"]) <= host.tuning.watch.lost_gaze)
+			and host.combat.has_line_of_fire(host.watch.threat))
 
 
 ## A detour's entry (`state`) is over: a doorway whose room is still not cleared (the entry did not
@@ -244,14 +249,14 @@ func hostile_in_view() -> bool:
 func detour_over(state: RefCounted) -> void:
 	if state.secured:
 		# Secured in passing: not again for a while.
-		_guard_off[state.opening] = guard_clock + behavior.tuning.entry_guard.secure_time
-	elif not behavior._perception.entry.is_cleared(state.into):
+		_guard_off[state.opening] = guard_clock + host.tuning.entry_guard.secure_time
+	elif not host.perception.entry.is_cleared(state.into):
 		rearm(state.opening)
 
 
 ## Leave doorway `opening`, whose entry was given up, alone for `tuning.entry_guard.rearm` s.
 func rearm(opening: String) -> void:
-	_guard_off[opening] = guard_clock + behavior.tuning.entry_guard.rearm
+	_guard_off[opening] = guard_clock + host.tuning.entry_guard.rearm
 
 
 ## The entry guard (E9): a walk that is about to cross into a room that is not cleared goes in by
@@ -264,17 +269,17 @@ func rearm(opening: String) -> void:
 ## not walking, and a walk into the room a held stack's member keeps out of (its confinement's
 ## `keep_out`, D38).
 func guard() -> void:
-	var perception: Node = behavior._perception
+	var perception: Node = host.perception
 	if behavior.task.primitive == &"entry":
 		_guard_running()
 		return
 	if not _walk_guarded():
 		return
-	var walk: Dictionary = behavior._loco.path_ahead()
+	var walk: Dictionary = host.loco.path_ahead()
 	if walk.is_empty():
 		return
 	var gate: Dictionary = perception.views.threshold_ahead(
-		walk["path"], walk["index"], behavior.tuning.entry_guard.reach,
+		walk["path"], walk["index"], host.tuning.entry_guard.reach,
 	)
 	if not perception.under_fire():
 		var passing := _passing_gate(walk, gate)
@@ -299,7 +304,7 @@ func _guard_running() -> void:
 	var run: RefCounted = behavior.entry_run
 	if (run.paused != null
 			and not run.entry.committed()
-			and behavior._perception.under_fire()
+			and host.perception.under_fire()
 			and not behavior.fight.into_the_shots(run.entry.state.into)):
 		# Shot at before it crossed: no time to stack. (Once crossing it finishes the crossing; into
 		# the shots it stacks.)
@@ -315,10 +320,10 @@ func _guard_running() -> void:
 ## or a throw's walk to its throw spot, and not a retreat (`tuning.entry_guard.enabled: false`).
 func _walk_guarded() -> bool:
 	var task: RunningLeaf = behavior.task
-	var perception: Node = behavior._perception
-	if (not behavior.tuning.entry_guard.enabled
+	var perception: Node = host.perception
+	if (not host.tuning.entry_guard.enabled
 			or perception == null
-			or not behavior.tuning.entry.enabled):
+			or not host.tuning.entry.enabled):
 		return false
 	match task.primitive:
 		&"move", &"defend", &"ambush":
@@ -327,11 +332,11 @@ func _walk_guarded() -> bool:
 		&"engage", &"interact":
 			pass
 		&"throw":
-			if behavior._combat.throw.stage != Throw.Stage.WALK:
+			if host.combat.throw.stage != Throw.Stage.WALK:
 				return false  # Throwing where it stands: no walk to guard.
 		_:
 			return false
-	return not ((behavior._character.movement.move_input as Vector2).length() < 0.1
+	return not ((host.character.movement.move_input as Vector2).length() < 0.1
 			or not bool(task.params.get("entry_guard", true)))
 
 
@@ -345,19 +350,19 @@ func _walk_guarded() -> bool:
 ## `tuning.entry.enabled` says, also goes into a room that is not cleared on its way by entry first,
 ## as any walk does (E9), team or none, and its entry starts afresh after it.
 func _guard_approach() -> void:
-	var perception: Node = behavior._perception
+	var perception: Node = host.perception
 	var ordered := Orders.ordered_entry(behavior.task.params)
-	if (not behavior.tuning.entry_guard.enabled
-			or not (behavior.tuning.entry.enabled or ordered)
-			or (behavior._character.movement.move_input as Vector2).length() < 0.1
+	if (not host.tuning.entry_guard.enabled
+			or not (host.tuning.entry.enabled or ordered)
+			or (host.character.movement.move_input as Vector2).length() < 0.1
 			or perception.under_fire()):
 		return
-	var walk: Dictionary = behavior._loco.path_ahead()
+	var walk: Dictionary = host.loco.path_ahead()
 	if walk.is_empty():
 		return
 	var gate := {}
 	if ordered:
-		gate = _other_threshold(walk["path"], walk["index"], behavior.tuning.entry_guard.reach)
+		gate = _other_threshold(walk["path"], walk["index"], host.tuning.entry_guard.reach)
 	var state: RefCounted = behavior.entry_run.entry.state
 	var stacked: RefCounted = perception.entry.stack(state.opening)
 	var team_coming: bool = (not stacked.team.is_empty()
@@ -377,9 +382,9 @@ func _guard_approach() -> void:
 ## crossing, that no teammate is working (an ally on its radio is entering it) and that was not just
 ## secured or given up.
 func _passing_gate(walk: Dictionary, gate: Dictionary) -> Dictionary:
-	var perception: Node = behavior._perception
+	var perception: Node = host.perception
 	var passing: Dictionary = perception.views.passing_ahead(
-		walk["path"], walk["index"], behavior.tuning.entry_guard.reach,
+		walk["path"], walk["index"], host.tuning.entry_guard.reach,
 	)
 	if (passing.is_empty()
 			or (not gate.is_empty() and float(passing["dist"]) >= float(gate["dist"]))):

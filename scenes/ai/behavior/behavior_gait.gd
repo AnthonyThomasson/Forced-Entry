@@ -9,11 +9,15 @@ extends RefCounted
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 ## The entry's state (what it is doing, `EntryState.Doing`).
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
+## What its parts reach: the body, perception, locomotion, combat, watch.
+const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 ## Distance (px) from its doorway under which an entry approach runs every frame.
 const ENTRY_FAR := 200.0
 
 ## The behaviour it belongs to.
 var behavior: Node
+## What it reaches of the behaviour's body and modules; see behavior_host.gd.
+var host: BehaviorHost
 ## A follower running to catch up (LD21): set when its follow run starts, it holds through a tick
 ## with no step (a give-way, a `keep_off` stop, a held walk) and is cleared once the follower is
 ## within `SquadFollowConfig.caught_up` of its live spot or its walk is over short of it, when a
@@ -29,6 +33,7 @@ var _posture_hold := 0.0
 
 func _init(npc_behavior: Node) -> void:
 	behavior = npc_behavior
+	host = npc_behavior.host
 
 
 ## Take the posture `_wanted_posture` asks for. Standing back up is never delayed (a run, the end of
@@ -36,13 +41,13 @@ func _init(npc_behavior: Node) -> void:
 ## peek-and-duck does not flicker. A change the character refuses (its own pacing, an interaction)
 ## is simply asked again next tick.
 func apply_posture(delta: float) -> void:
-	var body: CharacterPosture = behavior._character.posture
+	var body: CharacterPosture = host.character.posture
 	_posture_hold = maxf(_posture_hold - delta, 0.0)
 	var want := _wanted_posture()
 	if want == body.stance() or (want != &"stand" and _posture_hold > 0.0):
 		return
 	if body.set_stance(want):
-		_posture_hold = behavior.tuning.pace.posture_dwell
+		_posture_hold = host.tuning.pace.posture_dwell
 
 
 ## The posture to take this tick: a manner of carrying out the leaf, not something Von chooses, so
@@ -55,13 +60,13 @@ func _wanted_posture() -> StringName:
 	var task: RunningLeaf = behavior.task
 	if not behavior.grenades.evade.is_empty():
 		return &"crouch" if behavior.grenades.evade_crouches() else &"stand"
-	if not behavior.tuning.pace.posture_enabled or behavior._character.movement.run_input:
+	if not host.tuning.pace.posture_enabled or host.character.movement.run_input:
 		return &"stand"
 	if task.primitive == &"entry" and behavior.entry_run.entry.holds_crouched():
 		return &"crouch"  # Its slot held for the frag the stack threw into the room (LD14).
 	if task.primitive == &"ambush" and task.arrived:
 		return &"crouch"  # Waiting at its post, low (LD15).
-	var perception: Node = behavior._perception
+	var perception: Node = host.perception
 	var under_fire: bool = perception != null and perception.under_fire()
 	if behavior.fight.hostiles.is_empty() and not under_fire:
 		return &"stand"
@@ -82,10 +87,10 @@ func _wanted_posture() -> StringName:
 ## its spot, whatever the leaf, and keeps on (`catching_up`) until it is back within `caught_up` of
 ## it, through a tick with no step; the gates still drop that run.
 func should_run() -> bool:
-	var movement: CharacterMovement = behavior._character.movement
+	var movement: CharacterMovement = host.character.movement
 	if catching_up and movement.stamina_fraction() <= 0.0:
 		catching_up = false  # Its stamina ran dry on the last frame's run.
-	if not behavior.tuning.pace.run_enabled or movement.move_input == Vector2.ZERO:
+	if not host.tuning.pace.run_enabled or movement.move_input == Vector2.ZERO:
 		return false
 	var go := _run_now()
 	if behavior.task.primitive == &"follow":
@@ -99,10 +104,10 @@ func _run_now() -> bool:
 	if not _travelling():
 		return false
 	var task: RunningLeaf = behavior.task
-	var character: Node = behavior._character
+	var character: Node = host.character
 	var squad: Node = behavior.orders.squad
 	var dest: Vector2 = behavior.fight.engage_pos if task.primitive == &"melee" else task.point
-	var near: float = behavior.tuning.pace.run_min_distance
+	var near: float = host.tuning.pace.run_min_distance
 	var run: bool = task.params.get("run", false)
 	var sprinting: bool = character.movement.is_running()
 	if task.primitive == &"follow":
@@ -113,20 +118,20 @@ func _run_now() -> bool:
 		near = SquadFollowConfig.caught_up if catching_up else SquadFollowConfig.step
 		sprinting = catching_up
 		run = true
-	var perception: Node = behavior._perception
+	var perception: Node = host.perception
 	if not run and not (perception != null and perception.under_fire()):
 		return false
 	if character.global_position.distance_to(dest) <= near:
 		return false
-	var threat: Dictionary = behavior._watch.threat
-	var combat: RefCounted = behavior._combat
+	var threat: Dictionary = host.watch.threat
+	var combat: RefCounted = host.combat
 	if not threat.is_empty() and not bool(task.params.get("run_through_fire", false)) \
 			and (combat.can_fire_at(threat) or combat.reload_due()):
 		# A shot (or the reload an empty gun needs) is on: a running character can do neither, so
 		# walk and take it.
 		return false
 	return (sprinting
-			or character.movement.stamina_fraction() >= behavior.tuning.pace.run_start_fraction)
+			or character.movement.stamina_fraction() >= host.tuning.pace.run_start_fraction)
 
 
 ## Whether the running primitive is still travelling to a destination it may run to: a move (not a
@@ -153,11 +158,11 @@ func needs_every_frame() -> bool:
 	return (behavior.committed()
 			or _entry_close()
 			or behavior.task.primitive == &"throw"
-			or behavior._loco.leaves.working()
-			or behavior._loco.leaves.detouring()
+			or host.loco.leaves.working()
+			or host.loco.leaves.detouring()
 			or behavior.grenades.evading()
 			or behavior.orders.primed()
-			or behavior._character.stun.is_blind())
+			or host.character.stun.is_blind())
 
 
 ## Whether the NPC is at a tactical entry that a frame late would show: not its approach while it
@@ -171,11 +176,11 @@ func _entry_close() -> bool:
 			or behavior.entry_run.order()["paused"]
 			or state.geo.is_empty()):
 		return true
-	var here: Vector2 = behavior._character.global_position
+	var here: Vector2 = host.character.global_position
 	return here.distance_to(state.geo["pos"]) < ENTRY_FAR
 
 
 ## A frame between the NPC's beats: the shot already decided is fired (an automatic gun's burst
 ## owes a round whenever the gun allows one); nothing else runs.
 func coast() -> void:
-	behavior._combat.continue_burst()
+	host.combat.continue_burst()

@@ -10,12 +10,16 @@ extends RefCounted
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 ## The entry's state (what it is doing, `EntryState.Doing`).
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
+## What its parts reach: the body, perception, locomotion, combat, watch.
+const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 ## How near (px) a contact out of sight must have been last seen for a walk to check that it is
 ## still there (`_walk_bodies`).
 const WALK_BODY_RANGE := 450.0
 
 ## The behaviour it belongs to.
 var behavior: Node
+## What it reaches of the behaviour's body and modules; see behavior_host.gd.
+var host: BehaviorHost
 ## Room coverage by sight for a search move; see search_coverage.gd.
 var coverage: RefCounted
 ## The object to approach + use (interact), else null.
@@ -30,6 +34,7 @@ var interaction_timer := 0.0
 
 func _init(npc_behavior: Node) -> void:
 	behavior = npc_behavior
+	host = npc_behavior.host
 
 
 ## Where a move, a melee, an interaction or a reload stands ("en route", "closing in to punch", …).
@@ -65,7 +70,7 @@ func debug_coverage() -> Dictionary:
 ## NPC walks on and shoulders past it), less one out of sight whose last-known spot, near enough to
 ## matter (`WALK_BODY_RANGE`), it can see now with nobody on it (it has moved on unseen).
 func _walk_bodies() -> Array:
-	var here: Vector2 = behavior._character.global_position
+	var here: Vector2 = host.character.global_position
 	var bodies: Array = behavior.fight.known
 	var spots: Array = []
 	for c in bodies:
@@ -73,7 +78,7 @@ func _walk_bodies() -> Array:
 			spots.append(c["pos"])
 	if spots.is_empty():
 		return bodies
-	var empty: Array = behavior._perception.sight.visible_points(spots)
+	var empty: Array = host.perception.sight.visible_points(spots)
 	if empty.is_empty():
 		return bodies
 	return bodies.filter(func(c): return c["visible"] or not empty.has(c["pos"]))
@@ -83,7 +88,7 @@ func _walk_bodies() -> Array:
 ## controller forces a rethink (`force`); then end it and flag the task resolved. Returns true while
 ## the NPC is STILL interacting (the controller should do nothing more this tick).
 func service_interaction(delta: float, force: bool) -> bool:
-	var character: Node = behavior._character
+	var character: Node = host.character
 	if not in_interaction:
 		return false
 	interaction_timer -= delta
@@ -111,17 +116,17 @@ func reached_lead() -> String:
 ## one a held stack is to enter).
 func set_up_walk(delta: float) -> void:
 	var task: RunningLeaf = behavior.task
-	var loco: Node = behavior._loco
+	var loco: Node = host.loco
 	loco.stall.sample(delta)  # Observation only (stuck overlay); never alters the tick.
 	# Every walk accounts for the characters the NPC knows of, and only those.
 	loco.crowd.bodies = _walk_bodies()
 	# A melee closes on its target: no walk round it.
 	loco.crowd.ignore_id = behavior.fight.engage_id if task.primitive == &"melee" else 0
-	behavior._perception.views.ordered = behavior.orders.ordered_stack()
+	host.perception.views.ordered = behavior.orders.ordered_stack()
 	loco.doors.avoid_doors = behavior.entries.keeps_out_of_views()
 	var held_room := _held_room()
 	loco.doors.keep_out_of(
-		String(behavior._perception.orders.current().get("opening", "")) if held_room != "" else "",
+		String(host.perception.orders.current().get("opening", "")) if held_room != "" else "",
 		held_room,
 	)
 	var entry_state: RefCounted = behavior.entry_run.entry.state
@@ -139,7 +144,7 @@ func set_up_walk(delta: float) -> void:
 func _held_room() -> String:
 	if not behavior.grenades.evade.is_empty():
 		return ""
-	return behavior._perception.confinement.keep_out
+	return host.perception.confinement.keep_out
 
 
 ## Move: walk to the destination (or into the destination room), aiming as the leaf asks (a threat
@@ -149,8 +154,8 @@ func _held_room() -> String:
 ## flagging the task resolved; any other move stops on arrival and flags resolved at once.
 func apply_move(delta: float) -> void:
 	var task: RunningLeaf = behavior.task
-	var character: Node = behavior._character
-	var loco: Node = behavior._loco
+	var character: Node = host.character
+	var loco: Node = host.loco
 	if not task.arrived:
 		_note_move_arrival()
 	if not task.arrived:
@@ -162,11 +167,11 @@ func apply_move(delta: float) -> void:
 		if coverage.step(delta):  # Look around until the room is covered by sight.
 			task.look_around = false
 			task.resolved = true
-			var confinement: RefCounted = behavior._perception.confinement
+			var confinement: RefCounted = host.perception.confinement
 			var covered: String = confinement.room_at(character.global_position)
 			if covered != "":
 				# Seen all of it: cleared, as by an entry.
-				behavior._perception.entry.mark_cleared(covered)
+				host.perception.entry.mark_cleared(covered)
 		return
 	aim_move()
 
@@ -175,10 +180,10 @@ func apply_move(delta: float) -> void:
 ## `look_around` move then begins covering the room, any other is resolved.
 func _note_move_arrival() -> void:
 	var task: RunningLeaf = behavior.task
-	var loco: Node = behavior._loco
+	var loco: Node = host.loco
 	if task.arrive_room() != "" and not task.look_around:
-		var here: Vector2 = behavior._character.global_position
-		task.arrived = behavior._perception.confinement.room_at(here) == task.arrive_room()
+		var here: Vector2 = host.character.global_position
+		task.arrived = host.perception.confinement.room_at(here) == task.arrive_room()
 	if not task.arrived:
 		task.arrived = loco.reached(task.point)
 	if task.arrived:
@@ -193,7 +198,7 @@ func _note_move_arrival() -> void:
 ## cone sweeps the way it is going.
 func aim_move() -> void:
 	var task: RunningLeaf = behavior.task
-	var character: Node = behavior._character
+	var character: Node = host.character
 	match task.params.get("aim", &"travel"):
 		&"target":
 			if behavior.fight.engage_id != 0:
@@ -206,7 +211,7 @@ func aim_move() -> void:
 		&"point":
 			character.movement.aim_point = task.point
 			return
-	var ahead: Vector2 = behavior._watch.travel_point()
+	var ahead: Vector2 = host.watch.travel_point()
 	if ahead != Vector2.INF:
 		character.movement.aim_point = ahead
 	elif character.movement.move_input != Vector2.ZERO:
@@ -219,7 +224,7 @@ func aim_move() -> void:
 ## object is gone or the action can't start.
 func apply_interact() -> void:
 	var task: RunningLeaf = behavior.task
-	var character: Node = behavior._character
+	var character: Node = host.character
 	if target_obj == null or not is_instance_valid(target_obj):
 		task.primitive = &"hold"
 		task.resolved = true
@@ -229,7 +234,7 @@ func apply_interact() -> void:
 		character.movement.aim_point = (behavior.fight.hostiles[0]["pos"]
 				if not behavior.fight.hostiles.is_empty()
 				else target_obj.global_position)
-		behavior._loco.move_to(target_obj.global_position)
+		host.loco.move_to(target_obj.global_position)
 		return
 	character.movement.move_input = Vector2.ZERO
 	# face the object to perform the interaction
@@ -239,7 +244,7 @@ func apply_interact() -> void:
 		return
 	if character.use.interact_with(target_obj, interact_id):
 		in_interaction = true
-		interaction_timer = behavior.tuning.decision.interaction_dwell
+		interaction_timer = host.tuning.decision.interaction_dwell
 	else:
 		task.primitive = &"hold"
 		task.resolved = true
@@ -249,14 +254,14 @@ func apply_interact() -> void:
 ## eyes, else the doors. An empty gun is reloaded meanwhile, so a steady NPC (no decision to be had)
 ## isn't left unarmed.
 func apply_hold() -> void:
-	behavior._character.movement.move_input = Vector2.ZERO
-	behavior._combat.reload_if_dry()
+	host.character.movement.move_input = Vector2.ZERO
+	host.combat.reload_if_dry()
 
 
 ## Whether the chosen interaction on `target_obj` is currently reachable (lets the approach stop
 ## and the action begin).
 func interaction_in_reach() -> bool:
-	for entry in behavior._character.use.interactions_in_reach():
+	for entry in host.character.use.interactions_in_reach():
 		if entry["object"] != target_obj:
 			continue
 		for spec in entry["specs"]:
