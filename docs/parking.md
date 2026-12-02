@@ -49,13 +49,16 @@ ones at least the widths above, compact tight), `objects/street_bay_marks` (the 
 
 **P5. A bay takes its vehicle.** A real car parked nose-in in the middle of a compact and of a standard bay, and a real van in a
 large bay, lies wholly inside the bay's lines (the lines centred on its sides and back) and within its depth.
-Tests: `vehicle/bay_fit` (bays laid from `WorldGenLotConfig` in an arena).
+Tests: `vehicle/bay_fit` (bays laid from `WorldGenLotConfig` in an arena; also the angled rows at 45 and 60 degrees, P14).
 
 **P6. Doors open beside neighbours.** With cars in both neighbouring bays, compact ones (the narrowest) standing against the lines they
 share with the bay, a car in a standard bay boards by both front doors and a van in a large bay by its front-left door (V1,
 `docs/vehicles.md`), each time opening only that door. The width is self-contained: no rule between neighbours' variants.
 Controls: a neighbour 4 px nearer blocks the car's front-left, the car's front-right and the van's front-left door.
-Tests: `vehicle/bay_doors_open`.
+At 45 and 60 degrees (P14) the neighbours' bays are staggered along the cars' axis, so a compact neighbour kept inside its own bay stands
+35 to 100 px further down the shared line than the door and never reaches it; the test stands each neighbour level with the car along
+the line, the worst a car parked against it can do, so the controls bite and the doors still open.
+Tests: `vehicle/bay_doors_open` (straight, 45 and 60 degrees).
 
 ## The ways and the finish
 

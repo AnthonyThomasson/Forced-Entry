@@ -1,10 +1,11 @@
 extends GameTest
 ## A parking lot's bay lines (#295, interface 2): a street floor built through `FloorFactory` whose
-## `marks.bays` (`{ lines, worn }`, the line rects in the floor's own frame) says where they lie.
-## They are painted white and flat on the asphalt by the street's mesh, and the floor's
-## `StreetMarks.laid("bay")` says where. Worn paint is faded and broken, with oil stains in the
-## bays, all seeded by `marks.seed`; nothing solid. Expected numbers are the spec's, not read back
-## from the holders.
+## `marks.bays` says where they lie: `{ lines, slants, worn, seed, origin, width }`, the `lines`
+## rects and the `slants` segments (#296) in the lot's frame, `origin` how far the floor lies into
+## it, `width` the slants' own, `worn` and `seed` for the wear. They are painted white and flat on
+## the asphalt by the street's mesh, and the floor's `StreetMarks.laid("bay")` says where. Worn
+## paint is faded and broken, with oil stains in the bays, all seeded by `marks.seed`; nothing
+## solid. Expected numbers are the spec's, not read back from the holders.
 
 ## The slanted lines (`marks.bays.slants`, #296) are 4 px wide, the paint's width in the spec.
 const SLANT_WIDTH := 4.0
@@ -290,6 +291,8 @@ func _check_slants(t: TestContext, mirror: MeshCarrier) -> void:
 	await _check_worn_cut(t)
 	await _check_slant_seams(t, mirror)
 	await _check_slant_shapes(t, mirror)
+	await _check_worn_cut_painted(t, mirror)
+	await _check_slant_corner(t, mirror)
 
 
 ## `fresh`'s only line is a `SLANT_WIDTH` wide white strip along `slant`, nowhere else.
@@ -417,6 +420,59 @@ func _check_worn_cut(t: TestContext) -> void:
 	t.expect_eq(_slants(again[1]), _slants(halves[1]), "the same lot seed wears alike")
 	var stains := _stains(halves[0]).size() + _stains(halves[1]).size()
 	t.expect_eq(stains, _stains(one).size(), "and is stained alike however it is cut")
+
+
+## One worn line across the seam of two floors in a lot far from the frame's origin (world-scale
+## coordinates), and the same lot as one floor: the paint of the two halves is all of the one
+## floor's, in px2, so the wear breaks the line alike and the seam loses none; each half keeps some.
+func _check_worn_cut_painted(t: TestContext, mirror: MeshCarrier) -> void:
+	var origin := Vector2(7013.37, 9021.11)
+	var line := _seg(origin + Vector2(17.3, 309.3), origin + Vector2(687.5, 14.6))
+	var at := Vector2(2000, 11_000)
+	var left := _slanted(t, at, [line], { "worn": true, "origin": origin })
+	var right := _slanted(
+		t, at + Vector2(400, 0), [line], { "worn": true, "origin": origin + Vector2(SIZE.x, 0.0) }
+	)
+	var whole := { "worn": true, "origin": origin, "size": Vector2(2.0 * SIZE.x, SIZE.y) }
+	var one := _slanted(t, at + Vector2(0, 400), [line], whole)
+	await t.frames(3)
+	var full := line[0].distance_to(line[1]) * SLANT_WIDTH
+	var painted := _area_on(mirror, one)
+	t.check(
+		painted > 0.3 * full and painted < 0.92 * full,
+		"the worn line is broken on one floor (%.0f of %.0f px2)" % [painted, full],
+	)
+	t.check(_area_on(mirror, left) > 0.0 and _area_on(mirror, right) > 0.0, "each half keeps paint")
+	t.expect_near(
+		_area_on(mirror, left) + _area_on(mirror, right),
+		painted,
+		0.5,
+		"the two halves of a worn line paint what the one floor does",
+	)
+
+
+## A slanted line through the corner four floors of a lot share (world-scale coordinates): the four
+## floors paint all of it, `width * length` px2, none lost where they meet, and each has some.
+func _check_slant_corner(t: TestContext, mirror: MeshCarrier) -> void:
+	var origin := Vector2(7013.37, 9021.11)
+	var corner := origin + SIZE
+	var line := _seg(corner + Vector2(-100.0, -40.0), corner + Vector2(100.0, 40.0))
+	var floors: Array[Node] = []
+	for i in 4:
+		var step := Vector2(i % 2, floori(i / 2.0))
+		var at := Vector2(3200, 11_000) + step * 400.0
+		floors.append(_slanted(t, at, [line], { "origin": origin + step * SIZE }))
+	await t.frames(3)
+	var total := 0.0
+	for each in floors:
+		total += _area_on(mirror, each)
+		t.check(_area_on(mirror, each) > 0.0, "%s holds some of the line" % each.name)
+	t.expect_near(
+		total,
+		line[0].distance_to(line[1]) * SLANT_WIDTH,
+		0.5,
+		"a line through a corner of four floors is painted whole",
+	)
 
 
 ## A lot whose lines are far from its floors' own frame (world-scale coordinates): every slanted
