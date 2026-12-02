@@ -29,6 +29,8 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(7)
 	s.switch(&"nav.rebake", false)
+	# The bake time is that of the district seed 7 was timed on, without curbside parking.
+	s.switch(&"worldgen.curbs", false)
 	s.set_static(NavBakeConfig, &"avoid_frames", COUNT)
 	var width := clampi(int(OS.get_processor_count() * POOL_SHARE), 1, 3)
 	s.set_static(NavBakeConfig, &"at_once", width)

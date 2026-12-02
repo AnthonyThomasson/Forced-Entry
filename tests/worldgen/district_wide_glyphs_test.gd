@@ -21,6 +21,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
+	# The plain grid: curbside parking has its own test (`worldgen/district_curbs`).
+	s.switch(&"worldgen.curbs", false)
 	s.set_static(WorldGenLotConfig, &"enabled", false)
 	s.set_static(
 		WorldGenDistrictConfig,

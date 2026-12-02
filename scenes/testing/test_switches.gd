@@ -78,6 +78,12 @@ static var ROWS := {
 			+ "tower and sidewalk alone).",
 		"static": [[WorldGenLotConfig, &"enabled"]],
 	},
+	&"worldgen.curbs": {
+		"description": "A generated district's roads may have curbside parking: a parking lane "
+			+ "or two, or a kerb extension, widening the road (off = every road keeps its config "
+			+ "width and has none).",
+		"static": [[WorldGenCurbConfig, &"enabled"]],
+	},
 	&"nav.rebake": {
 		"description": "The navmesh is re-carved as furniture is shoved around.",
 		"world": { "path": "match_handle:nav:updater", "props": ["enabled"] },

@@ -110,21 +110,51 @@ func _corner_nodes(nodes: PackedVector2Array, pavement: Rect2) -> Array:
 
 
 ## The crossing strips of `streets` in world space, as their floors drew them, that have a sidewalk
-## at both ends: the inner roads'.
+## at both ends: the inner roads'. The strips of a road tile and of the parking lanes beside it are
+## one crossing, from the sidewalk at one side of the road to the sidewalk at the other.
 func _inner_crossings(streets: Array) -> Array:
-	var strips: Array = []
+	var drawn: Array = []
 	for piece: Dictionary in streets:
 		var layer: Node = piece["node"].get_node_or_null("StreetMarks")
 		if layer == null:
 			continue
-		for drawn: Rect2 in layer.laid("crossing"):
-			var strip := Rect2((piece["rect"] as Rect2).position + drawn.position, drawn.size)
-			var across := Vector2.RIGHT if strip.size.x > strip.size.y else Vector2.DOWN
-			var reach := across * (maxf(strip.size.x, strip.size.y) * 0.5 + PAST)
-			if (District.covered(streets, strip.get_center() - reach, "sidewalk")
-					and District.covered(streets, strip.get_center() + reach, "sidewalk")):
-				strips.append(strip)
+		for strip: Rect2 in layer.laid("crossing"):
+			drawn.append(Rect2((piece["rect"] as Rect2).position + strip.position, strip.size))
+	var strips: Array = []
+	for strip: Rect2 in _joined(drawn):
+		var across := Vector2.RIGHT if strip.size.x > strip.size.y else Vector2.DOWN
+		var reach := across * (maxf(strip.size.x, strip.size.y) * 0.5 + PAST)
+		if (District.covered(streets, strip.get_center() - reach, "sidewalk")
+				and District.covered(streets, strip.get_center() + reach, "sidewalk")):
+			strips.append(strip)
 	return strips
+
+
+## `strips` with each run of them that lie end to end across a road, level along it, made one.
+func _joined(strips: Array) -> Array:
+	var out: Array = strips.duplicate()
+	var merged := true
+	while merged:
+		merged = false
+		for a in out.size():
+			for b in range(a + 1, out.size()):
+				if _abut(out[a], out[b]):
+					out[a] = (out[a] as Rect2).merge(out[b])
+					out.remove_at(b)
+					merged = true
+					break
+			if merged:
+				break
+	return out
+
+
+## Whether crossing strips `a` and `b` touch side by side, with the same extent along the road.
+func _abut(a: Rect2, b: Rect2) -> bool:
+	var level_x := absf(a.position.x - b.position.x) < 0.5 and absf(a.size.x - b.size.x) < 0.5
+	var level_y := absf(a.position.y - b.position.y) < 0.5 and absf(a.size.y - b.size.y) < 0.5
+	var touch_y := absf(a.end.y - b.position.y) < 0.5 or absf(b.end.y - a.position.y) < 0.5
+	var touch_x := absf(a.end.x - b.position.x) < 0.5 or absf(b.end.x - a.position.x) < 0.5
+	return (level_x and touch_y) or (level_y and touch_x)
 
 
 ## The points every `STEP` px along the straight walk from `a` to `b`, both ends included.

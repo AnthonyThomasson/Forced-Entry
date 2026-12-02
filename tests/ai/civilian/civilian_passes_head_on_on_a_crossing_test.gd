@@ -4,6 +4,9 @@ extends GameTest
 
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 const CROSSINGS := 6
+## The seconds each crossing may take: the widest road of the district, with its parking lanes, is
+## about 600 px across.
+const CROSS_TIME := 20.0
 
 
 func describe() -> Dictionary:
@@ -12,7 +15,7 @@ func describe() -> Dictionary:
 		"description": "Two civilians walk at each other over six crossings in turn: both get "
 			+ "over each time, neither goes back, neither leaves the crossing.",
 		"tags": ["ai", "civilian", "district", "walkway", "crossing", "steering"],
-		"timeout": 90.0,
+		"timeout": 200.0,
 	}
 
 
@@ -55,7 +58,7 @@ func _meet(t: TestContext, ground: Dictionary, edge: Vector2i) -> void:
 			_look(w, ground)
 		return walkers.all(func(w: Dictionary) -> bool: return w["over"])
 	var what := "crossing %s" % edge
-	t.check(await t.until(both, 8.0), "%s: both got over" % what)
+	t.check(await t.until(both, CROSS_TIME), "%s: both got over" % what)
 	for w: Dictionary in walkers:
 		var who: String = "%s: %s" % [what, w["civ"].name]
 		t.check(w["back"] < 12.0, "%s went %.0f px back" % [who, w["back"]])

@@ -56,6 +56,9 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(_seed())
 	s.switch(&"nav.rebake", false)
+	# Where the bands' seams meet walls and holes is the layout's: that of the district without
+	# curbside parking, whose seam crossings the slack is measured on.
+	s.switch(&"worldgen.curbs", false)
 
 
 ## The district's seed.

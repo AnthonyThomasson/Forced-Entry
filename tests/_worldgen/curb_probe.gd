@@ -1,0 +1,72 @@
+extends RefCounted
+## Shared reads of the curbside parking tests (not a test itself):
+## `const Curbs := preload("res://tests/_worldgen/curb_probe.gd")`. The numbers are the spec's own.
+
+## A road with parking has driving lanes this wide together (px), each parked side adds a lane this
+## wide, and a road without keeps this width.
+const DRIVING := 300.0
+const LANE := 145.0
+const PLAIN := 200.0
+## A van's width and the least margin its lane has beside it (px): a driving lane is at least
+## their sum.
+const VAN := 125.0
+const MARGIN := 20.0
+## The sidewalk's depth, a crossing's reach (px).
+const SIDEWALK := 80.0
+const REACH := 58.0
+## The options a road may draw.
+const OPTIONS := ["none", "one", "both", "cut_in"]
+
+
+## The tiles of `streets` (layout dicts or `DistrictReads` pieces) of `role`.
+static func of_role(streets: Array, role: String) -> Array:
+	return streets.filter(func(p: Dictionary) -> bool: return p["role"] == role)
+
+
+## Whether the tile `a` (a parked side's) lies against the road tile `b` along its length: they
+## touch across the road and share some of its length. Returns the unit vector from `b` toward `a`
+## across the road, or Vector2.ZERO when they do not.
+static func beside(a: Rect2, b: Rect2, along_x: bool) -> Vector2:
+	var along_a := a.position.x if along_x else a.position.y
+	var along_b := b.position.x if along_x else b.position.y
+	var len_a := a.size.x if along_x else a.size.y
+	var len_b := b.size.x if along_x else b.size.y
+	if minf(along_a + len_a, along_b + len_b) - maxf(along_a, along_b) < 1.0:
+		return Vector2.ZERO
+	var up := Vector2.UP if along_x else Vector2.LEFT
+	var at_a := a.position.y if along_x else a.position.x
+	var end_a := a.end.y if along_x else a.end.x
+	var at_b := b.position.y if along_x else b.position.x
+	var end_b := b.end.y if along_x else b.end.x
+	if absf(end_a - at_b) < 0.5:
+		return up
+	if absf(at_a - end_b) < 0.5:
+		return -up
+	return Vector2.ZERO
+
+
+## The width of `rect` across a road along x (its height) or along y (its width).
+static func across(rect: Rect2, along_x: bool) -> float:
+	return rect.size.y if along_x else rect.size.x
+
+
+## The width of a floor `size` px across a road along x or along y.
+static func across_size(size: Vector2, along_x: bool) -> float:
+	return size.y if along_x else size.x
+
+
+## Whether two street floors of `streets` overlap by more than a rounding's area; the first pair
+## that does, else [].
+static func overlap(streets: Array) -> Array:
+	for i in streets.size():
+		var a: Rect2 = streets[i]["rect"]
+		for j in range(i + 1, streets.size()):
+			var cut := a.intersection(streets[j]["rect"])
+			if cut.size.x > 0.5 and cut.size.y > 0.5:
+				return [streets[i], streets[j]]
+	return []
+
+
+## The floors of `streets` holding `p`.
+static func at(streets: Array, p: Vector2) -> Array:
+	return streets.filter(func(s: Dictionary) -> bool: return (s["rect"] as Rect2).has_point(p))
