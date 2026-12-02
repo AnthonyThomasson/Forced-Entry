@@ -69,7 +69,7 @@ func run(t: TestContext) -> void:
 	var planning := t.world.find_children(
 		"NavRegion", "NavigationRegion3D", true, false,
 	)[0] as NavigationRegion3D
-	var site := NavBuilder.site_of(planning, district, WorldGen.district_rooms(district))
+	var site := NavWorld.site_holding(planning)
 	var furniture := NavBuilder.furniture_holes(district)
 	var box := _floor_box(site)
 	var count := NavBands.count_for(box)
@@ -282,12 +282,12 @@ func _ratios(one: Array[PackedVector2Array], many: Array[PackedVector2Array]) ->
 
 ## A map of its own holding a region of `poly`, laid where `planning` is.
 func _map_of(planning: NavigationRegion3D, poly: NavigationPolygon) -> RID:
-	var map := NavSource.new_map()
+	var map := NavMaps.make()
 	var region := NavigationRegion3D.new()
 	NavPlan.assign(region, poly)
 	region.set_navigation_map(map)
 	planning.add_child(region)
-	region.tree_exited.connect(func() -> void: NavigationServer3D.free_rid(map), CONNECT_ONE_SHOT)
+	region.tree_exited.connect(func() -> void: NavMaps.release(map), CONNECT_ONE_SHOT)
 	return map
 
 
