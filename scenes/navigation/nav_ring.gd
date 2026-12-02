@@ -17,15 +17,11 @@ const NAME := "NavRing"
 ## the district map leaves it.
 const MARGIN := 32.0
 
-## The ring map made for each world navigation map that has one (planning map RID -> `{ map: RID,
-## covered: Rect2 }`).
-static var _rings: Dictionary = {}
-
 
 ## Give the planning `region` of a district's `site` its ring round the site's `focus` (the match
 ## building's rooms, world space): a region on a map of its own, baked from the walls and the
-## furniture that reach the building and its outdoor ring, freed with the region. Nothing when the
-## site has no explicit footprint (a lone house) or its focus has no area.
+## furniture that reach the building and its outdoor ring, kept by the world's `NavState` and freed
+## with it. Nothing when the site has no explicit footprint (a lone house) or its focus has no area.
 static func add(region: NavigationRegion3D, site: NavSite) -> void:
 	var rect := rect_of(site.focus, site.bounds)
 	if not rect.has_area():
@@ -34,23 +30,18 @@ static func add(region: NavigationRegion3D, site: NavSite) -> void:
 		_reach(region, _ring_site(site), NavBuilder.furniture_holes(site.house), {}))
 	if baked.is_empty():
 		return  # no ring region, so no re-bake looks for one
+	var state := NavWorld.state_holding(region)
+	if state == null:
+		push_error("NavRing.add: %s is not a NavWorld's planning region" % region)
+		return
 	var map := NavMaps.make()
 	var ring := NavigationRegion3D.new()
 	ring.name = NAME
 	NavPlan.assign(ring, NavSource.bake(baked, site.house.position))
 	ring.set_navigation_map(map)
 	region.add_child(ring)
-	var planning_map := NavWorld.map_of(region)
-	_rings[planning_map] = { "map": map, "covered": covered(rect) }
-	ring.tree_exited.connect(_on_exited.bind(planning_map, map), CONNECT_ONE_SHOT)
-	NavReady.await_region(map, ring, (site.focus[0]["rect"] as Rect2).get_center())
-
-
-## The ring region left the tree: release its map.
-static func _on_exited(planning_map: RID, map: RID) -> void:
-	if _rings.get(planning_map, {}).get("map", RID()) == map:
-		_rings.erase(planning_map)
-	NavMaps.release(map)
+	state.set_ring(map, covered(rect))
+	state.awaiting.await_region(map, ring, (site.focus[0]["rect"] as Rect2).get_center())
 
 
 ## The ring region of the planning region `region`: null for a lone
@@ -62,20 +53,15 @@ static func region_of(region: NavigationRegion3D) -> NavigationRegion3D:
 ## The ring map that goes with the world's navigation map `planning_map`: invalid when the world
 ## has none. Named from the moment `add` has returned, before it answers.
 static func map_of(planning_map: RID) -> RID:
-	return _rings.get(planning_map, {}).get("map", RID())
+	var state := NavState.of(planning_map)
+	return RID() if state == null else state.ring_of(planning_map)
 
 
 ## The map a query over `points` is answered from: the ring map when it answers and every point
 ## lies well inside the ring (`MARGIN`), else `map`, the world's own.
 static func map_for(map: RID, points: Array) -> RID:
-	var ring: Dictionary = _rings.get(map, {})
-	if ring.is_empty() or not NavReady.taken_in(ring["map"]):
-		return map
-	var inside: Rect2 = ring["covered"]
-	for p: Vector2 in points:
-		if not inside.has_point(p):
-			return map
-	return ring["map"]
+	var state := NavState.of(map)
+	return map if state == null else state.ring_for(map, points)
 
 
 ## Whether `path`, asked of the ring `map` for `to`, is an answer to keep: it ends at `to`, or `to`

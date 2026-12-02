@@ -4,24 +4,32 @@ class_name NavReady extends RefCounted
 ## navmesh (the menu's, the last match's) and takes the new house in only a frame or so later: until
 ## a region answers a query, a query still answers from the old mesh. `NavWorld.add` notes each
 ## region it adds with a probe point, and `NavBuilder.ready` (the one rule every caller uses) is
-## true only once each has answered.
+## true only once each has answered. One per world (`NavState.awaiting`): it dies with the world's
+## teardown, so a region that leaves the tree on its own needs no handler.
+
+## What no map awaits (read only).
+const _NONE: Array = []
 
 ## The regions a map has been given but may not have taken in yet (map RID -> Array of
-## `{ region: RID, probe: Vector2 }`). An entry leaves when its region answers, or when the region
-## leaves the tree.
-static var _awaiting: Dictionary = {}
+## `{ region: RID, probe: Vector2 }`). An entry leaves when its region answers, or with its map.
+var _awaiting: Dictionary = {}
+
+
+## Whether `map`, which no world owns, is baked: valid and synchronized at least once.
+static func plain(map: RID) -> bool:
+	return map.is_valid() and NavPlan.iteration(map) != 0
 
 
 ## Whether `map` alone is baked: valid, synchronized at least once, and has taken in every region
 ## noted for it.
-static func taken_in(map: RID) -> bool:
+func taken_in(map: RID) -> bool:
 	if not map.is_valid() or NavPlan.iteration(map) == 0:
 		return false
-	var waiting: Array = _awaiting.get(map, [])
-	for entry in waiting.duplicate():
+	var waiting: Array = _awaiting.get(map, _NONE)
+	for i in range(waiting.size() - 1, -1, -1):
 		# Asked only after the map's first sync: before it the query is an engine error.
-		if NavPlan.owner_at(map, entry["probe"]) == entry["region"]:
-			waiting.erase(entry)
+		if NavPlan.owner_at(map, waiting[i]["probe"]) == waiting[i]["region"]:
+			waiting.remove_at(i)
 	if waiting.is_empty():
 		_awaiting.erase(map)
 		return true
@@ -29,18 +37,17 @@ static func taken_in(map: RID) -> bool:
 
 
 ## Note that `region`, just added to `map`, is not in the map's queries until one at `probe` (a
-## world point on the region) is answered by it. Forgotten when the region leaves the tree.
-static func await_region(map: RID, region: NavigationRegion3D, probe: Vector2) -> void:
-	var entry := { "region": region.get_rid(), "probe": probe }
-	var waiting: Array = _awaiting.get(map, [])
-	waiting.append(entry)
-	_awaiting[map] = waiting
-	region.tree_exited.connect(_forget.bind(map, entry), CONNECT_ONE_SHOT)
+## world point on the region) is answered by it.
+func await_region(map: RID, region: NavigationRegion3D, probe: Vector2) -> void:
+	var waiting: Array = _awaiting.get_or_add(map, [])
+	waiting.append({ "region": region.get_rid(), "probe": probe })
 
 
-## Drop `entry` from `map`'s awaited regions (its region left the tree).
-static func _forget(map: RID, entry: Dictionary) -> void:
-	var waiting: Array = _awaiting.get(map, [])
-	waiting.erase(entry)
-	if waiting.is_empty():
-		_awaiting.erase(map)
+## Forget what `map` awaits (it was freed).
+func forget(map: RID) -> void:
+	_awaiting.erase(map)
+
+
+## Forget everything (the world is torn down).
+func clear() -> void:
+	_awaiting.clear()

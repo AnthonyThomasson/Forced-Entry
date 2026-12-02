@@ -24,8 +24,6 @@ const NAV_SYNC_MS := 5000
 ## the `World2D`'s instance id, what `map_in` answers for a reader that holds the world and no node.
 ## An entry whose world is gone is dropped the next time one is added, and never answered.
 static var _bare: Dictionary = {}
-## The navs on each map (planning map RID -> their instance ids, the last added last), for `on`.
-static var _on_maps: Dictionary = {}
 
 ## The planning region, on the world's own navigation map; null with nothing baked (no rooms) or
 ## once it is freed.
@@ -37,6 +35,12 @@ var region: NavigationRegion3D:
 var site: NavSite:
 	get:
 		return _site
+## What hangs on the world's maps (`nav_state.gd`): the steering map, the ring, the avoid maps, what
+## each map has yet to take in and what was learned of them. Null with nothing baked; it ends with
+## the one teardown (`_teardown`).
+var state: NavState:
+	get:
+		return _state
 ## The re-baker (`nav_updater.gd`): its `timer` and whether it is `enabled`.
 var updater: NAV_UPDATER:
 	get:
@@ -48,12 +52,18 @@ var overlay: NAV_DEBUG:
 		return _debug
 ## What `region`, `site`, `updater` and `overlay` read.
 var _region: NavigationRegion3D = null
+var _state: NavState = null
 var _site: NavSite = null
 var _debug: NAV_DEBUG = null
 var _updater: NAV_UPDATER = null
 ## The holes `clear_of_furniture` last read, and the physics frame it read them on.
 var _holes: Array = []
 var _holes_frame := -1
+
+
+## The nav leaves the tree: the teardown, if the planning region's exit has not run it.
+func _exit_tree() -> void:
+	_teardown()
 
 
 ## Bake the nav of a world under `parent` (a node in the tree), all of it in this call: the planning
@@ -87,15 +97,18 @@ static func site_holding(held: Node) -> NavSite:
 	return null if nav == null else nav.site
 
 
+## The state of the nav that holds the planning region `held`; null when none does.
+static func state_holding(held: Node) -> NavState:
+	var nav := held.get_parent() as NavWorld
+	return null if nav == null else nav.state
+
+
 ## The nav whose planning region stands on the navigation map `map`, the last added of those that
-## share it; null when none does (or its region has left the tree).
+## share it; null when none does (or its region has left the tree), and for any other map (the
+## steering, ring and avoid maps are the nav's, but not its planning map).
 static func on(map: RID) -> NavWorld:
-	var ids: Array = _on_maps.get(map, [])
-	for i in range(ids.size() - 1, -1, -1):
-		var nav := instance_from_id(ids[i]) as NavWorld
-		if nav != null and nav.region != null and nav.region.is_inside_tree():
-			return nav
-	return null
+	var nav := NavState.owner_of(map)
+	return nav if nav != null and nav.state.planning == map else null
 
 
 ## The planning map of the world `node` stands in; invalid for a node outside the tree.
@@ -139,16 +152,6 @@ static func _remember_bare(world: World2D, world3d: World3D) -> void:
 		if entry[0].get_ref() == null or entry[1].get_ref() == null:
 			_bare.erase(id)
 	_bare[world.get_instance_id()] = [weakref(world), weakref(world3d)]
-
-
-## The planning region of the nav `id` left the tree: the nav is no longer one of the map's, and the
-## routes remembered on the map are dropped.
-static func _on_region_gone(map: RID, id: int) -> void:
-	var ids: Array = _on_maps.get(map, [])
-	ids.erase(id)
-	if ids.is_empty():
-		_on_maps.erase(map)
-	NavRoutes.forget(map)
 
 
 ## The nav `id` while it stands in the tree, else null.
@@ -198,9 +201,10 @@ func start(wait := true) -> Variant:
 ## The one ready rule: the planning map (and a district's ring) answers with every region baked
 ## onto it, and so does the steering map, when it has one (`NavBuilder.ready`).
 func settled() -> bool:
-	var map := NavWorld.map_of(self)
-	var steering := NavBuilder.steering_map(map)
-	return NavBuilder.ready(map) and (not steering.is_valid() or NavBuilder.ready(steering))
+	if _state == null:
+		return NavReady.plain(NavWorld.map_of(self))
+	return _state.ready(_state.planning) and (
+		not _state.steering.is_valid() or _state.ready(_state.steering))
 
 
 ## Show or hide the holes overlay.
@@ -271,10 +275,9 @@ func _bake_maps() -> void:
 	NavPlan.assign(_region, nav_poly)
 	NavSource.remember(_region, job)
 	_region.set_navigation_map(planning)  # before it enters the tree, or it takes the viewport's
+	_state = NavState.new(get_instance_id(), planning)
 	add_child(_region)
-	(_on_maps.get_or_add(planning, []) as Array).append(get_instance_id())
-	_region.tree_exited.connect(
-		NavWorld._on_region_gone.bind(planning, get_instance_id()), CONNECT_ONE_SHOT)
+	_region.tree_exited.connect(_teardown, CONNECT_ONE_SHOT)
 	NavBuilder.add_steering_region(_region, _site, nav_poly)
 	_await_regions((_site.rooms[0]["rect"] as Rect2).get_center())
 	NavRing.add(_region, _site)
@@ -283,11 +286,19 @@ func _bake_maps() -> void:
 ## Note the planning and the steering regions as not yet in their maps' queries, each until one at
 ## `probe` (a tile: a point of its own navmesh) answers with it.
 func _await_regions(probe: Vector2) -> void:
-	NavReady.await_region(NavWorld.map_of(_region), _region, probe)
+	_state.awaiting.await_region(_state.planning, _region, probe)
 	for steering in NavBuilder.steering_regions(_region):
 		var at: Vector2 = NavTiles.probe_of(steering, probe)
 		if at != Vector2.INF:
-			NavReady.await_region(steering.get_navigation_map(), steering, at)
+			_state.awaiting.await_region(steering.get_navigation_map(), steering, at)
+
+
+## The one end of the nav's state: frees its steering, ring and avoid maps, forgets what was learned
+## of them, tells `NavBuilder.on_map_gone`'s callables and leaves the index. Run by the planning
+## region's `tree_exited` or this node's `_exit_tree`, whichever comes first; the second is a no-op.
+func _teardown() -> void:
+	if _state != null:
+		_state.teardown()
 
 
 ## Re-snapshot the overlay so it matches the re-baked holes.
