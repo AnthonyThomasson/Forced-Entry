@@ -1,26 +1,30 @@
 extends GameTest
-## A district bake that overlaps others is baked as fast as one alone (`domain-navigation`
-## `baker.md`, "A big floor is baked in bands"). A floor over `NavBands.BAND_AREA` is baked in
-## bands on the calling thread and a helper thread; a bake that crowded with others once had no
-## helper (the game's baking threads were two in all), so it ran its bands one after another:
-## about 240 ms against 120, which a landing frame counted for the 120 waited out, holding the
-## frame (grenade_match_stress' worst frame, 41 to 58 ms against 37, once three bakes overlapped).
-## Here `ASKED` district avoid maps, as many as may bake at once, are asked in one frame: each is
-## baked by a thread of the pool, and each must have a helper beside it while they are all
-## baking (`NavBands.helpers_now`), not only the first.
+## Every district bake is baked in two threads, however many are baking (`domain-navigation`
+## `baker.md`, "A big floor is baked in bands"): a floor over `NavBands.BAND_AREA` is cut into
+## bands, and the bake's own thread and its helper (`NavBakeConfig.band_helpers`) each take one at
+## a time. Here as many district avoid maps as may bake at once (`width`) are asked in one frame,
+## and while they bake the most bands being baked at once (`NavBands.most_at_once`, counted
+## around each band's bake on whichever thread takes it) is two for each: `2 * width`. A bake that
+## ran its bands one after another, or a helper that took none, would show `width`.
+## `width` is the pool's share of its threads for normal-priority tasks, as in
+## `crowded_bakes_are_not_late` (3 on a machine of 10 threads or more, fewer on a smaller one:
+## the pool runs no more bakes at once than that). With a width of 1 (a machine under 7 threads)
+## the test shows that a bake has its helper and cannot tell a helper shared between bakes from
+## one each: that needs two bakes to overlap.
 
-const ASKED := 3
 const COUNT := 60
 const FRAME_MS := 8
-## Every bake in flight has this many helper threads (the spec's rule: one each).
-const HELPERS_EACH := 1
+## The pool's share of its threads for normal-priority tasks (the project's default).
+const POOL_SHARE := 0.3
+## Threads that bake one district floor: the bake's own and its helper.
+const THREADS_EACH := 2
 
 
 func describe() -> Dictionary:
 	return {
-		"name": "Crowded district bakes each keep a helper thread",
-		"description": "Three district avoid maps asked in one frame: while all three are "
-			+ "baking, each has a helper thread for its bands,.",
+		"name": "Crowded district bakes are each baked in two threads",
+		"description": "As many district avoid maps as the pool bakes at once, asked in one "
+			+ "frame: while they bake, two bands for each are being baked at once.",
 		"tags": ["navigation", "bake", "avoid", "district", "bands"],
 		"timeout": 40.0,
 	}
@@ -30,7 +34,7 @@ func configure(s: TestSetup) -> void:
 	s.district(7)
 	s.switch(&"nav.rebake", false)
 	s.set_static(NavBakeConfig, &"avoid_frames", COUNT)
-	s.set_static(NavBakeConfig, &"at_once", ASKED)
+	s.set_static(NavBakeConfig, &"at_once", _width())
 
 
 func run(t: TestContext) -> void:
@@ -38,25 +42,32 @@ func run(t: TestContext) -> void:
 	var nav := NavWorld.on(NavWorld.map_of(t.world))
 	if not t.require(nav != null, "the planning region is found from the world's map"):
 		return
+	var width := _width()
 	var at := (t.rooms[0]["rect"] as Rect2).get_center()
 	var maps: Array[RID] = []
-	for i in ASKED:
+	NavBands.most_at_once = 0
+	for i in width:
 		var corner := at + Vector2(i * 12, 0)
 		var hole := PackedVector2Array([
 			corner, corner + Vector2(8, 0), corner + Vector2(8, 8), corner + Vector2(0, 8),
 		])
 		maps.append(NavBuilder.avoid_map(nav.region, "crowd%d" % i, [hole]))
-	var most := 0
 	for _frame in COUNT * 2:
-		most = maxi(most, NavBands.helpers_now())
 		OS.delay_msec(FRAME_MS)
 		await t.frames(1)
 		if maps.all(func(m: RID) -> bool: return NavBuilder.ready(m)):
 			break
 	t.check(
 		maps.all(func(m: RID) -> bool: return NavBuilder.ready(m)),
-		"every one of the %d maps landed and answers" % ASKED,
+		"every one of the %d maps landed and answers" % width,
 	)
 	t.expect_eq(
-		most, ASKED * HELPERS_EACH, "helper threads at work while %d bakes crowded" % ASKED,
+		NavBands.most_at_once,
+		width * THREADS_EACH,
+		"bands baked at once while %d district bakes crowded" % width,
 	)
+
+
+## The bakes the pool runs at once: its share of the machine's threads, 1 to the game's 3.
+func _width() -> int:
+	return clampi(int(OS.get_processor_count() * POOL_SHARE), 1, 3)

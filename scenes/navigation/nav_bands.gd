@@ -24,10 +24,12 @@ const MAX_BANDS := 4
 ## How near (px) to a seam's line a vertex lies to be on it.
 const ON_SEAM := 0.01
 
-## How many helper threads the banded bakes going on have (`_borrow`), and the lock that guards
-## the count.
-static var _helping := 0
-static var _lock := Mutex.new()
+## How many bands are being baked at this moment (`bake`'s threads, every banded bake's together),
+## the most there have been at once since `most_at_once` was last set to 0 (a test or a guard reads
+## it), and the lock that guards both.
+static var most_at_once := 0
+static var _baking := 0
+static var _gauge := Mutex.new()
 
 
 ## How many bands the bake of `box` is made in: 1 for a floor of `BAND_AREA` or under.
@@ -47,10 +49,10 @@ static func lines_of(box: AABB, count: int) -> PackedFloat64Array:
 
 ## `box` baked in `count` bands: each band's box is given to `bake_one` (it returns `{ vertices,
 ## polygons }`, a band's mesh: vertices on the plan and merged polygons) and the bands are
-## welded (`join`). The calling thread takes bands one after another, and so do helper threads
-## of their own, `NavBakeConfig.band_helpers` of them (`_borrow`): threads of the game's own and
-## not pool tasks, which would wait behind the few places `NavTurns` counts (a bake already holds
-## one of those) or, as high-priority ones, starve the steering tiles' tasks.
+## welded (`join`). The calling thread takes bands one after another, and so do the bake's own
+## helper threads, `NavBakeConfig.band_helpers` of them (fewer than the bands leave): threads of
+## the game's own and not pool tasks, which would wait behind the few places `NavTurns` counts (a
+## bake already holds one of those) or, as high-priority ones, starve the steering tiles' tasks.
 static func bake(box: AABB, count: int, bake_one: Callable) -> Dictionary:
 	var lines := lines_of(box, count)
 	var parts: Array = []
@@ -65,50 +67,39 @@ static func bake(box: AABB, count: int, bake_one: Callable) -> Dictionary:
 			lock.unlock()
 			if i >= count:
 				return
+			_band_begins()
 			var made: Dictionary = bake_one.call(AABB(
 				Vector3(box.position.x, box.position.y, lines[i]),
 				Vector3(box.size.x, box.size.y, lines[i + 1] - lines[i]),
 			))
+			_band_ends()
 			lock.lock()
 			parts[i] = made
 			lock.unlock()
 	var helpers: Array[Thread] = []
-	for k in _borrow(count - 1):
+	for k in clampi(NavBakeConfig.band_helpers, 0, count - 1):
 		var helper := Thread.new()
 		helper.start(work, Thread.PRIORITY_LOW)
 		helpers.append(helper)
 	work.call()
 	for helper in helpers:
 		helper.wait_to_finish()
-	_give_back(helpers.size())
 	return join(parts, lines)
 
 
-## How many helper threads the banded bakes going on have now (a read for a test or a guard).
-static func helpers_now() -> int:
-	_lock.lock()
-	var helping := _helping
-	_lock.unlock()
-	return helping
+## A band's bake begins on this thread: one more band is being baked.
+static func _band_begins() -> void:
+	_gauge.lock()
+	_baking += 1
+	most_at_once = maxi(most_at_once, _baking)
+	_gauge.unlock()
 
 
-## This bake may start `NavBakeConfig.band_helpers` helper threads (of the `wanted`): each bake
-## has its own, so a bake that crowds with others is baked as fast as one alone. A budget shared
-## by every bake left the later ones with none (two threads in all), and a district's bake took
-## 240 ms against 120 once another was baking, which its landing frame did not wait for.
-static func _borrow(wanted: int) -> int:
-	var granted := clampi(NavBakeConfig.band_helpers, 0, wanted)
-	_lock.lock()
-	_helping += granted
-	_lock.unlock()
-	return granted
-
-
-## This bake is over, and its `helping` helper threads are done (`_borrow`).
-static func _give_back(helping: int) -> void:
-	_lock.lock()
-	_helping -= helping
-	_lock.unlock()
+## A band's bake is over on this thread.
+static func _band_ends() -> void:
+	_gauge.lock()
+	_baking -= 1
+	_gauge.unlock()
 
 
 ## The bands' meshes (`parts`, in band order, cut at `lines`) as one: vertices concatenated, the
