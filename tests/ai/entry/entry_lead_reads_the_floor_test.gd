@@ -1,7 +1,7 @@
 extends GameTest
 ## The entry's two readers of the avoid map's landing take the lead from the world's floor
 ## (`EntryApproach._lead`, from `NavWorld`): `_verdict_due` (is a reader of the verdict within the
-## lead of reading it) and `_slot_sealed` (a verdict read on a map not up pulls the walk's re-plan
+## lead of reading it) and `slot_sealed` (a verdict read on a map not up pulls the walk's re-plan
 ## in by the lead). In a district with curbside parking on a big floor (seed 118: the avoid bake
 ## lands 37 frames after its start, 15 over the base count) the lead is the base 0.6 s plus those
 ## 15 frames at 60 a second; a lead held at the base 0.6 s (the reader beating the bake, #297) fails
@@ -77,7 +77,7 @@ func _check_due(t: TestContext, entry: Entry, parts: Parts, lead: float) -> void
 ## A verdict on a map not up pulls the re-plan in by the floor's lead.
 func _check_pulled(t: TestContext, entry: Entry, parts: Parts, lead: float) -> void:
 	parts.crowd.pulled = -1.0
-	entry.approach._slot_sealed(entry, Vector2(100.0, 100.0))
+	entry.approach.slot_sealed(entry, Vector2(100.0, 100.0))
 	t.check(
 		absf(parts.crowd.pulled - lead) <= TOLERANCE,
 		"the re-plan is pulled in by %.3f s, the floor's lead is %.3f s" % [
