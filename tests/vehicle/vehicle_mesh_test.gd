@@ -11,7 +11,6 @@ extends GameTest
 ## copy of them, not read back from the holder; at half scale every length halves.
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
-const SCRATCH := "user://settings_vehicle_mesh_test.json"
 const CAR_AT := Vector2(300, 250)
 const TURNED_AT := Vector2(700, 250)
 const VAN_AT := Vector2(500, 600)
@@ -49,10 +48,6 @@ func configure(s: TestSetup) -> void:
 	s.vehicle(&"turned", &"car", TURNED_AT, TURN)
 	s.vehicle(&"van", &"van", VAN_AT)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

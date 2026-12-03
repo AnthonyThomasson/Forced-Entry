@@ -6,7 +6,6 @@ extends GameTest
 ## publishes it); a casing tossed inside it keeps its size all the way. Asserted at the layer's
 ## seam (`ProjectileMeshes.install`: `casing_frame`).
 
-const SCRATCH := "user://settings_casing_hidden_test.json"
 ## The area the view shows live, and a spot well inside it and one well outside.
 const SEEN := Rect2(100, 100, 400, 400)
 const IN_VIEW := Vector2(300, 300)
@@ -31,10 +30,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 700))
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

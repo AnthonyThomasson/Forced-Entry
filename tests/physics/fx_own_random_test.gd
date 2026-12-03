@@ -5,7 +5,6 @@ extends GameTest
 ## blast (the two effects that roll dice for their look) are played with the layer off and on; the
 ## sequence after them is the same.
 
-const SCRATCH := "user://settings_fx_own_random_test.json"
 const AT := Vector2(400, 300)
 const SEED := 4242
 const DRAWS := 8
@@ -25,10 +24,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 700))
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

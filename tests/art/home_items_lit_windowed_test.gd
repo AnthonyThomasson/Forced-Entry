@@ -19,7 +19,6 @@ const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 const CameraScript := preload("res://scenes/general/camera_controller.gd")
 const Props := preload("res://scenes/objects/art/props.gd")
 const Tech := preload("res://scenes/objects/art/tech_painter.gd")
-const SCRATCH := "user://settings_home_items_lit_windowed_test.json"
 const SIZE := Vector2i(1152, 648)
 const SPEC := {
 	"seed": 2,
@@ -85,10 +84,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.lock_interaction([&"camera"])
 	s.von_script([])
 

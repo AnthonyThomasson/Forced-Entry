@@ -2,11 +2,13 @@ extends Node2D
 ## Testing domain: one test's live world, built from a TestSetup through the published interfaces
 ## only (WorldGen, the Objects factories, NavBuilder, the character scenes + controller contract) —
 ## the same way main.gd composes a match. Freed between tests; `restore()` undoes the static-var
-## overrides, which outlive the scene.
+## overrides, which outlive the scene. Each test starts on a settings sandbox: every `Settings`
+## static at its declared default (`SettingsSandbox`) with `path` on a scratch file.
 
 const ArenaBuilder = preload("res://scenes/testing/arena_builder.gd")
 const LayoutBuilder = preload("res://scenes/testing/layout_builder.gd")
 const TestSwitches = preload("res://scenes/testing/test_switches.gd")
+const SettingsSandbox = preload("res://scenes/testing/settings_sandbox.gd")
 const ScriptedController = preload("res://scenes/testing/scripted_controller.gd")
 const PlayerController = preload("res://scenes/character/player_controller.gd")
 const OVERLAY_REGISTRY := preload("res://scenes/ui/overlays/overlay_registry.gd")
@@ -252,13 +254,14 @@ func squad(faction: StringName) -> Node:
 	return match_handle.squad_of(faction) if match_handle != null else null
 
 
-## Apply the runner's defaults (no test reads the live settings file: `Settings.path` is a scratch
-## file), then the switch rows' static knobs, then the explicit `set_static` overrides, so a test
-## that pins its own path wins (restore runs in reverse).
+## Apply the runner's defaults (the settings sandbox: every `Settings` static back at its declared
+## default, `Settings.path` the scratch file, so no test reads the live settings file or what the
+## test before left), then the switch rows' static knobs, then the explicit `set_static` overrides,
+## so a test that pins its own value wins (restore runs in reverse).
 func _apply_statics(setup: TestSetup) -> void:
 	DirAccess.make_dir_recursive_absolute(settings_scratch().get_base_dir())
 	_remove_settings_scratch()  # a killed run's file, its process id reused
-	_set_static(Settings, &"path", settings_scratch())
+	_reset_settings()
 	var switches := TestSwitches.with_defaults(setup.switches)
 	for switch_name in switches:
 		var on: bool = switches[switch_name]
@@ -269,6 +272,16 @@ func _apply_statics(setup: TestSetup) -> void:
 				_set_static(knob[0], knob[1], knob[2])
 	for s in setup.statics:
 		_set_static(s[0], s[1], s[2])
+
+
+## The settings sandbox: each static of `Settings`, found by reflection (`SettingsSandbox`), set to
+## its declared default, the path to the scratch file. Each goes through `_set_static`, so
+## `restore()` puts back what it replaced.
+func _reset_settings() -> void:
+	var defaults := SettingsSandbox.defaults()
+	defaults["path"] = settings_scratch()
+	for prop: String in defaults:
+		_set_static(Settings, StringName(prop), defaults[prop])
 
 
 ## The settings file every test reads and writes instead of the live `user://settings.json` (one per

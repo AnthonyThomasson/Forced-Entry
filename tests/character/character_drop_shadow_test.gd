@@ -9,7 +9,6 @@ extends GameTest
 ##
 ## It reads (`mirror.proxies_of`) the `BodyMesh` and its children, `DropShadow` and the parts.
 
-const SCRATCH := "user://settings_character_drop_shadow_test.json"
 ## What a drop shadow must stay well under: a body's shadow from a ceiling fixture 200 px away.
 const STANDING_REACH := 25.0
 
@@ -29,11 +28,7 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 600, 400))
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
 	s.own_picture()
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.actor(&"stander", &"puppet", Vector2(150, 200), { "facing": Vector2.RIGHT, "start_slot": 3 })
 	s.actor(&"dying", &"puppet", Vector2(400, 200), { "health:maximum": 10.0 })
 	s.von_script([])

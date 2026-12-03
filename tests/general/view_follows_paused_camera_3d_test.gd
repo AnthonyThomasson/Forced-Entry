@@ -9,7 +9,6 @@ extends GameTest
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const Ground := preload("res://scenes/vision/view_ground.gd")
-const SCRATCH := "user://settings_view_paused_turn_test.json"
 const SPEC := {
 	"seed": 3,
 	"defenders": { "count": 1 },
@@ -35,10 +34,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.switch(&"vision.enabled", true)
 	s.von_script([])
 

@@ -15,7 +15,6 @@ const CameraScript := preload("res://scenes/general/camera_controller.gd")
 const CarScene := preload("res://scenes/vehicle/car.tscn")
 const VanScene := preload("res://scenes/vehicle/van.tscn")
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
-const SCRATCH := "user://settings_vehicle_mesh_windowed_test.json"
 const SIZE := Vector2i(1152, 648)
 const SPEC := {
 	"seed": 2,
@@ -39,10 +38,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	if OS.get_environment("VEHICLE_PITCH") != "":
 		s.set_static(RenderConfig, &"pitch_degrees", float(OS.get_environment("VEHICLE_PITCH")))
 	s.lock_interaction([&"camera"])

@@ -9,7 +9,6 @@ extends GameTest
 ## there comes back in the next played match. Who shows is read off the NPCs' own vision overlays.
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
-const SCRATCH := "user://settings_overlay_scope_test.json"
 const WATCH := {
 	"mode": "watch", "seed": 7, "defenders": { "count": 1 }, "invaders": { "count": 1 },
 }
@@ -37,20 +36,13 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"overlay_scopes", {})
-	s.set_static(Settings, &"debug", true)
 	s.von_script([])
 
 
 func run(t: TestContext) -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
 	await _launch_watch(t)
 	await _launch_endless(t)
 	await _launch_play(t)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
 
 
 ## A first launch: the watched match shows nobody, then the side chosen on the bar.
@@ -201,6 +193,6 @@ func _shown(world: Node) -> Array:
 ## The scopes the settings file holds, as a new launch would read them.
 func _saved() -> Dictionary:
 	var json := JSON.new()
-	if json.parse(FileAccess.get_file_as_string(SCRATCH)) != OK:
+	if json.parse(FileAccess.get_file_as_string(Settings.path)) != OK:
 		return {}
 	return json.data.get("overlay_scopes", {})

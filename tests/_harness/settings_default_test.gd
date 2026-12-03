@@ -2,8 +2,8 @@ extends GameTest
 ## Harness self-test: a test that names no `Settings.path` never reaches the developer's live
 ## settings file. The runner points `Settings.path` at a scratch file before `configure`'s statics,
 ## so a `Main` put in the tree reads and writes the scratch file, never the live one. The test names
-## `Settings.debug` (the example static) so that it is put back after it, as every static a test
-## names is (`settings_default_b_test`).
+## `Settings.debug` (the example static); every Settings static is put back after a test, named or
+## not (`settings_default_b_test`, `settings_sandbox_a_test`).
 
 
 func describe() -> Dictionary:

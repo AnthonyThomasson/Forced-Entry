@@ -8,7 +8,6 @@ extends GameTest
 ## the casing batch) and the 2D casings it follows. The numbers are pinned here. The look is judged
 ## in a window, `items_projectile_mesh_windowed_test.gd`.
 
-const SCRATCH := "user://settings_casing_mesh_test.json"
 ## A casing's size (the 2D art's): 4.5 px long and 2 px across.
 const LENGTH := 4.5
 const ACROSS := 2.0
@@ -39,10 +38,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 700))
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

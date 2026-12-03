@@ -46,10 +46,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 900, 600))
-	s.set_static(Settings, "path", "user://test_leader_overlay_settings.json")
-	s.set_static(Settings, "overlays", {})
-	s.set_static(Settings, "setup", {})
-	s.set_static(Settings, "debug", Settings.debug)
 	s.von_script([])
 	s.actor(&"lead", &"puppet", Vector2(150, 300), { "faction": &"invader" })
 	s.actor(&"next", &"puppet", Vector2(400, 200), { "faction": &"invader" })
@@ -172,7 +168,6 @@ func _check_main(t: TestContext) -> void:
 	await t.frames(2)
 	t.check(overlay.drawn().is_empty(), "toggled off, the crowns go")
 	await MainProbe.close(t, viewport)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 
 
 ## A real `squad`'s view() carries leash, trail and each member's follow spot, and `overlay` rings

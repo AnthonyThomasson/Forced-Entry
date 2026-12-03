@@ -12,7 +12,6 @@ extends GameTest
 ## never the real one.
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
-const SCRATCH := "user://settings_setup_start_test.json"
 ## The choice the window's Start hands Main.
 const CONFIG := {
 	"mode": "play",
@@ -52,7 +51,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"path", SCRATCH)
 	s.set_static(Settings, &"setup", {
 		"mode": "play",
 		"side": "defender",
@@ -61,13 +59,10 @@ func configure(s: TestSetup) -> void:
 		"defenders": { "count": 1 },
 		"invaders": { "count": 1 },
 	})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", Settings.debug)
 	s.von_script([])
 
 
 func run(t: TestContext) -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
 	var viewport := MainProbe.viewport(t)
 	var main = MainProbe.open(viewport)
 	var menu := MainProbe.setup_menu(main)
@@ -88,7 +83,6 @@ func run(t: TestContext) -> void:
 	_check_sides(t, world)
 	_check_squad(t, world)
 	await MainProbe.close(t, viewport)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
 
 
 ## The match under `world` has the chosen counts, the human on the invaders' side, and each side

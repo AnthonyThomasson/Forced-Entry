@@ -30,7 +30,6 @@ extends GameTest
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const CameraScript := preload("res://scenes/general/camera_controller.gd")
 const CharacterScene := preload("res://scenes/character/character_base.tscn")
-const SCRATCH := "user://settings_vision_mask_3d_windowed_test.json"
 const SIZE := Vector2i(1152, 648)
 ## The characters stand this far (px) east and west of the human; the floor probes are beside them.
 const SPREAD := 170.0
@@ -116,10 +115,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.switch(&"vision.enabled", true)
 	s.von_script([])
 

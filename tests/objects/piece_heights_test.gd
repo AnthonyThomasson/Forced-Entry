@@ -8,7 +8,6 @@ extends GameTest
 ## a bar or a coat rack's hat, is `PROPS`).
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
-const SCRATCH := "user://settings_piece_heights_test.json"
 ## The range (metres) of each kind's top: a sofa's back, a bar's counter, a tower's awning.
 const REAL := {
 	&"tv": [0.5, 0.9],
@@ -202,10 +201,6 @@ func configure(s: TestSetup) -> void:
 		if at.x > CELL.x * PER_ROW - 100.0:
 			at = Vector2(150.0, at.y + CELL.y)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

@@ -12,7 +12,6 @@ extends GameTest
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const ObjectArt := preload("res://scenes/objects/art/object_art.gd")
-const SCRATCH := "user://settings_furniture_commercial_mesh_test.json"
 const MATCH := {
 	"seed": 2,
 	"defenders": { "count": 1 },
@@ -149,10 +148,6 @@ func configure(s: TestSetup) -> void:
 	at = _next(at)
 	s.object(&"lamp_left", "streetlight", at, { "facing": Vector2.LEFT })
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

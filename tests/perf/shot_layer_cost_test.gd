@@ -9,7 +9,6 @@ extends GameTest
 ## (`tools/run_tests.sh --windowed --id=perf/shot_layer_cost`) is the real number.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
-const SCRATCH := "user://settings_shot_layer_cost_test.json"
 ## Timed calls of the layer's work for each load.
 const CALLS := 40
 ## Budgets (ms per frame): the worst case of each load, a fraction of a 60 fps frame
@@ -32,10 +31,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 700))
 	s.switch(&"nav.rebake", false)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 
