@@ -149,17 +149,17 @@ there, or from where it hid outdoors, CV5 takes it back to the walkway (one left
 sidewalk). While walking out, anything heard starts a new flight.
 
 The way out of a tower is toward the nearest sidewalk: a NavBuilder route that gets there. The map can seal a place it
-walked into (the open leaf of a door it came through is carved where it stands): then it goes back the way it came. With
-neither it stays crouched where it is until there is a way. One still inside at the end of its way crouches again there
-and holds that spot, as any hidden one's, so no other is sent to it. Either way it tries again 2 s later, taking the
-other of the two first. A civilian with no way out takes none of the others' turns to ask for one (one route a physics
-frame among them all).
+walked into (the open leaf of a door it came through is carved where it stands): then it goes back the way it came,
+which starts where it was last more than 32 px clear of every building. With neither it stays crouched where it is until
+there is a way. One still inside at the end of its way crouches again there and holds that spot, as any hidden one's, so
+no other is sent to it. Either way it tries again 2 s later, taking the other of the two first. A civilian with no way
+out takes none of the others' turns to ask for one (one route a physics frame among them all).
 
 Tests: `ai/civilian/civilian_walks_again_after_quiet`, `ai/civilian/civilian_unseen_shot_resets_the_quiet`,
 `ai/civilian/civilian_flees_a_shot_walking_out`, `ai/civilian/civilian_leaves_a_sealed_pocket`,
 `ai/civilian/civilian_with_no_way_out_leaves_routes_to_others`,
 `ai/civilian/civilian_walks_out_to_the_nearest_sidewalk`, `ai/civilian/civilian_stays_crouched_with_no_way_out`,
-`ai/civilian/civilian_holds_its_spot_after_a_failed_walk_out`.
+`ai/civilian/civilian_holds_its_spot_after_a_failed_walk_out`, `ai/civilian/civilian_way_out_suite`.
 
 ## Who they are
 

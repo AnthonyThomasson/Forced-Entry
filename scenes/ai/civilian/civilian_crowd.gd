@@ -3,11 +3,14 @@ extends RefCounted
 ## (`civilian_steer.gd`, `civilian_dash.gd`). A district holds over a hundred characters and most of
 ## its civilians look often, so the group `characters` is sorted by where each stood, once a physics
 ## frame for them all (and again when the group's size changes), and a look reads the few about it.
-## A look reaches `DRIFT` further than asked, what a body may have moved since the sort, and the
-## reader tests each body as it stands: what a pass over the whole group finds, in the group's
-## order.
+## A look reaches `DRIFT` further than asked and the reader tests each body as it stands, which is
+## what a pass over the whole group finds, in the group's order, as long as no body moves more than
+## `DRIFT` after the frame's sort and none is added in a frame another leaves. A look can miss a
+## body that does either, and the bend holds what it saw for `civilian_steer.gd`'s `LOOK_EVERY`
+## (3) frames, the dash for 1.
 
-## More than a body moves in one physics frame (px): a run is under 5, a hard shove under 20.
+## How much further than the reach asked a look reads (px). A run is under 5 px a physics frame; a
+## body a vehicle strikes can move about 30.
 const DRIFT := 24.0
 ## The group every domain finds the world's characters by (interface 7).
 const GROUP := &"characters"
