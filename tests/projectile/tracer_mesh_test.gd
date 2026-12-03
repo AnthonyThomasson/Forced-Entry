@@ -7,7 +7,6 @@ extends GameTest
 ## The tunings the numbers come from are pinned here, not read from the defaults. The look is judged
 ## in a window, `items_projectile_mesh_windowed_test.gd`.
 
-const SCRATCH := "user://settings_tracer_mesh_test.json"
 ## The pinned tunings: the streak's length (px), the stretch of range it shortens over (px), the
 ## batch's size.
 const LENGTH := 16.0
@@ -36,10 +35,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 700))
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.set_static(ProjectileMeshConfig, &"tracer_length", LENGTH)
 	s.set_static(ProjectileMeshConfig, &"tracer_fade", FADE)
 	s.set_static(ProjectileMeshConfig, &"tracer_capacity", CAPACITY)

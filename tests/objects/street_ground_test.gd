@@ -5,8 +5,6 @@ extends GameTest
 ## sidewalk, a floor of another art and a spot off every rect lie at 0. Asserted at the seam Main
 ## uses: `refresh` over a world's floors and `offset_at`.
 
-const SCRATCH := "user://settings_street_ground_test.json"
-
 
 func describe() -> Dictionary:
 	return {
@@ -21,9 +19,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 700))
 	s.switch(&"nav.rebake", false)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
 	s.von_script([])
 
 

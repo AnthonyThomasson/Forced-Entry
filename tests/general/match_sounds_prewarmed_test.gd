@@ -30,10 +30,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 400, 300))
-	s.set_static(Settings, &"path", "user://test_match_sounds_prewarmed_settings.json")
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"debug", Settings.debug)
 	# The test camera would cull a far sound unrendered: hear every category everywhere.
 	var heard := {}
 	for category: StringName in SoundConfig.category_range:
@@ -89,7 +85,6 @@ func run(t: TestContext) -> void:
 	await MainProbe.close(t, viewport)
 	await _check_setup_window_stays_up(t)
 	SoundBank.clear_cache()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 
 
 ## The setup window's Start, clicked while the pre-warm runs, keeps the window up (with a status

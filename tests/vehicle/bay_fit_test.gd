@@ -2,7 +2,7 @@ extends GameTest
 ## P5 (#295): a bay takes its vehicle. Bays laid out from `WorldGenLotConfig` (compact, standard,
 ## large, side by side, nose-in) in an arena, a real car parked in the middle of the compact bay and
 ## of the standard bay, a real van in the large bay: each lies wholly inside its bay's painted
-## lines, with its body in the bay's depth. The same at 45 and 60 degrees (P14): bays of an angled
+## lines, with its body in the bay's depth. The same at 45 and 60 degrees (P24): bays of an angled
 ## lot laid from `DistrictLots.bay_corners` (parallelograms, noses leaning toward the lot's far
 ## end), a vehicle parked along the bay's painted angle at its middle, its lines centred on the
 ## two sides and the back. The bay sizes are World Generation's, the vehicles' are the Vehicles'.

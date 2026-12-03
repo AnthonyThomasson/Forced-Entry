@@ -7,7 +7,6 @@ extends GameTest
 ## The look is judged in a window, `physics_mesh_windowed_test.gd`.
 
 const WOOD := { "color": Color(0.6, 0.4, 0.2), "material": "wood" }
-const SCRATCH := "user://settings_fx_ground_mesh_test.json"
 ## The road is east of this x; its ground is this many px lower than the pavement's.
 const EDGE := 600.0
 const KERB := 3.0
@@ -30,10 +29,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.switch(&"physics.blood", true)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

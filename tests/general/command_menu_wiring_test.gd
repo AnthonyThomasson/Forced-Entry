@@ -45,10 +45,6 @@ func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.von_script([])
 	s.lock_interaction([&"camera", &"pause"])
-	s.set_static(Settings, "path", "user://test_command_menu_wiring_settings.json")
-	s.set_static(Settings, "setup", {})
-	s.set_static(Settings, "overlays", {})
-	s.set_static(Settings, "debug", Settings.debug)
 	s.actor(
 		&"me",
 		&"puppet",
@@ -73,7 +69,6 @@ func run(t: TestContext) -> void:
 	await _check_claims(t, npcs)
 	await _hold_then_go(t, menu, npcs)
 	await MainProbe.close(t, viewport)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 
 
 ## Main's match from the window's config over a base naming the bare Terrace house, the NPC

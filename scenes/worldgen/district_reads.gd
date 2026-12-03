@@ -62,11 +62,19 @@ static func get_lot_lamps(district: Node2D) -> Array:
 
 
 ## The parking bays of a generated `district` as `{ rect, center, facing, angle, corners, variant,
-## kind, block }`, in WORLD space: `angle` degrees from the aisle (90, 60 or 45), `corners` the four
-## painted corners of the bay (a parallelogram; the two on its back first), `rect` their bounding
-## box, `center` the parallelogram's centre (where a vehicle parks), `facing` the unit vector along
-## the painted angle a parked vehicle's nose points, `variant` `compact`, `standard` or `large`,
-## `kind` `lot` and `block` the lot's block.
+## kind, block }`, the lots' first, in WORLD space: `angle` degrees between the bay's painted side
+## (or end) lines and the way it is reached from (a lot's aisle: 90, 60 or 45; a curb bay: 90, its
+## lines square to the curb), `corners` its four painted corners (a parallelogram; first the two on
+## its back, the side away from that way, then the mouth corner beside the second and the one beside
+## the first), `rect` their bounding box, `center` the parallelogram's centre (where a vehicle
+## parks), `facing` the unit vector a parked vehicle's nose points, `variant` `compact`, `standard`
+## or `large`. A lot's bay has `kind` `lot` and `block` the lot's block, its `facing` along the
+## painted angle toward its back. A curb bay (a parked side of a road: `DistrictCurbs`) has `kind`
+## `curb`, `block` the block whose sidewalk it borders (its back is that curb), `road` the road's
+## index (0 to 3 the roads along y, left to right; 4 to 7 those along x, top to bottom) and `facing`
+## along the curb, the way traffic drives in its lane: the vehicle parks parallel, which `kind` and
+## `facing` say, not `angle`; its `rect` is its lane's width across and its variant's length along
+## the curb.
 static func get_bays(district: Node2D) -> Array:
 	if district == null:
 		return []

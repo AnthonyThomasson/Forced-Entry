@@ -13,7 +13,6 @@ extends GameTest
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const ObjectArt := preload("res://scenes/objects/art/object_art.gd")
 const Probe := preload("res://tests/_objects/piece_probe.gd")
-const SCRATCH := "user://settings_structure_mesh_test.json"
 const WALL_HEIGHT := 96.0
 const DOOR_HEIGHT := 84.0
 const FLOOR_THICKNESS := 2.0
@@ -61,10 +60,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"physics.debris", false)
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 
@@ -322,12 +317,19 @@ func _street(t: TestContext, mirror: MeshCarrier) -> void:
 	walk_def["marks"] = { "seed": 2, "edges": [Vector2.DOWN] }
 	var road := FloorFactory.spawn(Rect2(1000, 0, 300, 120), road_def, "Road", t.world)
 	var walk := FloorFactory.spawn(Rect2(1000, 120, 300, 50), walk_def, "Pavement", t.world)
+	var kerb_def: Dictionary = GeneralCatalog.STREET["sidewalk"].duplicate(true)
+	kerb_def["marks"] = {
+		"seed": 3, "edges": [Vector2.UP],
+		"crossings": [{ "side": Vector2.RIGHT, "reach": 70.0 }], "glyphs": [],
+	}
+	var extension := FloorFactory.spawn(Rect2(1000, 200, 300, 145), kerb_def, "Kerb", t.world)
 	await t.frames(3)
 	var road_node := _mesh_of(mirror, road)
 	var walk_node := _mesh_of(mirror, walk)
 	if not t.require(road_node != null and walk_node != null, "the street is shown by meshes"):
 		return
 	_check_road(t, road_node)
+	_check_kerb_zebra(t, _mesh_of(mirror, extension))
 	var walk_box := walk_node.mesh.get_aabb()
 	t.expect_near(walk_box.end.y, 0.0, 0.01, "the pavement is level with the ground")
 	t.check(walk_box.position.y <= -KERB, "the pavement's edge shows the kerb over the road")
@@ -337,6 +339,19 @@ func _street(t: TestContext, mirror: MeshCarrier) -> void:
 		t.check(_marks(kerb.mesh as ArrayMesh, 0.0).size() > 0, "the kerb is a band on its edge")
 	for node: MeshInstance3D in [road_node, walk_node]:
 		t.check(node.material_override is ShaderMaterial, "a street slab wears its tile")
+
+
+## A kerb extension (a pavement beside a road) with a crossing has its zebra painted flat on the
+## pavement, level with the ground, at the end of the crossing: the bars lie in the arm, past the
+## kerb band along its edge.
+func _check_kerb_zebra(t: TestContext, node: MeshInstance3D) -> void:
+	var paint := node.get_node_or_null("Paint") if node != null else null
+	if not t.require(paint != null, "the kerb extension's paint is a Paint mesh"):
+		return
+	var bars := false
+	for p in _marks((paint as MeshInstance3D).mesh as ArrayMesh, 0.0):
+		bars = bars or (p.x > 230.0 and p.z > 20.0)
+	t.check(bars, "the crossing's bars are painted over the kerb extension at its end")
 
 
 ## The road is a slab a kerb down, its lane and its crossing painted flat on it.

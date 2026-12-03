@@ -8,7 +8,6 @@ extends GameTest
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const CameraScript := preload("res://scenes/general/camera_controller.gd")
-const SCRATCH := "user://settings_wear_mesh_windowed_test.json"
 const SIZE := Vector2i(1152, 648)
 const ZOOMS := [1.0, 3.0]
 ## The wall marks the room is picked by, most visible first.
@@ -39,10 +38,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.lock_interaction([&"camera"])
 	s.von_script([])
 

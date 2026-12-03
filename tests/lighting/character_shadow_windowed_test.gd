@@ -15,7 +15,6 @@ extends GameTest
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const CameraScript := preload("res://scenes/general/camera_controller.gd")
 const CharacterScene := preload("res://scenes/character/character_base.tscn")
-const SCRATCH := "user://settings_character_shadow_windowed_test.json"
 const SIZE := Vector2i(1152, 648)
 ## How far (world px) from the character a pixel that differs may be.
 const REACH := 64.0
@@ -56,11 +55,7 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"path", SCRATCH)
 	s.own_picture()
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.switch(&"vision.enabled", false)  # the whole scene in view
 	s.set_static(WallFadeConfig, &"radius", 0.0)  # no wall thins: only the shadow differs
 	s.lock_interaction([&"camera"])

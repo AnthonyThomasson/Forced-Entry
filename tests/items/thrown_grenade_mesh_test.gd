@@ -7,7 +7,6 @@ extends GameTest
 ## judged in a window, `items_projectile_mesh_windowed_test.gd`.
 
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
-const SCRATCH := "user://settings_thrown_grenade_mesh_test.json"
 const AIM := Vector2(420, 300)
 ## The frag's art length (px, `GrenadeConfig`'s `art_size.y`) and the spoon's (`SpoonArt.SIZE.y`).
 const FRAG := 10.0
@@ -32,10 +31,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 700))
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.actor(&"thrower", &"puppet", Vector2(100, 300), { "health:maximum": 100_000.0 })
 	s.von_script([])
 

@@ -26,6 +26,7 @@ func configure(s: TestSetup) -> void:
 	s.set_static(
 		WorldGenDistrictConfig, &"road_widths_down", WorldGenDistrictConfig.road_widths_down
 	)
+	s.set_static(WorldGenCurbConfig, &"enabled", WorldGenCurbConfig.enabled)
 
 
 func run(t: TestContext) -> void:
@@ -108,6 +109,7 @@ func _fixed_shared(key: String) -> bool:
 func _every_road_width_is_warmed(t: TestContext) -> void:
 	WorldGenDistrictConfig.road_widths_across = [200.0, 260.0, 200.0, 200.0]
 	WorldGenDistrictConfig.road_widths_down = [200.0, 200.0, 300.0, 260.0]
+	WorldGenCurbConfig.enabled = false
 	var requests := DistrictPrewarm.requests()
 	var crossings := _counts_by_size(requests, "crossing_painter")
 	t.check(
@@ -118,6 +120,27 @@ func _every_road_width_is_warmed(t: TestContext) -> void:
 	t.check(
 		glyphs == [Vector2(80, 124), Vector2(110, 124), Vector2(130, 124)],
 		"a lane glyph per road width: %s" % [glyphs],
+	)
+	_curbside_widths_are_warmed(t)
+
+
+## With curbside parking on, a road with parking is 300 px of driving lanes (a crossing and a lane
+## glyph of that width, wherever the config has none) and its parking lane has a crossing 145 px
+## wide, with no lane glyph of its own.
+func _curbside_widths_are_warmed(t: TestContext) -> void:
+	WorldGenDistrictConfig.road_widths_across = [200.0, 200.0, 200.0, 200.0]
+	WorldGenDistrictConfig.road_widths_down = [200.0, 200.0, 200.0, 200.0]
+	WorldGenCurbConfig.enabled = true
+	var requests := DistrictPrewarm.requests()
+	var crossings := _counts_by_size(requests, "crossing_painter")
+	t.check(
+		crossings == { Vector2(200, 58): 32, Vector2(300, 58): 32, Vector2(145, 58): 32 },
+		"crossings: the street's, the driving lanes' and a parking lane's: %s" % crossings,
+	)
+	var glyphs := _counts_by_size(requests, "road_glyph_painter").keys()
+	t.check(
+		glyphs == [Vector2(80, 124), Vector2(130, 124)],
+		"a lane glyph for the street and the driving lanes only: %s" % [glyphs],
 	)
 
 

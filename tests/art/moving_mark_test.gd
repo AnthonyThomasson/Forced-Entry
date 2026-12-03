@@ -8,7 +8,6 @@ extends GameTest
 ## later under a marked node. What the shader makes of the mark is judged windowed
 ## (`vision/vision_mask_3d_windowed`).
 
-const SCRATCH := "user://settings_moving_mark_test.json"
 const MOVER_AT := Vector2(300, 300)
 const TABLE_AT := Vector2(600, 300)
 
@@ -27,10 +26,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 700))
 	s.switch(&"nav.rebake", false)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.actor(&"mover", &"puppet", MOVER_AT)
 	s.object(&"table", "coffee_table", TABLE_AT)
 	s.von_script([])

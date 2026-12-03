@@ -19,7 +19,6 @@ extends GameTest
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const Rig := preload("res://scenes/character/body/character_rig.gd")
 const LimbPainter := preload("res://scenes/character/body/art/limb_painter.gd")
-const SETTINGS := "user://settings_character_body_map_test.json"
 ## The four facings, each a puppet.
 const FACINGS := {
 	&"east": Vector2.RIGHT,
@@ -47,10 +46,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 900, 700))
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(Settings, &"path", SETTINGS)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	var at := 100.0
 	for id: StringName in FACINGS:
 		s.actor(id, &"puppet", Vector2(at, 150), { "facing": FACINGS[id] })

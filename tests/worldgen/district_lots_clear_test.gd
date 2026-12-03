@@ -125,7 +125,7 @@ func _check_solids(t: TestContext, at: String, lot: Dictionary, bays: Array, sol
 
 ## The aisle is as wide as an angled bay's way out needs and clear along it: from each angled bay's
 ## mouth, a car's length along the bay's axis stays inside the lot, off every bay, clear of anything
-## solid, and ends in the aisle (P16). How many angled bays were checked.
+## solid, and ends in the aisle (P26). How many angled bays were checked.
 func _check_way_out(
 	t: TestContext,
 	at: String,

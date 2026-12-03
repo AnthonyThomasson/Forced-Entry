@@ -24,8 +24,11 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(SEED, Walk.PLAN)
-	# SEALED, FREE and DOOR are coordinates of the district with straight parking lots.
+	# SEALED, FREE and DOOR are coordinates in the district with straight parking lots and no
+	# curbside parking: angled lots grow blocks and parked roads are wider, either of which
+	# moves the tower.
 	s.switch(&"worldgen.lot_angles", false)
+	s.switch(&"worldgen.curbs", false)
 	s.von_down()
 	s.actor(&"stuck", &"civilian", SEALED)
 	s.actor(&"free", &"civilian", FREE)

@@ -10,7 +10,6 @@ extends GameTest
 
 const WOOD := { "color": Color(0.6, 0.4, 0.2), "material": "wood" }
 const METAL := { "color": Color.GRAY, "material": "metal" }
-const SCRATCH := "user://settings_debris_mesh_test.json"
 ## A chip lies this high (px): over the blood and the scorch that lie on the floor.
 const REST := 2.1
 ## A chip is this thick (px).
@@ -46,10 +45,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	s.set_static(RenderConfig, &"unit", 1.0)
 	s.set_static(PhysicsMeshConfig, &"height_scale", HEIGHT_PX)
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	s.von_script([])
 
 

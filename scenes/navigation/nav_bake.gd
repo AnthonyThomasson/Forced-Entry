@@ -60,7 +60,8 @@ var _job: Dictionary
 
 ## The game frames a bake lands after its start, for `site` (what its maps are baked from) and the
 ## kind of bake: a district (its site has the outline's bounds) lands its planning bake after
-## `NavBakeConfig.district_frames` and an avoid map's (`avoid`) after `NavBakeConfig.avoid_frames`;
+## `NavBakeConfig.district_frames` and an avoid map's (`avoid`) after `NavBakeConfig.avoid_frames`
+## in proportion to the floor's area over `NavBakeConfig.avoid_area` (not under it);
 ## a lone house, either, after `NavBakeConfig.house_frames`, as does no site (null). `ring` is the
 ## planning ring's bake (`NavBakeConfig.ring_frames`).
 static func frames_for(site: NavSite, avoid := false, ring := false) -> int:
@@ -68,7 +69,17 @@ static func frames_for(site: NavSite, avoid := false, ring := false) -> int:
 		return NavBakeConfig.house_frames
 	if ring:
 		return NavBakeConfig.ring_frames
-	return NavBakeConfig.avoid_frames if avoid else NavBakeConfig.district_frames
+	if avoid:
+		var grown := maxf(1.0, site.bounds.get_area() / NavBakeConfig.avoid_area)
+		return ceili(NavBakeConfig.avoid_frames * grown)
+	return NavBakeConfig.district_frames
+
+
+## The frames an avoid map's bake for `site` lands after `NavBakeConfig.avoid_frames`: what the
+## floor adds to the base count (`frames_for`), 0 on a floor no bigger than the one it was
+## measured on.
+static func avoid_frames_over(site: NavSite) -> int:
+	return maxi(frames_for(site, true) - NavBakeConfig.avoid_frames, 0)
 
 
 ## Bake `job` (`NavSource.job`; `origin` is the region's offset) on a worker thread; on the game

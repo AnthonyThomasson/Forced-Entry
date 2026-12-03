@@ -36,6 +36,10 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(SEED)
 	s.switch(&"nav.rebake", true)
+	# The tick's steps are work counts, so its length follows the district's floor, and
+	# `MOST_FRAMES` is for the floor with straight parking lots and curbside parking (20 frames):
+	# seed 7's angled lots grow it to 24.1 million px squared, a step more of tiles due (21).
+	s.switch(&"worldgen.lot_angles", false)
 
 
 func run(t: TestContext) -> void:

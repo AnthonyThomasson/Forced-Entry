@@ -4,8 +4,6 @@ extends GameTest
 ## missing or unreadable file just means the defaults. Runs against a scratch file, never the real
 ## one.
 
-const SCRATCH := "user://settings_test.json"
-
 
 func describe() -> Dictionary:
 	return {
@@ -17,15 +15,8 @@ func describe() -> Dictionary:
 	}
 
 
-func configure(s: TestSetup) -> void:
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"debug", true)
-	s.set_static(Settings, &"setup", {})
-
-
 func run(t: TestContext) -> void:
 	Keybinds.bindings.reset_all()
-	_remove_scratch()
 	_check_no_file(t)
 	if not _check_saves(t):
 		return
@@ -38,7 +29,6 @@ func run(t: TestContext) -> void:
 	_check_dropped_render_mode(t)
 	await _check_unreadable(t)
 	Keybinds.bindings.reset_all()
-	_remove_scratch()
 
 
 ## A file saved when the game had a render mode still loads: the key is skipped and not written
@@ -49,7 +39,7 @@ func _check_dropped_render_mode(t: TestContext) -> void:
 	Settings.load_file()
 	t.expect_eq(Settings.debug, false, "the file's other keys still load")
 	Settings.save()
-	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(SCRATCH))
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(Settings.path))
 	t.check(not (saved as Dictionary).has("render_mode"), "the file is written without a mode")
 
 
@@ -64,13 +54,13 @@ func _check_no_file(t: TestContext) -> void:
 ## JSON object (the test ended).
 func _check_saves(t: TestContext) -> bool:
 	Settings.set_debug(false)
-	t.check(FileAccess.file_exists(SCRATCH), "changing Debug writes the file")
+	t.check(FileAccess.file_exists(Settings.path), "changing Debug writes the file")
 	t.check(Settings.rebind(Keybinds.PUNCH, _key(KEY_G)), "a rebind is accepted")
 	t.check(
 		not Settings.rebind(Keybinds.PUNCH, InputEventMouseMotion.new()),
 		"an unbindable event is refused",
 	)
-	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(SCRATCH))
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(Settings.path))
 	if not t.require(saved is Dictionary, "the file is a JSON object"):
 		return false
 	t.expect_eq(saved["debug"], false, "the file records Debug")
@@ -163,7 +153,7 @@ func _check_dropped_use(t: TestContext) -> void:
 		"only the real action differs from the defaults",
 	)
 	Settings.save()
-	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(SCRATCH))
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(Settings.path))
 	t.expect_eq(saved["keybinds"].keys(), ["move_up"], "the file is written without them")
 	t.check(
 		not Keybinds.bindings.actions().has("use"),
@@ -191,10 +181,5 @@ func _key(code: Key) -> InputEventKey:
 
 
 func _write(text: String) -> void:
-	var file := FileAccess.open(SCRATCH, FileAccess.WRITE)
+	var file := FileAccess.open(Settings.path, FileAccess.WRITE)
 	file.store_string(text)
-
-
-func _remove_scratch() -> void:
-	if FileAccess.file_exists(SCRATCH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))

@@ -1,5 +1,5 @@
 extends GameTest
-## P6 (#295, V1), straight and at 45 and 60 degrees (#296, P14): a standard bay is wide enough for a
+## P6 (#295, V1), straight and at 45 and 60 degrees (#296, P24): a standard bay is wide enough for a
 ## car to open both front doors, and a large bay for a van to open its front-left door, whatever
 ## is parked beside. Bays laid out from `WorldGenLotConfig` (`DistrictLots.bay_corners`) in an
 ## arena; a car in each neighbouring compact bay (the narrowest neighbours) standing against the

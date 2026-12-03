@@ -40,21 +40,36 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##            lot's design (`DistrictLots.draw`), if it has one.
 ##   lots:    the parking lot of each block that has one (`DistrictLots.place`), block by block.
 ##   streets: `{ kind, role, rect, block, edges, lane, crossings, glyphs, mark_key }` per floor,
-##            none larger than `tile_max` on a side: a tile of a block's sidewalk (`kind`
-##            `sidewalk`, `block` its index; those wholly under the tower are left out), of its lot
-##            (`kind` and `role` `lot`) or of that lot's driveway (`kind` `sidewalk`, `role`
-##            `driveway`, no curb), of a road segment between two junctions or a junction (`kind`
-##            `street`, `role` `road` or `junction`, `block` -1). A road tile at a junction carries
-##            that arm's `crossings` and lane `glyphs` (the marks street_marks.gd lays). A road tile
-##            also carries `along_x`, whether its road runs along x: a wide road's tile may be wider
-##            than long, so its shape does not say. `mark_key` seeds the floor's marks: its index in
-##            the district without lots, so a lot reseeds no other floor (`_plain_keys`).
+##            none larger than `tile_max` on a side (a parked side's none longer than
+##            `WorldGenCurbConfig.lane_tile_max`, a junction's than `junction_tile_max`): a tile of
+##            a block's sidewalk (`kind` `sidewalk`, `block` its index; those wholly under the tower
+##            are left out), of its lot (`kind` and `role` `lot`) or of that lot's driveway (`kind`
+##            `sidewalk`, `role` `driveway`, no curb), of a road segment between two junctions or a
+##            junction (`kind` `street`, `role` `road` or `junction`, `block` -1). A road tile at a
+##            junction carries that arm's `crossings` and lane `glyphs` (the marks street_marks.gd
+##            lays). A road with parking has its driving lanes as its road tile and each parked side
+##            as a floor beside it (`DistrictCurbs.plan`): a parking lane (`kind` `street`, `role`
+##            `curb_lane`, the crossings of its junction ends, no glyph) or a kerb extension (`kind`
+##            `sidewalk`, `role` `kerb`, `block` the block it borders, curbs on the sides that face
+##            asphalt, a crossing entry at each junction end) with asphalt notches in it (`kind`
+##            `street`, `role` `curb_lane`, `notch`, `faces` the side of its block's pavement it
+##            lies against). A floor that has curb bays carries `lines`, their paint. A road tile
+##            also carries `along_x`, whether its road runs along x: a wide road's tile may be
+##            wider than long, so its shape does not say. `mark_key` seeds the floor's marks: its
+##            index in the district without lots, so a lot reseeds no other floor (`_plain_keys`).
 ##   landings: the rects no lamp or clutter may stand in: each crossing and the sidewalk at both
 ##            ends of it.
 ##   shells:  the rect of each of the 16 shells.
 ##   extent:  the rect of the streets (the shells stand past it).
-##   roads:   `{ across, down }`, the width of each of the eight roads: the four along y left to
-##            right, the four along x top to bottom (copies of `WorldGenDistrictConfig`'s).
+##   roads:   `{ across, down }`, the BUILT width of each of the eight roads: the four along y left
+##            to right, the four along x top to bottom. `WorldGenDistrictConfig`'s, or for a road
+##            with curbside parking its driving width and a lane per parked side.
+##   curbs:   `{ across, down }`, each road's `DistrictCurbs.choose`: `{ option, sides, lead }`.
+##   bays:    the curb bays of the parked sides (`DistrictCurbs.plan`): `{ rect, center, facing,
+##            angle, corners, variant, kind "curb", block, road }`; `bay_bands` the door band of
+##            each, the sidewalk past it (its keepout); `bay_sides` one `{ road, toward, free,
+##            variants }` per parked side: the lengths of its free stretches and the variant of
+##            each bay on it.
 static func compute(district_seed: int, force_plan: String) -> Dictionary:
 	var blocks: Array = []
 	var parked := DistrictLots.blocks_of(district_seed, GRID * GRID)
@@ -62,15 +77,25 @@ static func compute(district_seed: int, force_plan: String) -> Dictionary:
 		blocks.append(_block(district_seed, force_plan, block))
 		if parked.has(block):
 			blocks[block]["lot"] = DistrictLots.draw(district_seed, block)
-	var across := _axis(_lengths(blocks, true), WorldGenDistrictConfig.road_widths_across)
-	var down := _axis(_lengths(blocks, false), WorldGenDistrictConfig.road_widths_down)
+	var curbs := DistrictCurbs.choose_all(district_seed)
+	var across := _axis(
+		_lengths(blocks, true),
+		WorldGenDistrictConfig.road_widths_across,
+		curbs[DistrictCurbs.ACROSS],
+	)
+	var down := _axis(
+		_lengths(blocks, false),
+		WorldGenDistrictConfig.road_widths_down,
+		curbs[DistrictCurbs.DOWN],
+	)
 	var lots: Array = []
 	for block: Dictionary in blocks:
 		_place(block, district_seed, across, down)
 		if block.has("lot"):
 			lots.append(DistrictLots.place(block, block["area"]))
 	var keys := _plain_keys(district_seed, blocks)
-	var tiles := _tiles(_streets(across, down, lots), blocks, district_seed, keys)
+	var parking := DistrictCurbs.plan(district_seed, across, down, lots, blocks)
+	var tiles := _tiles(_streets(across, down, lots, parking["runs"]), blocks, district_seed, keys)
 	return {
 		"blocks": blocks,
 		"lots": lots,
@@ -79,6 +104,10 @@ static func compute(district_seed: int, force_plan: String) -> Dictionary:
 		"shells": _shells(across, down),
 		"extent": Rect2(0.0, 0.0, across["length"], down["length"]),
 		"roads": { "across": across["widths"], "down": down["widths"] },
+		"curbs": curbs,
+		"bays": parking["bays"],
+		"bay_bands": parking["bands"],
+		"bay_sides": parking["sides"],
 	}
 
 
@@ -131,11 +160,25 @@ static func _lengths(blocks: Array, across: bool) -> Array:
 	return lengths
 
 
-## One axis of the grid: the start and width of each of its four roads, the start of each of its
-## three block pavements, and its total length. A road is its own of `widths` across, a pavement its
-## track plus a sidewalk each side.
-static func _axis(lengths: Array, widths: Array[float]) -> Dictionary:
+## One axis of the grid: the start and built width of each of its four roads, the start of each of
+## its three block pavements, and its total length. A road is its own across: its `config` width, or
+## with a choice of `curbs` (`DistrictCurbs.choose`) its driving width and a lane per parked side;
+## `leads` and `drives` say where its driving lanes lie in it. A pavement is its track plus a
+## sidewalk each side.
+static func _axis(lengths: Array, config: Array[float], curbs: Array = []) -> Dictionary:
 	var side := WorldGenDistrictConfig.sidewalk
+	var widths: Array[float] = []
+	var leads: Array[float] = []
+	var drives: Array[float] = []
+	for k in config.size():
+		var pick: Dictionary = (
+			curbs[k]
+			if k < curbs.size()
+			else { "option": DistrictCurbs.NONE, "sides": [], "lead": 0.0 }
+		)
+		widths.append(DistrictCurbs.width(config[k], pick))
+		drives.append(DistrictCurbs.driving(config[k], pick))
+		leads.append(pick["lead"])
 	var roads: Array = []
 	var pavements: Array = []
 	var at := 0.0
@@ -147,7 +190,10 @@ static func _axis(lengths: Array, widths: Array[float]) -> Dictionary:
 	roads.append(at)
 	return {
 		"roads": roads,
-		"widths": widths.duplicate(),
+		"widths": widths,
+		"leads": leads,
+		"drives": drives,
+		"curbs": curbs,
 		"pavements": pavements,
 		"lengths": lengths,
 		"length": at + widths[GRID],
@@ -191,8 +237,8 @@ static func _place(
 
 ## The street floors: a sidewalk round each block (with its lot of `lots` and that lot's driveway
 ## cut out of it), the sixteen junctions, then the road segments between them (along x, then along
-## y).
-static func _streets(across: Dictionary, down: Dictionary, lots: Array) -> Array:
+## y) and last the parked sides beside them (`runs`: `DistrictCurbs.plan`).
+static func _streets(across: Dictionary, down: Dictionary, lots: Array, runs: Array) -> Array:
 	var side := WorldGenDistrictConfig.sidewalk
 	var streets: Array = []
 	for row in GRID:
@@ -204,7 +250,8 @@ static func _streets(across: Dictionary, down: Dictionary, lots: Array) -> Array
 				down["lengths"][row] + side * 2.0,
 			)
 			var block := row * GRID + col
-			streets.append_array(_slotted(_block_pieces(rect, block, lots), block))
+			var pieces := _kerbed(_block_pieces(rect, block, lots), block, runs)
+			streets.append_array(_slotted(pieces, block))
 	for j in GRID + 1:
 		for i in GRID + 1:
 			var rect := Rect2(
@@ -218,7 +265,106 @@ static func _streets(across: Dictionary, down: Dictionary, lots: Array) -> Array
 	var roads := _roads(across, down, true) + _roads(down, across, false)
 	for k in roads.size():
 		streets.append_array(_slotted([roads[k]], ["road", k]))
+	for run: Dictionary in runs:
+		var piece := _piece(run["kind"], run["role"], run["rect"], run["block"], run["edges"])
+		piece["along_x"] = run["along_x"]
+		piece["junction_ends"] = run["junction_ends"]
+		piece["slot"] = run["slot"]
+		for key: String in ["lines", "notch", "faces"]:
+			if run.has(key):
+				piece[key] = run[key]
+		streets.append(piece)
 	return streets
+
+
+## `pieces` of block `block`'s sidewalk with the curb dropped from each side a kerb extension of
+## `runs` lies against along the whole of it: the extension is more sidewalk there, with its own
+## curb. A notch of asphalt cut into an extension (`runs` with `notch`) leaves the sidewalk behind
+## it its curb: a piece is cut at the notch's ends (`_sliced`), so the curb runs along the notch
+## alone.
+static func _kerbed(pieces: Array, block: int, runs: Array) -> Array:
+	var mine := runs.filter(
+		func(run: Dictionary) -> bool: return run["role"] == "kerb" and run["beside"] == block,
+	)
+	if mine.is_empty():
+		return pieces
+	var notches := runs.filter(
+		func(run: Dictionary) -> bool: return run.get("notch", false) and run["beside"] == block,
+	)
+	var cut := _sliced(pieces, notches)
+	for piece: Dictionary in cut:
+		piece["edges"] = piece["edges"].filter(
+			func(side: Vector2) -> bool: return not _lined(piece["rect"], side, mine),
+		)
+	return cut
+
+
+## `pieces` cut across at the ends of each of `notches` that lies against one of their sides (a
+## side they have a curb on): the slices, each with the curbs of the sides it lies on.
+static func _sliced(pieces: Array, notches: Array) -> Array:
+	var out := pieces
+	for notch: Dictionary in notches:
+		var next: Array = []
+		for piece: Dictionary in out:
+			next.append_array(_slice(piece, notch))
+		out = next
+	return out
+
+
+## `piece` cut where the notch `notch` begins and ends along its side, if it lies against it.
+static func _slice(piece: Dictionary, notch: Dictionary) -> Array:
+	var side: Vector2 = notch["faces"]
+	if not (piece["edges"] as Array).has(side):
+		return [piece]
+	var along_x := side.y != 0.0
+	var rect: Rect2 = piece["rect"]
+	var from := rect.position.x if along_x else rect.position.y
+	var to := rect.end.x if along_x else rect.end.y
+	var hole: Rect2 = notch["rect"]
+	var marks: Array[float] = [from]
+	for at: float in [hole.position.x, hole.end.x] if along_x else [hole.position.y, hole.end.y]:
+		if at > from + 0.5 and at < to - 0.5:
+			marks.append(at)
+	marks.append(to)
+	if marks.size() == 2:
+		return [piece]
+	var heads := [Vector2.LEFT, Vector2.RIGHT] if along_x else [Vector2.UP, Vector2.DOWN]
+	var slices: Array = []
+	for i in marks.size() - 1:
+		var slice := piece.duplicate(true)
+		slice["rect"] = (
+			Rect2(marks[i], rect.position.y, marks[i + 1] - marks[i], rect.size.y)
+			if along_x
+			else Rect2(rect.position.x, marks[i], rect.size.x, marks[i + 1] - marks[i])
+		)
+		slice["edges"] = piece["edges"].filter(
+			func(edge: Vector2) -> bool:
+				return (
+					edge != heads[0] and edge != heads[1]
+					or (edge == heads[0] and i == 0)
+					or (edge == heads[1] and i == marks.size() - 2)
+				),
+		)
+		slices.append(slice)
+	return slices
+
+
+## Whether the kerb extensions `runs` lying against `side` cover the whole of `rect`'s `side`.
+static func _lined(rect: Rect2, side: Vector2, runs: Array) -> bool:
+	var along_y := side.y == 0.0
+	var at := rect.position.y if along_y else rect.position.x
+	var to := rect.end.y if along_y else rect.end.x
+	var reached := true
+	while reached and at < to - 0.5:
+		reached = false
+		for run: Dictionary in runs:
+			var r: Rect2 = run["rect"]
+			var from := r.position.y if along_y else r.position.x
+			var end := r.end.y if along_y else r.end.x
+			if run["faces"] == side and from <= at + 0.5 and end > at:
+				at = end
+				reached = true
+	return at >= to - 0.5
 
 
 ## `pieces`, each told its `slot`: which part of the grid it is of, the same whatever the grid's
@@ -243,7 +389,7 @@ static func _plain_keys(district_seed: int, blocks: Array) -> Dictionary:
 		_place(block, district_seed, across, down)
 	var keys := {}
 	var index := 0
-	for piece: Dictionary in _streets(across, down, []):
+	for piece: Dictionary in _streets(across, down, [], []):
 		var counts := _counts(piece["rect"])
 		keys[[piece["slot"]]] = counts
 		for tile: Dictionary in _cut(piece, counts):
@@ -306,16 +452,25 @@ static func _roads(along: Dictionary, other: Dictionary, horizontal: bool) -> Ar
 		for n in GRID:
 			var start: float = along["pavements"][n]
 			var length: float = along["lengths"][n] + side * 2.0
-			var road: float = other["widths"][k]
+			var road: float = other["drives"][k]
+			var at: float = other["roads"][k] + other["leads"][k]
 			var rect := (
-				Rect2(start, other["roads"][k], length, road)
-				if horizontal
-				else Rect2(other["roads"][k], start, road, length)
+				Rect2(start, at, length, road) if horizontal else Rect2(at, start, road, length)
 			)
-			var piece := _piece("street", "road", rect, -1, _gutters(k, GRID, before, -before))
+			var piece := _piece("street", "road", rect, -1, _road_edges(other, k, before))
 			piece["along_x"] = horizontal
 			roads.append(piece)
 	return roads
+
+
+## The sides road `k` of axis `other` has a gutter on: a sidewalk lies there, not a parking lane
+## (a kerb extension is a sidewalk).
+static func _road_edges(other: Dictionary, k: int, before: Vector2) -> Array:
+	var edges := _gutters(k, GRID, before, -before)
+	var picks: Array = other["curbs"]
+	if k < picks.size() and picks[k]["option"] in [DistrictCurbs.ONE, DistrictCurbs.BOTH]:
+		edges = edges.filter(func(side: Vector2) -> bool: return not picks[k]["sides"].has(side))
+	return edges
 
 
 ## A street piece: `edges` are the sides a curb (sidewalk) or gutter (road) runs along.
@@ -338,7 +493,7 @@ static func _piece(kind: String, role: String, rect: Rect2, block: int, edges: A
 static func _tiles(pieces: Array, blocks: Array, district_seed: int, keys: Dictionary) -> Array:
 	var tiles: Array = []
 	for piece: Dictionary in pieces:
-		var counts := _counts(piece["rect"])
+		var counts := _counts(piece["rect"], _tile_limit(piece))
 		for tile: Dictionary in _cut(piece, counts):
 			if _under_tower(tile, blocks):
 				continue
@@ -350,11 +505,21 @@ static func _tiles(pieces: Array, blocks: Array, district_seed: int, keys: Dicti
 	return tiles
 
 
-## How many floors along x and y a piece on `rect` is cut into.
-static func _counts(rect: Rect2) -> Vector2i:
+## The most a floor of `piece` may measure on a side (px): a parked side's, and with curbside
+## parking on a junction's, have a limit of their own.
+static func _tile_limit(piece: Dictionary) -> float:
+	if piece["role"] in ["curb_lane", "kerb"]:
+		return WorldGenCurbConfig.lane_tile_max
+	if piece["role"] == "junction" and WorldGenCurbConfig.enabled:
+		return WorldGenCurbConfig.junction_tile_max
+	return WorldGenDistrictConfig.tile_max
+
+
+## How many floors along x and y a piece on `rect` is cut into, none longer than `limit`.
+static func _counts(rect: Rect2, limit := WorldGenDistrictConfig.tile_max) -> Vector2i:
 	return Vector2i(
-		maxi(1, ceili(rect.size.x / WorldGenDistrictConfig.tile_max)),
-		maxi(1, ceili(rect.size.y / WorldGenDistrictConfig.tile_max)),
+		maxi(1, ceili(rect.size.x / limit)),
+		maxi(1, ceili(rect.size.y / limit)),
 	)
 
 
@@ -375,16 +540,29 @@ static func _cut(piece: Dictionary, counts: Vector2i) -> Array:
 
 
 ## The mark key of `tile` of `counts`: that of its floor in the district without lots (`keys`), the
-## ends of a piece to the ends of that one's; `added` for a floor that district has not.
+## ends of a piece to the ends of that one's; `added` for a floor that district has not. Two kinds
+## of floor take a key of their place instead (`_own_key`): a parked side, which that district has
+## no slot for, and a junction a wider road cuts into more floors. Neither is made with curbs off.
 static func _mark_key(tile: Dictionary, counts: Vector2i, keys: Dictionary, added: int) -> int:
 	if not tile.has("slot"):
 		return added
 	var slot: Variant = tile["slot"]
+	if not keys.has([slot]):
+		return _own_key(tile)
 	var plain: Vector2i = keys[[slot]]
 	var at: Vector2i = tile["at"]
 	var x := _plain_at(at.x, counts.x, plain.x)
 	var y := _plain_at(at.y, counts.y, plain.y)
-	return keys.get([slot, x, y], added)
+	var key: Variant = keys.get([slot, x, y])
+	if key != null:
+		return key
+	return _own_key(tile) if tile["role"] == "junction" else added
+
+
+## A key from the place of `tile` alone: its slot and which of its slot's floors it is.
+static func _own_key(tile: Dictionary) -> int:
+	var at: Vector2i = tile["at"]
+	return hash([tile["slot"], at.x, at.y])
 
 
 ## Which of `plain` floors along an axis floor `at` of `count` (never fewer) stands for: the last
@@ -397,7 +575,7 @@ static func _plain_at(at: int, count: int, plain: int) -> int:
 
 ## Whether the sidewalk `tile` lies wholly under the tower of its block.
 static func _under_tower(tile: Dictionary, blocks: Array) -> bool:
-	if tile["kind"] != "sidewalk":
+	if tile["kind"] != "sidewalk" or tile["block"] < 0:
 		return false
 	var block: Dictionary = blocks[tile["block"]]
 	return Rect2(block["corner"], block["size"]).grow(1.0).encloses(tile["rect"])
@@ -418,7 +596,8 @@ static func _kept_edges(edges: Array, at: Vector2i, counts: Vector2i) -> Array:
 	return kept
 
 
-## Give the road tile `at` of `counts` the crossing and lane glyph of each junction it ends at.
+## Give the road tile `at` of `counts` the crossing and lane glyph of each junction it ends at, and
+## a parked side's tile the crossing alone (the glyph is of a driving lane).
 static func _mark(
 	tile: Dictionary,
 	at: Vector2i,
@@ -426,7 +605,8 @@ static func _mark(
 	district_seed: int,
 	keys: Dictionary,
 ) -> void:
-	if tile["role"] != "road":
+	var parked: bool = tile["role"] in ["curb_lane", "kerb"]
+	if tile["role"] != "road" and not parked:
 		return
 	var sides: Array[Vector2] = []
 	if tile["along_x"]:
@@ -441,6 +621,10 @@ static func _mark(
 			sides.append(Vector2.DOWN)
 	var reach := WorldGenDistrictConfig.crossing_reach
 	for side: Vector2 in sides:
+		if parked:
+			if (tile["junction_ends"] as Array).has(side):
+				tile["crossings"].append({ "side": side, "reach": reach })
+			continue
 		var key := _end_key(tile, counts, side, keys) * 4 + SIDES.find(side)
 		var glyph_rng := rng(district_seed, "glyph", key)
 		tile["crossings"].append({ "side": side, "reach": reach })

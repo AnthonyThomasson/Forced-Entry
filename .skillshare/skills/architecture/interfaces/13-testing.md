@@ -11,7 +11,7 @@
       entrance }` (`--seed=N` pins its seed too). `TestWorld` builds no district itself:
       `MatchBuilder.stage` (23) generates (1) and bakes it. `t.world.district` is the district
       root (null in any other world); `t.world.house`, `rooms` and `openings` are the centre tower's, so every injected NPC is bound as in a
-      house. A district world takes no placed objects (a `push_error`); the tower reads are `DistrictReads` (1).
+      house. A district world takes no placed objects (a `push_error`); the tower reads are `DistrictReads` (1). Pin parking: `worldgen.curbs`.
     - **Actors:** character scenes plus the controller contract (7): a puppet `ScriptedController` or `player_controller.gd` on
       `character/character_base.tscn` (controller-less). `TestSetup.vehicle(id, kind, pos, rotation := 0.0, props := {})` instances
       `res://scenes/vehicle/<kind>.tscn` under the world root after the bake (not carved) and waits one physics frame; `t.vehicle(id)` reads
@@ -20,11 +20,11 @@
       player's keys do.
     - **Doors:** a hand-laid layout's doorway may declare `door: { material, style, hinge, swing_into, angle?, name? }`; the layout builder
       builds it with `WorldGen.door_definition` and `DoorFactory.spawn` (1, 2, 24) and `t.object(name)` finds it. A generated house is
-      built with its doors unless the switch `worldgen.doors` (`WorldGenDoorConfig.enabled`, on by default) is off.
+      built with its doors unless the switch `worldgen.doors` (`WorldGenDoorConfig.enabled`) is off.
     - **Events:** `EventBus` and character signals (7, 10) feed its event log.
     - **Behaviour switches** set existing exported props and config-holder `static var`s by name, and an NPC's tunables by the indexed
-      path `tuning:<topic>:<name>` (7). A name the holder lacks fails the test. Statics are restored after each test. Examples:
-      `BloodConfig.enabled`, `PhysicsConfig.debris_enabled`, the Audio `audio.sound` switch.
+      path `tuning:<topic>:<name>` (7). A name the holder lacks fails the test. `Settings` (14) starts each test at defaults; these apply after, and all is restored. Examples:
+      `BloodConfig.enabled`, `PhysicsConfig.debris_enabled`, `audio.sound`.
     - **Perf replays:** the switch `testing.allocation_padding` (`AllocationPadding.enabled`) has `TestWorld.build` allocate loose nodes
       and physics RIDs first, shifting every instance id and RID; a catalog entry's `extra_switches` (name -> on, set by `TestSession`
       after the test's `configure`) lets a test replay another's world under its own terms (`tests/_perf/guard_replay.gd`).
@@ -43,8 +43,8 @@
       makes one of its own): `frame(targets, within)` points it at the setup's camera targets (every actor by default); clear `pan_enabled` where a
       human-driven player walks on WASD or the test locks the camera.
     - **Pointer:** `Pointer.inject(screen)` (26) stands a screen point in for the mouse wherever its position is polled (the player's aim,
-      the camera's look-ahead, the command menu's non-mouse fallback) until `Pointer.release()`, and never warps the real mouse; the test
-      re-injects each frame to hold a world point under the pointer while the camera eases. `TestWorld.restore` releases it after each test.
+      the camera's look-ahead, the command menu's non-mouse fallback) until `Pointer.release()`, and never warps the real mouse; a test
+      re-injects each frame to hold a world point while the camera eases. `TestWorld.restore` releases it after each test.
     - **Sandboxes** (`sandboxes/`) may draw through Art (12: `PixelCanvas`, `PixelArt.render_flat`) and render a sound with `SoundBank.recipe_for(profile)` / `SoundSynth.render(recipe, seed_value) ->
       AudioStreamWAV`, played on their own `AudioStreamPlayer2D` (not the `Sound` service, 16).
     - **Main ↔ Testing:** Main reaches Testing only by changing scene to `testing/test_browser.tscn`; the browser's Back returns

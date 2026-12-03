@@ -44,10 +44,6 @@ func configure(s: TestSetup) -> void:
 	s.own_picture()
 	# Doors off until #159 makes this family door-aware.
 	s.switch(&"worldgen.doors", false)
-	s.set_static(Settings, "path", "user://test_human_defender_leader_no_rally_settings.json")
-	s.set_static(Settings, "setup", {})
-	s.set_static(Settings, "overlays", {})
-	s.set_static(Settings, "debug", Settings.debug)
 	s.actor(
 		&"me",
 		&"puppet",
@@ -71,7 +67,6 @@ func run(t: TestContext) -> void:
 		return
 	_check_no_rally(t, w, me, mate)
 	await MainProbe.close(t, viewport)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
 
 
 func _start(viewport: SubViewport, me: Node) -> MatchHandle:

@@ -210,10 +210,18 @@ static func shifted(lot: Dictionary, delta: Vector2) -> Dictionary:
 			out[key][i] = DistrictLayout.shifted(out[key][i], delta)
 	for i in out["slants"].size():
 		out["slants"][i] = _moved(out["slants"][i], delta)
-	for bay: Dictionary in out["bays"]:
-		bay["rect"] = DistrictLayout.shifted(bay["rect"], delta)
-		bay["center"] += delta
-		bay["corners"] = _moved(bay["corners"], delta)
+	out["bays"] = out["bays"].map(
+		func(bay: Dictionary) -> Dictionary: return shifted_bay(bay, delta),
+	)
+	return out
+
+
+## `bay` (a lot's or a curb's) moved by `delta`.
+static func shifted_bay(bay: Dictionary, delta: Vector2) -> Dictionary:
+	var out := bay.duplicate()
+	out["rect"] = DistrictLayout.shifted(bay["rect"], delta)
+	out["center"] += delta
+	out["corners"] = _moved(bay["corners"], delta)
 	return out
 
 

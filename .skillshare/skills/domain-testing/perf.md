@@ -24,9 +24,9 @@ guard times a whole planning and ring bake (150 ms), `rebake_now`'s main-thread 
 A match runs without frame loss, so every frame-based test holds `Perf.SMOOTH_AVG_MS` (16.7, one 60 fps frame),
 `SMOOTH_P95_MS` (20) and `SMOOTH_MAX_MS` (33.4, two frames) through `Perf.within_frames(t, label, stats)`, at the scale of
 the largest match (twenty characters), with no looser tail.
-The one exception is `grenade_match_stress`: p95 25 and worst frame 37, by the user's decisions on #195 (item 4, rule 13), through its own
-`P95_MS` and `MAX_MS` passed to `within_frames` as `p95_limit` and `max_limit`; its average stays 16.7. Its worst frame reads 27-31 ms
-in single runs but 34.75-36.02 inside the full perf run, at the standard's 33.4.
+Two exceptions, through their own `P95_MS` (`MAX_MS`) passed to `within_frames` as `p95_limit` (`max_limit`); averages stay 16.7.
+`grenade_match_stress`: p95 25 and worst frame 37, by the user's decisions on #195 (item 4, rule 13); its worst frame reads 27-31 ms
+in single runs but 34.75-36.02 inside the full perf run, at the standard's 33.4. `match_civilians_stress`: p95 21.5, by the user on #297 (`perf-district.md`).
 `render_3d_post_cost` is a windowed-only budget guard (headless skips it: it draws nothing): the 3D view's frames on a fixed camera
 route at 1152x648 and 2560x1440 hold the same standard. It fails if, for any sampled frame, `Engine.get_frames_drawn()`
 did not move or `DisplayServer.window_can_draw()` was false at either end of it (a window that shows nothing would read
@@ -39,7 +39,7 @@ top of its test, about 4x the baseline stated in the comment above it. `Perf.wit
 (budget <limit>)`, traces it and fails the check with the value. Counts (nodes, pools) are asserted tightly.
 
 **The standard is never loosened to fit a slower game:** make the game faster, or state in the test why one load is
-heavier than a match. A budget moves only by the user's decision on a ticket (#195 item 4 and rule 13, for `grenade_match_stress`'s p95 and worst frame).
+heavier than a match. A budget moves only by the user's decision on a ticket (#195 for `grenade_match_stress`, #297 for `match_civilians_stress`'s p95).
 Update the "before" numbers in a test's comment only when its load changes.
 
 ## The helper (`tests/_perf/perf_probe.gd`, `const Perf := preload(...)`)
@@ -51,13 +51,12 @@ Update the "before" numbers in a test's comment only when its load changes.
   `MATCH_SEED` with `MATCH_PLAN` as its centre house, pinned to the largest plan so a catalogue change never shrinks it; `s.declared_match`;
   scripted Von; callouts, vision and pursuit on; `worldgen.doors` off until #178 and #159 make the entry door-aware, the way the older AI
   tests on a generated house are), `warm_until_contact(t, label, characters)` runs `MATCH_WARMUP_S` then
-  `await_contact` (at most `MATCH_CONTACT_WITHIN`, 30 s: the invaders start in the street) and `require`s contact as the premise (a shot fired and some NPC
-  knowing a hostile, `knows_hostile`), and `MATCH_LOGS` is their `allowed_logs` (the re-bake's nav lines).
+  `await_contact` (at most `MATCH_CONTACT_WITHIN`, 30 s: the invaders start in the street) and `require`s contact (a shot fired and some NPC
+  knowing a hostile), and `MATCH_LOGS` is their `allowed_logs` (the re-bake's nav lines).
 - **What the player's view costs is held as a difference** (`perf/match_npc_vision_relative`: one 10v10 in one process, blocks of frames
-  with the view on and off, interleaved, since two plays of a match differ by far more than the view costs): `perf-vision-cost.md` (split out to keep this file under the 8192-byte cap).
+  with the view on and off, interleaved, since two plays of a match differ by far more than the view costs): `perf-vision-cost.md`.
   State since #195: `perf/match_10v10_stress`, `match_10v10_opening` and `match_5v5_stress` pass; `grenade_match_stress` passes at its
-  p95 of 25 and worst frame of 37 (the only budgets moved, above); `match_npc_vision` is red pending #223. None is skipped or tagged. History: ADR 0017; the
-  gates the district moved: `perf-district.md`.
+  p95 of 25 and worst frame of 37 (budgets moved, above); `match_npc_vision` is red pending #223. None is skipped or tagged. History: ADR 0017; gates the district moved: `perf-district.md`.
   What one NPC costs a frame (measured, #195): `perf-npc-cost.md`. A match's opening (`perf/match_10v10_opening`, from the first
   sighting or shot) and the worst-frames report `--verbose` prints for every frame guard: `perf-opening.md`.
 - **A wall-clock budget belongs here and nowhere else:** the lint rule `timing_in_perf` fails a `Time.get_ticks_usec()`

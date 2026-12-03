@@ -14,7 +14,6 @@ extends GameTest
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const CameraScript := preload("res://scenes/general/camera_controller.gd")
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
-const SCRATCH := "user://settings_furniture_mesh_windowed_test.json"
 const SIZE := Vector2i(1152, 648)
 const SPEC := {
 	"seed": 2,
@@ -73,10 +72,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(Settings, &"path", SCRATCH)
-	s.set_static(Settings, &"setup", {})
-	s.set_static(Settings, &"overlays", {})
-	s.set_static(Settings, &"debug", false)
 	if OS.get_environment("FURNITURE_PITCH") != "":
 		s.set_static(RenderConfig, &"pitch_degrees", float(OS.get_environment("FURNITURE_PITCH")))
 	s.lock_interaction([&"camera"])

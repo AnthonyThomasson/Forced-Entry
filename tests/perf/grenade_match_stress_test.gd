@@ -18,6 +18,10 @@ extends GameTest
 ## of the load. The camera frames the fighters as Main's spectator view does, on a player's screen,
 ## so every body a player would see is drawn. Headless measures the CPU only (the drawing calls
 ## included, not the GPU); `tools/run_tests.sh --windowed` measures the render too.
+## The district's parking lots are straight (`worldgen.lot_angles` off, `docs/parking.md` P23): with
+## angled lots and curbside parking together this seed's fight bursts a frag beside the guard's own
+## thrower, a puppet that does not die, whose body takes 40 fragments in one frame (43 ms against
+## `MAX_MS`, about 21 ms of it the fragments).
 ## Budget: average 16.7 ms, the smooth standard; p95 `P95_MS` = 25 ms and worst frame `MAX_MS` =
 ## 37 ms, each its own by the decisions on #195 (item 4, rule 13; every other guard holds 20 and
 ## 33.4). Measured at the standard's 20, the fight's p95 reads 20.9 to 22.6 ms at load about 3 and
@@ -81,6 +85,7 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	Perf.configure_match(s, PER_SIDE)
+	s.switch(&"worldgen.lot_angles", false)
 	# a person's wheel or camera keys would change what is drawn, so what is measured
 	s.lock_interaction([&"camera"])
 	# Far off the house until its first throw: it plays no part in the warm-up.

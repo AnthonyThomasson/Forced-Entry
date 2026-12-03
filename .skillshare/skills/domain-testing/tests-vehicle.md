@@ -18,10 +18,10 @@ Helpers in `tests/_vehicle/` (not tests; everything goes through the drivable co
   driving (`reach_speed`, `hold_speed`, `hold`).
 - `bay_probe.gd` (`const Bays`): a row of parking bays laid from `WorldGenLotConfig.bay_sizes` (`row`, `inside_lines`) and what a parked
   vehicle takes of one (`overshoot`, `box`, `hull`, by the vehicle's `outline()`); an angled lot's bays too: `slanted_row` (the
-  bays side by side as `DistrictLots.bay_corners` gives them), `is_spec_bay` (the corners against P14's own terms), `centre_of`
+  bays side by side as `DistrictLots.bay_corners` gives them), `is_spec_bay` (the corners against P24's own terms), `centre_of`
   (where a vehicle parks), `nose_in` (its turn along the painted angle) and the vehicle's reach past the bay's lines,
   `slanted_overshoot` (the sides and back), `past_mouth` and `back_overshoot`; `vehicle/bay_fit` and `vehicle/bay_doors_open`
-  use it (`docs/parking.md` P5, P6, P14).
+  use it (`docs/parking.md` P5, P6, P24).
 
 `board_animation_is_continuous` checks the door's and the fold's measured ease against `DOOR_OPEN_TIME` and `FOLD_TIME`,
 within 0.4× to 2×.

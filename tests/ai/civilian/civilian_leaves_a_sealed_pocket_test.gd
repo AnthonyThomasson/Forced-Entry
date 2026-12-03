@@ -27,6 +27,7 @@ func configure(s: TestSetup) -> void:
 	s.district(SEED, Walk.PLAN)
 	# BLOCK and POCKET are a place in the district without parking lots.
 	s.switch(&"worldgen.lots", false)
+	s.switch(&"worldgen.curbs", false)
 	s.von_down()
 	s.declared_match({ "defenders": { "count": 0 }, "invaders": { "count": 0 }, "civilians": 20 })
 

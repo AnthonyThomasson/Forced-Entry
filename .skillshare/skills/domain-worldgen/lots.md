@@ -1,7 +1,7 @@
 # Parking lots (`DistrictLots`, `WorldGenLotConfig`; interface 1)
 
 `district_lots.gd` (`DistrictLots`) is the lots of a district as pure data (which blocks, each lot's design, the room it needs and
-where it lies), tuned by `world_gen_lot_config.gd`. `DistrictLayout` lays them into its blocks and streets. The rules (P1 to P12) and their tests:
+where it lies), tuned by `world_gen_lot_config.gd`. `DistrictLayout` lays them into its blocks and streets. The rules (P1 to P12; angled bays P23 to P27) and their tests:
 `docs/parking.md`.
 
 - **Which and what** (all draws their own, so a lot shifts no other): `[seed, "lots"]` picks 2 or 3 blocks; per lot block
@@ -41,7 +41,9 @@ World space, from the `bays` and `lots` metadata of the district root.
   from the aisle (90, 60 or 45), `corners` its four painted corners (a parallelogram, world space: the two on the back
   first, then the mouth one beside the second and the one beside the first), `rect` their bounding box, `center` the
   parallelogram's centre (where a car parks), `facing` the unit vector along the painted angle toward the nose, `variant`
-  `compact` / `standard` / `large`, `kind` `lot`, `block` its lot's block.
+  `compact` / `standard` / `large`, `kind` `lot`, `block` its lot's block. The curb bays of the roads (`curbs.md`) follow the
+  lots' with the same fields (`angle` 90, `corners` its rect's, the two on the curb first) and a `road` index: `kind` `curb`,
+  `block` the block whose sidewalk they border, `facing` along the curb.
 - `DistrictReads.get_lots(district)`: `{ block, position, side, angle, street, structure, worn, rect, aisle, driveway, mouth,
   lines, slants, fence, lamp_edge, lamps }` per lot: `position` `a` / `b` / `c`, `side` -1 or 1, `angle` its bays', `street` the
   unit vector to the street it borders, `structure` `open` / `lamps` / `fence`, `worn` bool; `rect`, `aisle`, `driveway` and

@@ -45,6 +45,8 @@ func _check_tower(t: TestContext, label: String, tower: Dictionary, streets: Arr
 	var steps := int(WALK_REACH / WALK_STEP)
 	for i in range(1, steps + 1):
 		var piece := District.piece_at(streets, door + out * WALK_STEP * i)
+		if piece.get("role", "") == "kerb":
+			continue  # More sidewalk, beside the road a parking lane would be.
 		if piece.is_empty() or piece["kind"] == "street":
 			reached = not piece.is_empty()
 			break

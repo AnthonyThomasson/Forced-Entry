@@ -94,7 +94,8 @@ func run(t: TestContext) -> void:
 	_check_slants(t, lots, streets)
 	_check_slants_painted(t, lots, streets)
 	for piece: Dictionary in streets:
-		if piece["kind"] != "lot":
+		# The roads' parking lanes and kerb extensions lay the curb bays' paint: `district_curbs`.
+		if piece["kind"] != "lot" and not piece["role"] in ["curb_lane", "kerb"]:
 			t.check(
 				_laid(piece).is_empty(),
 				"%s floor at %s lays a bay" % [piece["kind"], piece["rect"]],

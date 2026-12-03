@@ -7,7 +7,7 @@ extends RefCounted
 
 ## A vehicle nose-in to a bay laid by `row`: its front points up the screen (-y).
 const NOSE_IN := -PI / 2.0
-## The angles an angled lot's bays lie at (degrees from the aisle, `docs/parking.md` P13).
+## The angles an angled lot's bays lie at (degrees from the aisle, `docs/parking.md` P23).
 const ANGLES := [45, 60]
 
 
@@ -80,7 +80,7 @@ static func slanted_row(
 	return out
 
 
-## Whether `corners` are the spec's parallelogram (`docs/parking.md` P14) of a `variant` bay at
+## Whether `corners` are the spec's parallelogram (`docs/parking.md` P24) of a `variant` bay at
 ## `angle`, the back corners first: the back and the mouth along the aisle `W / sin angle` long and
 ## `D + W cot angle` between them along the sides, which run at `angle` to the aisle. Said in the
 ## spec's own terms, so a layout that drifts from it fails here before a vehicle is judged by it.

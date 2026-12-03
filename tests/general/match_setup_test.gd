@@ -27,10 +27,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 800, 500))
-	s.set_static(Settings, "path", "user://test_match_setup_settings.json")
-	s.set_static(Settings, "setup", {})
-	s.set_static(Settings, "overlays", {})
-	s.set_static(Settings, "debug", Settings.debug)
 	s.actor(&"home", &"puppet", Vector2(200, 250), { "faction": &"household" })
 	s.actor(&"raider", &"puppet", Vector2(600, 250), { "faction": &"invader" })
 

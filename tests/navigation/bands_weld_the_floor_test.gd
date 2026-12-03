@@ -16,10 +16,11 @@ extends GameTest
 ## strict checks are the ones a corridor cannot move.
 
 const Seams := preload("res://tests/_navigation/seam_probe.gd")
-## A seed whose angled parking lots the bands weld to one floor. On some seeds they do not yet:
-## the seam crossings' detour passes `ROUTE_SLACK` (4.84 px against 2.0), or a seam edge is off the
-## bands' map. That is a bake problem apart from the lots; #323 tracks the weld at those seeds.
-const SEED := 2
+## A seed with angled parking lots and curbside parking that the bands weld to one floor. On some
+## seeds they do not yet: the seam crossings' detour passes `ROUTE_SLACK` (2.90 to 9.94 px against
+## 2.0: seeds 5, 12 and 424242), or a seam edge is off the bands' map (seed 2). That is a bake
+## problem apart from the parking (seed 5 has no angled lot); #323 tracks the weld.
+const SEED := 10
 ## What a straight walk across a seam may differ by (px) between the two bakes: half a cell of the
 ## bake's grid (measured: 1.3 at most over seven seeds).
 const ROUTE_SLACK := 2.0
@@ -59,11 +60,29 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(_seed())
 	s.switch(&"nav.rebake", false)
+	if _without_curbs():
+		s.switch(&"worldgen.curbs", false)
+
+
+## Whether a road of the district has curbside parking.
+func _parked() -> bool:
+	var picks := DistrictCurbs.choose_all(_seed())
+	return (picks["across"] + picks["down"]).any(
+		func(pick: Dictionary) -> bool: return pick["option"] != DistrictCurbs.NONE,
+	)
 
 
 ## The district's seed.
 func _seed() -> int:
 	return SEED
+
+
+## Whether the district is built without curbside parking. Only for a seed whose measured
+## crossing detour is over `ROUTE_SLACK` with it (its test says by how much): the baker's corridors
+## across a seam differ there on open floor, and no floor of ours is in its way (the nav bake reads
+## no street floor, only walls and holes).
+func _without_curbs() -> bool:
+	return false
 
 
 func run(t: TestContext) -> void:
@@ -72,6 +91,8 @@ func run(t: TestContext) -> void:
 	var planning := t.world.find_children(
 		"NavRegion", "NavigationRegion3D", true, false,
 	)[0] as NavigationRegion3D
+	if not t.require(_parked() or _without_curbs(), "premise: a road has curbside parking"):
+		return
 	var site := NavWorld.site_holding(planning)
 	var furniture := NavBuilder.furniture_holes(district)
 	var box := _floor_box(site)

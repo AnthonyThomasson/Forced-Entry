@@ -193,18 +193,10 @@ static func _paint(
 	var kit := MeshKit.new()
 	if sidewalk:
 		_curb(kit, size, marks.get("edges", []))
+		_zebras(kit, size, colour, marks, 0.0)
 		return kit.build()
 	var top := -ObjectStreetMeshConfig.kerb
-	var arms: Array[Rect2] = []
-	for entry: Dictionary in marks.get("crossings", []):
-		var side: Vector2 = entry["side"]
-		var reach: float = entry["reach"]
-		arms.append(_arm_rect(size, side, reach))
-		var paint := over(
-			colour, ObjectArtCrossingConfig.crossing_color, ObjectArtCrossingConfig.crossing_opacity
-		)
-		for mark in crossing_rects(size, side, reach):
-			_flat(kit, mark, top, paint)
+	var arms := _zebras(kit, size, colour, marks, top)
 	if marks.get("lane", false):
 		var paint := over(
 			colour, ObjectArtStreetConfig.lane_color, ObjectArtStreetConfig.lane_color.a
@@ -246,6 +238,29 @@ static func _corners(rect: Rect2) -> PackedVector2Array:
 		rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
 		Vector2(rect.position.x, rect.end.y),
 	])
+
+
+## The zebra bars and stop line of each of `marks`' crossings laid on the surface at height `top`
+## of a piece `size` px (a road, or a kerb extension a crossing runs over), `colour` its ground;
+## returns the arms they lie in.
+static func _zebras(
+	kit: MeshKit,
+	size: Vector2,
+	colour: Color,
+	marks: Dictionary,
+	top: float,
+) -> Array[Rect2]:
+	var arms: Array[Rect2] = []
+	var paint := over(
+		colour, ObjectArtCrossingConfig.crossing_color, ObjectArtCrossingConfig.crossing_opacity
+	)
+	for entry: Dictionary in marks.get("crossings", []):
+		var side: Vector2 = entry["side"]
+		var reach: float = entry["reach"]
+		arms.append(_arm_rect(size, side, reach))
+		for mark in crossing_rects(size, side, reach):
+			_flat(kit, mark, top, paint)
+	return arms
 
 
 ## The lane's dashes down the middle of a road `size` px, along x or y (`along_x`), `paint`

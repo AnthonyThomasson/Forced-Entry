@@ -4,8 +4,8 @@
       `OverlayRegistry.DEFAULT_SCOPES`, which Main reads: `Settings` depends on no UI) and the `Keybinds` bindings that differ from the defaults
       (`Keybinds.bindings.overrides()` / `apply_overrides`, the rebinding store the autoload holds as its `bindings` part; a saved binding of an action
       that no longer exists, as the old `use` / `use_vehicle`, is dropped, and the camera turn actions `camera_turn_left` / `camera_turn_right`, default Q / E, are rows like the others). Main calls
-      `load_file()` once in `_ready`, after seeding `Settings.debug` from `run.debug_overlays`; `Keybinds._ready` does not, so tests never
-      read a developer's file. Mutators save: `set_debug(on)`, `set_setup(config)`, `set_overlay(flag, on)`, `set_overlay_scope(mode, scope)`, `rebind(action, event) -> bool`,
+      `load_file()` once in `_ready`, after seeding `Settings.debug` from `run.debug_overlays`; `Keybinds._ready` does not; the test world starts every
+      test with each Settings static at its declared default and `path` on a scratch file (13). Mutators save: `set_debug(on)`, `set_setup(config)`, `set_overlay(flag, on)`, `set_overlay_scope(mode, scope)`, `rebind(action, event) -> bool`,
       `reset(action)`, `reset_all()`; `binding_rows() -> Array` gives the page plain dicts.
     - `SettingsMenu` (`ui/menus/settings_menu.gd`): `open({ debug, rows })`, `set_rows(rows)`; signals `debug_changed(on)`,
       `rebind_requested(action, event)`, `reset_requested(action)`, `reset_all_requested`, `back_requested`. It knows nothing of `Keybinds`
