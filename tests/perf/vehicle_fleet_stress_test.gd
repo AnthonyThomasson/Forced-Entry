@@ -53,7 +53,7 @@ func configure(s: TestSetup) -> void:
 		s.actor(
 			StringName("c%d" % c), &"puppet",
 			Vector2(3700 + (c % 4) * 90, 250 + int(c / 4.0) * 380),
-			{ "max_health": 1_000_000.0 },
+			{ "health:maximum": 1_000_000.0 },
 		)
 	s.actor(&"driver", &"puppet", Vector2(100, 2500))
 

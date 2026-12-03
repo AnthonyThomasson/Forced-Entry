@@ -113,7 +113,7 @@ func work(delta: float) -> bool:
 			return false
 		return _work_door(delta)
 	# One look at the house's doors a frame, for a door in the way and for a gap to walk.
-	var doors: Array = loco._character.get_tree().get_nodes_in_group(&"doors")
+	var doors: Array = loco.walk.character.get_tree().get_nodes_in_group(&"doors")
 	var door := _crossed_ahead(doors.filter(func(d: Node2D) -> bool: return not _no_obstacle(d)))
 	if door == null:
 		return _walk_gap(delta, doors)
@@ -137,24 +137,24 @@ func redirect(dest: Vector2) -> Vector2:
 		if _detour.via == Vector2.INF:
 			return dest
 		if (not _detour.passed
-				and loco._character.global_position.distance_to(_detour.via) <= VIA_REACH):
+				and loco.walk.character.global_position.distance_to(_detour.via) <= VIA_REACH):
 			_detour.passed = true
 		return dest if _detour.passed else _detour.via
 	_detour.via = Vector2.INF
 	_detour.dest = dest
 	_detour.passed = false
 	_detour.planned = true
-	var here: Vector2 = loco._character.global_position
+	var here: Vector2 = loco.walk.character.global_position
 	var refused_doors := _refused_doors()
-	if not _crosses_any(NavBuilder.route(loco._plan_map, here, dest), refused_doors):
+	if not _crosses_any(NavBuilder.route(loco.walk.plan_map, here, dest), refused_doors):
 		return dest
 	var best := INF
 	for opening: Dictionary in house.openings:
 		var middle: Vector2 = opening["pos"]
 		if _is_doorway_of(middle, refused_doors):
 			continue
-		var first := NavBuilder.route(loco._plan_map, here, middle)
-		var rest := NavBuilder.route(loco._plan_map, middle, dest)
+		var first := NavBuilder.route(loco.walk.plan_map, here, middle)
+		var rest := NavBuilder.route(loco.walk.plan_map, middle, dest)
 		if _crosses_any(first, refused_doors) or _crosses_any(rest, refused_doors):
 			continue
 		var length := NavBuilder.path_length(first) + NavBuilder.path_length(rest)
@@ -169,7 +169,7 @@ func redirect(dest: Vector2) -> Vector2:
 func face() -> void:
 	if _door == null or _phase != Phase.OPENING:
 		return
-	var character: Node = loco._character
+	var character: Node = loco.walk.character
 	if not character.use.doors.reaches(_door):
 		character.movement.aim_point = _leaf_origin(_door)
 
@@ -189,7 +189,7 @@ func detouring() -> bool:
 ## door's surface says `transparent`) stands in the doorway whose middle is `middle`: the view
 ## through that doorway is blocked by the leaf.
 func shuts_view_at(middle: Vector2) -> bool:
-	for door: Node2D in loco._character.get_tree().get_nodes_in_group(&"doors"):
+	for door: Node2D in loco.walk.character.get_tree().get_nodes_in_group(&"doors"):
 		if (not door.is_down()
 				and door.gap() < float(door.width)
 				and _is_doorway_of(middle, [door])
@@ -200,13 +200,13 @@ func shuts_view_at(middle: Vector2) -> bool:
 
 ## Whether `door` is open wide enough for the walker's body to pass.
 func _passable(door: Node2D) -> bool:
-	return door.gap() >= 2.0 * float(loco._character.radius) + PASS_MARGIN
+	return door.gap() >= 2.0 * float(loco.walk.character.radius) + PASS_MARGIN
 
 
 ## Whether `door`'s gap takes the walker's body clear of the leaf and the latch jamb: the body,
 ## the leaf's thickness and `GAP_SLACK` each side.
 func _clean_gap(door: Node2D) -> bool:
-	var room := 2.0 * float(loco._character.radius) + (door.leaf_size() as Vector2).y
+	var room := 2.0 * float(loco.walk.character.radius) + (door.leaf_size() as Vector2).y
 	return door.gap() >= room + 2.0 * GAP_SLACK
 
 
@@ -242,7 +242,7 @@ func _walk_gap(delta: float, doors: Array) -> bool:
 		if not _take_gap(ahead):
 			return false
 	_gap.clock += delta
-	var character: Node = loco._character
+	var character: Node = loco.walk.character
 	var here: Vector2 = character.global_position
 	var points := _gap_points(_gap.door, _gap.side, _gap.round_end)
 	while _gap.stage < points.size() and here.distance_to(points[_gap.stage]) <= GAP_REACH:
@@ -267,10 +267,13 @@ func _take_gap(door: Node2D) -> bool:
 		return false
 	_gap.stage = 0
 	_gap.clock = 0.0
-	var here: Vector2 = loco._character.global_position
+	var here: Vector2 = loco.walk.character.global_position
 	_gap.side = 1.0 if (here - _leaf_origin(door)).dot(door.swing_into) < 0.0 else -1.0
 	# Decided once: the far end behind the leaf stays so while the walk goes round it.
-	_gap.round_end = _behind_leaf(door, loco._agent.target_position if _gap.side > 0.0 else here)
+	_gap.round_end = _behind_leaf(
+		door,
+		loco.walk.agent.target_position if _gap.side > 0.0 else here,
+	)
 	return true
 
 
@@ -331,9 +334,9 @@ func _in_the_way() -> Node2D:
 func _crossed_ahead(doors: Array) -> Node2D:
 	if doors.is_empty():
 		return null
-	var path: PackedVector2Array = loco._agent.get_current_navigation_path()
-	var index: int = loco._agent.get_current_navigation_path_index()
-	var here: Vector2 = loco._character.global_position
+	var path: PackedVector2Array = loco.walk.agent.get_current_navigation_path()
+	var index: int = loco.walk.agent.get_current_navigation_path_index()
+	var here: Vector2 = loco.walk.character.global_position
 	var from := here
 	var walked := 0.0
 	for i in range(index, path.size()):
@@ -351,7 +354,7 @@ func _crossed_ahead(doors: Array) -> Node2D:
 ## Take up `door`: the spot beside its latch on the side the walker stands on.
 func _begin(door: Node2D) -> void:
 	_door = door
-	_spot = door.latch_side_spot(loco._character.global_position)
+	_spot = door.latch_side_spot(loco.walk.character.global_position)
 	_phase = Phase.APPROACH
 	_clock = 0.0
 	_used = 0
@@ -369,7 +372,7 @@ func _reset() -> void:
 ## One frame of working `_door`: the walk to its latch side, then standing there using it until it
 ## is fully open, and the giving up.
 func _work_door(delta: float) -> bool:
-	var character: Node = loco._character
+	var character: Node = loco.walk.character
 	var here: Vector2 = character.global_position
 	_clock += delta
 	if _phase == Phase.APPROACH:
@@ -415,7 +418,7 @@ func _taken(here: Vector2) -> bool:
 ## Wait for the one at the latch, `QUEUE_BACK` px out from the wall behind its spot, until the door
 ## is open (`work` then lets the walk go on).
 func _queue(here: Vector2) -> bool:
-	var character: Node = loco._character
+	var character: Node = loco.walk.character
 	var side := signf((_spot - _leaf_origin(_door)).dot(_door.swing_into))
 	var out: Vector2 = _door.swing_into * side
 	var waiting := _spot + out * QUEUE_BACK
@@ -429,7 +432,7 @@ func _queue(here: Vector2) -> bool:
 ## Standing at the latch: use the door, wait for it to open, use it again if it stopped short, and
 ## give it up when it will not open fully.
 func _open(delta: float) -> bool:
-	var character: Node = loco._character
+	var character: Node = loco.walk.character
 	var angle: float = _door.angle()
 	if _used == 0 or (_clock > OPEN_WAIT or _still > STILL_TIME):
 		if _used >= TRIES:
@@ -463,7 +466,7 @@ func _stand_short(delta: float) -> bool:
 	if _reblock_in <= 0.0:
 		_reblock_in = REBLOCK_TIME
 		loco.crowd.blocked = true
-	loco._character.movement.move_input = Vector2.ZERO
+	loco.walk.character.movement.move_input = Vector2.ZERO
 	return true
 
 
@@ -516,7 +519,7 @@ func _crosses(a: Vector2, b: Vector2, door: Node2D) -> bool:
 ## The doors that are an obstacle to the walk (`_no_obstacle`).
 func _standing_doors() -> Array:
 	var found: Array = []
-	for door: Node2D in loco._character.get_tree().get_nodes_in_group(&"doors"):
+	for door: Node2D in loco.walk.character.get_tree().get_nodes_in_group(&"doors"):
 		if not _no_obstacle(door):
 			found.append(door)
 	return found

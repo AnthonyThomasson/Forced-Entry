@@ -48,7 +48,7 @@ func configure(s: TestSetup) -> void:
 	s.object(&"counter", "kitchen_counter", Vector2(COUNTER_X, COUNTER_Y))
 	s.actor(&"npc_head", &"defender", Vector2(NPC_X, COUNTER_Y))
 	s.actor(&"npc_torso", &"defender", Vector2(NPC_X, OPEN_Y))
-	var foe := { "faction": &"invader", "max_health": 100_000.0 }
+	var foe := { "faction": &"invader", "health:maximum": 100_000.0 }
 	s.actor(&"foe_head", &"puppet", Vector2(BEHIND_X, COUNTER_Y), foe)
 	s.actor(&"foe_torso", &"puppet", Vector2(BEHIND_X, OPEN_Y), foe)
 
@@ -102,4 +102,4 @@ func _hits(t: TestContext, lane: StringName) -> int:
 
 func _lost(t: TestContext, lane: StringName) -> float:
 	var body := t.actor(StringName("foe_%s" % lane))
-	return body.max_health - body.health
+	return body.health.maximum - body.health.current

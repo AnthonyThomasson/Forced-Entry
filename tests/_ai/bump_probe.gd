@@ -73,7 +73,7 @@ static func _live(t: TestContext, who: Array) -> Dictionary:
 	var live := {}
 	for w in who:
 		var a: Node = w if w is Node else t.actor(w)
-		if a != null and is_instance_valid(a) and not a.is_dead:
+		if a != null and is_instance_valid(a) and not a.health.is_dead:
 			live[StringName(a.name) if w is Node else w] = a
 	return live
 

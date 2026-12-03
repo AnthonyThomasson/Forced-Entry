@@ -33,7 +33,7 @@ func _init(host: Node2D) -> void:
 ## interaction cancels it.
 func reload() -> void:
 	var item: Item = character.inventory.current_item()
-	if (character.is_dead
+	if (character.health.is_dead
 			or character.use.is_busy()
 			or character.movement.is_running()
 			or is_reloading()

@@ -40,9 +40,19 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"nav.rebake", false)
 	for i in 3:
 		s.object(StringName("couch_%d" % i), "sofa", Vector2(AIM.x - 120.0 + 120.0 * i, ROW_Y))
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
-	s.actor(&"crouched", &"puppet", Vector2(AIM.x - 60.0, BEHIND_Y), { "max_health": 100_000.0 })
-	s.actor(&"standing", &"puppet", Vector2(AIM.x + 60.0, BEHIND_Y), { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
+	s.actor(
+		&"crouched",
+		&"puppet",
+		Vector2(AIM.x - 60.0, BEHIND_Y),
+		{ "health:maximum": 100_000.0 },
+	)
+	s.actor(
+		&"standing",
+		&"puppet",
+		Vector2(AIM.x + 60.0, BEHIND_Y),
+		{ "health:maximum": 100_000.0 },
+	)
 
 
 func run(t: TestContext) -> void:

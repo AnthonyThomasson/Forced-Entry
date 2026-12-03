@@ -22,7 +22,7 @@ var _flight := Flight.new()
 func _ready() -> void:
 	# A child is ready before its parent, whose own `_ready` stocks it with every item.
 	get_parent().ready.connect(_empty_hands, CONNECT_ONE_SHOT)
-	get_parent().died.connect(_on_died)
+	get_parent().health.died.connect(_on_died)
 	EventBus.posted.connect(_on_event)
 
 
@@ -82,7 +82,7 @@ func _on_event(topic: StringName, data: Dictionary) -> void:
 	if topic != &"shot" and topic != &"explosion" and topic != &"hit":
 		return
 	var body := get_parent() as Node2D
-	if body.is_dead:
+	if body.health.is_dead:
 		return
 	if topic == &"hit":
 		if data.get("victim") == body and data.get("outcome") != &"blast":

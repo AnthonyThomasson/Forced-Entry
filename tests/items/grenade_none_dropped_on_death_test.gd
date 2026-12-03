@@ -44,7 +44,7 @@ func run(t: TestContext) -> void:
 	):
 		return
 
-	holder.take_damage(1000.0)
+	holder.health.take_damage(1000.0)
 	t.puppet(&"winder").shoot()
 	await t.frames(6)
 	if not t.require(
@@ -53,10 +53,10 @@ func run(t: TestContext) -> void:
 			"the winder is in its wind-up",
 	):
 		return
-	winder.take_damage(1000.0)
+	winder.health.take_damage(1000.0)
 	await t.seconds(4.0)
 
-	t.check(holder.is_dead and winder.is_dead, "both are dead")
+	t.check(holder.health.is_dead and winder.health.is_dead, "both are dead")
 	t.check(
 		not t.world.get_children().any(func(n): return n is DroppedItem),
 		"no item lies in the world: grenades are not dropped",

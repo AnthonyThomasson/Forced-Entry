@@ -24,7 +24,7 @@ const INSIDE_OFFSET := 60.0
 ## Declare the stand-in human: an invader puppet at `pos` (the faction Main gives a human who
 ## invades), never killed.
 static func human(s: TestSetup, id: StringName, pos: Vector2, props: Dictionary = {}) -> void:
-	var p := { "faction": &"invader", "max_health": 1_000_000.0 }
+	var p := { "faction": &"invader", "health:maximum": 1_000_000.0 }
 	p.merge(props, true)
 	s.actor(id, &"puppet", pos, p)
 

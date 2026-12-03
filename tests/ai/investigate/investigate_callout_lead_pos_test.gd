@@ -41,8 +41,13 @@ func configure(s: TestSetup) -> void:
 	var still := { "facing": Vector2.RIGHT, "movement:speed": 0.0 }
 	s.actor(&"d", &"defender", DEFENDER_AT, still)
 	s.actor(&"ally", &"puppet", ALLY_AT, { "faction": &"household" })
-	s.actor(&"w1", &"puppet", OLDER_STEP, { "faction": &"invader", "max_health": 1_000_000.0 })
-	s.actor(&"w2", &"puppet", FRESHER_STEP, { "faction": &"invader", "max_health": 1_000_000.0 })
+	s.actor(&"w1", &"puppet", OLDER_STEP, { "faction": &"invader", "health:maximum": 1_000_000.0 })
+	s.actor(
+		&"w2",
+		&"puppet",
+		FRESHER_STEP,
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
+	)
 	s.von_script([
 		{ "pick": "investigate" }, { "pick": "stay" }, { "pick": "idle" }, { "pick": "wait" },
 	])

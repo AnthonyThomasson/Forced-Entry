@@ -145,8 +145,8 @@ func _check_death(t: TestContext, mirror: MeshCarrier) -> void:
 	var stays_mesh := _mesh_of(mirror, stays)
 	if not t.require(gone_mesh != null and stays_mesh != null, "premise: both have a mesh"):
 		return
-	gone.died.emit()
-	stays.died.emit()
+	gone.health.died.emit()
+	stays.health.died.emit()
 	for body: Mortal in [gone, stays]:
 		body.position = Vector2(500, 350)
 		# a bare handle has no leader: its twin is written by hand, as a car's or a door's is

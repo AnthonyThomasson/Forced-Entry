@@ -219,7 +219,7 @@ static func walking_at(root: Node) -> Array[Vector2]:
 		if (body != null
 				and body.is_in_group(&"characters")
 				and not body.is_in_group(NavBuilder.UNCARVED)
-				and not body.get(&"is_dead")
+				and not body.health.is_dead
 				and TwinSpace.real_velocity_of(body).length() >= NavBuilder.REST_SPEED):
 			out.append(body.global_position)
 	return out

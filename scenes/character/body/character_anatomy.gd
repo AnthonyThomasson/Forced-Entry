@@ -31,7 +31,7 @@ var kick := CharacterKick.new()
 var footsteps := CharacterFootsteps.new()
 ## The falling body once dead (null while alive): stepped here, shown by the 3D body mesh.
 var ragdoll: CharacterRagdoll
-## The damage rounds have dealt the body (`damage_total`: `character.damage_taken()`). The
+## The damage rounds have dealt the body (`damage_total`: `character.health.damage_taken()`). The
 ## character is flesh — a hittable surface like furniture.
 var deformable: Deformable
 ## Splatter and dripping from this character's wounds (Physics domain component).
@@ -94,7 +94,7 @@ func invalidate_rig() -> void:
 ## hurting what it reaches (character_kick.gd). False when dead, crouched, locked in an interaction
 ## or a kick is still under way.
 func leg_kick() -> bool:
-	if (character.is_dead
+	if (character.health.is_dead
 			or character.use.is_busy()
 			or character.posture.stance() != &"stand"):
 		return false
@@ -116,7 +116,7 @@ func leg_kick_amount(i: int) -> float:
 ## `cadence` has them due, the pose, the legs and the footsteps; once dead, the ragdoll falls
 ## instead, and once it has settled it bleeds out.
 func step(delta: float) -> void:
-	if character.is_dead:
+	if character.health.is_dead:
 		ragdoll.step(delta, TwinSpace.space_of(character), character.global_position)
 		# A body moves until its ragdoll sleeps, and again from the frame a blast wakes it.
 		ViewLayers.set_moving(character, not ragdoll.is_settled())
@@ -160,7 +160,7 @@ func _refresh_sweep() -> void:
 ## Record a wound: the damage, the blood debris and the bleeding.
 func wound_by(hit: HitInfo) -> void:
 	deformable.record(hit)
-	Physics.spawn_debris(character.get_parent(), hit, character.get_surface())
+	Physics.spawn_debris(character.get_parent(), hit, character.health.get_surface())
 	wound.record(hit)
 
 

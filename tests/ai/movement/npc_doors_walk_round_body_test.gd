@@ -54,7 +54,7 @@ func configure(s: TestSetup) -> void:
 		&"mate",
 		&"puppet",
 		MATE,
-		{ "faction": &"invader", "max_health": 1.0e6, "facing": Vector2.LEFT },
+		{ "faction": &"invader", "health:maximum": 1.0e6, "facing": Vector2.LEFT },
 	)
 
 

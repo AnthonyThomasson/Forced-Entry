@@ -35,6 +35,9 @@ func run(t: TestContext) -> void:
 	var ahead := VehicleFrame.forward(car)
 	civ.global_position = VehicleFrame.edge(car, ahead) + ahead * (civ.radius + GAP)
 	await t.frames(5)
-	t.require(not civ.is_dead and civ.health == civ.max_health, "premise: unhurt")
+	t.require(
+		not civ.health.is_dead and civ.health.current == civ.health.maximum,
+		"premise: unhurt",
+	)
 	car.set("linear_velocity", ahead * (float(kill) + 40.0))
-	t.check(await t.until(func() -> bool: return civ.is_dead, 2.0), "the car kills it")
+	t.check(await t.until(func() -> bool: return civ.health.is_dead, 2.0), "the car kills it")

@@ -30,7 +30,7 @@ func configure(s: TestSetup) -> void:
 	s.set_static(GunConfig, &"guns", straight)
 	s.actor(&"stander", &"puppet", STAND_AT, { "start_slot": 3 })
 	s.actor(&"ducker", &"puppet", CROUCH_AT, { "start_slot": 3 })
-	s.actor(&"target", &"puppet", TARGET_AT, { "max_health": 100_000.0 })
+	s.actor(&"target", &"puppet", TARGET_AT, { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

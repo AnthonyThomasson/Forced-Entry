@@ -48,7 +48,7 @@ func run(t: TestContext) -> void:
 			"the invader reached the kitchen (act %s)" % Entry.brain(t, &"inv").current_act(),
 	):
 		return
-	t.check(inv.damage_taken() > 0.0, "it was under fire on the way")
+	t.check(inv.health.damage_taken() > 0.0, "it was under fire on the way")
 	t.check(
 		Entry.first_call_time(t, "going_in", &"inv") == INF,
 		"it did not cross as an entry: under fire from elsewhere it does not stop at the door",

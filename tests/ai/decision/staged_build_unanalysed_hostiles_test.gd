@@ -33,7 +33,7 @@ func configure(s: TestSetup) -> void:
 	for i in SPOTS.size():
 		s.actor(
 			StringName("h%d" % i), &"puppet", SPOTS[i],
-			{ "faction": &"invader", "max_health": 1_000_000.0 },
+			{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 		)
 
 

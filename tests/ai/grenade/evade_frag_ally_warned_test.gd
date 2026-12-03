@@ -47,7 +47,7 @@ func configure(s: TestSetup) -> void:
 		Vector2(100, 415),
 		{
 			"faction": &"invader",
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"movement:aim_point": Vector2(900, 415),
 		},
 	)
@@ -152,7 +152,7 @@ func _check_warned(
 		("and it was out of the grenade's line of sight or past its radius before the burst (%.0f "
 				+ "px away)") % b.global_position.distance_to(at),
 	)
-	t.check(Probe.blast_hits(t, b).is_empty() and not b.is_dead, "taking no blast")
+	t.check(Probe.blast_hits(t, b).is_empty() and not b.health.is_dead, "taking no blast")
 
 
 ## G7 cover for a standing body at `p`: whether the real 3D line from the burst to each point of it

@@ -151,6 +151,13 @@ pose: standing, the duck, or the one a ducked body has risen to. Both are `chara
 rise to fire and the headroom check. A hand's stance (`CharacterStanceConfig`) is another thing: how one hand is held.
 _Avoid_: body posture (the pose's old name)
 
+**Health** (a character's):
+What a character can be hurt and killed by, `character.health` (`CharacterHealth`): its hit points (`current`, `maximum`),
+the hittable surface and strike, the armour in `take_hit`, the death and `died`. A striker reaches it through
+`Hittable.of(body)`, which answers a body's `health` component, or the body itself when it has none (a piece, a wall, a
+door, a vehicle: they implement the hittable contract on themselves). ADR 0020.
+_Avoid_: `max_health`, `character.is_dead`, `character.take_hit` (the body keeps none of them)
+
 **Duck**:
 The low posture of a character behind cover: a head top of about 0.85 m (36 px) (`BodyHeights.DUCK`), so a piece of at
 least that top hides the whole body. The crouch (C, `character.posture.set_stance(&"crouch")`) is the duck: the drawn body, the twin and sight

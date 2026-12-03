@@ -62,3 +62,8 @@ whether a cone was published in it, and then the view writes `SeenArea`.
   `vision/cone_restarts_on_world_change`, `vision/cone_skip_exact_sliced`, `vision/half_job_dropped`), and one that reads the cone of a pose waits for it
   (`Probe.place` waits for the published pose; `tests/_vision/cone_checker.gd` compares each published cone to the reference cone
   of `published_pose()`).
+
+- **The reference cone is a frozen yardstick:** `tests/_vision/reference_view_cone.gd` is the plainest form of the cone (it keeps
+  nothing from one build to the next, reads every shape and coverage anew and casts every ray plainly); the tests compare the live
+  cone to it vertex for vertex, so change it only with the spec (`docs/player-vision.md`, "Measured cost").
+  Its far-face pick and corner dedupe do not depend on which overlapping shape the engine names, as the live cone's.

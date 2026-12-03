@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 	hit.direction = Vector2.RIGHT
 	hit.damage = 1000.0
 	hit.height = 50.0
-	character.take_hit(hit)
+	character.health.take_hit(hit)
 	var ragdoll: CharacterRagdoll = character.anatomy.ragdoll
 	var deepest := 0.0
 	for _frame in 330:

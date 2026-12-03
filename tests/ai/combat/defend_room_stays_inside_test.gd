@@ -53,12 +53,12 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	Maps.house(s)
-	s.actor(&"d", &"defender", D_AT, { "max_health": 1_000_000.0 })
+	s.actor(&"d", &"defender", D_AT, { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"lead",
 		&"puppet",
 		Vector2(80, 430),
-		{ "faction": &"household", "max_health": 1_000_000.0 },
+		{ "faction": &"household", "health:maximum": 1_000_000.0 },
 	)
 	s.actor(
 		&"intruder",
@@ -67,7 +67,7 @@ func configure(s: TestSetup) -> void:
 		{
 			"faction": &"invader",
 			"start_slot": 3,
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"movement:aim_point": Vector2(700, 0),
 		},
 	)

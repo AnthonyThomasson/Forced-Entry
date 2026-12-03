@@ -32,7 +32,7 @@ func configure(s: TestSetup) -> void:
 		&"thrower",
 		&"puppet",
 		AT,
-		{ "max_health": 100_000.0, "facing": Vector2.RIGHT, "movement:aim_point": AIM },
+		{ "health:maximum": 100_000.0, "facing": Vector2.RIGHT, "movement:aim_point": AIM },
 	)
 
 

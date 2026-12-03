@@ -41,10 +41,11 @@ static func strike(
 			blow.what, body.name, blow.damage, blow.impulse.length(),
 			"pushable" if pushed else "fixed", blow.note])
 		on_hit.call(body, blow.damage)
+		var struck_target := Hittable.of(body)
 		if body.has_method("take_blow"):
 			body.take_blow(blow.kind, blow.damage, blow.impulse, blow.height)
-		elif body.has_method("take_damage"):
-			body.take_damage(blow.damage)
+		elif struck_target.has_method("take_damage"):
+			struck_target.take_damage(blow.damage)
 		if first_only:
 			return
 

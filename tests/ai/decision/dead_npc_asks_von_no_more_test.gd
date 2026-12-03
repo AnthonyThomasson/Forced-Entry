@@ -33,7 +33,7 @@ func configure(s: TestSetup) -> void:
 		Vector2(200, 200),
 		{ "movement:speed": 0.0, "facing": Vector2.RIGHT },
 	)
-	s.actor(&"tgt", &"puppet", TARGET, { "faction": &"household", "max_health": 100_000.0 })
+	s.actor(&"tgt", &"puppet", TARGET, { "faction": &"household", "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:
@@ -45,9 +45,12 @@ func run(t: TestContext) -> void:
 	)
 	if not t.require(asked, "set-up: the invader's walk asked Von its first question"):
 		return
-	npc.take_damage(1_000_000.0)
+	npc.health.take_damage(1_000_000.0)
 	await t.frames(1)
-	if not t.require(npc.is_dead, "set-up: the invader is dead with its question outstanding"):
+	if not t.require(
+		npc.health.is_dead,
+		"set-up: the invader is dead with its question outstanding",
+	):
 		return
 	var asks := DecisionStub.requests.size()
 	var levels := (brain.debug_state()["decision"]["levels"] as Array).size()

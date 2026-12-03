@@ -93,8 +93,8 @@ func _drip() -> void:
 	var host := get_parent() as Node2D
 	if host == null:
 		return
-	var origin: Vector2 = (host.blood_origin()
-			if host.has_method("blood_origin")
+	var origin: Vector2 = (host.health.blood_origin()
+			if "health" in host
 			else host.global_position)
 	var velocity := Vector2.ZERO
 	var motion: Variant = host.get("movement")  # the host's walk, duck-typed

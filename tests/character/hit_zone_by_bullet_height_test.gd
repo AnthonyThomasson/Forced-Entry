@@ -36,7 +36,7 @@ func configure(s: TestSetup) -> void:
 		for zone: StringName in ZONES:
 			s.actor(_id(posture, zone), &"puppet", Vector2(TARGET_X, _lane(i)),
 				{
-					"max_health": 1000.0,
+					"health:maximum": 1000.0,
 					"facing": Vector2.LEFT,
 					"movement:aim_point": Vector2(0, _lane(i)),
 				})
@@ -126,4 +126,4 @@ func _lane(i: int) -> float:
 ## The health the body standing in `posture` and shot in `zone` has lost.
 func _lost(t: TestContext, posture: StringName, zone: StringName) -> float:
 	var body := t.actor(_id(posture, zone))
-	return body.max_health - body.health
+	return body.health.maximum - body.health.current

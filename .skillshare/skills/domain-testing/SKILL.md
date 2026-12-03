@@ -49,8 +49,7 @@ Exit 1: a test failed or timed out, or an error or warning was logged outside an
   domain, not "chair"); `--domain`, `--id` and `--skip-domain` accumulate. A native suite runs whole or not at all (id =
   its path under `tests/`, a case `<suite id>::<function>`).
 - **Quiet by default:** the game's own log (`GameLog.say`) is off; `--verbose` shows it.
-- **`--self-test`** runs the harness's own tests (`tests/_harness/`, `internal: true`, hidden from normal runs) through
-  `tests/_harness/harness_suite.gd`. `python3 tools/test_coverage.py` (any `.py` tool on Windows: `py`) lists untested domains, unused switches and interfaces no test calls.
+- **`--self-test`** runs the harness's own tests (`tests/_harness/`): `self-test.md`.
 - More flags and the Godot slot pool: `runner-flags.md`; which tests `--changed` picks for a file or a spec paragraph: `runner-flags-changed.md`. A window
   (browser, queues, `--shots`, `--windowed`, locking interactions): `in-game-runner.md`. Errors and warnings failing a
   test (`log_watch.gd`): `log-gate.md`.
@@ -103,7 +102,7 @@ func run(t: TestContext) -> void:
 	shooter.shoot()
 	if not t.require(await t.until(func(): return t.happened(&"hit"), 2.0), "the shot lands"):
 		return
-	t.check(t.actor(&"target").health < 50.0, "the target lost health")
+	t.check(t.actor(&"target").health.current < 50.0, "the target lost health")
 ```
 
 - **`describe()`** (all optional): `name`, `domain`, `description`, `tags`, `timeout` (sim s; 10),

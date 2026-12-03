@@ -34,7 +34,7 @@ func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	s.von_script([{ "pick": "retreat" }])
 	# Unkillable, facing away: the shooter stays unseen.
-	s.actor(&"inv", &"invader", AT, { "max_health": 1_000_000.0, "facing": Vector2.LEFT })
+	s.actor(&"inv", &"invader", AT, { "health:maximum": 1_000_000.0, "facing": Vector2.LEFT })
 
 
 func run(t: TestContext) -> void:

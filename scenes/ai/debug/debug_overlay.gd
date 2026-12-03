@@ -50,7 +50,10 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	_texts.clear()
-	if not _on() or _controller == null or _character == null or _character.get("is_dead") == true:
+	if (not _on()
+			or _controller == null
+			or _character == null
+			or ("health" in _character and _character.health.is_dead)):
 		return
 	_paint()
 

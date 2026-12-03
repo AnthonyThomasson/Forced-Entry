@@ -58,6 +58,9 @@ func run(t: TestContext) -> void:
 	c.reload()
 	await t.seconds(0.2)
 	t.check(corpse.weapon.ammo.is_reloading(), "c is reloading")
-	corpse.take_damage(1000.0)
+	corpse.health.take_damage(1000.0)
 	await t.frames(2)
-	t.check(corpse.is_dead and not corpse.weapon.ammo.is_reloading(), "dying ends the reload")
+	t.check(
+		corpse.health.is_dead and not corpse.weapon.ammo.is_reloading(),
+		"dying ends the reload",
+	)

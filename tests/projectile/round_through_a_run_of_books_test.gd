@@ -41,7 +41,7 @@ func configure(s: TestSetup) -> void:
 		s.actor(
 			StringName("dummy_%s" % gun), &"puppet",
 			Vector2(AT_X, row - 40.0 - TARGET_GAP),
-			{ "max_health": 500.0, "faction": &"dummy" },
+			{ "health:maximum": 500.0, "faction": &"dummy" },
 		)
 	s.switch(&"nav.rebake", false)
 

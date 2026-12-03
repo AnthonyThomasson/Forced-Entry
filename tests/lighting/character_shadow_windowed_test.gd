@@ -113,7 +113,7 @@ func _person() -> Node2D:
 	_world.add_child(c)
 	c.movement.controller = null
 	c.movement.move_input = Vector2.ZERO
-	c.health = 1.0e9
+	c.health.current = 1.0e9
 	return c
 
 

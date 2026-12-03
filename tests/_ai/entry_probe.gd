@@ -133,7 +133,7 @@ static func npc(
 	gc: Dictionary = {},
 	props: Dictionary = {},
 ) -> void:
-	var p := { "max_health": 1_000_000.0 }
+	var p := { "health:maximum": 1_000_000.0 }
 	p.merge(props, true)
 	s.actor(id, &"invader", pos, p)
 	var g := {
@@ -156,7 +156,7 @@ static func target(
 ) -> void:
 	var p := {
 		"faction": &"household",
-		"max_health": 1_000_000.0,
+		"health:maximum": 1_000_000.0,
 		"movement:aim_point": look_at,
 		"facing": (look_at - pos).normalized(),
 	}

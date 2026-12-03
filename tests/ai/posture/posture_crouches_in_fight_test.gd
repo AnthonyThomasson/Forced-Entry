@@ -30,7 +30,7 @@ func configure(s: TestSetup) -> void:
 			StringName("foe_%s" % lane),
 			&"puppet",
 			Vector2(750, y),
-			{ "faction": &"invader", "max_health": 400.0 },
+			{ "faction": &"invader", "health:maximum": 400.0 },
 		)
 	s.object(
 		&"table",

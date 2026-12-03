@@ -7,10 +7,14 @@ extends RefCounted
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+## The throw part, whose `Stage` the throw in hand is read by.
+const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
 ## The entry's state (what it is doing, `EntryState.Doing`).
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The entry claim's wire format (whether an entry leaf is a join).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
+## What its parts reach: the body, perception, locomotion, combat, watch.
+const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 ## How close (px) a defender walks into its defend spot.
 const DEFEND_REACH := 8.0
 ## How far (px) a defender at its post may be pushed off its defend spot before it walks back.
@@ -18,6 +22,8 @@ const DEFEND_DRIFT := 24.0
 
 ## The behaviour it belongs to.
 var behavior: Node
+## What it reaches of the behaviour's body and modules; see behavior_host.gd.
+var host: BehaviorHost
 ## The NPC's squad (`ai/team/squad.gd`), null without one: where a follower keeps to.
 var squad: Node = null
 ## Where a follower's walk is going: its follow spot as last re-aimed (`Vector2.INF`: not yet).
@@ -36,6 +42,7 @@ var awaiting := false
 
 func _init(npc_behavior: Node) -> void:
 	behavior = npc_behavior
+	host = npc_behavior.host
 
 
 ## Where a defend, an ambush or a follow stands: on its way, or at its post or its spot.
@@ -62,7 +69,7 @@ func order_leaf() -> Dictionary:
 	return {
 		"path": behavior.current_act(),
 		"primitive": String(now["primitive"]),
-		"params": behavior._json_safe(now["params"]),
+		"params": behavior.json_safe(now["params"]),
 		"paused": now["paused"],
 	}
 
@@ -117,7 +124,7 @@ func post_wants_decision() -> bool:
 	# (LD8).
 	if not task.arrived:
 		return task.commit_timer <= 0.0
-	return behavior._perception.engaged_fresh()
+	return host.perception.engaged_fresh()
 
 
 ## An order was taken (`on`, the frame it arrives: `docs/leadership.md` LD5) or the decision made
@@ -138,8 +145,8 @@ func await_next(on: bool) -> void:
 ## ambush (LD15) is the same walk and hold at its post, crouched, its gun on the threshold.
 func apply_defend() -> void:
 	var task: RunningLeaf = behavior.task
-	var character: Node = behavior._character
-	var loco: Node = behavior._loco
+	var character: Node = host.character
+	var loco: Node = host.loco
 	if task.arrived and character.global_position.distance_to(task.point) > DEFEND_DRIFT:
 		task.arrived = false
 	if not task.arrived:
@@ -151,7 +158,7 @@ func apply_defend() -> void:
 		behavior.errand.aim_move()
 		return
 	character.movement.move_input = Vector2.ZERO
-	behavior._combat.reload_if_dry()
+	host.combat.reload_if_dry()
 
 
 ## Whether the NPC is a primed ambusher (LD15): its running leaf the `ambush` of its live order, at
@@ -165,7 +172,7 @@ func primed() -> bool:
 func _live() -> bool:
 	var task: RunningLeaf = behavior.task
 	return (task.params.has("order_id")
-			and str(behavior._perception.orders.current().get("id", ""))
+			and str(host.perception.orders.current().get("id", ""))
 					== str(task.params["order_id"]))
 
 
@@ -200,9 +207,9 @@ func take_steps() -> Array:
 ## it sees on the way. Its spot gone (it leads now, or left the squad): re-decide.
 func apply_follow() -> void:
 	var task: RunningLeaf = behavior.task
-	var character: Node = behavior._character
-	var combat: RefCounted = behavior._combat
-	var loco: Node = behavior._loco
+	var character: Node = host.character
+	var combat: RefCounted = host.combat
+	var loco: Node = host.loco
 	var spot: Vector2 = (squad.follow_spot(character)
 			if squad != null and is_instance_valid(squad)
 			else Vector2.INF)
@@ -230,14 +237,14 @@ func apply_follow() -> void:
 	behavior.gait.catching_up = false
 	character.movement.move_input = Vector2.ZERO
 	var here: Vector2 = character.global_position
-	var lead: Vector2 = behavior._perception.confinement.leash_center
+	var lead: Vector2 = host.perception.confinement.leash_center
 	if lead != Vector2.INF and here.distance_to(lead) > 1.0:
 		character.movement.aim_point = here + (here - lead).normalized() * 100.0
 	# At rest once it has stood as long as a still leader does (a file walk stops between re-aims).
 	if (GameClock.seconds() - _follow_stood >= SquadFollowConfig.still_time
-			and behavior._watch.threat.is_empty()
-			and not behavior._perception.under_fire()
-			and combat.magazine_low(behavior.tuning.context.low_ammo_fraction)):
+			and host.watch.threat.is_empty()
+			and not host.perception.under_fire()
+			and combat.magazine_low(host.tuning.context.low_ammo_fraction)):
 		combat.top_off()
 
 
@@ -249,5 +256,5 @@ func walk_pending() -> bool:
 		&"move", &"engage":
 			return not task.arrived
 		&"throw":
-			return behavior._combat.throw.stage == "walk"
+			return host.combat.throw.stage == Throw.Stage.WALK
 	return false

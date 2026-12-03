@@ -150,8 +150,8 @@ func _check_booms(t: TestContext, far: Node, near: Node) -> void:
 		"the invader 200 px from its hostile is shielded by the couch from the blast",
 	)
 	t.check(
-		Probe.blast_hits(t, near).is_empty() and near.health >= near.max_health - 0.01,
-		"and it was unhurt (%.0f / %.0f)" % [near.health, near.max_health],
+		Probe.blast_hits(t, near).is_empty() and near.health.current >= near.health.maximum - 0.01,
+		"and it was unhurt (%.0f / %.0f)" % [near.health.current, near.health.maximum],
 	)
 	t.check(Probe.blast_hits(t, far).is_empty(), "the one 420 px off was never in it")
 

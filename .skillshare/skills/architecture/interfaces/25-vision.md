@@ -6,7 +6,7 @@
       human, so Watch and Endless draw everything); the Testing world (13) calls it for its `player` actor, or the actor `TestSetup.view(id)`
       names, when the `vision.enabled` switch is on (off unless a test asks). Viewing a character changes nothing in it or its AI.
     - **What it reads of the viewer** (duck-typed, 7): `global_position`, `facing`, `sight() -> Dictionary` (a method of the Character body, 7: `{ fov_degrees,
-      view_distance, awareness_radius, eye_height }`, its `CharacterVisionConfig` and the px height of its eye in the posture it is in, `BodyHeights`), `is_dead`, and the signals `died` and
+      view_distance, awareness_radius, eye_height }`, its `CharacterVisionConfig` and the px height of its eye in the posture it is in, `BodyHeights`), `health.is_dead`, and the signals `health.died` and
       `tree_exiting`: either **lifts** the view (the node and its viewports are freed within a frame, the masks are cleared and `SeenArea.clear()` run at
       once, so everything is drawn again, live, for the rest of the match).
     - **What it reads of the world:** the physics space (`SightRay`, 11, on the twin layers: a collider blocks when its twin's top, 29, is above the viewer's `eye_height`; a character never does), the groups `floors` (the seen mask's

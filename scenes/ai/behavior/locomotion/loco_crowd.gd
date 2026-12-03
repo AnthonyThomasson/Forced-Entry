@@ -17,7 +17,7 @@ const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const BLOCKED_DISTANCE := 24.0
 ## Farthest (px) short of its goal a route round bodies at rest may end when the plain way on from
 ## there passes no body: a goal inside the margins the steering map carves round bodies (a stack
-## slot between two taken ones) is reached by that last leg (`Locomotion._last_stretch`). The
+## slot between two taken ones) is reached by that last leg (`Locomotion.last_stretch`). The
 ## walk's own number, held on `AgentEntry` (`LAST_LEG`) so the slot prediction reads the same one.
 const LAST_LEG := AgentEntry.LAST_LEG
 ## Seconds a walk is held short before it re-plans (a free spot near a taken destination, else the
@@ -58,7 +58,7 @@ var ignore_id: int = 0
 ## The map with the living characters carved out too, or invalid when the world has none.
 var steering_map: RID
 ## The walk round bodies ended short of a goal no body stands on: it walks the rest plain, held by a
-## body on it (`Locomotion._last_stretch`).
+## body on it (`Locomotion.last_stretch`).
 var last_leg := false
 ## The body at rest the walk is held short of (INF: not held).
 var blocker := Vector2.INF
@@ -95,17 +95,17 @@ func _init(locomotion: Node) -> void:
 ## (`give_way.keep_off`), or done at the free spot beside a taken destination. A caller must not
 ## push on toward the destination itself then.
 func holding() -> bool:
-	return (loco._way == loco.Way.HELD
+	return (loco.walk.way == loco.Way.HELD
 			or loco.give_way.kept_off
 			or loco.give_way.yielding
-			or loco._goal != loco._walk_dest)
+			or loco.walk.goal != loco.walk.walk_dest)
 
 
 ## The known body the walk is held short of (`Way.HELD`), by instance id: 0 while the walk is not
 ## held, or when that body is no longer known. What an entry asks of a hold before it gives its slot
 ## up (`Entry.way_blocked`: a teammate still on its way only waits).
 func held_by() -> int:
-	if loco._way != loco.Way.HELD or blocker == Vector2.INF:
+	if loco.walk.way != loco.Way.HELD or blocker == Vector2.INF:
 		return 0
 	for b in bodies:
 		if b["pos"] == blocker:
@@ -115,14 +115,14 @@ func held_by() -> int:
 
 ## Where the body the walk is held short of stands (`Way.HELD`), or INF while the walk is not held.
 func held_at() -> Vector2:
-	return blocker if loco._way == loco.Way.HELD else Vector2.INF
+	return blocker if loco.walk.way == loco.Way.HELD else Vector2.INF
 
 
 ## Seconds the walk has been held short of a body (0 while it is not held): from when the hold
 ## began, whichever body holds it now, and through the walk being aimed again while the NPC stands
 ## (`begin_hold`): how long it has stood held.
 func held_time() -> float:
-	return held_for if loco._way == loco.Way.HELD else 0.0
+	return held_for if loco.walk.way == loco.Way.HELD else 0.0
 
 
 ## Seconds until a held walk re-plans (`check_held`), 0 or less once it is due: what an entry reads
@@ -134,7 +134,7 @@ func replan_in() -> float:
 
 ## Bring the held walk's next re-plan in to `within` s from now when it is later than that (an entry
 ## whose verdict on its slot met a map not baked yet asks again when it has landed,
-## `EntryApproach._slot_sealed`).
+## `EntryApproach.slot_sealed`).
 func pull_replan(within: float) -> void:
 	_replan_at = minf(_replan_at, held_for + within)
 
@@ -155,7 +155,7 @@ func take_blocked() -> bool:
 ## (`take_blocked`) and an entry's cap on a hold (`held_time`) come on the time the NPC has stood
 ## held.
 func begin_hold() -> void:
-	var here: Vector2 = loco._character.global_position
+	var here: Vector2 = loco.walk.character.global_position
 	var gap := float(GameClock.frame() - hold_left) / Engine.physics_ticks_per_second
 	if (_hold_at != Vector2.INF
 			and here.distance_to(_hold_at) <= loco.HOLD_MOVED
@@ -167,15 +167,15 @@ func begin_hold() -> void:
 	_replan_at = WAIT
 
 
-## `Locomotion._check` for a held walk: it goes its free way once nothing known is on it (`body`
-## INF), else, looked at every `Locomotion.RECHECK` s, round the doorway views once its avoid map
-## has a way to the goal that passes no known body at rest (a held stack's member, whose way round
-## the body would go into the room it keeps out of, takes its way round that room so), or round the
-## body once the steering map has a way; it re-plans after `WAIT` s.
+## `Locomotion.check` for a held walk: it goes its free way once nothing known is on it
+## (`body` INF), else, looked at every `Locomotion.RECHECK` s, round the doorway views once its
+## avoid map has a way to the goal that passes no known body at rest (a held stack's member, whose
+## way round the body would go into the room it keeps out of, takes its way round that room so), or
+## round the body once the steering map has a way; it re-plans after `WAIT` s.
 func check_held(from: Vector2, resting: Array, body: Vector2, on_goal: bool, delta: float) -> void:
 	blocker = body
 	if body == Vector2.INF:
-		loco._set_way(loco._free_way())
+		loco.walk.set_way(loco.walk.free_way())
 		return
 	held_for += delta
 	recheck_in -= delta
@@ -183,24 +183,24 @@ func check_held(from: Vector2, resting: Array, body: Vector2, on_goal: bool, del
 		recheck_in = loco.RECHECK
 		if loco.doors.clear_way(from, resting):
 			last_leg = false
-			loco._set_way(loco.Way.DOORS)
+			loco.walk.set_way(loco.Way.DOORS)
 		elif goes_round(from, resting, last_leg):
 			# A held last leg goes round by a way to the goal, or to a new last leg clear of every
 			# body at rest.
 			last_leg = false
-			loco._set_way(loco.Way.ROUND)
-	if (loco._way == loco.Way.HELD
+			loco.walk.set_way(loco.Way.ROUND)
+	if (loco.walk.way == loco.Way.HELD
 			and held_for >= _replan_at
 			and (_carved(body) or held_for >= _replan_at + CARVE_WAIT)):
 		_replan_at = held_for + REPLAN_EVERY
-		loco._replan(from, on_goal)
+		loco.walk.replan(from, on_goal)
 
 
 ## Whether the steering map has a way round from `from` to the goal: its route ends at the goal, or
 ## within `LAST_LEG` of it with the plain way on from there passing no known body at rest (the last
-## leg, `Locomotion._last_stretch`: of `resting`, or with `held_leg`, a held last leg looking again,
-## of every known body at rest, so a new last leg is never one the body holding it, or another,
-## stands on), and passes no known body at rest (`resting`) closer than
+## leg, `Locomotion.last_stretch`: of `resting`, or with `held_leg`, a held last leg looking
+## again, of every known body at rest, so a new last leg is never one the body holding it, or
+## another, stands on), and passes no known body at rest (`resting`) closer than
 ## `Locomotion.PASS_CLEARANCE`; for a held stack's member, not into the room it keeps out of (D38:
 ## `Locomotion`'s `doors.enters_kept_out`). A held member standing still is carved out of that map
 ## too, and by that room's doorway its carve can leave it a pocket whose only way out runs through
@@ -209,7 +209,7 @@ func check_held(from: Vector2, resting: Array, body: Vector2, on_goal: bool, del
 ## first (`step_out`). Nothing goes round before both maps have synchronized.
 func goes_round(from: Vector2, resting: Array, held_leg := false) -> bool:
 	step_out = Vector2.INF
-	var plan_map: RID = loco._plan_map
+	var plan_map: RID = loco.walk.plan_map
 	var nav := NavWorld.on(plan_map)
 	if not steering_map.is_valid() or nav == null or not nav.settled():
 		return false
@@ -229,12 +229,12 @@ func goes_round(from: Vector2, resting: Array, held_leg := false) -> bool:
 ## How far (px) the way round from `from` by `start` (`goes_round`) walks to the goal on the
 ## steering map, or INF when it is no way round.
 func _round_length(from: Vector2, start: Vector2, resting: Array, held_leg: bool) -> float:
-	var plan_map: RID = loco._plan_map
-	var route := NavBuilder.route(steering_map, start, loco._goal)
+	var plan_map: RID = loco.walk.plan_map
+	var route := NavBuilder.route(steering_map, start, loco.walk.goal)
 	if route.is_empty():
 		return INF
 	var end: Vector2 = route[route.size() - 1]
-	var goal := NavBuilder.snap(plan_map, loco._goal)
+	var goal := NavBuilder.snap(plan_map, loco.walk.goal)
 	if end.distance_to(goal) > BLOCKED_DISTANCE:
 		var leg := NavBuilder.route(plan_map, end, goal)
 		var clear_of := at_rest(goal, INF) if held_leg else resting
@@ -253,7 +253,7 @@ func _round_length(from: Vector2, start: Vector2, resting: Array, held_leg: bool
 ## rest (`resting`) in its way: where a way round may start for a walker carved out of that map
 ## (`goes_round`).
 func _rim(from: Vector2, resting: Array) -> Array:
-	var plan_map: RID = loco._plan_map
+	var plan_map: RID = loco.walk.plan_map
 	var out: Array = []
 	for i in RIM_POINTS:
 		var p := from + Vector2.from_angle(TAU * i / RIM_POINTS) * RIM

@@ -75,15 +75,15 @@ func configure(s: TestSetup) -> void:
 	])
 	s.von_down()
 	s.switch(&"ai.hostile_on_trespass", false)
-	s.actor(&"a", &"invader", Vector2(440, 60), { "max_health": 1_000_000.0 })
-	s.actor(&"b", &"invader", Vector2(440, 240), { "max_health": 1_000_000.0 })
-	s.actor(&"c", &"invader", Vector2(380, 100), { "max_health": 1_000_000.0 })
-	s.actor(&"d", &"invader", Vector2(380, 200), { "max_health": 1_000_000.0 })
+	s.actor(&"a", &"invader", Vector2(440, 60), { "health:maximum": 1_000_000.0 })
+	s.actor(&"b", &"invader", Vector2(440, 240), { "health:maximum": 1_000_000.0 })
+	s.actor(&"c", &"invader", Vector2(380, 100), { "health:maximum": 1_000_000.0 })
+	s.actor(&"d", &"invader", Vector2(380, 200), { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"lead",
 		&"puppet",
 		Vector2(40, 150),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 	s.squads({ "human": &"lead" })
 

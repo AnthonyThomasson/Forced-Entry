@@ -52,7 +52,7 @@ func configure(s: TestSetup) -> void:
 			"lamp":
 				s.object(&"lamp", "lamp", Vector2(400, lane[0]))
 			"body":
-				s.actor(&"body", &"puppet", Vector2(400, lane[0]), { "max_health": 500.0 })
+				s.actor(&"body", &"puppet", Vector2(400, lane[0]), { "health:maximum": 500.0 })
 
 
 func run(t: TestContext) -> void:

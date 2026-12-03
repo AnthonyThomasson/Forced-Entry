@@ -10,7 +10,8 @@ Owns the player character, built so other character types can exist. It reads in
 **Side files** (read the one your task touches):
 - Posture, running and stamina, walking into furniture, the stun's effect on the walk → `movement.md`.
 - Firing, reload and magazines, the raise against a wall, loadout, grenade reads, the stunned look and one-handed fire → `weapon.md`.
-- Style, outfit, hit zones, armour in `take_hit`, weight → `wardrobe.md`.
+- Style, outfit, hit zones, armour in `health.take_hit`, weight → `wardrobe.md`.
+- Hit points, the hittable surface and strike, armour, death, the blood origin → `health.md`.
 - The body (skeleton, pose, rig, hands, punch, kick, legs, ragdoll fall, all pixel art) → `body.md`.
 - Space on a door, a house door in reach, the scroll that turns it, a door in the way → `doors.md`.
 
@@ -24,6 +25,7 @@ The three verbs (control, animate, draw) live in separate files wired through th
 
 | Property | File | Owns |
 |---|---|---|
+| `health` | `character_health.gd` | the hit points (`current`, `maximum`, `is_dead`), the hittable contract (`get_surface`, `get_surface_at`, `take_hit`, `take_damage`: interface 3, reached through `Hittable.of`), the zone and side a blow lands on, the armour in `take_hit`, the wound, `died`, `damage_taken()`, `blood_origin()` (see "Health and death") |
 | `movement` | `character_movement.gd` | the controller's intent, running and stamina, knockback, the push slow |
 | `posture` | `character_posture.gd` | how tall the body is: stance, the rise to fire, the headroom check, the drawn ease and fold (`movement.md`) |
 | `use` | `character_use.gd` | what occupies the body: an interaction, a vehicle ride, its doors (`use.doors`: `doors.md`), the collision exceptions both leave |
@@ -48,20 +50,20 @@ A parent's `_physics_process` runs before its children's, so the hands see the c
 
 The character is a plain `Node2D` plan handle with no shape; its 3D twin (`CharacterTwin`) is built in code and runs in `MOTION_MODE_FLOATING` (top-down): in grounded mode a body it walks "down" into would be ridden as a platform and lend the character its launch velocity.
 
-## Death
+## Health and death
 
-`_apply_damage` (from `take_hit`, `take_damage`) calls `_die(direction)` at zero health. `_die` cancels a reload (`weapon.ammo.cancel()`), calls `anatomy.die()`, leaves layer 1 and ends what held the body: `use.end_interaction()`, `use.abandon()` (a vehicle ride: the body falls where it is, the door left as it is). It then takes `movement.momentum()` in the posture it died in, stands the body (`posture.stand_up()`, `posture.fold(0.0)`, so the ragdoll starts from the standing skeleton) and calls `stun.clear()`. `anatomy.die()` stops the bleeding. `anatomy.fall` builds the ragdoll with the body's momentum (`movement.momentum()`: walk + knockback, including the killing blow's shove). The held item is dropped through `Item.drop(self, momentum + toss)`; a returned node removes the slot, so `inventory.current_item()` may be null on a corpse. Then `died` is emitted. While dead `_physics_process` only steps the ragdoll. `blood_origin()` is the position alive and the trunk's middle once fallen; when the ragdoll first settles `anatomy.step` calls `Physics.bleed_out`.
+`character.health` (`CharacterHealth`, ADR 0020) holds `current`, `maximum`, `is_dead`, `died`, the hittable surface and strike (`take_hit`, `take_damage`, `get_surface`, `get_surface_at`: interface 3, reached through `Hittable.of`), the death and `blood_origin()`; the body keeps none of them. The whole of it, `_die` included: `health.md`.
 
 ## The body's shadow
 
-A living character has no 2D occluder any more: the 3D render draws its shadow (`body-mesh.md`, `domain-lighting`). `is_dead` / `radius` are what the lighting reads (interface 20).
+A living character has no 2D occluder any more: the 3D render draws its shadow (`body-mesh.md`, `domain-lighting`). `health.is_dead` / `radius` are what the lighting reads (interface 20).
 
 ## Events a character posts
 
 - `&"footfall"` from `character_footsteps.gd` (stepped by `anatomy.step` after the pose): `{ position, foot, speed, running, character, crouched }`. A landing is the foot's stride phase rising through cos 0, above `MIN_WALK` walk amount; none while an interaction holds the character or once dead. Audio voices it, the AI hears by it (`docs/hearing.md` H1), and the sole goes to the `BloodFootprints` child (Physics). Tests: `tests/physics/footprints_trail_test.gd`, `tests/audio/footstep_surface_sound_test.gd`, `tests/ai/perception/footsteps_heard_by_gait_test.gd`.
 - `&"reload"` twice (`start`, `done`; `CharacterAmmo._post`). A reload cancelled by running, switching items, an interaction or death never posts `done`. Test: `tests/audio/reload_sound_test.gd`.
 - `&"hit"` for a landed punch or kick (`_on_punched`, `_on_kicked`, `KICK_HAND`), with `attacker = self`, `outcome = &"punch"` and the victim's `material`, so a punch counts as an attack for AI hostility; also `hit_landed`.
-- `&"death"` once as the body falls (`_die`: `{ character, position }`).
+- `&"death"` once as the body falls (`health._die`: `{ character, position }`).
 - `&"stun"` from `stun.take` (`weapon.md`).
 
 ## Walking into furniture
@@ -82,4 +84,4 @@ The Vehicles domain poses the body with `use.set_ride_pose(at, toward, fold, ste
 
 Every character joins the group `characters` in `_ready` (interface 7): how the AI's perception, `Explosion` and a vehicle find characters in the world. `faction` is exported (`&"player"` by default; the NPC presets set `&"household"` / `&"invader"`) and read by AI perception to tell allies from potential hostiles.
 
-**Interfaces:** 3 (hittable), 4 (Physics), 5 (pushable), 6 (Items ↔ Character), 7 (Character ↔ Controller), 8 (Interaction), 10 (EventBus), 11 (`PhysicsLayers`, `ViewLayers`, `SeenArea`), 12 (Art; the 3D body mesh, `body-mesh.md`, and the 2D art it wears, `body-textures.md`), 27 (the 3D mirror), 15 (`GameLog`), 18 (`stun.view()`, read off `Sound.focus`), 19 (Vehicle), 24 (the door contract, `use.doors`), 20 (`is_dead` / `radius` read by the lighting), 25 (`sight()`, `facing`, `died` read by the Vision domain).
+**Interfaces:** 3 (hittable: `health`), 4 (Physics), 5 (pushable), 6 (Items ↔ Character), 7 (Character ↔ Controller), 8 (Interaction), 10 (EventBus), 11 (`PhysicsLayers`, `ViewLayers`, `SeenArea`), 12 (Art; the 3D body mesh, `body-mesh.md`, and the 2D art it wears, `body-textures.md`), 27 (the 3D mirror), 15 (`GameLog`), 18 (`stun.view()`, read off `Sound.focus`), 19 (Vehicle), 24 (the door contract, `use.doors`), 20 (`health.is_dead` / `radius` read by the lighting), 25 (`sight()`, `facing`, `health.died` read by the Vision domain).

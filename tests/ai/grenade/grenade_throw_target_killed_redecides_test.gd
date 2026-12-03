@@ -108,8 +108,8 @@ func _kill_target_on_the_walk(t: TestContext, hh: Node, brain: Node) -> int:
 	):
 		return -1
 	var decisions := int(brain.debug_state().get("decisions", 0))
-	hh.take_damage(hh.max_health * 2.0)
-	if not t.require(hh.is_dead, "set-up: the householder is dead"):
+	hh.health.take_damage(hh.health.maximum * 2.0)
+	if not t.require(hh.health.is_dead, "set-up: the householder is dead"):
 		return -1
 	return decisions
 

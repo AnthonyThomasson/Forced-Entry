@@ -1,11 +1,16 @@
 3. **Objects/Character/Vehicles ↔ strikers: the "hittable" contract**
-   Every world object (furniture **and** walls), `character.gd` and `vehicle.gd` implement:
+   Every world object (furniture **and** walls), a character's **`health` component** (`CharacterHealth`, `character.health`) and
+   `vehicle.gd` implement it; the character body itself does not (ADR 0020). A striker reaches what it strikes through General's
+   `Hittable.of(body: Object) -> Object` (11): the body's `health` when that is an object with a `take_hit` (a character's
+   `CharacterHealth`; duck-typed, so General names no Character class), else the body itself, and calls the contract on what it answers (`Hittable.of(c).take_hit(hit)`). The projectile,
+   `Explosion`, a vehicle's contacts, the melee strikes and a house door's `take_damage` all go through it; an object, wall, door or vehicle
+   answers itself. Below, "the body" is whatever `Hittable.of` answers.
    - `get_surface() -> Dictionary` → `{ penetration, material, color }`. A bullet reads `penetration`, `material`
      and `color`: what it strikes is decided by where its 3D line meets the body's twin (`TwinSpace.owner_of` maps the twin it hits
      to the body that answers here: `docs/cover-and-stance.md`). What a body covers is its real shape in the twin
      space (`PieceHeights`, interface 28; a character's posture heights, `BodyHeights`, interface 11): there is no coverage number.
    - `take_hit(hit: HitInfo) -> void`.
-   - optionally `get_surface_at(height, direction) -> Dictionary` (the character, where its armour lies, `docs/outfits.md`): the surface
+   - optionally `get_surface_at(height, direction) -> Dictionary` (the character's `health`, where its armour lies, `docs/outfits.md`): the surface
      a round at that height along that direction meets: `get_surface()`, or over armour that surface with the armour's `penetration`,
      `material`, `color` plus `stop_power` (a round whose power × speed factor is below it is stopped) and `inner_material` (what a
      round that beats it strikes: flesh). The projectile asks it before `get_surface()` when it exists.
@@ -28,7 +33,7 @@
    Strikers that call `take_hit`: the projectile, and the grenade's `Explosion` (Projectile System, `Explosion.frag`: a blast hit carries
    `speed_factor` 0 and `height` −1; its shove is the grenade's `blast_impulse` through the pushable contract, interface 5, and for a
    character `blast_push`). A melee punch or kick shoves through the pushable contract, deals damage through `take_damage(amount)` (the
-   character's plain damage entry, no `HitInfo`; tests wound with it too), or through the optional `take_blow(kind, amount, impulse, height := -1.0)`
+   character's plain damage entry, `character.health.take_damage`, no `HitInfo`; tests wound with it too), or through the optional `take_blow(kind, amount, impulse, height := -1.0)`
    (`kind` `&"punch"` or `&"kick"`, `MeleeBlow.kind`; `height` the strike's real height in px, -1 unknown) on a body that has it (a `Door`), does **not** deform, and reads `get_surface()` only for the
    struck `material` it posts.
 
@@ -38,8 +43,9 @@
    caches it for the piece's life (a piece's sight height is its twin's top, 28, 29). It takes `take_hit` for a round or a blast (`speed_factor` 0, no height) and `take_blow` for
    a punch or a kick (`take_damage`: a punch).
 
-   `Explosion` finds characters by the group `characters` (interface 7), reads `is_dead`, `facing`, `get_surface()`, calls `take_stun` /
-   `take_damage` / `blast_push` / `take_hit` on them and shoves a pushable through `Knockback.push` (5; capped by `get_mass()`): the sanctioned surface.
+   `Explosion` finds characters by the group `characters` (interface 7), reads `health.is_dead`, `facing`, `health.get_surface()`, calls
+   `take_stun` / `blast_push` on the body and `take_damage` / `take_hit` on its `health` (through `Hittable.of`), and shoves a pushable through
+   `Knockback.push` (5; capped by `get_mass()`): the sanctioned surface.
    Its cover rule (G7, `docs/grenades.md`) is two read-only line queries the AI's perception asks of a grenade (a live one, its own
    throw, or the frag or stun an entry may throw in, `docs/leadership.md` LD15), so the AI keeps no copy:
    `Explosion.shields(space, burst: Vector3, p, cover: CoverRule) -> bool` (`CoverRule`, `projectile/cover_rule.gd`: `posture` := `BodyHeights.STAND`,

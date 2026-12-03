@@ -28,7 +28,7 @@ func configure(s: TestSetup) -> void:
 	s.set_static(BloodConfig, &"enabled", false)
 	s.set_static(BallisticsPenetrationConfig, &"min_speed", 1.0e9)
 	s.actor(&"defender", &"defender", DEFENDER_AT)
-	s.actor(&"foe", &"puppet", FOE_AT, { "faction": &"invader", "max_health": 100_000.0 })
+	s.actor(&"foe", &"puppet", FOE_AT, { "faction": &"invader", "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

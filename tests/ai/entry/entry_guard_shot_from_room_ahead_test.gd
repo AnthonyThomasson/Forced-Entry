@@ -48,7 +48,7 @@ func run(t: TestContext) -> void:
 		shooter.aim_at(inv)
 		shooter.shoot()
 		var inside := Maps.HOUSE_KITCHEN.grow(-30).has_point(inv.global_position)
-		if not inside and inv.damage_taken() > 0.0:
+		if not inside and inv.health.damage_taken() > 0.0:
 			hit_outside[0] = true
 		if inside and first_in[0] == INF:
 			first_in[0] = t.time

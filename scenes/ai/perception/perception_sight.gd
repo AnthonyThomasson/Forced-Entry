@@ -174,7 +174,7 @@ func _outside_view(to: Vector2, facing: Vector2) -> bool:
 ## caller.
 func _due_in_view(other: Node, frame: int, order: int) -> bool:
 	var id: int = other.get_instance_id()
-	if other.get("is_dead") == true:
+	if "health" in other and other.health.is_dead:
 		_looked.erase(id)
 		return false
 	if (not primed
@@ -205,7 +205,7 @@ func _sighting_of(other: Node, rooms: Array, now: int) -> Dictionary:
 		"pos": pos,
 		"vel": _track(id, pos, now),
 		"facing": looking if looking is Vector2 else Vector2.ZERO,
-		"wound_dmg": other.damage_taken(),
+		"wound_dmg": other.health.damage_taken(),
 		"inside": not room.is_empty(),
 		"room_type": room.get("type", "") if not room.is_empty() else "",
 		"item": item.display_name if item != null else "nothing",

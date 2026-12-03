@@ -27,12 +27,12 @@ func configure(s: TestSetup) -> void:
 	# duck reflex between the two would make the state say what the ask cannot tell).
 	s.switch(&"ai.posture", false)
 	s.set_static(CharacterPostureConfig, &"change_time", 0.0)
-	s.actor(&"defender", &"defender", Vector2(200, 300), { "max_health": 400.0 })
+	s.actor(&"defender", &"defender", Vector2(200, 300), { "health:maximum": 400.0 })
 	s.actor(
 		&"stranger",
 		&"puppet",
 		Vector2(600, 300),
-		{ "start_slot": 1, "faction": &"invader", "max_health": 400.0 },
+		{ "start_slot": 1, "faction": &"invader", "health:maximum": 400.0 },
 	)
 
 

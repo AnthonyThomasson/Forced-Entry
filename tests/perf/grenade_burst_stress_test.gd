@@ -75,7 +75,7 @@ func configure(s: TestSetup) -> void:
 		&"thrower",
 		&"puppet",
 		THROWER_AT,
-		{ "max_health": 1_000_000.0, "movement:aim_point": CENTRE },
+		{ "health:maximum": 1_000_000.0, "movement:aim_point": CENTRE },
 	)
 
 
@@ -156,7 +156,7 @@ func _check_struck(t: TestContext, nodes_before: int) -> void:
 	var stunned := Probe.raw(t, &"stun").size()
 	var dead := 0
 	for i in PEOPLE.size():
-		dead += 1 if t.actor(StringName("person%d" % i)).is_dead else 0
+		dead += 1 if t.actor(StringName("person%d" % i)).health.is_dead else 0
 	GameLog.say("PERF frag and stun burst: %d blast hits, %d stuns, %d dead, node growth %d"
 			% [hits, stunned, dead, Perf.nodes() - nodes_before])
 	t.check(

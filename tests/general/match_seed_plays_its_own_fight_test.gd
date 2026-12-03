@@ -105,7 +105,7 @@ func _play(t: TestContext, world_seed: int) -> Variant:
 		if is_instance_valid(c):
 			fight.append([
 				c.global_position.round(),
-				snappedf(float(c.get("health")), 0.1),
+				snappedf(float(c.health.current), 0.1),
 				snappedf(c.stun.wander(0.0), 0.001),
 			])
 	viewport.queue_free()

@@ -33,7 +33,7 @@ static func configure(s: TestSetup) -> void:
 			at,
 			{ "movement:speed": 0.0, "facing": (TARGET - at).normalized() },
 		)
-	s.actor(&"tgt", &"puppet", TARGET, { "faction": &"household", "max_health": 100_000.0 })
+	s.actor(&"tgt", &"puppet", TARGET, { "faction": &"household", "health:maximum": 100_000.0 })
 
 
 ## Both want a decision on the first frame; the elder claims and is left mid-build, the younger

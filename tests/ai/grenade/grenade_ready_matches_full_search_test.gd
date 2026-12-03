@@ -91,7 +91,7 @@ func run(t: TestContext) -> void:
 	inv.facing = Vector2.RIGHT
 	await t.frames(3)
 	_compare(t, brain, perception, "clear shot", false)
-	h.take_damage(2_000_000.0)
+	h.health.take_damage(2_000_000.0)
 	if not t.require(await _gone(t, brain), "set-up: the invader no longer knows a hostile"):
 		return
 	_compare(t, brain, perception, "killed target", false)

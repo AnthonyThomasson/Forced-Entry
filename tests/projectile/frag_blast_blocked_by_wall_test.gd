@@ -23,9 +23,9 @@ func configure(s: TestSetup) -> void:
 		{ "key": "west", "type": "living_room", "rect": Rect2(0, 0, 500, 500) },
 		{ "key": "east", "type": "kitchen", "rect": Rect2(500, 0, 500, 500) },
 	], [{ "pos": Vector2(900, 500), "width": 80.0 }])
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
-	s.actor(&"behind", &"puppet", Vector2(WALL_X + 40.0, 250), { "max_health": 100_000.0 })
-	s.actor(&"open", &"puppet", AIM + Vector2(0, -100), { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
+	s.actor(&"behind", &"puppet", Vector2(WALL_X + 40.0, 250), { "health:maximum": 100_000.0 })
+	s.actor(&"open", &"puppet", AIM + Vector2(0, -100), { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

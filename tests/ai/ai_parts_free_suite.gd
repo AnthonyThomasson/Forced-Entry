@@ -1,17 +1,19 @@
 extends UnitSuite
-## Native unit suite (pure logic): an NPC's AI frees itself once the NPC is freed. Its modules and
-## their parts hold no reference back to a `RefCounted` that holds them, so no `RefCounted` cycle
-## keeps any of it alive: the entry's leaves (`state`, `world`) and its ten parts (`claim`, ...,
-## `radio`, each handed the entry at the call) and the combat's throw part hold no owner, the
-## planner's walk, the perception's confinement, the controller's cadence, its decision job
-## (`decision_job.gd`, handed the perception, the planner and the cadence, and three reads as
-## callables) and the job's record (`decision_record.gd`) are data that hold none, and the other
-## parts of a node (the behaviour's, Locomotion's, the controller's, the perception's) hold it only
-## as a node. Every preset, instanced, put in the tree (its controller builds the AI in `_ready`)
-## and freed, leaves a `WeakRef` to each piece that reads null. Each NPC is made inside
-## `_built_then_freed`, so no temporary of the calling test still holds a piece. The doorway
-## geometry (`AgentEntry`) and its three parts (`posts`, `slots`, `layouts`, each handed it at the
-## call) free themselves the same way, both bare (as `PlayerStack` builds one) and an NPC's.
+## Native unit suite (pure logic): an NPC's AI frees itself once the NPC is freed. Its modules
+## and their parts hold no reference back to a `RefCounted` that holds them, so no `RefCounted`
+## cycle keeps any of it alive: the entry's leaves (`state`, `world`) and its ten parts (`claim`,
+## ..., `radio`, each handed the entry at the call), the behaviour's host (`behavior_host.gd`:
+## the body, perception, Locomotion, combat, watch and tuning its parts reach) and the combat's
+## throw part hold no owner, the planner's walk, the perception's confinement, the controller's
+## cadence, its decision job (`decision_job.gd`, handed the perception, the planner and the
+## cadence, and three reads as callables) and the job's record (`decision_record.gd`) are data
+## that hold none, and the other parts of a node (the behaviour's, Locomotion's, the
+## controller's, the perception's) hold it only as a node. Every preset, instanced, put in the
+## tree (its controller builds the AI in `_ready`) and freed, leaves a `WeakRef` to each piece
+## that reads null. Each NPC is made inside `_built_then_freed`, so no temporary of the calling
+## test still holds a piece. The doorway geometry (`AgentEntry`) and its three parts (`posts`,
+## `slots`, `layouts`, each handed it at the call) free themselves the same way, both bare (as
+## `PlayerStack` builds one) and an NPC's.
 
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
@@ -38,14 +40,15 @@ func _built_then_freed(path: String) -> Dictionary:
 func _held(controller: Node) -> Dictionary:
 	var behavior: Node = controller.get("_behavior")
 	var entry: Entry = behavior.get("entry_run").entry
-	var combat: RefCounted = behavior.get("_combat")
-	var loco: Node = behavior.get("_loco")
+	var host: RefCounted = behavior.get("host")
+	var combat: RefCounted = host.combat
+	var loco: Node = host.loco
 	var job: RefCounted = controller.get("_job")
 	var planner: Node = job.planner
 	var perception: Node = controller.get("_perception")
 	var pieces := {
 		"behavior": behavior, "behavior.task": behavior.get("task"),
-		"behavior.watch": behavior.get("_watch"),
+		"behavior.host": host, "behavior.watch": host.watch,
 		"behavior.fight": behavior.get("fight"), "behavior.errand": behavior.get("errand"),
 		"behavior.coverage": behavior.get("errand").coverage, "behavior.gait": behavior.get("gait"),
 		"behavior.grenades": behavior.get("grenades"), "behavior.orders": behavior.get("orders"),
@@ -59,6 +62,7 @@ func _held(controller: Node) -> Dictionary:
 		"combat": combat, "combat.throw": combat.get("throw"),
 		"loco": loco, "loco.crowd": loco.get("crowd"), "loco.give_way": loco.get("give_way"),
 		"loco.stall": loco.get("stall"), "loco.doors": loco.get("doors"),
+		"loco.walk": loco.get("walk"),
 		"planner": planner, "planner.walk": planner.get("_walk"), "controller.job": job,
 		"controller.job.last": job.last,
 		"controller.cadence": controller.get("_cadence"),
@@ -142,7 +146,7 @@ func test_a_doorway_geometry_and_its_parts_free_themselves() -> void:
 func test_every_npcs_ai_frees_itself_with_the_npc() -> void:
 	for path: String in NPCS:
 		var held := _built_then_freed(path)
-		assert_int(held.size()).is_equal(47)
+		assert_int(held.size()).is_equal(49)
 		for key: String in held:
 			var ref: WeakRef = held[key]
 			assert_object(ref).override_failure_message("%s: no %s" % [path, key]).is_not_null()

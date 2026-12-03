@@ -39,8 +39,8 @@ func configure(s: TestSetup) -> void:
 	var sofa := WorldGen.object_definition("sofa").duplicate()
 	sofa["size"] = Vector2(50, 120)
 	s.object(&"sofa", sofa, SOFA_AT, { "facing": Vector2.RIGHT })
-	s.actor(&"shooter", &"puppet", SHOOTER_AT, { "start_slot": 3, "max_health": 50.0 })
-	s.actor(&"target", &"puppet", TARGET_AT, { "max_health": 100_000.0 })
+	s.actor(&"shooter", &"puppet", SHOOTER_AT, { "start_slot": 3, "health:maximum": 50.0 })
+	s.actor(&"target", &"puppet", TARGET_AT, { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:
@@ -103,8 +103,8 @@ func _check_death_mid_rise(t: TestContext) -> void:
 	var shooter := t.actor(&"shooter")
 	if not await _start_a_rise(t):
 		return
-	shooter.take_damage(1000.0)
-	t.check(shooter.is_dead, "premise: it dies")
+	shooter.health.take_damage(1000.0)
+	t.check(shooter.health.is_dead, "premise: it dies")
 	t.check(not shooter.posture.is_rising(), "nothing of the rise is left on the corpse")
 	t.expect_eq(shooter.posture.pose(), BodyHeights.STAND, "which falls from standing")
 

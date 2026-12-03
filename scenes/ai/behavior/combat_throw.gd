@@ -7,6 +7,20 @@ extends RefCounted
 ## (`begin`, `step`, `released`, `end`). It lets the grenade go once the facing has settled as a
 ## shot's does (`Combat.faces`).
 
+## Where the throw in hand is (`stage`).
+enum Stage {
+	## No throw in hand.
+	IDLE,
+	## On the way to the throw spot, the gun still in hand.
+	WALK,
+	## Taking the grenade in hand and turning to the spot.
+	AIM,
+	## The hand drawn back.
+	WINDUP,
+	## The grenade has left the hand (or never will).
+	AWAY,
+}
+
 ## The combat module, whose facing test (`faces`, within its `AIM_TOLERANCE`) a throw is let go on.
 const Combat := preload("res://scenes/ai/behavior/combat.gd")
 ## Seconds a throw may take to start (the grenade in hand, the facing settled, the hand free) before
@@ -18,10 +32,8 @@ const RELEASE_CAP := 1.5
 ## (`AgentThrow.ARRIVAL_SLACK`; a stride short, a jamb can be in the way of it).
 const SPOT_REACH := 6.0
 
-## The throw in hand (`begin`): "" none, "walk" on the way to the throw spot (the gun still in
-## hand), "aim" taking the grenade and turning to the spot, "windup" the hand drawn back, "away" it
-## has left the hand (or never will).
-var stage := ""
+## The throw in hand (`begin`).
+var stage := Stage.IDLE
 ## The inventory slot of the grenade being thrown.
 var _slot := -1
 ## Where it is thrown to.
@@ -53,9 +65,9 @@ func bind(character: Node) -> void:
 
 ## Start a throw of the grenade in `grenade_slot` at world point `to`, let go no farther than
 ## `let_go` px from it (`AgentPerception.grenades.reach`). With a throw spot `throw_from`
-## (`Vector2.INF`: none) the thrower walks there first (`stage` "walk"), then throws from it.
+## (`Vector2.INF`: none) the thrower walks there first (`stage` `Stage.WALK`), then throws from it.
 func begin(grenade_slot: int, to: Vector2, let_go: float, throw_from := Vector2.INF) -> void:
-	stage = "aim" if throw_from == Vector2.INF else "walk"
+	stage = Stage.AIM if throw_from == Vector2.INF else Stage.WALK
 	_slot = grenade_slot
 	_spot = to
 	_from = throw_from
@@ -65,7 +77,7 @@ func begin(grenade_slot: int, to: Vector2, let_go: float, throw_from := Vector2.
 
 ## Forget a throw (a new order replaced it).
 func end() -> void:
-	stage = ""
+	stage = Stage.IDLE
 
 
 ## Carry the throw out one tick. With a throw spot, first walk all the way to it (`SPOT_REACH`) with
@@ -80,18 +92,18 @@ func step(delta: float) -> StringName:
 	_clock += delta
 	_character.movement.move_input = Vector2.ZERO
 	match stage:
-		"walk":
+		Stage.WALK:
 			if _character.inventory.item_count(_slot) <= 0:
-				stage = "away"
+				stage = Stage.AWAY
 				return &"failed"
 			if not _loco.reached(_from, SPOT_REACH):
 				_loco.move_to(_from, SPOT_REACH)
 				return &""
-			stage = "aim"
+			stage = Stage.AIM
 			_clock = 0.0
-		"aim":
+		Stage.AIM:
 			if _character.inventory.item_count(_slot) <= 0 or _clock > START_CAP:
-				stage = "away"
+				stage = Stage.AWAY
 				return &"failed"
 			_character.inventory.select_slot(_slot)
 			_character.movement.aim_point = _spot
@@ -101,12 +113,12 @@ func step(delta: float) -> StringName:
 			if _character.inventory.current_slot() == _slot and Combat.faces(_character, _spot):
 				_before = _character.inventory.item_count(_slot)
 				if _character.weapon.shoot():
-					stage = "windup"
+					stage = Stage.WINDUP
 					_clock = 0.0
-		"windup":
+		Stage.WINDUP:
 			_character.movement.aim_point = _spot
 			if _clock > RELEASE_CAP:
-				stage = "away"
+				stage = Stage.AWAY
 				return &"failed"  # The wind-up was cut short (it died, or put the grenade away).
 	return &""
 
@@ -114,8 +126,8 @@ func step(delta: float) -> StringName:
 ## Whether the grenade being thrown has left the hand since the last call (true once): the end of
 ## the wind-up. The gun is taken back in hand then (a last grenade empties its slot by itself).
 func released() -> bool:
-	if stage != "windup" or _character.inventory.item_count(_slot) >= _before:
+	if stage != Stage.WINDUP or _character.inventory.item_count(_slot) >= _before:
 		return false
-	stage = "away"
+	stage = Stage.AWAY
 	_character.inventory.select_slot(_character.inventory.gun_slot())
 	return true

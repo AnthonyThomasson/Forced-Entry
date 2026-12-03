@@ -107,10 +107,10 @@ func _check_gone(t: TestContext) -> void:
 	var orphan: EscapeSearch = freed_known.get("_searches").get(freed_grenade.get_instance_id())
 	if not t.require(search != null and orphan != null, "set-up: both began a search"):
 		return
-	t.actor(&"doomed").take_damage(1_000_000.0)
+	t.actor(&"doomed").health.take_damage(1_000_000.0)
 	t.actor(&"freed").queue_free()
 	await t.frames(2)
-	if not t.require(t.actor(&"doomed").is_dead, "set-up: the NPC died"):
+	if not t.require(t.actor(&"doomed").health.is_dead, "set-up: the NPC died"):
 		return
 	var npc := t.actor(&"npc")
 	EscapePool.serve(TwinSpace.space_of(npc), NavWorld.map_of(npc))

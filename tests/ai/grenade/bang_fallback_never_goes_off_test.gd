@@ -27,7 +27,7 @@ func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	Bang.rules(s)
 	s.actor(&"a", &"invader", Bang.A_AT)
-	s.actor(&"mate", &"puppet", Bang.B_AT, { "faction": &"invader", "max_health": 1_000_000.0 })
+	s.actor(&"mate", &"puppet", Bang.B_AT, { "faction": &"invader", "health:maximum": 1_000_000.0 })
 
 
 func run(t: TestContext) -> void:

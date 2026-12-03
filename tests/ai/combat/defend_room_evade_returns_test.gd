@@ -38,18 +38,18 @@ func configure(s: TestSetup) -> void:
 	Maps.box_room(s)
 	s.von_script([])
 	s.switch(&"ai.hostile_on_trespass", false)
-	s.actor(&"d", &"defender", D_AT, { "max_health": 1_000_000.0 })
+	s.actor(&"d", &"defender", D_AT, { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"lead",
 		&"puppet",
 		Vector2(560, 280),
-		{ "faction": &"household", "max_health": 1_000_000.0 },
+		{ "faction": &"household", "health:maximum": 1_000_000.0 },
 	)
 	s.actor(
 		&"thrower",
 		&"puppet",
 		THROWER_AT,
-		{ "faction": &"invader", "max_health": 1_000_000.0, "movement:aim_point": LANDING },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0, "movement:aim_point": LANDING },
 	)
 	s.squads({ "human": &"lead" })
 
@@ -106,7 +106,7 @@ func _driven_out(t: TestContext, d: Node) -> bool:
 					+ "it stayed at %s)") % str(d.global_position.round()),
 	):
 		return false
-	t.check(not d.is_dead, "it survived the burst")
+	t.check(not d.health.is_dead, "it survived the burst")
 	return true
 
 

@@ -61,9 +61,9 @@ func configure(s: TestSetup) -> void:
 	Pocket.layout(s, true)
 	Entry.rules(s, DOOR)
 	Entry.npc(s, &"walker", START)
-	s.actor(&"p1", &"puppet", SLOT_1, { "faction": &"invader", "max_health": 1.0e6 })
-	s.actor(&"p2", &"puppet", SLOT_2, { "faction": &"invader", "max_health": 1.0e6 })
-	s.actor(&"p3", &"puppet", WAIT_3, { "faction": &"invader", "max_health": 1.0e6 })
+	s.actor(&"p1", &"puppet", SLOT_1, { "faction": &"invader", "health:maximum": 1.0e6 })
+	s.actor(&"p2", &"puppet", SLOT_2, { "faction": &"invader", "health:maximum": 1.0e6 })
+	s.actor(&"p3", &"puppet", WAIT_3, { "faction": &"invader", "health:maximum": 1.0e6 })
 
 
 func run(t: TestContext) -> void:

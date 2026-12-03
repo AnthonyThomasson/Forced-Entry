@@ -5,7 +5,7 @@
 `gap()`, `is_down()`, `angle()`, `leaf_pose(angle)`, `leaf_size()`, `width`, `swing_into` and `latch_side_spot(from)` duck-typed, and
 asks `character.use.doors.reaches(door)` (interface 24).
 
-- **When.** Every walk of every primitive is a `move_to`, which asks `leaves.work(delta)` after `_check`. It reads the agent's path for
+- **When.** Every walk of every primitive is a `move_to`, which asks `leaves.work(delta)` after `check`. It reads the agent's path for
   the next `LOOKAHEAD` (90 px) and finds the first door whose doorway segment (`leaf_pose(0.0)`, `width`) the path crosses and that is an
   obstacle (`_no_obstacle` false): not down, not carved at its open stop (`NavBuilder.leaf_in_map(door)`, interface 9: the walk already
   goes round it) and not open by a clean gap (`_clean_gap`: `gap()` at least the body, the leaf's thickness and `GAP_SLACK` 4 px each

@@ -46,7 +46,7 @@
    meets: `{}` or `{ stop_power, penetration, material, color, blunt, reduction, blast, plate }`), `wear(zone, side, damage)`, `weight()`,
    `look(style)`, `view()` (for the UI) and `revision` (bumped by every change; the art watches it).
 
-   **The character API an item may call:** `facing`, `is_dead`, `inventory.current_item()` (a grenade drops its windup on death or a switch), `anatomy.hands.punch(hand)` / `punch_amount(hand)` (0..1; a long gun swings round by it) / `hand_position(hand)`
+   **The character API an item may call:** `facing`, `health.is_dead`, `inventory.current_item()` (a grenade drops its windup on death or a switch), `anatomy.hands.punch(hand)` / `punch_amount(hand)` (0..1; a long gun swings round by it) / `hand_position(hand)`
    (local) / `world(hand)`, `weapon.muzzle_origin(hand)`, `world_root()` (the AI too: the group `characters` is under it), `report_shot(body, dmg)`, `weapon.kick(hand, strength := 1.0)`, `weapon.facing()` (the drawn
    direction, trailing the aim), `weapon.aim_target()` (a grenade's aim), `weapon.shot_direction(hand)` (a round's zeroed, swayed plan direction), `weapon.aim_sway()`
    (rad, stun), `weapon.one_handed()` (blind: a gun's round adds its row's `one_hand_spread_deg`),

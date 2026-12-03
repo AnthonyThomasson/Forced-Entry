@@ -37,15 +37,15 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.von_script([{ "pick": "combat" }, { "pick": "retreat" }, { "pick": "fall_ally_ally" }])
 	# Unkillable: the premise is the retreat, not the fight.
-	s.actor(&"inv", &"invader", START, { "max_health": 1_000_000.0, "facing": Vector2.RIGHT })
-	s.actor(&"ally", &"puppet", ALLY, { "faction": &"invader", "max_health": 1_000_000.0 })
+	s.actor(&"inv", &"invader", START, { "health:maximum": 1_000_000.0, "facing": Vector2.RIGHT })
+	s.actor(&"ally", &"puppet", ALLY, { "faction": &"invader", "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"tgt",
 		&"puppet",
 		HOSTILE,
 		{
 			"faction": &"household",
-			"max_health": 1_000_000.0,
+			"health:maximum": 1_000_000.0,
 			"movement:aim_point": START,
 			"facing": Vector2.LEFT,
 		},

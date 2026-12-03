@@ -64,8 +64,8 @@ func configure(s: TestSetup) -> void:
 		s.object(StringName("counter_%d" % i), "kitchen_counter", ROW[i], { "rotated": true })
 	Entry.rules(s, DOOR)
 	Entry.npc(s, &"walker", START)
-	s.actor(&"mate", &"puppet", GAP, { "faction": &"invader", "max_health": 1.0e6 })
-	s.actor(&"far_mate", &"puppet", FAR_MATE, { "faction": &"invader", "max_health": 1.0e6 })
+	s.actor(&"mate", &"puppet", GAP, { "faction": &"invader", "health:maximum": 1.0e6 })
+	s.actor(&"far_mate", &"puppet", FAR_MATE, { "faction": &"invader", "health:maximum": 1.0e6 })
 
 
 ## Whether the teammate in the gap steps aside once the invader has been held `HELD_S` (the cap case

@@ -77,7 +77,7 @@ func configure(s: TestSetup) -> void:
 	s.object(&"desk", "desk", Vector2(250, 250))
 	# Close to the thrower: the highest arc (90 px) is over its 78 only near the start.
 	s.object(&"wardrobe", "wardrobe", Vector2(160, 450))
-	s.actor(&"thrower", &"puppet", THROWER_AT, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", THROWER_AT, { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

@@ -34,11 +34,11 @@ func configure(s: TestSetup) -> void:
 			{
 				"start_slot": lane[1], "inventory:start_rounds": 2,
 				"weapon:ammo:spare_magazine_types": [lane[2]],
-				"max_health": 400.0,
+				"health:maximum": 400.0,
 			},
 		)
 		s.actor(StringName("%s_target" % lane[0]), &"puppet", Vector2(650, lane[3]),
-			{ "start_slot": 1, "faction": &"invader", "max_health": 4000.0 })
+			{ "start_slot": 1, "faction": &"invader", "health:maximum": 4000.0 })
 
 
 func run(t: TestContext) -> void:

@@ -155,7 +155,7 @@ func process_callout(data: Dictionary) -> void:
 	if (speaker == perception._character
 			or not speaker is Node
 			or not is_instance_valid(speaker)
-			or speaker.get("is_dead") == true):
+			or ("health" in speaker and speaker.health.is_dead)):
 		return
 	if not perception.contacts.hostility.is_ally(data.get("faction", &"")):
 		return
@@ -226,7 +226,8 @@ func callouts() -> Array:
 	var out: Array = []
 	for rec in perception._memory.recall_aged(&"heard_callout"):
 		var speaker = rec["data"].get("speaker")
-		if not is_instance_valid(speaker) or (speaker as Node).get("is_dead") == true:
+		if (not is_instance_valid(speaker)
+				or ("health" in (speaker as Node) and (speaker as Node).health.is_dead)):
 			continue
 		var c: Dictionary = rec["data"].duplicate()
 		c["age"] = rec["age"]

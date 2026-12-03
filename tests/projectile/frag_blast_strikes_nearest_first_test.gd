@@ -32,7 +32,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 1000))
 	s.switch(&"nav.rebake", false)
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
 	for c: Array in CHAIRS:
 		s.object(c[0], "chair", AIM + Vector2.from_angle(deg_to_rad(c[2])) * c[1])
 

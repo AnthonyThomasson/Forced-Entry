@@ -98,7 +98,7 @@ func _reference(contacts: RefCounted, perception: Node, memory: RefCounted) -> A
 			continue
 		var data: Dictionary = rec["data"]
 		var node = data.get("node")
-		if not is_instance_valid(node) or node.get("is_dead") == true:
+		if not is_instance_valid(node) or ("health" in node and node.health.is_dead):
 			continue
 		var contact := data.duplicate()
 		contact["age"] = rec["age"]

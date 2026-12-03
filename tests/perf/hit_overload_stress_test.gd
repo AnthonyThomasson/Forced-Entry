@@ -28,7 +28,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"physics.debris", true)
 	s.switch(&"nav.rebake", false)
 	s.object(&"chair", "chair", Vector2(200, 200))
-	s.actor(&"victim", &"puppet", Vector2(500, 200), { "max_health": 1_000_000.0 })
+	s.actor(&"victim", &"puppet", Vector2(500, 200), { "health:maximum": 1_000_000.0 })
 
 
 func _hit(at: Vector2, i: int, source: Node) -> HitInfo:
@@ -50,7 +50,7 @@ func run(t: TestContext) -> void:
 		for k in HITS_PER_FRAME:
 			var i := frame * HITS_PER_FRAME + k
 			chair.take_hit(_hit(chair.global_position, i, null))
-			victim.take_hit(_hit(victim.global_position, i, null))
+			victim.health.take_hit(_hit(victim.global_position, i, null))
 	var stats := await Perf.frame_stats(t, FRAMES, land)
 	Perf.within_frames(t, "hit overload", stats)
 
@@ -65,4 +65,4 @@ func run(t: TestContext) -> void:
 		live <= BLOOD_SPLAT_LIMIT,
 		"live blood splats: %d, limit %d" % [live, BLOOD_SPLAT_LIMIT],
 	)
-	t.check(not victim.is_dead, "the victim survived the hits")
+	t.check(not victim.health.is_dead, "the victim survived the hits")

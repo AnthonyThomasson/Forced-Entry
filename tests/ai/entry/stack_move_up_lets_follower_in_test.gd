@@ -40,15 +40,15 @@ func configure(s: TestSetup) -> void:
 	Pocket.layout(s)
 	s.von_down()
 	s.switch(&"ai.hostile_on_trespass", false)
-	s.actor(&"near", &"invader", Pocket.NEAR, { "max_health": 1_000_000.0 })
-	s.actor(&"wrong", &"invader", Pocket.WRONG, { "max_health": 1_000_000.0 })
-	s.actor(&"far", &"invader", Pocket.FAR, { "max_health": 1_000_000.0 })
-	s.actor(&"beyond", &"invader", Pocket.BEYOND, { "max_health": 1_000_000.0 })
+	s.actor(&"near", &"invader", Pocket.NEAR, { "health:maximum": 1_000_000.0 })
+	s.actor(&"wrong", &"invader", Pocket.WRONG, { "health:maximum": 1_000_000.0 })
+	s.actor(&"far", &"invader", Pocket.FAR, { "health:maximum": 1_000_000.0 })
+	s.actor(&"beyond", &"invader", Pocket.BEYOND, { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"lead",
 		&"puppet",
 		Vector2(-900, 300),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 	s.squads({ "human": &"lead" })
 

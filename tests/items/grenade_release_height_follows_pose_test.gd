@@ -27,8 +27,8 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 600, 500))
 	s.switch(&"nav.rebake", false)
 	s.set_static(CharacterPostureConfig, &"change_time", 0.0)
-	s.actor(&"stander", &"puppet", STAND_AT, { "max_health": 100_000.0 })
-	s.actor(&"ducker", &"puppet", DUCK_AT, { "max_health": 100_000.0 })
+	s.actor(&"stander", &"puppet", STAND_AT, { "health:maximum": 100_000.0 })
+	s.actor(&"ducker", &"puppet", DUCK_AT, { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

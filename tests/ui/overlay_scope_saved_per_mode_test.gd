@@ -80,7 +80,7 @@ func _launch_endless(t: TestContext) -> void:
 	t.expect_eq(_shown(world), ["household"], "and the bar's new scope shows at once")
 	for npc in _npcs(world):
 		if npc.faction == &"household":
-			npc.take_damage(1.0e9)
+			npc.health.take_damage(1.0e9)
 			break
 	var next: Node = await _await_world(t, main, world.get_instance_id())
 	if next == null:

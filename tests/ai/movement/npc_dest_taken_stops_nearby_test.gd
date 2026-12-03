@@ -32,7 +32,12 @@ func configure(s: TestSetup) -> void:
 	Maps.house(s)
 	s.von_script([{ "pick": "enter" }, { "pick": Entry.BACK["id"] }])
 	s.actor(&"inv", &"invader", START)
-	s.actor(&"mate", &"puppet", Vector2(1000, 450), { "faction": &"invader", "max_health": 1.0e6 })
+	s.actor(
+		&"mate",
+		&"puppet",
+		Vector2(1000, 450),
+		{ "faction": &"invader", "health:maximum": 1.0e6 },
+	)
 
 
 func run(t: TestContext) -> void:

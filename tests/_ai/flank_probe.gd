@@ -31,7 +31,7 @@ static func target(
 ) -> void:
 	var p := {
 		"faction": &"household",
-		"max_health": 1_000_000.0,
+		"health:maximum": 1_000_000.0,
 		"movement:aim_point": look_at,
 		"facing": (look_at - pos).normalized(),
 	}
@@ -183,7 +183,7 @@ static func side_point(tpos: Vector2, facing: Vector2, side: String, dist := 220
 ## An ally of the NPC (same faction as the invader preset) standing at `pos`, for seen-ally and
 ## radio tests. `props` merge over the defaults.
 static func ally(s: TestSetup, id: StringName, pos: Vector2, props: Dictionary = {}) -> void:
-	var p := { "faction": &"invader", "max_health": 1_000_000.0 }
+	var p := { "faction": &"invader", "health:maximum": 1_000_000.0 }
 	p.merge(props, true)
 	s.actor(id, &"puppet", pos, p)
 

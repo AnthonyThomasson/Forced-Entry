@@ -221,9 +221,9 @@ func _check_death(t: TestContext) -> void:
 	var rig = gunner.anatomy.rig()
 	for j in joints:
 		before[j] = rig.point(j)
-	gunner.take_damage(500.0)
+	gunner.health.take_damage(500.0)
 	t.require(
-		gunner.is_dead and gunner.anatomy.ragdoll != null,
+		gunner.health.is_dead and gunner.anatomy.ragdoll != null,
 		"the gunner dies and starts to fall",
 	)
 	for j in joints:

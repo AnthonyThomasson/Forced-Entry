@@ -92,7 +92,7 @@ func run(t: TestContext) -> void:
 
 ## Whether `civ` is walking calmly now.
 static func _walks(civ: Node2D) -> bool:
-	return (not civ.is_dead
+	return (not civ.health.is_dead
 			and not civ.movement.is_running()
 			and civ.posture.stance() == &"stand"
 			and civ.movement.velocity.length() > WALKING)
@@ -100,7 +100,7 @@ static func _walks(civ: Node2D) -> bool:
 
 ## Whether `civ` is running now, which a civilian does only in flight.
 static func _runs(civ: Node2D) -> bool:
-	return not civ.is_dead and civ.movement.is_running()
+	return not civ.health.is_dead and civ.movement.is_running()
 
 
 ## A pistol's `shot` event (interface 10) beside `civ`.

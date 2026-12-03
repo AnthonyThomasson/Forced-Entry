@@ -82,7 +82,7 @@ func run(t: TestContext) -> void:
 	)
 	if not t.require(not order.is_empty(), "the squad posts the stack order (issue)"):
 		return
-	t.actor(&"lead").take_damage(1.0e9)
+	t.actor(&"lead").health.take_damage(1.0e9)
 	if not t.require(
 			squad.leader() == t.actor(&"joiner"),
 			"set-up: the human leader is killed and the sergeant, the joiner, leads (LD4; %s)"

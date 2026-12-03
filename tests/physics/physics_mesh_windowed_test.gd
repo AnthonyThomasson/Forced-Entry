@@ -156,7 +156,7 @@ func get_tree_floors(world: Node) -> Array[Node]:
 
 ## The character dead: splats at once, its pool filling.
 func _bleed(t: TestContext, victim: Node2D) -> void:
-	victim.take_damage(1000.0)
+	victim.health.take_damage(1000.0)
 	await t.until(func(): return victim.anatomy.ragdoll.is_settled(), 8.0)
 	t.check(
 		await t.until(func(): return _layer.pools.builds > 0, 15.0, "a pool begins"),
@@ -224,6 +224,6 @@ func _hide_walls(world: Node, mirror: MeshCarrier) -> void:
 ## The first living character the match built.
 func _first_character(world: Node) -> Node2D:
 	for body: Node in PlanProbe.characters_under(world):
-		if not body.get("is_dead"):
+		if not body.health.is_dead:
 			return body as Node2D
 	return null

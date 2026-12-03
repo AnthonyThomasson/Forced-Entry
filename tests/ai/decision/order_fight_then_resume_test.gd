@@ -32,18 +32,18 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
-	s.actor(&"d", &"defender", Maps.KITCHEN_CENTRE, { "max_health": 1_000_000.0 })
+	s.actor(&"d", &"defender", Maps.KITCHEN_CENTRE, { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"boss",
 		&"puppet",
 		Vector2(300, 415),
-		{ "faction": &"household", "max_health": 1_000_000.0 },
+		{ "faction": &"household", "health:maximum": 1_000_000.0 },
 	)
 	s.actor(
 		&"shooter",
 		&"puppet",
 		AWAY,
-		{ "faction": &"invader", "start_slot": 3, "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "start_slot": 3, "health:maximum": 1_000_000.0 },
 	)
 	s.squads({ "human": &"boss" })
 

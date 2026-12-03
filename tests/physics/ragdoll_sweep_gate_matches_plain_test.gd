@@ -100,8 +100,8 @@ func _fall(
 	hit.direction = blow
 	hit.damage = 1000.0
 	hit.height = 50.0
-	character.take_hit(hit)
-	if not character.is_dead or character.anatomy.ragdoll == null:
+	character.health.take_hit(hit)
+	if not character.health.is_dead or character.anatomy.ragdoll == null:
 		character.free()
 		return { "samples": [], "queries": null, "sweeps": null }
 	var body: Ragdoll = character.anatomy.ragdoll.body

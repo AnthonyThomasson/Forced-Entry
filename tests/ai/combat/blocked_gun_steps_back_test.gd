@@ -31,7 +31,7 @@ func configure(s: TestSetup) -> void:
 		&"defender",
 		&"defender",
 		Vector2(300, 250),
-		{ "start_slot": RIFLE_SLOT, "movement:speed": 0.0, "max_health": 400.0 },
+		{ "start_slot": RIFLE_SLOT, "movement:speed": 0.0, "health:maximum": 400.0 },
 	)
 	# A shelf as wide as a chair (28 px), tall enough to be against a rifle held standing (a chair's
 	# back is under the muzzle: the barrel passes over it, as it should), whose north edge (y = 254)
@@ -44,7 +44,7 @@ func configure(s: TestSetup) -> void:
 		&"intruder",
 		&"puppet",
 		Vector2(750, 250),
-		{ "start_slot": 1, "faction": &"invader", "max_health": 400.0 },
+		{ "start_slot": 1, "faction": &"invader", "health:maximum": 400.0 },
 	)
 
 
@@ -72,14 +72,14 @@ func run(t: TestContext) -> void:
 			backed_off = true
 	t.check(backed_off, "while blocked, it steps back (drives away from its aim)")
 	t.expect_eq(defender.weapon.ammo.rounds(RIFLE_SLOT), rounds, "and it fires no round meanwhile")
-	t.check(intruder.health == intruder.max_health, "the intruder is untouched")
+	t.check(intruder.health.current == intruder.health.maximum, "the intruder is untouched")
 
 	# Free to move: it backs off, the barrel clears, and it shoots the intruder.
 	defender.movement.speed = 150.0
-	t.check(await t.until(func(): return intruder.health < intruder.max_health, 14.0),
+	t.check(await t.until(func(): return intruder.health.current < intruder.health.maximum, 14.0),
 		"once it can move it clears the chair and wounds the intruder (%.0f / %.0f)" % [
-			intruder.health,
-			intruder.max_health,
+			intruder.health.current,
+			intruder.health.maximum,
 		])
 	t.check(defender.weapon.ammo.rounds(RIFLE_SLOT) < rounds, "the rifle fired")
 

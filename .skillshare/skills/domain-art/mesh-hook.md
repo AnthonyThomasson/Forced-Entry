@@ -38,7 +38,7 @@ viewport camera reaches that sphere, asked again after the camera rig moves (`Me
 
 - **A mesh unique to one node** (a dented panel, a posed limb) is `MeshKit.build()` straight into `MeshNodes.instance`, freed with its node: only meshes many pieces share go through `MeshCache`
   (bounded by `MeshKitConfig.cache_limit`, the one asked for longest ago dropped), and a decal's material and texture go with its last decal.
-- **Death.** A carried body with a `died` signal has its mesh hidden and no longer looked at when it dies (it stays on its twin). A mesh node with `on_body_died(body: Node2D) -> bool` decides: true keeps it shown and
+- **Death.** A carried body with a `health.died` signal has its mesh hidden and no longer looked at when it dies (it stays on its twin). A mesh node with `on_body_died(body: Node2D) -> bool` decides: true keeps it shown and
   shown (and `mirror_update` running), so the same mesh can switch to a dead pose: Character's `BodyMesh` does, following the 2D ragdoll's joints. A separate set of parts is a group `track_group`ed by the follower with
   their own builder.
 - **Reparenting.** A tracked node (the follower's `track`, `track_group`) survives `reparent` or a `remove_child` and re-add: out of the tree its mesh is hidden and not followed; back in, shown and placed. Freed out

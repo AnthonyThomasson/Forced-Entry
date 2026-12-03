@@ -17,7 +17,7 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 800, 400))
 	s.set_static(BallisticsPenetrationConfig, "blood_carry_distance", 500.0)
 	s.actor(&"shooter", &"puppet", Vector2(300, 200), { "start_slot": 3 })
-	s.actor(&"target", &"puppet", Vector2(600, 200), { "max_health": 400.0 })
+	s.actor(&"target", &"puppet", Vector2(600, 200), { "health:maximum": 400.0 })
 
 
 ## The arena's wall nodes (anything with wall segments).

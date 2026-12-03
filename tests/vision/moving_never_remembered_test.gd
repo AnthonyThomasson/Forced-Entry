@@ -38,8 +38,8 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"vision.enabled", true)
 	s.object(&"wardrobe", "wardrobe", Vector2(300, 100))
 	s.actor(&"you", &"player", Vector2(150, 350))
-	s.actor(&"shooter", &"puppet", Vector2(600, 350), { "max_health": 100_000.0 })
-	s.actor(&"victim", &"puppet", Vector2(1000, 350), { "max_health": 100_000.0 })
+	s.actor(&"shooter", &"puppet", Vector2(600, 350), { "health:maximum": 100_000.0 })
+	s.actor(&"victim", &"puppet", Vector2(1000, 350), { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

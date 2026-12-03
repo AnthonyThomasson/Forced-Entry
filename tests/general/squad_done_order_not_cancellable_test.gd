@@ -97,7 +97,7 @@ func _check_progress(t: TestContext, squad: Node, order: Dictionary) -> void:
 ## The refused one (`t2`) dies: it holds nothing any more, and the `menu` leaves it out.
 func _check_refused_dies(t: TestContext, menu: Node) -> void:
 	var t2 := t.actor(&"t2")
-	t2.take_damage(t2.max_health * 2.0)
+	t2.health.take_damage(t2.health.maximum * 2.0)
 	await t.frames(1)
 	menu.open_at(CLICK)
 	await t.frames(1)

@@ -51,16 +51,16 @@ func configure(s: TestSetup) -> void:
 	twin.erase("anchored")
 	for strike: Array in STRIKES:
 		var id: StringName = strike[0]
-		s.actor(id, &"puppet", strike[1], { "start_slot": strike[2], "max_health": 100_000.0 })
+		s.actor(id, &"puppet", strike[1], { "start_slot": strike[2], "health:maximum": 100_000.0 })
 		s.object(id, POST, strike[3])
 		s.actor(
 			_twin(id),
 			&"puppet",
 			strike[4],
-			{ "start_slot": strike[2], "max_health": 100_000.0 },
+			{ "start_slot": strike[2], "health:maximum": 100_000.0 },
 		)
 		s.object(_twin(id), twin, strike[5])
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
 	s.object(&"blast", POST, AIM + Vector2(0, -90))
 	s.object(_twin(&"blast"), twin, AIM + Vector2(0, 90))
 

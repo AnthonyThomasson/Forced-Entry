@@ -37,7 +37,7 @@ func _init(locomotion: Node) -> void:
 ## (`movement.move_input` set) it compares displacement over `WINDOW`; a speed under `SPEED` grows
 ## `_stalled_for`. Nothing reacts to it — `debug_progress()` exposes it to the stuck overlay.
 func sample(delta: float) -> void:
-	var character: Node = loco._character
+	var character: Node = loco.walk.character
 	var here: Vector2 = character.global_position
 	_trail_clock += delta
 	if _trail_clock >= TRAIL_STEP:

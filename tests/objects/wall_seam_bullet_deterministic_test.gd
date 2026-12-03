@@ -31,8 +31,8 @@ func configure(s: TestSetup) -> void:
 	for gun: StringName in straight:
 		straight[gun]["spread_deg"] = 0.0
 	s.set_static(GunConfig, "guns", straight)
-	s.actor(&"w", &"puppet", Vector2(250, 150), { "start_slot": 3, "max_health": 1_000_000.0 })
-	s.actor(&"e", &"puppet", Vector2(550, 150), { "start_slot": 3, "max_health": 1_000_000.0 })
+	s.actor(&"w", &"puppet", Vector2(250, 150), { "start_slot": 3, "health:maximum": 1_000_000.0 })
+	s.actor(&"e", &"puppet", Vector2(550, 150), { "start_slot": 3, "health:maximum": 1_000_000.0 })
 
 
 func run(t: TestContext) -> void:

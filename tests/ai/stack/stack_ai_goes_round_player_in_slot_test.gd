@@ -52,7 +52,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"worldgen.doors", false)
 	Maps.house(s, false)
 	Entry.rules(s, Entry.BACK)
-	s.actor(&"me", &"player", HUMAN_START, { "max_health": 1_000_000.0 })
+	s.actor(&"me", &"player", HUMAN_START, { "health:maximum": 1_000_000.0 })
 	s.declared_match({
 		"defenders": { "count": 0 },
 		"invaders": { "at": [AI_START] },

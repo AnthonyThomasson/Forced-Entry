@@ -237,7 +237,7 @@ func _status(reloading: bool) -> Array:
 	var status: Array = []
 	if controller._perception.under_fire():
 		status.append("under fire")
-	var dmg: float = controller._character.damage_taken()
+	var dmg: float = controller._character.health.damage_taken()
 	if dmg >= controller.tuning.context.critical_threshold:
 		status.append("badly wounded")
 	elif dmg >= controller.tuning.context.hurt_threshold:

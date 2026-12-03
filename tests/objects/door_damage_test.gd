@@ -71,7 +71,7 @@ func configure(s: TestSetup) -> void:
 	s.actor(&"kicker", &"puppet", Vector2(425, 250))
 	s.actor(&"puncher", &"puppet", Vector2(431, 400), { "start_slot": 2 })
 	s.actor(&"steel_kicker", &"puppet", Vector2(425, 700))
-	s.actor(&"thrower", &"puppet", Vector2(1980, 200), { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", Vector2(1980, 200), { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

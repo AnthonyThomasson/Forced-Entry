@@ -39,10 +39,10 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 700))
 	s.object(&"couch_n", "sofa", COUCH_N)
 	s.object(&"couch_s", "sofa", COUCH_S)
-	s.actor(&"thrower", &"puppet", FROM, { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", FROM, { "health:maximum": 100_000.0 })
 	# Crouched in the corner until the grenade has landed, then stood in place.
-	s.actor(&"against", &"puppet", Vector2(940, 60), { "max_health": 100_000.0 })
-	s.actor(&"behind", &"puppet", Vector2(940, 100), { "max_health": 100_000.0 })
+	s.actor(&"against", &"puppet", Vector2(940, 60), { "health:maximum": 100_000.0 })
+	s.actor(&"behind", &"puppet", Vector2(940, 100), { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

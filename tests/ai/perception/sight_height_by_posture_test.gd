@@ -57,8 +57,8 @@ func configure(s: TestSetup) -> void:
 			"weapon:ammo:spare_magazine_types": [],
 		},
 	)
-	s.actor(&"over_table", &"puppet", BEHIND_TABLE, { "max_health": 100_000.0 })
-	s.actor(&"over_sofa", &"puppet", BEHIND_SOFA, { "max_health": 100_000.0 })
+	s.actor(&"over_table", &"puppet", BEHIND_TABLE, { "health:maximum": 100_000.0 })
+	s.actor(&"over_sofa", &"puppet", BEHIND_SOFA, { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

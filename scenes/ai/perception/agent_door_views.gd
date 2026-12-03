@@ -423,7 +423,7 @@ func _round(
 	var path: PackedVector2Array = way["path"]
 	# The walk's length: the route, and the steps onto it and on from its end to `to` (a goal by a
 	# view's edge lies off the avoid map, and the walk's last stretch is on the plain map,
-	# `Locomotion._last_stretch`), so it is not read as shorter than the plain way it goes round.
+	# `Locomotion.last_stretch`), so it is not read as shorter than the plain way it goes round.
 	var length := (from.distance_to(path[0]) + NavBuilder.path_length(path)
 			+ path[path.size() - 1].distance_to(to))
 	if length > cap:

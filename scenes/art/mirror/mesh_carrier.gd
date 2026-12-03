@@ -473,10 +473,10 @@ func _watch(body: Node) -> void:
 	var leaving := _on_body_exiting.bind(body)
 	if not body.tree_exiting.is_connected(leaving):
 		body.tree_exiting.connect(leaving)
-	if body.has_signal(&"died"):
+	if "health" in body:
 		var dying := _on_body_died.bind(body)
-		if not body.is_connected(&"died", dying):
-			body.connect(&"died", dying)
+		if not body.health.died.is_connected(dying):
+			body.health.died.connect(dying)
 
 
 ## A carried body leaves the tree: its meshes go.

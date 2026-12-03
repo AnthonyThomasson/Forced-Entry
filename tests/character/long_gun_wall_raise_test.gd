@@ -28,7 +28,7 @@ func configure(s: TestSetup) -> void:
 	s.actor(&"rifle_free", &"puppet", Vector2(300, 400), { "start_slot": 6 })
 	# A rifle with a person right in front of its barrel, and nothing else near.
 	s.actor(&"rifle_person", &"puppet", Vector2(400, 500), { "start_slot": 6 })
-	s.actor(&"bystander", &"puppet", Vector2(360, 500), { "max_health": 400.0 })
+	s.actor(&"bystander", &"puppet", Vector2(360, 500), { "health:maximum": 400.0 })
 	# A rifle against the east wall (its face is at x = 794), facing east as every character does
 	# until it is told otherwise, that is told to shoot on its very first frame.
 	s.actor(&"rifle_first", &"puppet", Vector2(770, 300), { "start_slot": 6 })

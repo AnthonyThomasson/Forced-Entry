@@ -39,12 +39,12 @@ func configure(s: TestSetup) -> void:
 	Maps.house(s, true)
 	s.von_down()
 	s.switch(&"ai.hostile_on_trespass", false)
-	s.actor(&"outside", &"invader", Vector2(1000, 300), { "max_health": 1_000_000.0 })
+	s.actor(&"outside", &"invader", Vector2(1000, 300), { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"lead",
 		&"puppet",
 		Vector2(1400, 800),
-		{ "faction": &"invader", "max_health": 1_000_000.0 },
+		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 	s.squads({ "human": &"lead" })
 

@@ -9,7 +9,7 @@ extends GameTest
 ## spot offered. Two invaders are ordered (quiet, hold for go) to stack on the bare Terrace house's
 ## back door from its north side, their leader a puppet human far off in the garden; once both
 ## stand ready, a defender in the kitchen fires at them through the doorway. Premises: the members
-## and the defender are never killed (`max_health`), so the stack stays held through the fight;
+## and the defender are never killed (`health:maximum`), so the stack stays held through the fight;
 ## the members know the house (`familiar_with_house`), as one that has been round it in the fight
 ## knows the rooms beyond the kitchen (the flake's member had, by the front door).
 
@@ -43,8 +43,8 @@ func configure(s: TestSetup) -> void:
 	s.von_script([{ "pick": "combat" }, { "pick": "retreat" }])
 	# Never killed (premise): the stack stays held through the fight. Familiar with the house
 	# (premise): the rooms beyond the kitchen are known, so a retreat there could be offered.
-	s.actor(&"a", &"invader", Vector2(960, 60), { "max_health": 1_000_000.0 })
-	s.actor(&"b", &"invader", Vector2(985, 110), { "max_health": 1_000_000.0 })
+	s.actor(&"a", &"invader", Vector2(960, 60), { "health:maximum": 1_000_000.0 })
+	s.actor(&"b", &"invader", Vector2(985, 110), { "health:maximum": 1_000_000.0 })
 	for id in IDS:
 		s.set_props(id, "GoalController", { "tuning:memory:familiar_with_house": true })
 	s.actor(&"lead", &"puppet", Vector2(1250, 600), { "faction": &"invader" })

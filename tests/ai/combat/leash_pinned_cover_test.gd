@@ -6,7 +6,7 @@ extends GameTest
 ## retreats, the advances and flanks toward the gunman): it fights from cover within the leash (the
 ## sofa) or follows, and never stands farther than the leash (and a body's give) from its leader.
 ##
-## Recorded Von, the whole pipeline; no switch. Premises: nobody is killed (`max_health`), the
+## Recorded Von, the whole pipeline; no switch. Premises: nobody is killed (`health:maximum`), the
 ## gunman (a puppet) keeps firing at the NPC, and every round is aimed at its torso, so a shot that
 ## arrives lands (as in `posture_pinned_crouch`).
 
@@ -39,12 +39,12 @@ func configure(s: TestSetup) -> void:
 	s.arena(HALL)
 	s.object(&"sofa", "sofa", SOFA_AT)
 	Stack.human(s, &"me", LEAD_AT, { "movement:aim_point": GUNMAN_AT })
-	s.actor(&"m", &"invader", NPC_AT, { "max_health": 1_000_000.0 })
+	s.actor(&"m", &"invader", NPC_AT, { "health:maximum": 1_000_000.0 })
 	s.actor(
 		&"gunman",
 		&"puppet",
 		GUNMAN_AT,
-		{ "faction": &"household", "max_health": 1_000_000.0, "start_slot": 5 },
+		{ "faction": &"household", "health:maximum": 1_000_000.0, "start_slot": 5 },
 	)
 	s.squads({ "human": &"me" })
 

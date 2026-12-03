@@ -65,7 +65,7 @@ func configure(s: TestSetup) -> void:
 		&"thrower",
 		&"puppet",
 		THROWER_AT,
-		{ "faction": &"defender", "max_health": 1_000_000.0, "movement:aim_point": LANDING },
+		{ "faction": &"defender", "health:maximum": 1_000_000.0, "movement:aim_point": LANDING },
 	)
 
 
@@ -224,7 +224,7 @@ func _check_clear(t: TestContext) -> void:
 	var hurt: Array = []
 	for i in NPC_COUNT:
 		var c := t.actor(_id(i))
-		if c.is_dead or not Probe.blast_hits(t, c).is_empty():
+		if c.health.is_dead or not Probe.blast_hits(t, c).is_empty():
 			hurt.append(String(_id(i)))
 	t.check(hurt.is_empty(), "every defender is alive and clear of the blast (hit: %s)" % [hurt])
 

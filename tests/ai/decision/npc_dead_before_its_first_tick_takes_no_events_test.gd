@@ -32,7 +32,7 @@ func run(t: TestContext) -> void:
 	var brain := t.controller(&"npc", &"debug_state")
 	if not t.require(brain.get("_character") == null, "set-up: the controller never ran"):
 		return
-	npc.take_damage(1_000_000.0)
+	npc.health.take_damage(1_000_000.0)
 	for i in EVENTS:
 		EventBus.post(
 			&"hit",
@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 		)
 		EventBus.post(&"callout", { "position": AT + Vector2(40, 0), "kind": &"contact" })
 	await t.frames(3)
-	t.require(npc.is_dead, "premise: the invader is dead")
+	t.require(npc.health.is_dead, "premise: the invader is dead")
 	t.expect_eq(
 		(brain.get("_comms").event_queue as Array).size(),
 		0,

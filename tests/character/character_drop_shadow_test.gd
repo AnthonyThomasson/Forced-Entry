@@ -30,7 +30,7 @@ func configure(s: TestSetup) -> void:
 	s.set_static(RenderConfig, &"unit", 1.0)
 	s.own_picture()
 	s.actor(&"stander", &"puppet", Vector2(150, 200), { "facing": Vector2.RIGHT, "start_slot": 3 })
-	s.actor(&"dying", &"puppet", Vector2(400, 200), { "max_health": 10.0 })
+	s.actor(&"dying", &"puppet", Vector2(400, 200), { "health:maximum": 10.0 })
 	s.von_script([])
 
 
@@ -53,7 +53,7 @@ func run(t: TestContext) -> void:
 	var standing := (stander.get_node("DropShadow") as MeshInstance3D).basis.x.length()
 	t.expect_near(standing, 1.0, 0.05, "a standing body's patch is a disc (not stretched)")
 	var fallen: Node2D = t.actor(&"dying")
-	fallen.take_damage(1000.0)
+	fallen.health.take_damage(1000.0)
 	await t.until(func(): return fallen.anatomy.ragdoll.is_settled(), 8.0)
 	await t.seconds(0.5)
 	var patch := dying.get_node("DropShadow") as MeshInstance3D

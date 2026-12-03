@@ -26,7 +26,7 @@ func configure(s: TestSetup) -> void:
 		Vector2(200, 300),
 		{
 			"inventory:start_rounds": 2,
-			"max_health": 400.0,
+			"health:maximum": 400.0,
 			"weapon:ammo:spare_magazine_types": [&"standard", &"standard"],
 		},
 	)
@@ -34,7 +34,7 @@ func configure(s: TestSetup) -> void:
 		&"stranger",
 		&"puppet",
 		Vector2(600, 300),
-		{ "start_slot": 1, "faction": &"invader", "max_health": 400.0 },
+		{ "start_slot": 1, "faction": &"invader", "health:maximum": 400.0 },
 	)
 
 

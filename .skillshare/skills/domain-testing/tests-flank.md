@@ -19,7 +19,7 @@ is written first, left red and tagged `gap`.
   `brain.tuning.decision.max_commit_time` back to 6 and `npc.movement.speed` to 150.
 - **Set the target's frame before the first frame** (`Flank.target`): its `facing` and `movement:aim_point` are props,
   because a puppet's `aim_point` defaults to the origin and turns it that way until `aim_at` runs. Give targets and allies a
-  huge `max_health`; the NPCs shoot while they wait.
+  huge `health:maximum`; the NPCs shoot while they wait.
 - **Radio claims** are real `callout` events posted with `Flank.radio` from an ally puppet the NPC cannot see; an ally it
   can see holds the side it stands on by name, without "(radio)". Two or more live invaders get different
   `tuning.decision` `max_commit_time` / `tactic_interval` / `decide_interval`, else they decide on one frame and claim one

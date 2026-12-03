@@ -33,7 +33,7 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 800, 600))
-	s.actor(&"thrower", &"puppet", Vector2(100, 300), { "max_health": 100_000.0 })
+	s.actor(&"thrower", &"puppet", Vector2(100, 300), { "health:maximum": 100_000.0 })
 
 
 func run(t: TestContext) -> void:

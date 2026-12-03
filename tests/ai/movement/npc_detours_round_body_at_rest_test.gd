@@ -42,7 +42,7 @@ func configure(s: TestSetup) -> void:
 	], [{ "pos": NEAR_DOOR, "width": 70.0 }, { "pos": FAR_DOOR, "width": 70.0 }])
 	s.von_script([{ "pick": "search" }, { "pick": "room_east" }])
 	s.actor(&"walker", &"defender", START)
-	s.actor(&"mate", &"puppet", NEAR_DOOR, { "faction": &"household", "max_health": 1.0e6 })
+	s.actor(&"mate", &"puppet", NEAR_DOOR, { "faction": &"household", "health:maximum": 1.0e6 })
 
 
 func run(t: TestContext) -> void:

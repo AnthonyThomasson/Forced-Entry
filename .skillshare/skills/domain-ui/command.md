@@ -1,7 +1,7 @@
 # UI command (`scenes/ui/command/`)
 
 The human leader's orders and their markers (`docs/leadership.md` LD11, LD12, D5), built by Main (`_build_command_menu`) under `World` only
-when the human leads ("Lead the team", `menus.md`). Each file reads the Character API (`global_position`, `name`, `is_dead`,
+when the human leads ("Lead the team", `menus.md`). Each file reads the Character API (`global_position`, `name`, `health.is_dead`,
 `inventory.item_count` with `ItemRegistry.STUN_SLOT` / `FRAG_SLOT`), the squad's `view()` and, for the menu, `resolve()` (interface 21), and
 `Keybinds.COMMAND` / `MENU`. It emits plain requests and holds no AI reference or AI id. Interfaces: 6, 7, 11, 21, 22.
 

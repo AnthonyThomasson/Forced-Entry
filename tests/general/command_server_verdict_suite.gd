@@ -18,7 +18,7 @@ func _side(faction: StringName, base: String, count: int, dead := 0) -> Array:
 		var b: Body = auto_free(Body.new())
 		b.name = base if i == 0 else "%s %d" % [base, i + 1]
 		b.faction = faction
-		b.is_dead = i < dead
+		b.health.is_dead = i < dead
 		out.append(b)
 	return out
 
@@ -67,9 +67,16 @@ func test_no_combatants_is_ongoing() -> void:
 	assert_str(CommandServer.verdict_of([])).is_equal("none")
 
 
-## A combatant as the verdict reads it: its `name`, `faction` and `is_dead`.
+## A combatant as the verdict reads it: its `name`, `faction` and `health.is_dead`.
 class Body:
 	extends Node
 
 	var faction: StringName
+	var health := Health.new()
+
+
+## The part of a character the verdict reads: `is_dead`.
+class Health:
+	extends RefCounted
+
 	var is_dead := false
