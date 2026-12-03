@@ -247,7 +247,10 @@ func _cast_from(
 
 
 ## Ease the drawn body toward the pose (it snaps the last hair, so a settled body stops changing).
+## A body drawn standing that stands, as most of a district's are every frame, has nothing to ease.
 func _ease_drawn(delta: float) -> void:
+	if _drawn == 1.0 and pose() == BodyHeights.STAND:
+		return
 	var k := 1.0 - exp(-CharacterPostureConfig.posture_ease * delta)
 	var target := BodyHeights.height_share(pose())
 	var next := lerpf(_drawn, target, k)

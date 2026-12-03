@@ -11,6 +11,8 @@ const STEP := 12.0
 const CLEAR := 32.0
 ## A route gets there when it ends this near (px) where the map puts its goal.
 const REACH := 6.0
+## What is taken off the room measured round a clear place (px), against rounding.
+const SLIP := 0.01
 
 ## The physics frame a civilian last asked for a route in.
 static var _routed_on := -1
@@ -19,6 +21,10 @@ static var _routed_on := -1
 var _trail := PackedVector2Array()
 ## The ways out asked for since it was last clearly outdoors.
 var _tries := 0
+## Where it was last measured clear of every building, and how far (px) from there it stays so:
+## `note` is asked every physics frame of every civilian, most of them well out in the street.
+var _clear_at := Vector2.INF
+var _clear_by := 0.0
 
 
 ## Whether this physics frame's one route is still to be asked.
@@ -31,9 +37,9 @@ static func gets_there(map: RID, route: PackedVector2Array, goal: Vector2) -> bo
 	return route[route.size() - 1].distance_to(NavBuilder.snap(map, goal)) <= REACH
 
 
-## It stands at `here`, among `buildings` (rects).
+## It stands at `here`, among `buildings` (rects, the same ones on every call).
 func note(here: Vector2, buildings: Array) -> void:
-	if not buildings.any(func(body: Rect2) -> bool: return body.grow(CLEAR).has_point(here)):
+	if here.distance_to(_clear_at) < _clear_by or _measure_clear(here, buildings):
 		_trail = PackedVector2Array([here])
 		_tries = 0
 		return
@@ -45,6 +51,20 @@ func note(here: Vector2, buildings: Array) -> void:
 			_trail.resize(i + 1)
 			return
 	_trail.append(here)
+
+
+## Whether `here` is further than `CLEAR` from every one of `buildings`, and if so how far it can
+## go from here and still be.
+func _measure_clear(here: Vector2, buildings: Array) -> bool:
+	var room := INF
+	for body: Rect2 in buildings:
+		var grown := body.grow(CLEAR)
+		if grown.has_point(here):
+			return false
+		room = minf(room, here.distance_to(here.clamp(grown.position, grown.end)))
+	_clear_at = here
+	_clear_by = room - SLIP
+	return true
 
 
 ## A way from `here` out of the `buildings` to `goal`, taking the frame's route: that route when it

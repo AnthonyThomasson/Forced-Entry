@@ -6,6 +6,7 @@ extends RefCounted
 ## round one that stands by its other side. It never walks on into someone it is up against: its
 ## push would put them off the sidewalk.
 
+const Crowd := preload("res://scenes/ai/civilian/civilian_crowd.gd")
 ## Frames between two looks.
 const LOOK_EVERY := 3
 ## How hard the step bends aside (1 = at 45 degrees).
@@ -73,9 +74,13 @@ func round_others(character: Node2D, want: Vector2, lane: RefCounted) -> Vector2
 	return aside
 
 
-## Whether `step` goes on into someone it is up against.
+## Whether `step` goes on into someone it is up against. Asked of every step, mostly with no one
+## there, so a plain pass.
 func _walks_into(step: Vector2) -> bool:
-	return Array(_against).any(func(way: Vector2) -> bool: return step.dot(way) > INTO)
+	for way in _against:
+		if step.dot(way) > INTO:
+			return true
+	return false
 
 
 ## `want` bent to the side settled on, or ZERO to wait.
@@ -127,8 +132,8 @@ func _room(here: Vector2, want: Vector2, side: Vector2, aside: float, lane: RefC
 
 
 ## One pass over the living characters near it: notes the unit way to each it is up against
-## (`_against`) and returns the nearest in its way (`want`), or null. One pass, as every walking
-## civilian looks and a district holds a hundred of them.
+## (`_against`) and returns the nearest in its way (`want`), or null. Only the few about it are
+## read (`civilian_crowd.gd`), as every walking civilian looks and a district holds a hundred.
 func _scan(character: Node2D, want: Vector2) -> Node2D:
 	var here := character.global_position
 	var right := want.rotated(PI * 0.5)
@@ -137,7 +142,7 @@ func _scan(character: Node2D, want: Vector2) -> Node2D:
 	var best: Node2D = null
 	var best_ahead: float = CivilianTuning.notice
 	_against = PackedVector2Array()
-	for other: Node2D in character.get_tree().get_nodes_in_group(&"characters"):
+	for other: Node2D in Crowd.near(character, reach):
 		var rel := other.global_position - here
 		if absf(rel.x) > reach or absf(rel.y) > reach or other == character or other.health.is_dead:
 			continue

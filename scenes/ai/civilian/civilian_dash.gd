@@ -6,6 +6,7 @@ extends RefCounted
 ## `movement.move_input` and `aim_point`; running or walking is the caller's.
 
 const Doors := preload("res://scenes/ai/civilian/civilian_doors.gd")
+const Crowd := preload("res://scenes/ai/civilian/civilian_crowd.gd")
 ## How near (px) a point of the way counts as reached.
 const ARRIVE := 5.0
 ## A shut door across the way is worked from this near (px) its doorway's middle, from this near
@@ -157,7 +158,7 @@ func _through(here: Vector2) -> void:
 ## head on each take their own right.
 func _past_others(character: Node2D, way: Vector2) -> Vector2:
 	var here := character.global_position
-	for other: Node2D in character.get_tree().get_nodes_in_group(&"characters"):
+	for other: Node2D in Crowd.near(character, CLOSE):
 		if (other != character
 				and not other.health.is_dead
 				and here.distance_squared_to(other.global_position) < CLOSE * CLOSE
