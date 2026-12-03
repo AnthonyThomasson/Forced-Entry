@@ -24,6 +24,7 @@ func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
 	# START and GUNMAN are places in the district without parking lots.
 	s.switch(&"worldgen.lots", false)
+	s.switch(&"worldgen.curbs", false)
 	s.von_down()
 	s.actor(&"civ", &"civilian", START)
 	s.actor(&"gunman", &"puppet", GUNMAN, { "start_slot": 3 })

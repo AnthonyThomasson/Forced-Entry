@@ -30,6 +30,7 @@ func configure(s: TestSetup) -> void:
 	# With lots this district is over 4096 px: the sky mask's texel is then 3 px, coarser than the
 	# 1.2 px some points sampled here stand off a tower's walls.
 	s.switch(&"worldgen.lots", false)
+	s.switch(&"worldgen.curbs", false)
 	s.switch(&"nav.rebake", false)
 
 

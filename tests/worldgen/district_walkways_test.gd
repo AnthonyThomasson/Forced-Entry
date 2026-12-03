@@ -8,6 +8,7 @@ extends GameTest
 ## pieces (`DistrictReads`, `WorldGen.get_streetlights`) and the crossings its floors drew.
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
+const Curbs := preload("res://tests/_worldgen/curb_probe.gd")
 ## `[seed, forced house plan]`.
 const WORLDS := [[1, ""], [2, ""], [3, "garage_home"]]
 ## A tower's body past its rooms: its wall (6) and the podium band (20).
@@ -24,6 +25,9 @@ const PAST := 8.0
 const SIDEWALK := 80.0
 ## A block's corners in turn round it, as fractions of its pavement's size.
 const CORNERS := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+
+## How many inner crossings, over all the worlds, run over a parking lane and over a kerb extension.
+var _parked := { "curb_lane": 0, "kerb": 0 }
 
 
 func describe() -> Dictionary:
@@ -110,21 +114,51 @@ func _corner_nodes(nodes: PackedVector2Array, pavement: Rect2) -> Array:
 
 
 ## The crossing strips of `streets` in world space, as their floors drew them, that have a sidewalk
-## at both ends: the inner roads'.
+## at both ends: the inner roads'. The strips of a road tile and of the parking lanes beside it are
+## one crossing, from the sidewalk at one side of the road to the sidewalk at the other.
 func _inner_crossings(streets: Array) -> Array:
-	var strips: Array = []
+	var drawn: Array = []
 	for piece: Dictionary in streets:
 		var layer: Node = piece["node"].get_node_or_null("StreetMarks")
 		if layer == null:
 			continue
-		for drawn: Rect2 in layer.laid("crossing"):
-			var strip := Rect2((piece["rect"] as Rect2).position + drawn.position, drawn.size)
-			var across := Vector2.RIGHT if strip.size.x > strip.size.y else Vector2.DOWN
-			var reach := across * (maxf(strip.size.x, strip.size.y) * 0.5 + PAST)
-			if (District.covered(streets, strip.get_center() - reach, "sidewalk")
-					and District.covered(streets, strip.get_center() + reach, "sidewalk")):
-				strips.append(strip)
+		for strip: Rect2 in layer.laid("crossing"):
+			drawn.append(Rect2((piece["rect"] as Rect2).position + strip.position, strip.size))
+	var strips: Array = []
+	for strip: Rect2 in _joined(drawn):
+		var across := Vector2.RIGHT if strip.size.x > strip.size.y else Vector2.DOWN
+		var reach := across * (maxf(strip.size.x, strip.size.y) * 0.5 + PAST)
+		if (District.covered(streets, strip.get_center() - reach, "sidewalk")
+				and District.covered(streets, strip.get_center() + reach, "sidewalk")):
+			strips.append(strip)
 	return strips
+
+
+## `strips` with each run of them that lie end to end across a road, level along it, made one.
+func _joined(strips: Array) -> Array:
+	var out: Array = strips.duplicate()
+	var merged := true
+	while merged:
+		merged = false
+		for a in out.size():
+			for b in range(a + 1, out.size()):
+				if _abut(out[a], out[b]):
+					out[a] = (out[a] as Rect2).merge(out[b])
+					out.remove_at(b)
+					merged = true
+					break
+			if merged:
+				break
+	return out
+
+
+## Whether crossing strips `a` and `b` touch side by side, with the same extent along the road.
+func _abut(a: Rect2, b: Rect2) -> bool:
+	var level_x := absf(a.position.x - b.position.x) < 0.5 and absf(a.size.x - b.size.x) < 0.5
+	var level_y := absf(a.position.y - b.position.y) < 0.5 and absf(a.size.y - b.size.y) < 0.5
+	var touch_y := absf(a.end.y - b.position.y) < 0.5 or absf(b.end.y - a.position.y) < 0.5
+	var touch_x := absf(a.end.x - b.position.x) < 0.5 or absf(b.end.x - a.position.x) < 0.5
+	return (level_x and touch_y) or (level_y and touch_x)
 
 
 ## The points every `STEP` px along the straight walk from `a` to `b`, both ends included.
@@ -168,6 +202,8 @@ func _check_edges(t: TestContext, label: String, edges: Array, district: Node2D)
 		"premise: %s has %d inner crossings" % [label, crossings.size()],
 	):
 		return
+	_note_parked(t, label, streets, crossings)
+	_check_parked_zebras(t, label, streets)
 	var carried := {}
 	for edge: Array in edges:
 		var used := {}
@@ -190,6 +226,78 @@ func _check_edges(t: TestContext, label: String, edges: Array, district: Node2D)
 			carried.get(strip, 0) == 1,
 			"%s: the crossing %s carries %d edges" % [label, strip, carried.get(strip, 0)],
 		)
+
+
+## Counts the `crossings` that run over a parking lane or a kerb extension (a floor of `streets`
+## with that role under it); each is one strip over the whole road and its parked side at least:
+## the road's driving width and a lane.
+func _note_parked(t: TestContext, label: String, streets: Array, crossings: Array) -> void:
+	for strip: Rect2 in crossings:
+		var over := streets.filter(
+			func(piece: Dictionary) -> bool: return (piece["rect"] as Rect2).intersects(strip),
+		)
+		for role: String in _parked:
+			if over.any(func(piece: Dictionary) -> bool: return piece["role"] == role):
+				_parked[role] += 1
+				_check_wide(t, "%s: the crossing %s over a %s" % [label, strip, role], strip)
+
+
+## Every parked side that ends at a junction where its road tile has a zebra has its own zebra, laid
+## across it: the crossing runs kerb to kerb over a parking lane or a kerb extension too. Fails for
+## a parked side with none (it is not dropped from the count the way a strip with no sidewalk
+## at both ends is).
+func _check_parked_zebras(t: TestContext, label: String, streets: Array) -> void:
+	var roads := Curbs.of_role(streets, "road")
+	var parked := Curbs.of_role(streets, "curb_lane") + Curbs.of_role(streets, "kerb")
+	var checked := 0
+	for road: Dictionary in roads:
+		var rect: Rect2 = road["rect"]
+		var along_x: bool = road["node"].marks["along_x"]
+		for entry: Dictionary in road["node"].marks["crossings"]:
+			var side: Vector2 = entry["side"]
+			for lane: Dictionary in parked:
+				var lane_rect: Rect2 = lane["rect"]
+				if lane["node"].marks["along_x"] != along_x:
+					continue
+				if Curbs.beside(lane_rect, rect, along_x) == Vector2.ZERO:
+					continue
+				if not _ends_with(lane_rect, rect, side):
+					continue
+				checked += 1
+				var at := "%s: the %s at %s, by the road ending at %s" % [
+					label, lane["role"], lane_rect.position, side,
+				]
+				var entries: Array = lane["node"].marks["crossings"]
+				t.check(
+					entries.any(func(c: Dictionary) -> bool: return c["side"] == side),
+					"%s, has no crossing" % at,
+				)
+				var layer: Node = lane["node"].get_node_or_null("StreetMarks")
+				t.check(
+					layer != null and not layer.laid("crossing").is_empty(),
+					"%s, has no zebra laid" % at,
+				)
+	t.check(checked > 0, "premise: %s has a parked side at a junction end" % label)
+
+
+## Whether `lane` ends level with `road` at its `side` end.
+func _ends_with(lane: Rect2, road: Rect2, side: Vector2) -> bool:
+	match side:
+		Vector2.UP:
+			return absf(lane.position.y - road.position.y) < 0.5
+		Vector2.DOWN:
+			return absf(lane.end.y - road.end.y) < 0.5
+		Vector2.LEFT:
+			return absf(lane.position.x - road.position.x) < 0.5
+	return absf(lane.end.x - road.end.x) < 0.5
+
+
+## The crossing `strip` is its road's driving width and a lane across at the least.
+func _check_wide(t: TestContext, at: String, strip: Rect2) -> void:
+	t.check(
+		maxf(strip.size.x, strip.size.y) >= Curbs.DRIVING + Curbs.LANE - 0.5,
+		"%s is not its road and lane wide" % at,
+	)
 
 
 ## The straight walk of `edge` enters no tower and passes no lamp closer than `LAMP_CLEAR`.
@@ -297,3 +405,5 @@ func run(t: TestContext) -> void:
 		_check_copy(t, label, district)
 		district.queue_free()
 		await t.frames(2)
+	for role: String in _parked:
+		t.check(_parked[role] > 0, "premise: the worlds cross a road with a %s" % role)

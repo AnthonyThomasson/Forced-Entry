@@ -131,6 +131,10 @@ func _check_streets(t: TestContext, label: String, towers: Array, streets: Array
 			)
 	# Round the grid: beyond the outermost pavements, on each side.
 	var all := _walk(streets, 0).merge(_walk(streets, District.GRID * District.GRID - 1))
+	# A kerb extension on an outer road is more sidewalk: the street lies past it.
+	for piece: Dictionary in streets:
+		if piece["role"] == "kerb":
+			all = all.merge(piece["rect"])
 	for p: Vector2 in [
 		Vector2(all.get_center().x, all.position.y - 40.0),
 		Vector2(all.get_center().x, all.end.y + 40.0),

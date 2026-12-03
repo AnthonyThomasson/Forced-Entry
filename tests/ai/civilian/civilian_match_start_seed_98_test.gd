@@ -15,6 +15,7 @@ func configure(s: TestSetup) -> void:
 	super.configure(s)
 	# SHUT is a place in the district without parking lots.
 	s.switch(&"worldgen.lots", false)
+	s.switch(&"worldgen.curbs", false)
 
 
 func run(t: TestContext) -> void:

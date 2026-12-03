@@ -38,6 +38,8 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			definition["marks"]["along_x"] = piece["along_x"]
 		if piece["kind"] == "lot":
 			definition["marks"]["bays"] = _bays(piece, layout["lots"], district_seed)
+		elif piece.has("lines"):
+			definition["marks"]["bays"] = _curb_bays(piece, district_seed)
 		definition["tile_from"] = origin
 		var node := FloorFactory.spawn(
 			rect,
@@ -70,12 +72,27 @@ static func _bays(piece: Dictionary, lots: Array, district_seed: int) -> Diction
 	return { "lines": [], "worn": false }
 
 
+## The bay paint of the parked side's floor `piece` (`marks.bays`, interface 2): the lines of its
+## curb bays on it, fresh, and the floor's corner in their frame, each side's paint seeded by its
+## slot.
+static func _curb_bays(piece: Dictionary, district_seed: int) -> Dictionary:
+	var rect: Rect2 = piece["rect"]
+	return {
+		"lines": (piece["lines"] as Array).filter(
+			func(line: Rect2) -> bool: return line.intersects(rect),
+		),
+		"worn": false,
+		"seed": hash([district_seed, "bays", "curb", piece["slot"]]),
+		"origin": rect.position,
+	}
+
+
 ## The street lamps along the four sides of every block's sidewalk (StreetLamps, every other one a
 ## neon sign), their rows kept `lamp_corner_inset` from the corners, clear of the doorway zones of
-## every tower, of the crossings and their landings and of the lots' driveways and mouths
-## (`taken.zones`, `taken.landings`, `taken.lots`). A lamp that would break a rule is dropped. Each
-## side draws from an RNG of its own (`_sides`). Under a `Street Lamps` node of `root`; returns
-## `[{ pos, node, size }]` (`StreetLamps.place`).
+## every tower, of the crossings and their landings, of the lots' driveways and mouths and of the
+## curb bays and their door bands (`taken.zones`, `taken.landings`, `taken.lots`, `taken.bays`). A
+## lamp that would break a rule is dropped. Each side draws from an RNG of its own (`_sides`). Under
+## a `Street Lamps` node of `root`; returns `[{ pos, node, size }]` (`StreetLamps.place`).
 static func lamps(
 	pavements: Array,
 	taken: DistrictKeepouts,
@@ -86,7 +103,7 @@ static func lamps(
 	holder.name = "Street Lamps"
 	root.add_child(holder)
 	var out: Array = []
-	var keepouts: Array = taken.landings + taken.lots
+	var keepouts: Array = taken.landings + taken.lots + taken.bays
 	for side: Dictionary in _sides(pavements, "lamps", district_seed):
 		out.append_array(
 			StreetLamps.place(holder, side["run"], taken.zones, side["rng"], keepouts),

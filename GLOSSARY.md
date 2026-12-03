@@ -80,14 +80,52 @@ block, and not sidewalk: no civilian starts in it. Called a **lot** for short (t
 _Avoid_: car park, garage
 
 **Bay**:
-One painted parking space of a lot, nose-in, in one of three bay variants. Published by `DistrictReads.get_bays` with the
-way a parked nose points.
+One painted parking space of a lot, nose-in, in one of three bay variants (a road's is a **curb bay**). Published by
+`DistrictReads.get_bays` with the way a parked nose points.
 _Avoid_: stall, space, slot (a squad's)
 
 **Bay variant**:
 A bay's size class: **compact** (a car, tight), **standard** (a car, room to open both front doors whatever is parked
 beside) or **large** (a van, room to open its front-left door). Every lot has one of each.
 _Avoid_: bay type, bay size
+
+**Parking lane**:
+The strip of asphalt beside a road's driving lanes where cars park along the curb: `lane` (145 px) wide, a floor of its own
+(`curb_lane`), with parallel curb bays painted in it. A road draws none, one (one side), or two (`docs/parking.md`). Not a lot's
+aisle, and not a driving lane.
+_Avoid_: parking strip, curb lane (the code's role name for its floor)
+
+**Curb bay**:
+One parallel parking space along a parking lane or in a cut-in bay, in one of the three bay variants (compact 250, standard 280,
+large 320 px along the curb, a lane across), its `facing` along the curb the way traffic drives. Laid in groups with gaps and
+published by `DistrictReads.get_bays` with `kind` `curb`. A lot's bay is nose-in; a curb bay is parallel.
+_Avoid_: street bay, parallel bay (the word is "curb bay")
+
+**Cut-in bay**:
+A curb bay (a group of one to three) notched as asphalt into a **kerb extension**, with curbs on the sidewalk sides facing it:
+what a cut-in road has instead of a parking lane. Also called a **notch** in the layout.
+_Avoid_: lay-by, pull-in, indent
+
+**Kerb extension**:
+Raised sidewalk added beside a cut-in road's driving lanes, one lane deep, on top of the block's own sidewalk; the cut-in bays are
+notched into it and a lot driveway's mouth crosses it as plain asphalt. Floor role `kerb`.
+_Avoid_: bulb-out (a crossing's, out of scope), curb extension
+
+**Driving width**:
+The width of a road's two driving lanes together: 300 px on a road with parking (each lane a van with a margin), the config width
+otherwise. A parked road is built wider by a parking lane per parked side; the road tile, its centre dash and its glyphs are the
+driving width alone.
+_Avoid_: road width (the built width, with the parking lanes)
+
+**Door band**:
+The strip of sidewalk past a curb bay, the bay's length by 55 px (`door_band`): a parked car's kerb-side door reaches 54 px out and
+whoever steps out stands within it. Lamps and clutter keep out of it, and a bay whose band would meet a tower's body is not laid.
+_Avoid_: door zone (a tower doorway's, `StreetLamps.door_zones`)
+
+**Junction approach**:
+The stretch of a road segment at each end that no curb bay stands in: the crossing (58 px) plus `approach` (60 px) from the
+junction, so a bay never blocks a crossing or a turn.
+_Avoid_: stop zone
 
 **Aisle**:
 The strip of a lot that cars drive along to reach its bays, at least a van's width and a margin.

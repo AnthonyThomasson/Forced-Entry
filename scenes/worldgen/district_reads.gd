@@ -58,9 +58,13 @@ static func get_lot_lamps(district: Node2D) -> Array:
 	return district.get_meta("lot_lamps", [])
 
 
-## The parking bays of a generated `district` as `{ rect, center, facing, variant, kind, block }`:
-## `rect` and `center` in WORLD space, `facing` the unit vector a parked vehicle's nose points,
-## `variant` `compact`, `standard` or `large`, `kind` `lot` and `block` the lot's block.
+## The parking bays of a generated `district` as `{ rect, center, facing, variant, kind, block }`,
+## the lots' first: `rect` and `center` in WORLD space, `facing` the unit vector a parked vehicle's
+## nose points, `variant` `compact`, `standard` or `large`. A lot's bay has `kind` `lot` and `block`
+## the lot's block. A curb bay (a parked side of a road: `DistrictCurbs`) has `kind` `curb`, `block`
+## the block whose sidewalk it borders, `road` the road's index (0 to 3 the roads along y, left to
+## right; 4 to 7 those along x, top to bottom) and `facing` along the curb, the way traffic drives
+## in its lane; its `rect` is its lane's width across and its variant's length along the curb.
 static func get_bays(district: Node2D) -> Array:
 	if district == null:
 		return []

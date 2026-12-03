@@ -27,7 +27,8 @@ where it lies), tuned by `world_gen_lot_config.gd`. `DistrictLayout` lays them i
 World space, from the `bays` and `lots` metadata of the district root.
 
 - `DistrictReads.get_bays(district)`: `{ rect, center, facing, variant, kind, block }` per bay: `facing` where a parked nose points,
-  `variant` `compact` / `standard` / `large`, `kind` `lot`, `block` its lot's block.
+  `variant` `compact` / `standard` / `large`, `kind` `lot`, `block` its lot's block. The curb bays of the roads (`curbs.md`) follow
+  the lots' with `kind` `curb`, `block` the block whose sidewalk they border, `facing` along the curb and a `road` index.
 - `DistrictReads.get_lots(district)`: `{ block, position, side, street, structure, worn, rect, aisle, driveway, mouth, lines,
   fence, lamp_edge, lamps }` per lot: `position` `a` / `b` / `c`, `side` -1 or 1, `street` the unit vector to the street it borders,
   `structure` `open` / `lamps` / `fence`, `worn` bool; `rect`, `aisle`, `driveway` and `mouth` are `Rect2`s.

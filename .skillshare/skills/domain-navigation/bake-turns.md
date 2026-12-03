@@ -8,7 +8,7 @@ Side file of `domain-navigation` (`SKILL.md`); the landing frames it follows are
   `NavBakeConfig.at_once` (3) places from start to landing. One asked with none free is not started: it starts at the landing that frees
   one, **oldest first** (district and avoid alike), and counts from there, so it lands later instead of holding a frame. None starves:
   with `q` waiting ahead it starts within `q / 3 + 1` times the longest count (plus the one-a-frame slips); with none piled up nothing
-  changes. **A held avoid map can miss its reader:** a hold asks its body maps `WARM_LEAD` (36 frames) ahead and the count is 22,
+  changes. **A held avoid map can miss its reader:** a hold asks its body maps `EntryApproach.warm_lead` (36 frames, more by the frames the count is over 22 on a bigger floor, read as `NavWorld.avoid_frames_over(map)`) ahead and the count is 22,
   so one held over 14 frames lands late (match guards: held 1 to 32 frames, 22 and 32 among them). The reader then gets -1 for a
   first bake (one more pulled re-plan, ~0.6 s) or, for a re-bake, the OLD mesh with `ready` true; a dropped re-bake leaves the old
   mesh answering until asked again. 32 is a sample, not a bound: `q` is uncapped (3 places per 22 frames; a redone planning bake

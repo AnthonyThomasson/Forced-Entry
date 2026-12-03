@@ -11,11 +11,21 @@ const SIDES: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.R
 
 ## Every fixed shared district decal, for roads of each of `road_widths` px across (distinct), as
 ## `street_marks.gd` sizes them: a crossing the road's width by `crossing_reach`, a lane glyph one
-## lane wide by `glyph_length`. The glyphs are many and a district lays a few of them: they go last,
-## so the sure ones are warm first.
-static func requests(road_widths: Array, crossing_reach: float, glyph_length: float) -> Array:
+## lane wide by `glyph_length`. `crossing_widths` are further widths only a crossing lies across (a
+## parking lane's: no lane glyph lies on it). The glyphs are many and a district lays a few of them:
+## they go last, so the sure ones are warm first.
+static func requests(
+	road_widths: Array,
+	crossing_reach: float,
+	glyph_length: float,
+	crossing_widths: Array = [],
+) -> Array:
 	var out: Array = []
 	var glyphs: Array = []
+	for width: float in crossing_widths:
+		for side: Vector2 in SIDES:
+			for v in 8:
+				out.append(_request("crossing", Vector2(width, crossing_reach), side, { "v": v }))
 	for width: float in road_widths:
 		var crossing := Vector2(width, crossing_reach)
 		var glyph := Vector2(StreetMarks.lane_width(width), glyph_length)

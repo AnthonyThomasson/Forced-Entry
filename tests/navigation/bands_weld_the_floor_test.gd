@@ -56,11 +56,29 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(_seed())
 	s.switch(&"nav.rebake", false)
+	if _without_curbs():
+		s.switch(&"worldgen.curbs", false)
+
+
+## Whether a road of the district has curbside parking.
+func _parked() -> bool:
+	var picks := DistrictCurbs.choose_all(_seed())
+	return (picks["across"] + picks["down"]).any(
+		func(pick: Dictionary) -> bool: return pick["option"] != DistrictCurbs.NONE,
+	)
 
 
 ## The district's seed.
 func _seed() -> int:
 	return SEED
+
+
+## Whether the district is built without curbside parking. Only for a seed whose measured
+## crossing detour is over `ROUTE_SLACK` with it (its test says by how much): the baker's corridors
+## across a seam differ there on open floor, and no floor of ours is in its way (the nav bake reads
+## no street floor, only walls and holes).
+func _without_curbs() -> bool:
+	return false
 
 
 func run(t: TestContext) -> void:
@@ -69,6 +87,8 @@ func run(t: TestContext) -> void:
 	var planning := t.world.find_children(
 		"NavRegion", "NavigationRegion3D", true, false,
 	)[0] as NavigationRegion3D
+	if not t.require(_parked() or _without_curbs(), "premise: a road has curbside parking"):
+		return
 	var site := NavWorld.site_holding(planning)
 	var furniture := NavBuilder.furniture_holes(district)
 	var box := _floor_box(site)

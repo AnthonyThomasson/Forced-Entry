@@ -24,6 +24,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
+	# The tower's door and the sidewalk before it, in the district without curbside parking.
+	s.switch(&"worldgen.curbs", false)
 	s.von_down()
 	s.set_static(CivilianFlightTuning, &"quiet_time", QUIET)
 	s.actor(&"civ", &"civilian", START)

@@ -43,6 +43,8 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
+	# The plain grid: curbside parking has its own test (`worldgen/district_curbs`).
+	s.switch(&"worldgen.curbs", false)
 	# Registered so the widths are restored however the test ends.
 	s.set_static(WorldGenDistrictConfig, &"road_widths_across", _widths())
 	s.set_static(WorldGenDistrictConfig, &"road_widths_down", _widths())

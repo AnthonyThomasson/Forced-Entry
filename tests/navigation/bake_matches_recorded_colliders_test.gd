@@ -90,6 +90,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"worldgen.items", false)
 	# Nor had it parking lots (#295), which grow the district and move its towers.
 	s.switch(&"worldgen.lots", false)
+	s.switch(&"worldgen.curbs", false)
 
 
 func run(t: TestContext) -> void:

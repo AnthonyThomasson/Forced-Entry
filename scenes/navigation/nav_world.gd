@@ -111,6 +111,24 @@ static func on(map: RID) -> NavWorld:
 	return nav if nav != null and nav.state.planning == map else null
 
 
+## The game frames an avoid map's bake lands after its start in the world whose planning map is
+## `map` (`NavBake.frames_for`: it follows the district's floor); `NavBakeConfig.avoid_frames`
+## with no nav on `map`.
+static func avoid_frames(map: RID) -> int:
+	var nav := on(map)
+	if nav == null:
+		return NavBakeConfig.avoid_frames
+	return NavBake.frames_for(nav.site, true)
+
+
+## The frames the avoid bake of the world whose planning map is `map` lands after the base count
+## (`NavBakeConfig.avoid_frames`; `NavBake.avoid_frames_over`): what its floor adds, 0 on a floor no
+## bigger than the one the count was measured on and with no nav on `map`.
+static func avoid_frames_over(map: RID) -> int:
+	var nav := on(map)
+	return 0 if nav == null else NavBake.avoid_frames_over(nav.site)
+
+
 ## The planning map of the world `node` stands in; invalid for a node outside the tree.
 static func map_of(node: Node) -> RID:
 	if node == null or not node.is_inside_tree():
