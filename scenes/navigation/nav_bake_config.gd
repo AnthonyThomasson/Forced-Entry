@@ -62,9 +62,9 @@ static var house_frames := 3
 ## (`NavTiles.late_total` counts the ones that were not; the perf frame report prints it).
 static var tile_frames := 3
 ## The helper threads each bake of a big floor has for its bands (`NavBands`), beside the thread
-## that bakes it: a bake is baked in two threads whoever else is baking, 120 to 135 ms for a
-## district's (`baker.md`) against about 240 on one thread. Every bake has its own, and no budget
-## is shared between them, so the baking threads are at most `at_once` times two (the urgent
-## ring's bake is under the banding's area and has none); a bake on the main thread (a lone
-## house's, the synchronous paths) takes its helper too.
+## that bakes it: a district's bake is baked in two threads whoever else is baking (120 to 135 ms,
+## `baker.md`). Every bake has its own and no budget is shared between them, so the baking threads
+## are at most `at_once` times two. The urgent ring's bake and a lone house's are under the
+## banding's area and have none; a district's synchronous bake (`NavWorld.add`, on the main
+## thread) takes its helper too.
 static var band_helpers := 1

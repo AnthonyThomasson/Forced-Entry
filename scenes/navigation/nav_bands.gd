@@ -1,13 +1,14 @@
 class_name NavBands extends RefCounted
 ## Navigation domain: a big floor baked as bands, side by side on worker threads. The voxel
 ## baker's cost grows with the floor's area (its distance field and watershed run over every
-## cell) and it is one thread's work, so a district's planning bake (and each avoid map's: the
-## same floor) took 140 to 200 ms. A floor over `BAND_AREA` is cut across its length (the plan's
-## y) into bands of about that area, on whole cells of the bake's grid; each is baked by the baker
-## and merged (`NavMerge`) on a thread of its own and `join` welds them into the one mesh a bake
-## makes. A band's cells are the same cells the whole floor's bake decides (a cell is walkable
-## where the floor stands and no obstruction's centre does, whichever band it is in), so the
-## mesh is the same floor; only the baker's cut of it into regions differs, near a seam.
+## cell) and it is one thread's work. A floor over `BAND_AREA` is cut across its length (the
+## plan's y) into bands of about that area, on whole cells of the bake's grid; each is baked by the
+## baker and merged (`NavMerge`) on one of the bake's threads (its own and its helpers: a band
+## each, or several one after another when the bands outnumber the threads) and `join` welds them
+## into the one mesh a bake makes. A band's cells are the same cells the whole floor's bake
+## decides (a cell is walkable where the floor stands and no obstruction's centre does, whichever
+## band it is in), so the mesh is the same floor; only the baker's cut of it into regions differs,
+## near a seam.
 ##
 ## The welding: two bands meet on a line of the grid, and a polygon edge on it of one band holds
 ## the vertices that band's contour has there, the other band's another set. The server joins
