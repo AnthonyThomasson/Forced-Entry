@@ -33,6 +33,7 @@ func run(t: TestContext) -> void:
 	if not t.require(nav != null, "premise: the district has a planning region"):
 		return
 	var region := nav.region
+	var state := nav.state
 	var rooms := WorldGen.get_rooms(t.world.house)
 	var from := (rooms[0]["rect"] as Rect2).get_center()
 	var to := (rooms[1]["rect"] as Rect2).get_center()
@@ -54,14 +55,23 @@ func run(t: TestContext) -> void:
 		NavBuilder.snap(made, from)
 		NavBuilder.route(made, from, to)
 		if not t.require(
-			NavSnaps.holds(made) and NavRoutes.holds(made),
+			state.snaps.holds(made) and state.routes.holds(made),
 			"premise: the %s map's snap and route are remembered" % kind,
 		):
 			return
+	NavBuilder.route(map, from, to)
+	if not t.require(state.routes.holds(map), "premise: the planning map's route is remembered"):
+		return
 	region.queue_free()
 	await t.frames(2)
 	if not t.require(not is_instance_valid(region), "premise: the planning region is freed"):
 		return
+	await _check_released(t, state, maps, map)
+
+
+## Every map of `maps` is freed and `state` keeps nothing of it, nor a route of the planning map
+## `map`.
+func _check_released(t: TestContext, state: NavState, maps: Dictionary, map: RID) -> void:
 	for kind: String in maps:
 		var made: RID = maps[kind]
 		t.check(
@@ -71,8 +81,9 @@ func run(t: TestContext) -> void:
 			),
 			"the released %s map is freed" % kind,
 		)
-		t.check(not NavSnaps.holds(maps[kind]), "no snap of the released %s map is kept" % kind)
-		t.check(not NavRoutes.holds(maps[kind]), "no route of the released %s map is kept" % kind)
+		t.check(not state.snaps.holds(made), "no snap of the released %s map is kept" % kind)
+		t.check(not state.routes.holds(made), "no route of the released %s map is kept" % kind)
+	t.check(not state.routes.holds(map), "nor a route of the planning map")
 
 
 ## The avoid map that carves a body's hole at `from` out of `map`'s world, once it answers; invalid

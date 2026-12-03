@@ -11,7 +11,8 @@ A leaf: it builds the maps; all else pathfinds. Takes plain `rooms` and a Node; 
 | File | Role |
 |---|---|
 | `nav_builder.gd` (`NavBuilder`) | All static: bake, holes, steering and avoid maps, `avoid_route`, map queries. |
-| `nav_world.gd` (`NavWorld`) | The node owning one world's nav: site, regions, holes overlay, re-baker (interface 9). Statics: a sim node's map. |
+| `nav_world.gd` (`NavWorld`) | The node owning one world's nav: site, regions, holes overlay, re-baker, `state` and the one teardown (interface 9). Statics: a sim node's map. |
+| `nav_state.gd` (`NavState`) | A world's maps and memos (`NavWorld.state`) and the index from a map to its world: `nav-state.md`. |
 | `nav_site.gd` (`NavSite`) | The source geometry's inputs: the house, its rooms, the agent radius, a district's `bounds` and `focus`. |
 | `nav_leaves.gd` (`NavLeaves`) | All static: the house doors (`doors_of`, by the group) and the hole an open leaf leaves (`hole`). |
 | `nav_updater.gd`, `nav_tick.gd`, `nav_due.gd` | Re-bakes on an interval (a script-only Node); a district's tick in steps: `tick.md`. |
@@ -23,8 +24,8 @@ A leaf: it builds the maps; all else pathfinds. Takes plain `rooms` and a Node; 
 | `nav_bake.gd` (`NavBake`), `nav_turns.gd`, `nav_bake_config.gd` | `NavBake`: one planning bake's thread and landing on a fixed `GameClock` frame (not `Engine.get_physics_frames()`: it runs through a pause). `NavTurns`: 3 bake at once, the rest wait (`bake-turns.md`). `NavBakeConfig`: the frames per kind of bake. |
 | `nav_tiles.gd` (`NavTiles`), `nav_tile_bake.gd`, `nav_tile_burst.gd`, `nav_seams.gd`, `nav_settle.gd` | A district's steering tiles (each baked on a worker thread), the wall cache. `NavTileBake`: a bake in flight. `NavTileBurst`: a tick's tiles started a frame each, landed together. `NavSeams`: border welds. `NavSettle`: settling under 0.1 px is no change. |
 | `nav_ring.gd` (`NavRing`) | A district's planning ring: a small map of the match building. |
-| `nav_ready.gd`, `nav_snaps.gd`, `nav_plan.gd`, `nav_maps.gd` | `NavReady`: does a map answer. `NavSnaps`: what `snap` learned. `NavPlan`: queries. `NavMaps`: makes and releases the domain's own maps. |
-| `nav_routes.gd` (`NavRoutes`) | The exact route answers remembered between planning-map re-bakes, and `iterations(map)`. |
+| `nav_ready.gd`, `nav_snaps.gd`, `nav_plan.gd`, `nav_maps.gd` | `NavReady`: does a map answer. `NavSnaps`: what `snap` learned. Both one per world (`NavState`). `NavPlan`: queries. `NavMaps`: makes the domain's own maps; `release` is `free_rid`. |
+| `nav_routes.gd` (`NavRoutes`) | The exact route answers a world remembers between planning-map re-bakes (`NavState.routes`). |
 | `nav_union.gd` (`NavUnion`) | Fuses overlapping footprints. |
 | `nav_merge.gd`, `nav_bands.gd` | `NavMerge`: merges convex unions. `NavBands`: a big floor baked in welded bands (`baker.md`). |
 | `nav_debug.gd` | Draw-only overlay of the holes. |
@@ -64,8 +65,7 @@ walked over), moving slower than `REST_SPEED`) under `root`
 inside its own hole, and a walking one's would seal the passage round itself and send its own path the long way.
 
 These holes live in a **second map**: the planning region has a child region `NavSteering` (`steering_region(region)`) on a map of its own
-(`steering_map(planning_map)`, made on first use, freed with its last region). `steering_map` names the map from NavBuilder's own
-count, so it is valid the moment `add` returns, before the server takes the region in; whether it answers queries yet is `ready`
+(`steering_map(planning_map)`, `NavWorld.state.steering`, made with the first steering region and freed at the world's teardown). `steering_map` answers for a planning map only and is valid the moment `add` returns, before the server takes the region in; whether it answers queries yet is `ready`
 (`tests/navigation/steering_map_named_once_built_test.gd`). The world's own map stays furniture-only because the AI **plans** on
 it (spots, routes, entry slots, coverage) and a body's hole would bend all of
 them. Only a `NavigationAgent3D` walks the steering map, chosen per walk by the AI's `Locomotion` (`domain-ai` (`behavior-locomotion.md`)).
@@ -74,6 +74,10 @@ The map carves every body at rest; which a walk accounts for is the walker's bus
 ## A district's tiles, planning ring and the avoid maps
 
 `district-tiles-and-avoid.md`: with `bounds` in the site the planning region covers the whole district and the steering map is 512 px tiles, each re-baked only when its walls, furniture or characters changed; round the site's `focus` goes the **planning ring**, a small map of the match building that `snap`, `snap_within` and `route` answer from when every point lies in it; `avoid_route` carves floor out of a walk's map.
+
+## Nav state and its one teardown
+
+A world's maps and memos are its `NavWorld.state`, ended by one `NavWorld._teardown` (`nav-state.md`).
 
 ## Keeping the holes current (`nav_updater.gd`)
 
@@ -90,15 +94,14 @@ old mesh (`map_force_update` does not change that) and a room's centre snaps to 
 that region. `navigation/map_with_old_mesh_is_not_ready` pins it. For a whole world it is `NavWorld.settled()` (planning and steering map):
 `start` waits on it (`MatchBuilder.stage`'s `wait_nav`) before any NPC is placed (`tests/general/match_nav_ready_before_spawn_test.gd`).
 
-`snap(map, p)` returns `p` until then, else the closest navmesh point (a room's centre is often inside furniture), kept per map iteration: the server scans every polygon of the map for it, so a point asked again while the map stands is answered from what was learned (a re-bake starts afresh; `navigation/snap_follows_a_rebake`, `perf/nav_snap_repeat_stress`);
+`snap(map, p)` returns `p` until then, else the closest navmesh point (a room's centre is often inside furniture), kept per map iteration (`NavState.snaps`): the server scans every polygon of the map for it, so a point asked again while the map stands is answered from what was learned (a re-bake starts afresh; `navigation/snap_follows_a_rebake`, `perf/nav_snap_repeat_stress`);
 `snap_within(map, p, rect, from)` keeps that point in `rect` (a room) on floor a route from `from` (the doorway's) reaches: `p` stepped
 toward the room's centre, then `from`, every `SNAP_WITHIN_STEP` (8 px) until its snap lands inside and is reached (`SNAP_REACHED`), else
 `from`'s snap: a corner filled with furniture snaps through a thin wall, and a walled-off pocket routes round the outside
 (`ai/entry/entry_front_door_corner_reachable`, `navigation/snap_within_reachable`);
 `route(map, from, to)` returns a straight `[from, to]` until then and when the server finds no path. Once ready, `NavRoutes`
 remembers the exact `(map, from, to)` answer, including the final answer after any ring-to-district fallback, only while both
-planning maps' iteration IDs stand; a repeat returns a copy, either map's re-bake starts its answers afresh, and freeing a map
-drops its entries. The per-map and whole-cache bounds start full caches afresh (`navigation/route_cache_follows_rebake`);
+planning maps' iteration IDs stand; a repeat returns a copy, either map's re-bake starts its answers afresh, and the world's teardown drops its entries; a map no `NavWorld` owns is answered uncached. The per-map and whole-cache bounds start full caches afresh (`navigation/route_cache_follows_rebake`);
 `iterations(map)` is `[district, ring]` (-1 without a ring), what an answer is valid for: equal to an earlier read while neither took a re-bake in (the lead-walk memo keys on it). Each query guards the unbaked map itself; `avoid_route` also owns the wait for its bake.
 
 ## Debug overlay

@@ -53,7 +53,7 @@ func run(t: TestContext) -> void:
 		await t.until(func(): return not NavigationServer3D.get_maps().has(map), 5.0),
 		"a map nobody asks for is freed",
 	)
-	t.check(not NavRoutes.holds(map), "and none of its routes is kept")
+	t.check(not nav.state.routes.holds(map), "and none of its routes is kept")
 	t.check(NavigationServer3D.get_maps().has(other), "the one still asked for is kept")
 
 

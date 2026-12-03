@@ -117,6 +117,7 @@ _Avoid_: parking lamp
 The one node that owns a world's navigation (Navigation): what its maps are baked from (the root read, its rooms, the
 focus, the bounds), those maps (planning, steering, a district's ring), the holes overlay and the re-baker. A world is
 baked by adding one, and is **settled** when its planning and steering maps answer with this world's navmesh.
+What hangs on those maps (the steering, ring and avoid maps, what each awaits, the snaps and routes learned) is its `state` and ends with it, at one teardown.
 _Avoid_: nav manager, navigation server (Godot's), nav map (one of its maps)
 
 **Steering tile**:

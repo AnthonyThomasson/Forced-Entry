@@ -62,7 +62,7 @@ func _plain_map(t: TestContext, routes: GDScript) -> void:
 	before = _queries(routes)
 	t.expect_eq(NavBuilder.route(map, from, to), moved, "a district re-bake is answered afresh")
 	t.check(_queries(routes) > before, "the re-baked route asks the server again")
-	await _destroyed(t, fixture["viewport"], routes, map)
+	await _destroyed(t, fixture)
 
 
 ## A district and ring: the divider spans the ring, so the district supplies the first answer.
@@ -101,7 +101,7 @@ func _ring_fallback(t: TestContext, routes: GDScript) -> void:
 	t.check(_queries(routes) > before, "the re-baked fallback asks its supplying map again")
 
 	await _put_back_each(t, routes, fixture, [from, to])
-	await _destroyed(t, fixture["viewport"], routes, map)
+	await _destroyed(t, fixture)
 
 
 ## Put back only the district, then only the ring. Either iteration alone must miss the memo.
@@ -216,8 +216,11 @@ func _queries(routes: GDScript) -> int:
 	return int(routes.get("server_queries"))
 
 
-func _destroyed(t: TestContext, viewport: SubViewport, routes: GDScript, map: RID) -> void:
-	viewport.queue_free()
+func _destroyed(t: TestContext, fixture: Dictionary) -> void:
+	var map: RID = fixture["map"]
+	var state := (fixture["nav"] as NavWorld).state
+	t.check(state.routes.holds(map), "premise: the map's route is remembered")
+	(fixture["viewport"] as SubViewport).queue_free()
 	await t.frames(2)
-	var answers: Dictionary = routes.get("_answers")
-	t.check(not answers.has(map), "the destroyed map leaves no remembered route")
+	t.check(not state.routes.holds(map), "the destroyed map leaves no remembered route")
+	t.check(NavWorld.on(map) == null, "and no nav answers for it")

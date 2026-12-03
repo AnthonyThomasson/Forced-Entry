@@ -47,14 +47,6 @@ const SNAP_WITHIN_STEP := 8.0
 ## Within this many px of a point a route `snap_within` reads has reached it.
 const SNAP_REACHED := 2.0
 
-## The steering map made for each world navigation map (planning map RID -> steering map RID), and
-## how many steering regions stand on it. The map is freed with its last region.
-static var _steering_maps: Dictionary = {}
-static var _steering_regions: Dictionary = {}
-## The avoid maps made for each world navigation map (planning map RID -> key -> entry), see
-## `avoid_map`. An entry is `{ map: RID, region: NavigationRegion3D, version: int, baking: bool,
-## asked_frame: int }`.
-static var _avoid_maps: Dictionary = {}
 ## An avoid map nobody has asked for in this many `GameClock` frames (20 s at 60 a second, counted
 ## in frames so a run frees the same maps on the same frame whatever the machine's speed) is freed
 ## by the next ask for another set (`avoid_map`).
@@ -90,38 +82,44 @@ static func steering_regions(region: NavigationRegion3D) -> Array[NavigationRegi
 ## added the steering region, before the map has synchronized (whether it answers yet is `ready`,
 ## which `NavWorld.start` waits on).
 static func steering_map(planning_map: RID) -> RID:
-	if int(_steering_regions.get(planning_map, 0)) > 0:
-		return _steering_maps.get(planning_map, RID())
-	return RID()
+	var nav := NavWorld.on(planning_map)
+	return RID() if nav == null else nav.state.steering
 
 
-## Add the steering region as a child of the planning `region`, on the steering map of the world's
-## map (created on first use, freed with its last region). With no character yet standing, its
+## Add the steering region as a child of the planning `region`, on the steering map of its world
+## (made with the first, freed with the world: `NavState`). With no character yet standing, its
 ## polygon is the planning one. A step of `NavWorld.add`.
 static func add_steering_region(
 	region: NavigationRegion3D,
 	site: NavSite,
 	planning_poly: NavigationPolygon,
 ) -> void:
-	var map := _steering_map_for(NavWorld.map_of(region))
+	var state := NavWorld.state_holding(region)
+	if state == null:
+		push_error("NavBuilder.add_steering_region: %s is not a NavWorld's region" % region)
+		return
 	if site.bounds.has_area():
-		_add_steering_tiles(region, map, site)
+		_add_steering_tiles(region, state, site)
 		return
 	var characters := character_holes(site.house.get_parent())
 	var nav_poly := (planning_poly
 			if characters.is_empty()
 			else _bake_polygon(site, characters))
-	_add_steering(region, map, STEERING_NAME, nav_poly)
+	_add_steering(region, state, STEERING_NAME, nav_poly)
 
 
 ## The steering regions of a district: a tile over each part of its footprint (`NavTiles`), baked
 ## from the furniture and the characters at rest as they stand.
-static func _add_steering_tiles(region: NavigationRegion3D, map: RID, site: NavSite) -> void:
+static func _add_steering_tiles(
+	region: NavigationRegion3D,
+	state: NavState,
+	site: NavSite,
+) -> void:
 	var footprint := NavTiles.on_cells(site.footprint(), site.house.position)
 	for rect in NavTiles.grid(footprint):
 		var tile := _add_steering(
 			region,
-			map,
+			state,
 			NavTiles.name_of(rect, footprint),
 			NavigationPolygon.new(),
 		)
@@ -135,49 +133,20 @@ static func _add_steering_tiles(region: NavigationRegion3D, map: RID, site: NavS
 
 
 ## A steering region named `region_name` over `nav_poly`, a child of the planning `region` and on
-## the steering `map`; counted, so the map is freed with its last one.
+## the steering map of `state`'s world (made with the first one, so it is named from the frame
+## `NavWorld.add` returns).
 static func _add_steering(
 	region: NavigationRegion3D,
-	map: RID,
+	state: NavState,
 	region_name: String,
 	nav_poly: NavigationPolygon,
 ) -> NavigationRegion3D:
 	var steering := NavigationRegion3D.new()
 	steering.name = region_name
 	NavPlan.assign(steering, nav_poly)
-	steering.set_navigation_map(map)
+	steering.set_navigation_map(state.steering_map_for())
 	region.add_child(steering)
-	var planning_map := NavWorld.map_of(region)
-	_steering_regions[planning_map] = int(_steering_regions.get(planning_map, 0)) + 1
-	steering.tree_exited.connect(_on_steering_region_exited.bind(planning_map))
 	return steering
-
-
-## A steering region left the tree: free the steering map of `planning_map` once its last one has
-## gone.
-static func _on_steering_region_exited(planning_map: RID) -> void:
-	var left := int(_steering_regions.get(planning_map, 1)) - 1
-	if left > 0:
-		_steering_regions[planning_map] = left
-		return
-	_steering_regions.erase(planning_map)
-	if _steering_maps.has(planning_map):
-		NavMaps.release(_steering_maps[planning_map])
-		_steering_maps.erase(planning_map)
-
-
-## The steering map for the world map `planning_map`, created on first use (regions come and go with
-## each world, the way they do on the world's own map). It gets the project's
-## 2D navigation defaults, which are what the world's own map is made with (a freshly made map has
-## the 3D ones, and the server refuses a navmesh baked with another cell size), but for the
-## edge-connection pass, off: the tiles' borders are welded (`NavSeams`), so each change to a tile's
-## polygon costs a sync of ~0.3 ms, not ~10 (`steering-edge-connections.md`).
-static func _steering_map_for(planning_map: RID) -> RID:
-	if _steering_maps.has(planning_map):
-		return _steering_maps[planning_map]
-	var map := NavMaps.make()
-	_steering_maps[planning_map] = map
-	return map
 
 
 ## Bake a NavigationPolygon for `site` (its house over its rooms at its agent radius): the house
@@ -279,15 +248,12 @@ static func body_hole(pos: Vector2, radius: float) -> PackedVector2Array:
 	return ring
 
 
-## Call `callable` once, when `map`'s planning region leaves the tree (its world is torn down):
-## where whatever is kept per map is dropped. False, with `callable` never called, when `map` has no
-## planning region. Connecting the same callable to a map twice is an engine error.
+## Call `callable` once, when `map`'s world is torn down (`NavWorld`'s one teardown: its planning
+## region leaves the tree): where whatever is kept per map is dropped. False, with `callable` never
+## called, when `map` has no planning region. The same callable given twice is called once.
 static func on_map_gone(map: RID, callable: Callable) -> bool:
-	var region := _region_on(map)
-	if region == null:
-		return false
-	region.tree_exited.connect(callable, CONNECT_ONE_SHOT)
-	return true
+	var nav := NavWorld.on(map)
+	return nav != null and nav.state.on_gone(callable)
 
 
 ## The planning region on world map `planning_map` (`NavWorld.on`), or null when none stands
@@ -319,16 +285,17 @@ static func avoid_map(
 ) -> RID:
 	if region == null or not region.has_meta(SOURCE_META):
 		return RID()
-	var planning_map := region.get_navigation_map()
-	var entries: Dictionary = _avoid_maps.get(planning_map, {})
-	_avoid_maps[planning_map] = entries
+	var state := NavWorld.state_holding(region)
+	if state == null:
+		return RID()
+	var entries := state.avoid
 	var now := GameClock.frame()
 	for k in entries.keys():
 		var old: Dictionary = entries[k]
 		if (k != key
 				and now - int(old["asked_frame"]) > avoid_idle_frames
 				and is_instance_valid(old["region"])):
-			(old["region"] as Node).queue_free()  # Its tree exit frees the map.
+			(old["region"] as Node).queue_free()  # Its tree exit frees the map (`NavState`).
 	var stored: Dictionary = region.get_meta(SOURCE_META)
 	if entries.has(key):
 		var kept: Dictionary = entries[key]
@@ -350,23 +317,13 @@ static func avoid_map(
 		"asked_frame": now,
 	}
 	entries[key] = entry
+	state.adopt(map)
 	region.add_child(avoid_region)
-	NavReady.await_region(map, avoid_region, NavPlan.plan_of(region.global_position))
-	avoid_region.tree_exited.connect(_on_avoid_region_exited.bind(planning_map, key, map))
+	state.awaiting.await_region(map, avoid_region, NavPlan.plan_of(region.global_position))
+	avoid_region.tree_exited.connect(state.release_avoid.bind(key, map))
 	avoid_starts += 1
 	_bake_avoid(region, entry, holes, repeats)
 	return map
-
-
-## An avoid region left the tree (freed for being idle, or with its world): free its map and forget
-## it.
-static func _on_avoid_region_exited(planning_map: RID, key: String, map: RID) -> void:
-	var entries: Dictionary = _avoid_maps.get(planning_map, {})
-	if entries.has(key) and entries[key]["map"] == map:
-		entries.erase(key)
-	if entries.is_empty():
-		_avoid_maps.erase(planning_map)
-	NavMaps.release(map)
 
 
 ## Bake `entry`'s avoid region on a worker thread (`NavBake`): the planning source geometry kept by
@@ -423,8 +380,7 @@ static func _bake_avoid(
 ## before the first bake, and read the plain point and a straight route instead. A district's map is
 ## ready once its planning ring (`NavRing`) is too.
 static func ready(map: RID) -> bool:
-	var ring := NavRing.map_of(map)
-	return NavReady.taken_in(map) and (not ring.is_valid() or NavReady.taken_in(ring))
+	return _is_ready(NavState.of(map), map)
 
 
 ## `p` snapped onto the navmesh (a room's geometric centre is often inside furniture); unchanged
@@ -432,9 +388,7 @@ static func ready(map: RID) -> bool:
 ## is answered from what was learned while the map's iteration stands (the same answer the server
 ## gives; a re-bake starts the answers afresh).
 static func snap(map: RID, p: Vector2) -> Vector2:
-	if not ready(map):
-		return p
-	return NavSnaps.closest(NavRing.map_for(map, [p]), p)
+	return _snap(NavState.of(map), map, p)
 
 
 ## `p` snapped onto the navmesh inside `rect` (a room's rectangle) where a route from `from` (a
@@ -445,16 +399,17 @@ static func snap(map: RID, p: Vector2) -> Vector2:
 ## there is closer than the room's own; and floor in `rect` that furniture walls off from `from`
 ## routes round the outside. Unchanged before the map is baked.
 static func snap_within(map: RID, p: Vector2, rect: Rect2, from: Vector2) -> Vector2:
-	if not ready(map):
+	var state := NavState.of(map)
+	if not _is_ready(state, map):
 		return p
-	var asked := NavRing.map_for(map, [p, rect.get_center(), from])
+	var asked := map if state == null else state.ring_for(map, [p, rect.get_center(), from])
 	for toward in [rect.get_center(), from]:
 		var steps := maxi(1, ceili(p.distance_to(toward) / SNAP_WITHIN_STEP))
 		for i in steps + 1:
 			var q := NavPlan.closest(asked, p.lerp(toward, float(i) / steps))
-			if rect.has_point(q) and route(map, from, q)[-1].distance_to(q) <= SNAP_REACHED:
+			if rect.has_point(q) and _reaches(state, map, from, q):
 				return q
-	return snap(map, from)
+	return _snap(state, map, from)
 
 
 ## Whether door `door`'s leaf stands in the nav maps as a hole (at its open stop, standing:
@@ -469,15 +424,14 @@ static func leaf_in_map(door: Node) -> bool:
 ## equal to an earlier read while neither map has taken a re-bake in, so an answer made from either
 ## stands (`route`'s memo, the AI's lead-walk memo).
 static func iterations(map: RID) -> Array:
-	return NavRoutes.iterations(map)
+	var state := NavState.of(map)
+	return [NavPlan.iteration(map), -1] if state == null else state.iterations(map)
 
 
 ## The navigated route `from` → `to` as its waypoints; a straight segment before the map is baked or
 ## when no path exists.
 static func route(map: RID, from: Vector2, to: Vector2) -> PackedVector2Array:
-	if not ready(map):
-		return PackedVector2Array([from, to])
-	return NavRoutes.route(map, from, to)
+	return _route(NavState.of(map), map, from, to)
 
 
 ## The length (px) of a path.
@@ -486,3 +440,36 @@ static func path_length(path: PackedVector2Array) -> float:
 	for i in range(1, path.size()):
 		total += path[i - 1].distance_to(path[i])
 	return total
+
+
+# The facade's steps, given the map's world (`NavState.of`, resolved once a call): null for a map no
+# world owns, which is answered the same but remembers nothing.
+
+
+## `ready` of `map`, whose world is `state`.
+static func _is_ready(state: NavState, map: RID) -> bool:
+	return NavReady.plain(map) if state == null else state.ready(map)
+
+
+## `snap` of `map`, whose world is `state`.
+static func _snap(state: NavState, map: RID, p: Vector2) -> Vector2:
+	if not _is_ready(state, map):
+		return p
+	if state == null:
+		return NavPlan.closest(map, p)
+	return state.snaps.closest(state.ring_for_point(map, p), p)
+
+
+## Whether the route from `from` to `q` on `map` (whose world is `state`) ends within
+## `SNAP_REACHED` of `q`.
+static func _reaches(state: NavState, map: RID, from: Vector2, q: Vector2) -> bool:
+	return _route(state, map, from, q)[-1].distance_to(q) <= SNAP_REACHED
+
+
+## `route` of `map`, whose world is `state`.
+static func _route(state: NavState, map: RID, from: Vector2, to: Vector2) -> PackedVector2Array:
+	if not _is_ready(state, map):
+		return PackedVector2Array([from, to])
+	if state == null:
+		return NavRoutes.plain(map, from, to)
+	return state.routes.route(state, map, from, to)

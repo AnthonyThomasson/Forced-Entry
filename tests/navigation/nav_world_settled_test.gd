@@ -3,10 +3,10 @@ extends GameTest
 ## call, but a map takes a region in a frame or more later, so the nav is not settled when `add`
 ## returns; `start()` waits until it is and starts the re-baker's ticks. A second nav in the same
 ## world is the map's (`NavWorld.on`: the last one wins, until it leaves and the earlier one answers
-## again) and the map is unsettled again until it has taken the new house in. A nav whose planning
-## map answers and whose steering map does not is not settled. `start(false)` waits for nothing, and
-## a world freed while `start` waits still hands its caller back. Each house is built in a world of
-## its own (`MainProbe.viewport`), as a match's is.
+## again; each keeps its own steering map and state) and the map is unsettled again until it has
+## taken the new house in. A nav whose planning map answers and whose steering map does not is not
+## settled. `start(false)` waits for nothing, and a world freed while `start` waits still hands its
+## caller back. Each house is built in a world of its own (`MainProbe.viewport`), as a match's is.
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 ## Far from the first house: nothing of the first mesh is near the second.
@@ -54,9 +54,17 @@ func _check_start(t: TestContext, world: Node2D) -> void:
 ## A second house into the same world, started without a wait, then taken out again.
 func _check_second(t: TestContext, world: Node2D) -> void:
 	var first := NavWorld.on(NavWorld.map_of(world))
+	var first_steering := first.state.steering
 	var nav := _add(world, 6, FAR)
 	var map := NavWorld.map_of(world)
 	t.check(NavWorld.on(map) == nav, "the second nav on the map is the map's")
+	var second_steering := nav.state.steering
+	t.check(
+		second_steering.is_valid() and second_steering != first_steering,
+		"each nav keeps a steering map of its own",
+	)
+	t.expect_eq(
+		NavBuilder.steering_map(map), second_steering, "and the map's query goes to the last nav")
 	t.check(not nav.settled(), "not settled while the map shows only the first house")
 	var returned := { "done": false }
 	var start := func() -> void:
@@ -77,6 +85,14 @@ func _check_second(t: TestContext, world: Node2D) -> void:
 	nav.queue_free()
 	await t.frames(2)
 	t.check(NavWorld.on(map) == first, "the first is the map's again once the second has left")
+	t.expect_eq(
+		NavBuilder.steering_map(map), first_steering, "and so is its steering map")
+	t.check(
+		not NavigationServer3D.get_maps().has(second_steering)
+		and NavigationServer3D.get_maps().has(first_steering),
+		"only the second nav's steering map was freed with it",
+	)
+	t.check(NavBuilder.ready(map), "the map answers, for the first nav's state")
 
 
 ## The planning map answers while the steering map does not: it is held back on the server, as a
