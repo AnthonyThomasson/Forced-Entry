@@ -61,11 +61,13 @@ static var house_frames := 3
 ## tiles started a frame apart are all done by then unless the pool is busy with a planning bake
 ## (`NavTiles.late_total` counts the ones that were not; the perf frame report prints it).
 static var tile_frames := 3
-## The most threads a game bakes on at once for the bands of its floors (`NavBands`): the bakes
-## going on and the helper threads of their bands together. A bake that starts alone has one
-## helper (it is baked in two threads), bakes that crowd have none and make their bands
-## themselves: so the baking threads are no more than they were, in the first and the last frames
-## of a crowd alike. 3 (the pool's `at_once`) was measured, too: a bake alone took 87 ms against
-## 127 with 2, and the steering tiles' re-bake a tick later, which shares the cores, 9.2 to 9.9 ms
-## against 8.8 (`perf/bake_and_path_stress`: the rebake 150 ms, the steering re-bake 10 ms).
-static var band_threads := 2
+## The helper threads each bake of a big floor has for its bands (`NavBands`), beside the thread
+## that bakes it: with one a bake is baked in two threads, 120 to 135 ms for a district's
+## (`baker.md`) against about 240 on one. Each bake has its own and no budget is shared: with the
+## game's baking threads two in all (once), a bake that overlapped another had none and took twice
+## as long, and `NavBakeConfig.at_once` bakes overlap whenever the AI asks avoid maps beside a
+## planning re-bake: the landing frame counted for the bake alone was then waited out (a held
+## frame of 41 to 58 ms in `perf/grenade_match_stress`, 3 to 5 times in its run). The baking
+## threads are at most `at_once` times two, and the steering tiles' re-bake a tick later, which
+## shares the cores, costs the same 9 to 10 ms (`perf/bake_and_path_stress`).
+static var band_helpers := 1

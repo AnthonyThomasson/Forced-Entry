@@ -27,7 +27,7 @@ stopped, set off, appeared or died re-bakes the steering region in place. An at-
   picks the count from `NavBakeConfig`, a district's planning bake `district_frames` 36 (a 110 to 135 ms thread, banded: `baker.md`; `perf/ambush_order_stress` sets 50: its frames are 3 ms), its avoid
   maps `avoid_frames` 22 (the AI waits on a chain), the planning ring `ring_frames` 7
   (a 14 ms thread, an `urgent` job: a high-priority task, never queued behind busy threads), a lone house's bakes `house_frames` 3.
-  Remeasure when a bake or a frame changes. A region freed meanwhile is left
+  A count holds for a bake that has its threads: a district's bake is 120 to 135 ms with its band helper (`baker.md`, each bake has one), 240 without, so every bake in flight has a helper and the count is not stretched for a crowd. Remeasure when a bake or a frame changes. A region freed meanwhile is left
   alone and `landed` still called (it is held by a `WeakRef`: a lambda capturing a node freed before it runs logs an engine error,
   `tests/navigation/rebake_outlives_region_test.gd`); a game closing finishes every bake in flight.
 - **A bake waits its turn** (at most `NavBakeConfig.at_once` (3) bakes run at once, the rest wait oldest first; a held avoid map can miss its reader): `bake-turns.md`.
