@@ -50,7 +50,10 @@ static func open(
 	# that overrides it back to the live one is a mistake, loud here.
 	if Settings.path == LIVE_SETTINGS_PATH:
 		push_error(
-			"MainProbe.open: Settings.path is the live %s; pin a scratch file" % LIVE_SETTINGS_PATH
+			(
+				"MainProbe.open: a test pinned the live settings path %s;"
+				+ " leave Settings.path on the sandbox scratch file"
+			) % LIVE_SETTINGS_PATH
 		)
 	var main: Node2D = MainScript.new()
 	main.name = "Main"
