@@ -90,8 +90,8 @@ Tests: `worldgen/district_lots_clear`.
 **P10. Ground.** A lot is asphalt floor (the street light layer, no sound surface, the district's tile grid) cut to at most
 `tile_max` on a side, inside `district_bounds`, walkable on the baked nav map (a path from the driveway to each bay's centre;
 only a fence and lot lamps carved) and lit by the street layer. A lot is not `sidewalk`, so no civilian starts in it, and
-a calm civilian walks round its floor, and crosses it only with a lot on every straight way back (`docs/civilians.md` CV1,
-CV5): a walkway crosses a driveway on sidewalk, and a civilian placed deep in a block's sidewalk walks round the lot to the ring.
+a calm civilian walks round its floor, and crosses it only with a lot on every straight way back, or when the edges the lots leave it are all sealed
+(`docs/civilians.md` CV1, CV5): a walkway crosses a driveway on sidewalk, and a civilian placed deep in a block's sidewalk walks round the lot to the ring.
 Tests: `worldgen/district_lots_ground`.
 
 **P11. Reads.** `DistrictReads.get_bays(district)`: per bay `{ rect, center, facing, angle, corners, variant, kind "lot", block }`
@@ -102,7 +102,7 @@ apart from the street lamps.
 Tests: `worldgen/district_lots` (the records against the pieces), `worldgen/district_lots_ground`.
 
 **P12. Walkways and civilians.** The walkway graph and the civilians work with lots: a walkway that crosses a driveway stays on
-the sidewalk, a calm civilian walks round a lot, and crosses one only with a lot on every straight way back (a civilian placed
+the sidewalk, a calm civilian walks round a lot, and crosses one only with a lot on every straight way back, or when the edges the lots leave it are all sealed (a civilian placed
 where the straight way to the ring crosses a lot goes to a ring edge the straight way reaches, and a bend round another never
 takes it onto the floor: CV1, CV5; one put on a lot walks out of it), and the district stays within the perf budget. Where civilians are placed is no rule of lots.
 Tests: `worldgen/district_walkways` (a walk over a driveway on sidewalk), the civilian tests (`ai/civilian/`; with angled lots, which

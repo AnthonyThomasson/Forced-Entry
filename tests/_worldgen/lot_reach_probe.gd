@@ -1,7 +1,9 @@
 extends RefCounted
 ## What a finished parking lot keeps on the baked nav map (not a test itself):
 ## `const Reach := preload("res://tests/_worldgen/lot_reach_probe.gd")`. Its fence and lamp posts
-## are carved out of the map and a path runs from the driveway's road end to every bay's centre.
+## are carved out of the map and a path runs from the driveway's road end to every bay's centre. The
+## shared check also requires at least 3 routed angled bays at both 45 and 60 degrees, which binds
+## every district that uses it (seeds 4 and 10).
 
 const Lots := preload("res://tests/_worldgen/lot_probe.gd")
 ## A route ends within this of the bay's centre (px).

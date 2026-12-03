@@ -14,7 +14,7 @@ an inner road only inside a crossing's strip (round a seal that shuts it in, CV5
 edge at random, never the one it came by while another is open. Walking, its centre stays on a sidewalk or a crossing
 (others' shoves, or its way back after bending round one, can carry it up to 8 px past for a moment), and it enters no
 tower, the house included. It walks round a parking lot, never across its floor (`docs/parking.md` P10: a lot is no
-sidewalk), and crosses one only with a lot on every straight way back (CV5); one put on a lot (placed there by a test,
+sidewalk), and crosses one only with a lot on every straight way back, or when the edges the lots leave it are all sealed (CV5); one put on a lot (placed there by a test,
 shoved or thrown) walks out of it to the nearest sidewalk edge (CV5). Each way along an edge keeps to the walker's own right (`apart` between the two ways): of the
 line along a sidewalk, of the strip's middle over a road.
 
