@@ -17,6 +17,11 @@ static func _carved(t: TestContext, map: RID, what: String, rect: Rect2, least: 
 	)
 
 
+## `lot`, as a failure names it.
+static func _where(lot: Dictionary) -> String:
+	return "the lot %s of block %d" % [lot["position"], lot["block"]]
+
+
 ## The lamp posts and fence pieces of `lot` are holes in the map: how many were checked.
 static func _check_carved(t: TestContext, map: RID, at: String, lot: Dictionary) -> int:
 	var district: Node2D = t.world.district
@@ -34,16 +39,12 @@ static func _check_carved(t: TestContext, map: RID, at: String, lot: Dictionary)
 	return checked
 
 
-## A path on the baked map from the driveway's road end to the centre of every bay of `lot`: how
-## many angled bays were routed.
+## A path on the baked map from the driveway's road end to the centre of every bay of `lot`; each
+## angled bay routed is counted in `angled`, by its angle.
 static func _check_routes(
-	t: TestContext,
-	map: RID,
-	at: String,
-	lot: Dictionary,
-	bays: Array,
-) -> int:
-	var angled := 0
+	t: TestContext, map: RID, lot: Dictionary, bays: Array, angled: Dictionary,
+) -> void:
+	var at := _where(lot)
 	var in_reach := Lots.SIDEWALK * 0.5 - 4.0
 	var from: Vector2 = (lot["driveway"] as Rect2).get_center() + lot["street"] * in_reach
 	for bay: Dictionary in Lots.bays_of(bays, lot["block"]):
@@ -54,8 +55,8 @@ static func _check_routes(
 				and way[way.size() - 1].distance_to(to) < ARRIVES,
 			"%s: no path to the %s bay at %s" % [at, bay["variant"], to.round()],
 		)
-		angled += 1 if bay["angle"] != 90 else 0
-	return angled
+		if bay["angle"] != 90:
+			angled[bay["angle"]] = angled.get(bay["angle"], 0) + 1
 
 
 ## Wait for the nav map, then check every lot of the test world's district:
@@ -69,15 +70,18 @@ static func check_district(t: TestContext) -> Dictionary:
 		return {}
 	var bays := DistrictReads.get_bays(district)
 	var finished := 0
-	var angled := 0
+	var angled := {}
 	var seen := {}
 	for lot: Dictionary in DistrictReads.get_lots(district):
-		var at := "the lot %s of block %d" % [lot["position"], lot["block"]]
-		var carved := _check_carved(t, map, at, lot)
+		var carved := _check_carved(t, map, _where(lot), lot)
 		finished += carved
 		if carved > 0:
 			seen["%s %s" % [lot["position"], lot["structure"]]] = true
-		angled += _check_routes(t, map, at, lot, bays)
+		_check_routes(t, map, lot, bays, angled)
 	t.require(finished >= 3, "premise: %d fences and lamps checked" % finished)
-	t.require(angled >= 3, "premise: %d angled bays routed" % angled)
+	for angle: int in [45, 60]:
+		t.require(
+			angled.get(angle, 0) >= 3,
+			"premise: %d bays at %d degrees routed (%s)" % [angled.get(angle, 0), angle, angled],
+		)
 	return seen

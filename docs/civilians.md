@@ -13,12 +13,14 @@ CV1 to CV6 are a calm civilian's; one fleeing shooting is under "Flight".
 an inner road only inside a crossing's strip (round a seal that shuts it in, CV5, apart). At a node it takes another
 edge at random, never the one it came by while another is open. Walking, its centre stays on a sidewalk or a crossing
 (others' shoves, or its way back after bending round one, can carry it up to 8 px past for a moment), and it enters no
-tower, the house included, and walks on no parking lot's floor (`docs/parking.md` P10: a lot is no sidewalk); one put on a lot (placed there by a test,
+tower, the house included. It walks round a parking lot, never across its floor (`docs/parking.md` P10: a lot is no
+sidewalk), and crosses one only with a lot on every straight way back (CV5); one put on a lot (placed there by a test,
 shoved or thrown) walks out of it to the nearest sidewalk edge (CV5). Each way along an edge keeps to the walker's own right (`apart` between the two ways): of the
 line along a sidewalk, of the strip's middle over a road.
 
 Tests: `ai/civilian/civilian_keeps_to_walkways`, `ai/civilian/civilian_crosses_by_a_crossing`,
-`ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_keeps_to_its_right`.
+`ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_keeps_to_its_right`,
+`ai/civilian/civilian_leaves_a_lot`.
 
 **CV2. Pace and pauses.** Each civilian has a pace of its own, 0.4 to 0.7 (`pace_min`, `pace_max`) of walk speed, drawn
 from the match seed, goes that fast over the ground and never runs while calm. At a node it stops with a chance of 0.25
@@ -34,7 +36,8 @@ already on it. One standing just in the margin round what seals it walks out of 
 the start of the match: a bin shoved since is walked into, and turned back from.
 
 Tests: `ai/civilian/civilian_walks_round_clutter`, `ai/civilian/civilian_keeps_to_walkways`,
-`ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_picks_its_way_back`.
+`ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_picks_its_way_back`,
+`ai/civilian/civilian_lane_suite`.
 
 **CV4. Round people.** NPCs shove past civilians and do not mind them, so a civilian minds everyone. It bends round a
 living character just ahead, head on to its own right. With no room there it waits short of one that is walking, and
@@ -54,7 +57,7 @@ Tests: `ai/civilian/civilian_steers_round_others`, `ai/civilian/civilian_passes_
 
 **CV5. Back to the walkway.** A civilian off the graph (where it was placed, or shoved or thrown well off its edge) gets
 back along the sidewalk. By a sidewalk edge (within `stray` + 24 px of it) it walks on along one, toward an end nothing
-seals it off from; from further off it first goes straight to the nearest point of a sidewalk edge, through no tower and across no
+seals it off from (one with a lot's rim between it and the edge only when every other such edge is sealed); from further off it first goes straight to the nearest point of a sidewalk edge, through no tower and across no
 parking lot (a lot's floor is no sidewalk: it takes the nearest edge the straight way reaches, so a civilian placed deep in
 a block, which angled lots grow, walks round the lot, and a bend round another never takes it onto the floor; one put on
 a lot's floor takes the nearest edge out of it; with a lot on every straight way it takes the nearest edge across a lot rather
@@ -71,8 +74,9 @@ civilian over the curb on purpose. With no way by even so it stays where it is a
 Tests: `ai/civilian/civilian_rejoins_the_walkway`, `ai/civilian/civilian_picks_its_way_back`,
 `ai/civilian/civilian_leaves_a_sealed_block`, `ai/civilian/civilian_gets_out_from_between_seals`,
 `ai/civilian/civilian_match_start_seed_42`, `ai/civilian/civilian_match_start_seed_77`,
-`ai/civilian/civilian_match_start_seed_9`, `ai/civilian/civilian_leaves_a_lot`,
-`ai/civilian/civilian_crosses_a_lot_when_shut_in_by_lots`, `ai/civilian/civilian_lane_suite`, `ai/civilian/civilian_match_start_seed_98`, `ai/civilian/civilian_match_start_seed_100`,
+`ai/civilian/civilian_match_start_seed_9`, `ai/civilian/civilian_leaves_a_lot`, `ai/civilian/civilian_leaves_a_lot_past_a_second_lot`,
+`ai/civilian/civilian_crosses_a_lot_when_shut_in_by_lots`, `ai/civilian/civilian_beside_a_sealed_edge_crosses_a_lot`,
+`ai/civilian/civilian_gives_up_a_fallback_leg`, `ai/civilian/civilian_bends_round_another_off_a_lot`, `ai/civilian/civilian_match_start_seed_98`, `ai/civilian/civilian_match_start_seed_100`,
 `ai/civilian/civilian_match_start_seed_109`.
 
 **CV6. No walkways, no walk.** In a world that is no district (a lone house, a test layout) a calm civilian stands

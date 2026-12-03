@@ -244,8 +244,7 @@ static func _single(rng: RandomNumberGenerator, side: int, angle: int) -> Dictio
 		"rows": [
 			_row(
 				variants,
-				Vector2(edge - span.x, back),
-				[Vector2.RIGHT, Vector2.DOWN],
+				Transform2D(Vector2.RIGHT, Vector2.DOWN, Vector2(edge - span.x, back)),
 				lean,
 				angle,
 			),
@@ -294,26 +293,20 @@ static func _double_rows(halves: Array, spans: Array, width: float, angle: int) 
 	var left := Vector2(edge, edge - spans[0].x)
 	var right := Vector2(width - edge, edge - spans[1].x)
 	return [
-		_row(halves[0], left, [Vector2.DOWN, Vector2.LEFT], 1.0, angle),
-		_row(halves[1], right, [Vector2.DOWN, Vector2.RIGHT], 1.0, angle),
+		_row(halves[0], Transform2D(Vector2.DOWN, Vector2.LEFT, left), 1.0, angle),
+		_row(halves[1], Transform2D(Vector2.DOWN, Vector2.RIGHT, right), 1.0, angle),
 	]
 
 
-## A row of bays of `variants` at `angle` to the aisle, side by side from `origin` along `along`,
-## their backs on the line through it and their noses toward `back` and leaning `lean` (1 or -1)
-## along `along`: `frame` is `[along, back]`.
-static func _row(
-	variants: Array,
-	origin: Vector2,
-	frame: Array,
-	lean: float,
-	angle: int,
-) -> Dictionary:
+## A row of bays of `variants` at `angle` to the aisle, side by side along `frame`'s x from its
+## origin, their backs on the line through it and their noses toward its y and leaning `lean` (1 or
+## -1) along its x.
+static func _row(variants: Array, frame: Transform2D, lean: float, angle: int) -> Dictionary:
 	return {
 		"variants": variants,
-		"origin": origin,
-		"along": frame[0],
-		"back": frame[1],
+		"origin": frame.origin,
+		"along": frame.x,
+		"back": frame.y,
 		"lean": lean,
 		"angle": angle,
 	}

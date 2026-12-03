@@ -64,7 +64,7 @@ Tests: `vehicle/bay_doors_open` (straight, 45 and 60 degrees).
 
 ## The ways and the finish
 
-**P7. Aisle and driveway.** Each at least a van's width (125) and a margin, at least 150 px (the aisle by the lot's bay angle, P13: 170
+**P7. Aisle and driveway.** Each at least a van's width (125) and a margin, at least 150 px (the aisle by the lot's bay angle, P16: 170
 straight, 160 at 45 degrees, 195 at 60; `driveway` 160). The
 driveway is a curb cut: sidewalk paving across the whole sidewalk from the aisle to the street, with no curb on its road side,
 so walkers on it stay on the sidewalk.
@@ -90,8 +90,8 @@ Tests: `worldgen/district_lots_clear`.
 **P10. Ground.** A lot is asphalt floor (the street light layer, no sound surface, the district's tile grid) cut to at most
 `tile_max` on a side, inside `district_bounds`, walkable on the baked nav map (a path from the driveway to each bay's centre;
 only a fence and lot lamps carved) and lit by the street layer. A lot is not `sidewalk`, so no civilian starts in it, and
-a calm civilian does not walk on its floor either (`docs/civilians.md` CV1): a walkway crosses a driveway on sidewalk, and a
-civilian placed deep in a block's sidewalk walks round the lot to the ring (CV5).
+a calm civilian walks round its floor, and crosses it only with a lot on every straight way back (`docs/civilians.md` CV1,
+CV5): a walkway crosses a driveway on sidewalk, and a civilian placed deep in a block's sidewalk walks round the lot to the ring.
 Tests: `worldgen/district_lots_ground`.
 
 **P11. Reads.** `DistrictReads.get_bays(district)`: per bay `{ rect, center, facing, angle, corners, variant, kind "lot", block }`
@@ -102,9 +102,9 @@ apart from the street lamps.
 Tests: `worldgen/district_lots` (the records against the pieces), `worldgen/district_lots_ground`.
 
 **P12. Walkways and civilians.** The walkway graph and the civilians work with lots: a walkway that crosses a driveway stays on
-the sidewalk, a calm civilian walks round a lot and never across its floor (a civilian placed where the straight way to the
-ring crosses a lot goes to a ring edge the straight way reaches, and a bend round another never takes it onto the floor: CV1,
-CV5; one put on a lot walks out of it), and the district stays within the perf budget. Where civilians are placed is no rule of lots.
+the sidewalk, a calm civilian walks round a lot, and crosses one only with a lot on every straight way back (a civilian placed
+where the straight way to the ring crosses a lot goes to a ring edge the straight way reaches, and a bend round another never
+takes it onto the floor: CV1, CV5; one put on a lot walks out of it), and the district stays within the perf budget. Where civilians are placed is no rule of lots.
 Tests: `worldgen/district_walkways` (a walk over a driveway on sidewalk), the civilian tests (`ai/civilian/`; with angled lots, which
 grow a block, `ai/civilian/civilian_match_start_seed_77` and `_seed_9`), the district perf tests (`tools/run_tests.sh --domain=perf`).
 

@@ -97,9 +97,10 @@ beside) or **large** (a van, room to open its front-left door). Every lot has on
 _Avoid_: bay type, bay size
 
 **Aisle**:
-The strip of a lot that cars drive along to reach its bays, at least a van's width and a margin; narrower for angled bays
-(160 at 45 degrees, 195 at 60, 170 straight), since a car enters at an angle, but long enough along the axis of a bay for a
-car backing out of it (a car's length).
+The strip of a lot that cars drive along to reach its bays, at least a van's width and a margin: 170 straight, narrower
+at 45 degrees only (160), since a car enters at an angle, but wider at 60 (195 against 170), because the bay's axis lies
+steeper to the aisle there. Either way it is long enough along the axis of a bay for a car backing out of it (a car's
+length).
 _Avoid_: lane (a road's), road
 
 **Driveway**:

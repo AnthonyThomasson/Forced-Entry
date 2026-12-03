@@ -1,8 +1,8 @@
 extends GameTest
 ## A finished parking lot stays walkable (#295): its fence and lamp posts are carved out of the
 ## baked nav map, and a path runs from the driveway's road end to every bay's centre round them
-## (`lot_reach_probe.gd`). Seed 10's district has a fence and lamps on a `b` lot and lamps on a `c`
-## lot.
+## (`lot_reach_probe.gd`), the angled bays of the 45 and the 60 degree lots (#296) among them.
+## Seed 10's district has a fence and lamps on a `b` lot and lamps on a `c` lot.
 
 const Reach := preload("res://tests/_worldgen/lot_reach_probe.gd")
 const SEED := 10

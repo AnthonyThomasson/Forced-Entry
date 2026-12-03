@@ -255,7 +255,8 @@ func _plan(character: Node2D) -> bool:
 ## nearest sidewalk edge that the straight walk reaches through no tower and across no parking lot
 ## (a lot's floor is no sidewalk; one put on a lot walks out of it by the nearest edge), whence it
 ## goes on as on foot; with no such edge, the nearest the lot is no bar to (a way across a lot's
-## floor beats standing for ever). Inside a building: out (`way_out`). Shut in, round a seal
+## floor beats standing for ever). On foot by edges the lots leave it that are all shut, it widens
+## to every edge by (`_get_on`). Inside a building: out (`way_out`). Shut in, round a seal
 ## (`_escape`). False, and a wait, when there is none to be had.
 func _plan_back(character: Node2D) -> bool:
 	var here := character.global_position
@@ -270,6 +271,18 @@ func _plan_back(character: Node2D) -> bool:
 		_leg = _lane_off_lots(here, on) if off_lots else null
 		_path = PackedVector2Array([on])
 		return true
+	if _get_on(edges, here):
+		return true
+	# Every lot-free edge it is on foot by is shut: one past a lot's rim may be open.
+	if off_lots and _get_on(_edges_near(here), here):
+		return true
+	_wait = RETRY
+	return false
+
+
+## Get onto one of `edges` within `_reach` of `here`: on along one that is open, else round a
+## seal on one. False when none gives a way.
+func _get_on(edges: Array, here: Vector2) -> bool:
 	var near := edges.filter(func(edge: Dictionary) -> bool: return edge["far"] <= _reach())
 	for edge: Dictionary in near:
 		if _join(edge["edge"], here):
@@ -277,7 +290,6 @@ func _plan_back(character: Node2D) -> bool:
 	for edge: Dictionary in near:
 		if _escape(edge["edge"], here):
 			return true
-	_wait = RETRY
 	return false
 
 
