@@ -12,6 +12,10 @@ const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const SEED := 118
 ## The lead on a floor the count was measured on (docs/tactical-entry.md): the base 0.6 s.
 const BASE_LEAD := 0.6
+## The frames seed 118's avoid bake lands after its start with parking, and how many are over the
+## base count of 22 (docs/tactical-entry.md, `rebake.md`: 22 x its floor over 18.2 million).
+const LANDS_AT := 37
+const OVER := 15
 ## The most (s) the lead may differ from the spec's: 0.6 s plus the frames over the base count at
 ## 60 a second.
 const TOLERANCE := 0.002
@@ -37,15 +41,17 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var map := NavWorld.map_of(t.world)
-	var over := NavWorld.avoid_frames(map) - NavBakeConfig.avoid_frames
-	if not t.require(over >= 10, "premise: the floor adds %d frames to the base count" % over):
+	if not t.require(
+		NavWorld.avoid_frames(map) == LANDS_AT,
+		"premise: seed 118's avoid bake lands %d frames in" % NavWorld.avoid_frames(map),
+	):
 		return
 	t.expect_eq(
-		NavWorld.avoid_frames_over(map), over,
-		"NavWorld.avoid_frames_over is the frames the floor adds to the base count",
+		NavWorld.avoid_frames_over(map), OVER,
+		"NavWorld.avoid_frames_over is the frames the floor adds to the base count of 22",
 	)
 	t.expect_eq(NavWorld.avoid_frames_over(RID()), 0, "and 0 on a map with no nav")
-	var lead := BASE_LEAD + float(over) / Engine.physics_ticks_per_second
+	var lead := BASE_LEAD + OVER / 60.0
 	var parts := Parts.new()
 	t.world.add_child(parts)
 	var entry := Entry.new()

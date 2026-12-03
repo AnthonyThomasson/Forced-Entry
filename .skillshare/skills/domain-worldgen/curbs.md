@@ -22,7 +22,7 @@ pinned worlds (seed-7 nav baseline, seed 98, the civilian indoors probes, `light
   With parking on, a junction is one floor up to `junction_tile_max` (720; the widest built is 590), not 2 x 2; with it off, `tile_max` as before.
 - **Crossings.** Every crossing, the lane's too, has its landing (the strip grown by `sidewalk` each side), so over a parked road the union spans the lane.
   The walkway graph is unchanged and its crossing edges only grow longer.
-- **Curb bays** (`DistrictCurbs.plan(seed, across, down, lots, blocks) -> { runs, bays, bands }`, pure data in the layout's frame, beside
+- **Curb bays** (`DistrictCurbs.plan(seed, across, down, lots, blocks) -> { runs, bays, bands, sides }`, pure data in the layout's frame, beside
   the floors it adds). Each road side draws from `[seed, "curb_bays", axis, k, toward]`. Its three segments' free stretches
   (`_free`) are the segment less the junction approach (`crossing_reach` 58 + `approach` 60 at each end) and `_blocked`, each grown by
   `margin`: the lot driveway mouths (`_gaps`), the strips of every tower's door zones across the lane (`HouseSpawner.door_zones`, the

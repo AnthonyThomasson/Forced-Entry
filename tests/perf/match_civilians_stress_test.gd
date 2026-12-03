@@ -17,8 +17,8 @@ extends GameTest
 ## with the search budget at 240 units (load 1.7 to 2.3): avg 14.3 to 14.6, p95 18.1 to 18.9, max
 ## 24.0 to 26.3 ms against 16.7, 20 and 33.4: p95 is the closest, with 1 to 2 ms to spare (the
 ## curbs-off readings, before #297; the budget was not loosened then).
-## With curbside parking in the district (#297) the window reads p95 19.6 to 20.7 ms at load 2.5 to
-## 4.5 (avg 15.1 to 15.6), and about 1 ms over what curbs off gave (18.8 to 19.4), but that is the
+## With curbside parking in the district (#297) the window reads p95 19.6 to 20.75 ms at load 2.5 to
+## 5.4 (avg 15.1 to 15.6), and about 1 ms over what curbs off gave (18.8 to 19.4), but that is the
 ## fight's slice, not the world: the match's contact comes at 6.9 s with curbs on and 24.3 s off, so
 ## the 300 frames are a different part of the fight (the opening's deaths, 2 to 3 ragdoll steps a
 ## frame, a grenade, against sounds alone). Over 1200 frames of the same match the avg and p95 are
@@ -28,8 +28,8 @@ extends GameTest
 ## crossings). A ragdoll step costs 0.40 to 0.42 ms on against 0.33 to 0.37 off (12 deaths, 150
 ## frames).
 ## So the p95 budget is `P95_MS` (21.5) here and the avg and max keep the standard (16.7, 33.4): the
-## window now covers the opening's fight frames, and they read p95 19.6 to 20.75 at load 2.5 to
-## 5.4, up to 0.75 over the standard's 20.0 and over it in about one run in three. 21.5 is the
+## window now covers the opening's fight frames, and those same runs read up to 0.75 over the
+## standard's 20.0 and over it in about one run in three. 21.5 is the
 ## worst read plus 0.75 ms (3.6%) for a loaded machine; the same fight over 1200 frames reads
 ## p95 18.8 either way, so it is not a slower world.
 

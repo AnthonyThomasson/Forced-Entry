@@ -203,6 +203,7 @@ func _check_edges(t: TestContext, label: String, edges: Array, district: Node2D)
 	):
 		return
 	_note_parked(t, label, streets, crossings)
+	_check_parked_zebras(t, label, streets)
 	var carried := {}
 	for edge: Array in edges:
 		var used := {}
@@ -239,6 +240,56 @@ func _note_parked(t: TestContext, label: String, streets: Array, crossings: Arra
 			if over.any(func(piece: Dictionary) -> bool: return piece["role"] == role):
 				_parked[role] += 1
 				_check_wide(t, "%s: the crossing %s over a %s" % [label, strip, role], strip)
+
+
+## Every parked side that ends at a junction where its road tile has a zebra has its own zebra, laid
+## across it: the crossing runs kerb to kerb over a parking lane or a kerb extension too. Fails for
+## a parked side with none (it is not dropped from the count the way a strip with no sidewalk
+## at both ends is).
+func _check_parked_zebras(t: TestContext, label: String, streets: Array) -> void:
+	var roads := Curbs.of_role(streets, "road")
+	var parked := Curbs.of_role(streets, "curb_lane") + Curbs.of_role(streets, "kerb")
+	var checked := 0
+	for road: Dictionary in roads:
+		var rect: Rect2 = road["rect"]
+		var along_x: bool = road["node"].marks["along_x"]
+		for entry: Dictionary in road["node"].marks["crossings"]:
+			var side: Vector2 = entry["side"]
+			for lane: Dictionary in parked:
+				var lane_rect: Rect2 = lane["rect"]
+				if lane["node"].marks["along_x"] != along_x:
+					continue
+				if Curbs.beside(lane_rect, rect, along_x) == Vector2.ZERO:
+					continue
+				if not _ends_with(lane_rect, rect, side):
+					continue
+				checked += 1
+				var at := "%s: the %s at %s, by the road ending at %s" % [
+					label, lane["role"], lane_rect.position, side,
+				]
+				var entries: Array = lane["node"].marks["crossings"]
+				t.check(
+					entries.any(func(c: Dictionary) -> bool: return c["side"] == side),
+					"%s, has no crossing" % at,
+				)
+				var layer: Node = lane["node"].get_node_or_null("StreetMarks")
+				t.check(
+					layer != null and not layer.laid("crossing").is_empty(),
+					"%s, has no zebra laid" % at,
+				)
+	t.check(checked > 0, "premise: %s has a parked side at a junction end" % label)
+
+
+## Whether `lane` ends level with `road` at its `side` end.
+func _ends_with(lane: Rect2, road: Rect2, side: Vector2) -> bool:
+	match side:
+		Vector2.UP:
+			return absf(lane.position.y - road.position.y) < 0.5
+		Vector2.DOWN:
+			return absf(lane.end.y - road.end.y) < 0.5
+		Vector2.LEFT:
+			return absf(lane.position.x - road.position.x) < 0.5
+	return absf(lane.end.x - road.end.x) < 0.5
 
 
 ## The crossing `strip` is its road's driving width and a lane across at the least.

@@ -51,8 +51,11 @@ const CASES := [
 	{ "variant": "large", "notch": false, "along": "y", "near": "clutter" },
 	{ "variant": "large", "notch": true, "along": "y", "near": "clutter" },
 ]
-## How near (px) the named thing stands to the bay's door band for the case to count.
-const NEAR := 50.0
+## How near (px) the named thing stands to the bay's door band for the case to count: what seed 11
+## gives is 9.9 to 29.0 px for the podium, lamp and the notches' clutter, and 46.2 for the large
+## lane's litter, so 47 is the least that holds all six, under one door band
+## (`WorldGenCurbConfig.door_band`, which `_band` reads: no thing is in it, and none is far).
+const NEAR := 47.0
 
 ## The district's street floors and the footprints of what stands in it (`_things`).
 var _streets: Array = []

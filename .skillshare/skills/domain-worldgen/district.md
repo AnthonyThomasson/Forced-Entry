@@ -1,7 +1,7 @@
 # The downtown district (`scenes/worldgen/`, interface 1)
 
 `WorldGen.generate_district(seed, force_plan, front_entrance_world, parent)` builds the world a match is fought in: a 3 x 3 grid of
-blocks (a **tower** each; **parking lots**: `lots.md`), asphalt streets and sidewalks between and round them, and a ring of 16 roofless **shells**. The centre tower
+blocks (a **tower** each; **parking lots**: `lots.md`), asphalt streets and sidewalks round them, and a ring of 16 roofless **shells**. The centre tower
 (block 4) is the **house**. No roofs, no upper floors. The root `District` (a `Node2D` at the origin: every
 position is world space) carries the metas `WorldGen` and `DistrictReads` read (interface 1).
 
@@ -13,7 +13,7 @@ position is world space) carries the metas `WorldGen` and `DistrictReads` read (
 | `district_keepouts.gd` (`DistrictKeepouts`) | What street furniture keeps clear of (doorway zones, landings, lots, curb bays, tower bodies, lamp posts) and `clear(rect)`, the one rule for lamps and clutter. |
 | `district_streets.gd` (`DistrictStreets`) | The street floors, the lamps along every block's sidewalks and the sidewalk clutter. |
 | `tower_dressing.gd` (`TowerDressing`) | A tower's street shadow, podium band, door awning and glyph sign. |
-| `district_prewarm.gd` (`DistrictPrewarm`) | Shared pixel-art requests for `WorldGen.prewarm`: `SharedTextures` at each distinct road width, the structure's flat 3D tiles (each catalogue floor, the street's two, the wall cap per plan thickness); `furniture_requests` adds the furniture's (catalogue, podium cuts, lot fences, clutter). |
+| `district_prewarm.gd` (`DistrictPrewarm`) | Pixel-art requests for `WorldGen.prewarm`: `SharedTextures` at each road width (a parked road's driving width and the lane crossing too), the structure's flat 3D tiles (each catalogue floor, the street's two, the wall cap per plan thickness); `furniture_requests` the furniture's (catalogue, podium cuts, lot fences, clutter). |
 | `district_shells.gd` (`DistrictShells`) | The ring of shells. |
 | `district_reads.gd` (`DistrictReads`) | The test reads (interface 1). |
 | `district_walkways.gd` (`DistrictWalkways`) | The walkway graph (interface 1): block `b`'s corner `c` is node `b * 4 + c` (`blocks`), `walkway_inset` in from the curb. Solid clutter stands on that line. |
@@ -21,7 +21,7 @@ position is world space) carries the metas `WorldGen` and `DistrictReads` read (
 | `street_lamps.gd` (`StreetLamps`) | Lamp runs and the door rule, shared with a lone house's street. |
 | `world_gen_district_config.gd`, `world_gen_tower_config.gd`, `world_gen_shell_config.gd` | Tuning: the grid's streets, sidewalks, shell ring, crossings, lamps and clutter; a tower's podium, shadow and body; a shell's decor. |
 
-Tests share `tests/_worldgen/district_probe.gd` (`District`: the spec's grid, `covered` / `piece_at` over street pieces, a district's `digest`).
+Tests share `tests/_worldgen/district_probe.gd` (`District`: the spec's grid, `covered` / `piece_at`, a district's `digest`).
 
 ## Plans and room types
 

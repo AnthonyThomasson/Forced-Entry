@@ -11,7 +11,7 @@ A new tunable goes in the holder of its topic. One that fits no topic starts a h
 | Character | `Character*Config` (Posture, Rise, Pace, Push, Door, Melee, Stun, Hit, Shadow, Art, Style, Body, Stride, Stance, PoseTurn, PoseHand, PoseHead, Ragdoll, RagdollJoint, RagdollFall, Vision, Cadence) |
 | Art | `ArtCanvasConfig`, `ArtSurfaceConfig` |
 | Objects | `ObjectArt*Config` (Table, Fabric, Storage, KitchenBath, Decor, Outdoor, Clinic, Tech, Light, Floor, Wall, Decay, Wear, Street, Door, and the district's Shop, Awning, Stencil, StreetProp, Podium, ShellDecor, Crossing, RoadGlyph); the doors': `DoorConfig`, `DoorPushConfig`, `DoorMaterialConfig` (a row per door material) |
-| World-Gen | `WorldGen{Fill,Dress,Street,Door,District,Tower,Shell}Config` (the district's grid, streets and clutter; a tower's podium, shadow and body; a shell's decor) |
+| World-Gen | `WorldGen{Fill,Dress,Street,Door,District,Tower,Shell,Lot,Curb}Config` (the district's grid, streets and clutter; a tower's podium, shadow and body; a shell's decor; its parking lots and curbside parking, each with an `enabled` switch) |
 | Items | `GunConfig` and `GrenadeConfig` (one row per gun / grenade kind), `MagazineConfig`, `DroppedItemConfig`, `OutfitConfig` (garment and plate rows), `LoadoutConfig` (setup bounds, default outfit) |
 | Audio | `Sound{,Library,Deafness,Vehicle}Config` |
 | Vehicles | `VehicleConfig` (a `kinds` and a `looks` row per kind), `Vehicle{Boarding,Door,Drive,Collision,Art}Config` |
