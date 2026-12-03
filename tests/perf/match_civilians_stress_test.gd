@@ -10,13 +10,13 @@ extends GameTest
 ## checked. The fight fingerprint records the civilians after the combatants.
 ## Headless measures CPU only; rendering is not in these numbers.
 ## The window plays the same every run (walking 4 to 41, running up to 31 and in all 300 of the
-## frames, 3 shots posted).
+## frames, 3 shots posted: the curbs-off window, before #297; the curbs-on one is below).
 ## Each civilian is a whole character, about 0.19 ms a frame headless: with 100 the window was red
 ## (avg about 26, p95 about 30 ms) until their bodies were made cheaper (NPC sight skips them, they
 ## pose every second frame and sweep no hand or leg: `character/body.md`). Six quiet runs since,
 ## with the search budget at 240 units (load 1.7 to 2.3): avg 14.3 to 14.6, p95 18.1 to 18.9, max
-## 24.0 to 26.3 ms against 16.7, 20 and 33.4: p95 is the closest, with 1 to 2 ms to spare. The
-## budget was not loosened then.
+## 24.0 to 26.3 ms against 16.7, 20 and 33.4: p95 is the closest, with 1 to 2 ms to spare (the
+## curbs-off readings, before #297; the budget was not loosened then).
 ## With curbside parking in the district (#297) the window reads p95 19.6 to 20.7 ms at load 2.5 to
 ## 4.5 (avg 15.1 to 15.6), and about 1 ms over what curbs off gave (18.8 to 19.4), but that is the
 ## fight's slice, not the world: the match's contact comes at 6.9 s with curbs on and 24.3 s off, so

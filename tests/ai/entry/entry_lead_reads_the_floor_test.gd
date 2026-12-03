@@ -40,6 +40,11 @@ func run(t: TestContext) -> void:
 	var over := NavWorld.avoid_frames(map) - NavBakeConfig.avoid_frames
 	if not t.require(over >= 10, "premise: the floor adds %d frames to the base count" % over):
 		return
+	t.expect_eq(
+		NavWorld.avoid_frames_over(map), over,
+		"NavWorld.avoid_frames_over is the frames the floor adds to the base count",
+	)
+	t.expect_eq(NavWorld.avoid_frames_over(RID()), 0, "and 0 on a map with no nav")
 	var lead := BASE_LEAD + float(over) / Engine.physics_ticks_per_second
 	var parts := Parts.new()
 	t.world.add_child(parts)

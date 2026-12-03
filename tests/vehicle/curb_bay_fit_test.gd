@@ -4,10 +4,13 @@ extends GameTest
 ## a large one, on a bay of a parking lane and on a bay of a cut-in notch (facing = the bay's
 ## facing). Each lies wholly inside its bay, so not across into the driving lane (the road tile),
 ## and boards by its kerb-side doors, standing over the sidewalk, each time opening only that door:
-## the car's front-right and rear-right, the van's front-right and sliding side door. Of each kind
-## of bay the one with a lamp, clutter or a podium piece standing nearest its door band is taken, so
-## the band keepout is what is proved. The bay sizes are World Generation's, the vehicles' the
-## Vehicles'.
+## the car's front-right and rear-right, the van's front-right and sliding side door. Inside is
+## inside the bay's painted lines (the lines are centred on the bay's ends and its road side, as
+## `bay_fit` holds a lot's bay), with no overshoot. Each case names the bay it takes (`CASES`: the
+## variant, lane or notch, the way the road runs, and what stands nearest the bay's door band: a
+## lamp, clutter or a podium piece), the nearest of its kind, so the band keepout is what is
+## proved: both ways a road runs, lane and notch, and the podium that stops a door are covered.
+## The bay sizes are World Generation's, the vehicles' the Vehicles'.
 
 const Curbs := preload("res://tests/_worldgen/curb_probe.gd")
 const Lots := preload("res://tests/_worldgen/lot_probe.gd")
@@ -15,9 +18,9 @@ const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const Bays := preload("res://tests/_vehicle/bay_probe.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
 const VehicleFrame := preload("res://tests/_vehicle/vehicle_frame_probe.gd")
-## A seed with a parking lane and a cut-in road, each with all three variants of bay, and lamps
-## and clutter by the bays' door bands.
-const SEED := 33
+## A seed whose lanes and notches run along both axes, with a lamp, clutter or a podium piece by
+## their door bands (`CASES`).
+const SEED := 11
 const SCENES := {
 	&"car": "res://scenes/vehicle/car.tscn",
 	&"van": "res://scenes/vehicle/van.tscn",
@@ -38,12 +41,18 @@ const KERB_DOORS := {
 	&"car": { &"front_right": &"passenger", &"rear_right": &"rear_right" },
 	&"van": { &"front_right": &"passenger", &"side": &"cargo_right" },
 }
-## A door's band over the sidewalk (docs/parking.md P18), and how near a thing stands to it for
-## the bay to count as one with something by it (px).
-const DOOR_BAND := 55.0
-const NEAR := 30.0
-## Leeway on lying inside a bay (px): a body settles a hair.
-const SLACK := 0.5
+## The cases: a bay of the variant, on a cut-in road (`notch`) or a parking lane road, on a road
+## running `along` x or y, with the nearest of `near` (lamp, clutter or podium) to its door band.
+const CASES := [
+	{ "variant": "compact", "notch": false, "along": "y", "near": "podium" },
+	{ "variant": "compact", "notch": true, "along": "x", "near": "podium" },
+	{ "variant": "standard", "notch": false, "along": "x", "near": "lamp" },
+	{ "variant": "standard", "notch": true, "along": "y", "near": "clutter" },
+	{ "variant": "large", "notch": false, "along": "y", "near": "clutter" },
+	{ "variant": "large", "notch": true, "along": "y", "near": "clutter" },
+]
+## How near (px) the named thing stands to the bay's door band for the case to count.
+const NEAR := 50.0
 
 ## The district's street floors and the footprints of what stands in it (`_things`).
 var _streets: Array = []
@@ -76,22 +85,21 @@ func run(t: TestContext) -> void:
 	_streets = DistrictReads.get_district_street(district)
 	_stuff = _things(district)
 	var cases: Array = []
-	for notch in [false, true]:
-		for variant: String in VARIANTS:
-			var bay := _pick(DistrictReads.get_bays(district), layout, variant, notch)
-			if not t.require(
-					not bay.is_empty(),
-					"premise: a %s bay in a %s" % [variant, "notch" if notch else "parking lane"],
-			):
-				return
-			var lane := "notch" if notch else "parking lane"
-			cases.append({
-				"kind": VARIANTS[variant],
-				"bay": bay,
-				"id": "%s_%s" % [VARIANTS[variant], variant] + ("_notch" if notch else "_lane"),
-				"at": "the %s in a %s bay of a %s at %s"
-					% [VARIANTS[variant], variant, lane, (bay["rect"] as Rect2).position.round()],
-			})
+	for spec: Dictionary in CASES:
+		var bay := _pick(DistrictReads.get_bays(district), layout, spec)
+		var lane := "notch" if spec["notch"] else "parking lane"
+		var at := "the %s in a %s bay of a %s along %s by a %s" % [
+			VARIANTS[spec["variant"]], spec["variant"], lane, spec["along"], spec["near"],
+		]
+		if not t.require(not bay.is_empty(), "premise: %s exists" % at):
+			return
+		cases.append({
+			"kind": VARIANTS[spec["variant"]],
+			"bay": bay,
+			"spec": spec,
+			"id": "%s_%s_%s" % [VARIANTS[spec["variant"]], spec["variant"], lane.replace(" ", "_")],
+			"at": "%s at %s" % [at, (bay["rect"] as Rect2).position.round()],
+		})
 	for c: Dictionary in cases:
 		if not await _case(t, c):
 			return
@@ -110,22 +118,23 @@ func _things(district: Node2D) -> Array:
 	return out
 
 
-## The door band of `bay`: its length along the curb by `DOOR_BAND` over the sidewalk past it.
+## The door band of `bay`: its length along the curb by `WorldGenCurbConfig.door_band` over the
+## sidewalk past it.
 func _band(bay: Dictionary) -> Rect2:
 	var rect: Rect2 = bay["rect"]
 	var kerb := Curbs.kerb_of(bay)
 	if kerb.x != 0.0:
 		return Rect2(
-			rect.end.x if kerb.x > 0.0 else rect.position.x - DOOR_BAND,
+			rect.end.x if kerb.x > 0.0 else rect.position.x - WorldGenCurbConfig.door_band,
 			rect.position.y,
-			DOOR_BAND,
+			WorldGenCurbConfig.door_band,
 			rect.size.y,
 		)
 	return Rect2(
 		rect.position.x,
-		rect.end.y if kerb.y > 0.0 else rect.position.y - DOOR_BAND,
+		rect.end.y if kerb.y > 0.0 else rect.position.y - WorldGenCurbConfig.door_band,
 		rect.size.x,
-		DOOR_BAND,
+		WorldGenCurbConfig.door_band,
 	)
 
 
@@ -136,39 +145,66 @@ func _gap(a: Rect2, b: Rect2) -> float:
 	return Vector2(dx, dy).length()
 
 
-## How far (px) from `bay`'s door band the nearest of `_stuff` stands, and which.
-func _nearest(bay: Dictionary) -> Array:
+## Which of the three a thing named `name` is: lamp, podium or (any other) clutter.
+static func _sort_of(name: String) -> String:
+	return name if name == "lamp" or name == "podium" else "clutter"
+
+
+## How far (px) from `bay`'s door band the nearest thing of the sort `near` stands, and its name.
+func _nearest(bay: Dictionary, near: String) -> Array:
 	var band := _band(bay)
 	var best := [INF, ""]
 	for thing: Array in _stuff:
+		if _sort_of(thing[0]) != near:
+			continue
 		var gap := _gap(thing[1], band)
 		if gap < best[0]:
 			best = [gap, thing[0]]
 	return best
 
 
-## The curb bay of `variant` on a cut-in road (`notch`) or a parking lane road, with something
-## standing nearest its door band; {} when there is none.
-func _pick(bays: Array, layout: Dictionary, variant: String, notch: bool) -> Dictionary:
+## Which way the road of `bay` runs: "y" when the kerb faces along x, else "x".
+static func _along(bay: Dictionary) -> String:
+	return "y" if Curbs.kerb_of(bay).x != 0.0 else "x"
+
+
+## The curb bay of `spec` (variant, notch, along) with the thing of its sort `near` nearest its
+## door band; {} when there is none.
+func _pick(bays: Array, layout: Dictionary, spec: Dictionary) -> Dictionary:
 	var best := {}
 	var best_gap := INF
 	for bay: Dictionary in bays:
-		if bay["kind"] != "curb" or bay["variant"] != variant:
+		if bay["kind"] != "curb" or bay["variant"] != spec["variant"]:
 			continue
-		if (Curbs.pick_of(layout, bay)["option"] == "cut_in") != notch:
+		if (Curbs.pick_of(layout, bay)["option"] == "cut_in") != spec["notch"]:
 			continue
-		var gap: float = _nearest(bay)[0]
+		if _along(bay) != spec["along"]:
+			continue
+		var gap: float = _nearest(bay, spec["near"])[0]
 		if gap < best_gap:
 			best = bay
 			best_gap = gap
 	return best
 
 
+## What of `bay` lies inside its painted lines: the lines are centred on the bay's two ends and on
+## its road side (the side away from the kerb); the kerb side is the sidewalk's, with no line.
+static func _inside_lines(bay: Dictionary) -> Rect2:
+	var half := WorldGenCurbConfig.line_width * 0.5
+	var rect: Rect2 = bay["rect"]
+	var kerb := Curbs.kerb_of(bay)
+	if kerb.x != 0.0:
+		var x := rect.position.x + (half if kerb.x > 0.0 else 0.0)
+		return Rect2(x, rect.position.y + half, rect.size.x - half, rect.size.y - half * 2.0)
+	var y := rect.position.y + (half if kerb.y > 0.0 else 0.0)
+	return Rect2(rect.position.x + half, y, rect.size.x - half * 2.0, rect.size.y - half)
+
+
 ## Park the right vehicle in the case's bay and check it fits and boards by its kerb-side doors.
 func _case(t: TestContext, c: Dictionary) -> bool:
 	var bay: Dictionary = c["bay"]
 	var at: String = c["at"]
-	var near := _nearest(bay)
+	var near := _nearest(bay, c["spec"]["near"])
 	if not t.require(
 		near[0] <= NEAR,
 		"premise: %s has a %s %.0f px from its door band" % [at, near[1], near[0]],
@@ -186,28 +222,31 @@ func _case(t: TestContext, c: Dictionary) -> bool:
 	return _fits(t, v, c) and await _boardings(t, v, c)
 
 
-## The vehicle lies in its bay and off every road tile.
+## The vehicle lies inside its bay's painted lines and off every road tile.
 func _fits(t: TestContext, v: Node2D, c: Dictionary) -> bool:
 	var bay: Dictionary = c["bay"]
 	var at: String = c["at"]
 	var box := Bays.box(v)
 	var body: Vector2 = BODIES[c["kind"]]
-	var size := Vector2(body.y, body.x) if Curbs.kerb_of(bay).x == 0.0 else body
+	# premise: the body is the spec's size, long along the curb (a smaller one fits anything)
+	var along_x := Curbs.kerb_of(bay).x == 0.0
+	var long_side := box.size.x if along_x else box.size.y
+	var wide_side := box.size.y if along_x else box.size.x
 	if not t.require(
-		box.size.is_equal_approx(Vector2(size.y, size.x)) or box.size.is_equal_approx(size),
-		"premise: %s's body is %s px (%s)" % [at, body, box.size],
+		absf(long_side - body.x) < 0.5 and absf(wide_side - body.y) < 0.5,
+		"premise: %s's body is %s px along the curb (%s)" % [at, body, box.size],
 	):
 		return false
-	var rect: Rect2 = bay["rect"]
+	var lines := _inside_lines(bay)
 	t.check(
-		Bays.overshoot(v, rect) <= SLACK,
-		"%s lies inside its bay %.1f px over (body %s, bay %s)"
-			% [at, Bays.overshoot(v, rect), box, rect],
+		Bays.overshoot(v, lines) <= 0.0,
+		"%s lies inside its bay's lines %.1f px over (body %s, inside the lines %s)"
+			% [at, Bays.overshoot(v, lines), box, lines],
 	)
 	for tile: Dictionary in Curbs.of_role(_streets, "road") + Curbs.of_role(_streets, "junction"):
 		var cut := box.intersection(tile["rect"])
 		t.check(
-			cut.size.x <= SLACK or cut.size.y <= SLACK,
+			cut.size.x <= 0.0 or cut.size.y <= 0.0,
 			"%s crosses into the driving lane %s by %s" % [at, tile["rect"], cut.size],
 		)
 	return true
