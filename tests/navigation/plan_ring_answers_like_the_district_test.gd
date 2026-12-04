@@ -33,6 +33,9 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(SEED)
+	# Which of two ways round the server takes hangs on how each map's floor is cut into polygons:
+	# these answers are held to seed 7's district without loading zones.
+	s.switch(&"worldgen.loading", false)
 	s.switch(&"nav.rebake", false)
 
 

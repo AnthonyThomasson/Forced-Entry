@@ -86,8 +86,16 @@ static func kerb_of(bay: Dictionary) -> Vector2:
 	return Vector2(-facing.y, facing.x)
 
 
-## The choice (`DistrictCurbs.choose`) of the road the bay `bay` of `layout` lies on: `road` 0 to 3
-## are the roads along y, 4 to 7 those along x.
+## Whether the side of the road the bay `bay` of `layout` lies on is a cut-in: its road drew one,
+## or the side was parked for a loading zone alone (`forced`, `docs/parking.md`).
+static func is_cut(layout: Dictionary, bay: Dictionary) -> bool:
+	var pick := pick_of(layout, bay)
+	return pick["option"] == "cut_in" or (pick.get("forced", []) as Array).has(kerb_of(bay))
+
+
+## The road, as built, the bay `bay` of `layout` lies on (`{ option, sides, lead, forced }`: its
+## `DistrictCurbs.choose` and the sides parked besides): `road` 0 to 3 are the roads along y, 4 to 7
+## those along x.
 static func pick_of(layout: Dictionary, bay: Dictionary) -> Dictionary:
 	var road: int = bay["road"]
 	return layout["curbs"]["down" if road >= 4 else "across"][road % 4]

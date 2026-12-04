@@ -36,6 +36,8 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(SEED)
 	s.switch(&"worldgen.curbs", true)
+	# LANDS_AT is seed 118's floor with parking and without loading zones, which grow it.
+	s.switch(&"worldgen.loading", false)
 	s.switch(&"nav.rebake", false)
 	s.actor(&"npc", &"puppet", Vector2.ZERO)
 

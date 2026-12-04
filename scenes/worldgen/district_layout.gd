@@ -36,8 +36,10 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##   blocks:  per block 0 to 8 (row by row) `{ block, plan, turn, outward, tower_seed, size, front,
 ##            area, corner }`: its plan, its quarter turns and the way its front faces, the seed of
 ##            its build, its footprint, the front door from that footprint's top-left, the block's
-##            tower area (the sidewalk is outside it) and the footprint's top-left; and `lot`, its
-##            lot's design (`DistrictLots.draw`), if it has one.
+##            tower area (the sidewalk is outside it) and the footprint's top-left; `lot`, its
+##            lot's design (`DistrictLots.draw`), if it has one; and `room`, the length its track
+##            was grown to along its front street, if its loading zone needed it
+##            (`DistrictLoading.grow`).
 ##   lots:    the parking lot of each block that has one (`DistrictLots.place`), block by block.
 ##   streets: `{ kind, role, rect, block, edges, lane, crossings, glyphs, mark_key }` per floor,
 ##            none larger than `tile_max` on a side (a parked side's none longer than
@@ -64,12 +66,16 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##   roads:   `{ across, down }`, the BUILT width of each of the eight roads: the four along y left
 ##            to right, the four along x top to bottom. `WorldGenDistrictConfig`'s, or for a road
 ##            with curbside parking its driving width and a lane per parked side.
-##   curbs:   `{ across, down }`, each road's `DistrictCurbs.choose`: `{ option, sides, lead }`.
+##   curbs:   `{ across, down }`, each road as built: its `DistrictCurbs.choose`, `{ option, sides,
+##            lead }`, with the front sides of blocks that need a loading zone parked besides
+##            (`DistrictCurbs.with_side`: `forced`).
 ##   bays:    the curb bays of the parked sides (`DistrictCurbs.plan`): `{ rect, center, facing,
 ##            angle, corners, variant, kind "curb", block, road }`; `bay_bands` the door band of
 ##            each, the sidewalk past it (its keepout); `bay_sides` one `{ road, toward, free,
 ##            variants }` per parked side: the lengths of its free stretches and the variant of
 ##            each bay on it.
+##   zones:   the loading zone of each block without a lot (`DistrictLoading.place`), a curb bay's
+##            record with `variant` and `kind` `loading`; `zone_bands` the door band of each.
 static func compute(district_seed: int, force_plan: String) -> Dictionary:
 	var blocks: Array = []
 	var parked := DistrictLots.blocks_of(district_seed, GRID * GRID)
@@ -77,7 +83,38 @@ static func compute(district_seed: int, force_plan: String) -> Dictionary:
 		blocks.append(_block(district_seed, force_plan, block))
 		if parked.has(block):
 			blocks[block]["lot"] = DistrictLots.draw(district_seed, block)
-	var curbs := DistrictCurbs.choose_all(district_seed)
+	var curbs := DistrictLoading.sided(DistrictCurbs.choose_all(district_seed), blocks)
+	var grid := _grid(blocks, district_seed, curbs)
+	var loading := DistrictLoading.place(grid, blocks)
+	while not loading["short"].is_empty():
+		DistrictLoading.grow(blocks, loading["short"], grid)
+		grid = _grid(blocks, district_seed, curbs)
+		loading = DistrictLoading.place(grid, blocks)
+	var across: Dictionary = grid["across"]
+	var down: Dictionary = grid["down"]
+	var parking := DistrictCurbs.plan(district_seed, grid, blocks, loading["zones"])
+	var pieces := _streets(across, down, grid["lots"], parking["runs"])
+	var tiles := _tiles(pieces, blocks, district_seed, _plain_keys(district_seed, blocks))
+	return {
+		"blocks": blocks,
+		"lots": grid["lots"],
+		"streets": tiles,
+		"landings": _landings(tiles),
+		"shells": _shells(across, down),
+		"extent": Rect2(0.0, 0.0, across["length"], down["length"]),
+		"roads": { "across": across["widths"], "down": down["widths"] },
+		"curbs": curbs,
+		"bays": parking["bays"],
+		"bay_bands": parking["bands"],
+		"bay_sides": parking["sides"],
+		"zones": loading["zones"],
+		"zone_bands": loading["bands"],
+	}
+
+
+## The grid the roads of `curbs` leave the `blocks`, each placed in it: `{ across, down, lots }`,
+## the two axes (`_axis`) and the lots of the blocks that have one.
+static func _grid(blocks: Array, district_seed: int, curbs: Dictionary) -> Dictionary:
 	var across := _axis(
 		_lengths(blocks, true),
 		WorldGenDistrictConfig.road_widths_across,
@@ -93,22 +130,7 @@ static func compute(district_seed: int, force_plan: String) -> Dictionary:
 		_place(block, district_seed, across, down)
 		if block.has("lot"):
 			lots.append(DistrictLots.place(block, block["area"]))
-	var keys := _plain_keys(district_seed, blocks)
-	var parking := DistrictCurbs.plan(district_seed, across, down, lots, blocks)
-	var tiles := _tiles(_streets(across, down, lots, parking["runs"]), blocks, district_seed, keys)
-	return {
-		"blocks": blocks,
-		"lots": lots,
-		"streets": tiles,
-		"landings": _landings(tiles),
-		"shells": _shells(across, down),
-		"extent": Rect2(0.0, 0.0, across["length"], down["length"]),
-		"roads": { "across": across["widths"], "down": down["widths"] },
-		"curbs": curbs,
-		"bays": parking["bays"],
-		"bay_bands": parking["bands"],
-		"bay_sides": parking["sides"],
-	}
+	return { "across": across, "down": down, "lots": lots }
 
 
 ## Block `block`'s plan, turn and footprint (not yet placed).
@@ -150,13 +172,16 @@ static func shifted(rect: Rect2, delta: Vector2) -> Rect2:
 
 
 ## The length of each of the three tracks along x (`across`) or y: the most a block in it needs for
-## its tower and its lot.
+## its tower and its lot, or was grown to for its loading zone (`room`, along its front street).
 static func _lengths(blocks: Array, across: bool) -> Array:
 	var lengths: Array = [0.0, 0.0, 0.0]
 	for block: Dictionary in blocks:
 		var track: int = block["block"] % GRID if across else block["block"] / GRID
 		var size := DistrictLots.need(block)
-		lengths[track] = maxf(lengths[track], size.x if across else size.y)
+		var need := size.x if across else size.y
+		if across == ((block["outward"] as Vector2).y != 0.0):
+			need = maxf(need, block.get("room", 0.0))
+		lengths[track] = maxf(lengths[track], need)
 	return lengths
 
 
@@ -382,6 +407,7 @@ static func _plain_keys(district_seed: int, blocks: Array) -> Dictionary:
 	for block: Dictionary in blocks:
 		var one := block.duplicate()
 		one.erase("lot")
+		one.erase("room")
 		plain.append(one)
 	var across := _axis(_lengths(plain, true), WorldGenDistrictConfig.road_widths_across)
 	var down := _axis(_lengths(plain, false), WorldGenDistrictConfig.road_widths_down)
@@ -468,9 +494,12 @@ static func _roads(along: Dictionary, other: Dictionary, horizontal: bool) -> Ar
 static func _road_edges(other: Dictionary, k: int, before: Vector2) -> Array:
 	var edges := _gutters(k, GRID, before, -before)
 	var picks: Array = other["curbs"]
-	if k < picks.size() and picks[k]["option"] in [DistrictCurbs.ONE, DistrictCurbs.BOTH]:
-		edges = edges.filter(func(side: Vector2) -> bool: return not picks[k]["sides"].has(side))
-	return edges
+	if k >= picks.size():
+		return edges
+	return edges.filter(
+		func(side: Vector2) -> bool:
+			return not picks[k]["sides"].has(side) or DistrictCurbs.is_cut(picks[k], side),
+	)
 
 
 ## A street piece: `edges` are the sides a curb (sidewalk) or gutter (road) runs along.
@@ -511,7 +540,7 @@ static func _tile_limit(piece: Dictionary) -> float:
 	if piece["role"] in ["curb_lane", "kerb"]:
 		return WorldGenCurbConfig.lane_tile_max
 	if piece["role"] == "junction" and WorldGenCurbConfig.enabled:
-		return WorldGenCurbConfig.junction_tile_max
+		return WorldGenDistrictConfig.junction_tile_max
 	return WorldGenDistrictConfig.tile_max
 
 

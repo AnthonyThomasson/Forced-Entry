@@ -2,12 +2,13 @@ class_name DistrictCurbs
 ## World Generation domain: the curbside parking of a district's roads, as pure data before any
 ## node. Each of the eight roads draws one option from a stream of its own
 ## (`[seed, "curb", axis, k]`), so no other draw shifts: no parking, a parking lane on one side or
-## on both, or a kerb extension on one side. A road with parking is built `driving_width` across
-## plus a `lane` for each parked side (`WorldGenCurbConfig`); its road tile is the driving lanes
-## alone, and each parked side is a floor of its own beside it: asphalt (`curb_lane`) for a lane,
-## raised sidewalk (`kerb`) for an extension, with plain asphalt across a lot driveway's mouth.
-## Along each parked side the seed lays curb bays in groups with gaps (`plan`): parallel bays of
-## three variants, clear of the junction approach, the driveways' mouths, the towers' door zones
+## on both, or a kerb extension on one side; a side may be parked for a loading zone besides
+## (`DistrictLoading`), as a kerb extension of its own. A road with parking is built `driving_width`
+## across plus a `lane` for each parked side (`WorldGenCurbConfig`); its road tile is the driving
+## lanes alone, and each parked side is a floor of its own beside it: asphalt (`curb_lane`) for a
+## lane, raised sidewalk (`kerb`) for an extension, with plain asphalt across a lot driveway's
+## mouth. Along each parked side the seed lays curb bays in groups with gaps (`plan`): parallel bays
+## of three variants, clear of the junction approach, the driveways' mouths, the towers' door zones
 ## and bodies; a cut-in road's groups are notches of asphalt in its kerb extension.
 
 const NONE := "none"
@@ -71,6 +72,23 @@ static func _lead(sides: Array, before: Vector2) -> float:
 	return WorldGenCurbConfig.lane if sides.has(before) else 0.0
 
 
+## The choice `pick` (`choose`) of a road whose side `toward` is parked as well, whatever it drew:
+## `forced` lists the sides added so, each a kerb extension whatever the road drew. `before` is the
+## side its parking lead lies on.
+static func with_side(pick: Dictionary, toward: Vector2, before: Vector2) -> Dictionary:
+	var out := pick.duplicate(true)
+	out["sides"].append(toward)
+	out["forced"] = pick.get("forced", []) + [toward]
+	out["lead"] = _lead(out["sides"], before)
+	return out
+
+
+## Whether the side `toward` of a road of choice `pick` (`choose`, or `with_side`) is a kerb
+## extension that bays and zones are notched into, rather than a parking lane.
+static func is_cut(pick: Dictionary, toward: Vector2) -> bool:
+	return pick["option"] == CUT_IN or (pick.get("forced", []) as Array).has(toward)
+
+
 ## The width a road built from `config` px has with choice `pick`: the driving lanes and a lane
 ## for each parked side, else `config`.
 static func width(config: float, pick: Dictionary) -> float:
@@ -85,9 +103,10 @@ static func driving(config: float, pick: Dictionary) -> float:
 	return config if (pick["sides"] as Array).is_empty() else WorldGenCurbConfig.driving_width
 
 
-## Every parked side of the district whose two axes are `across` and `down`
-## (`DistrictLayout._axis`), laid with the placed `blocks` and `lots` (their driveways' mouths left
-## plain), of the district of `district_seed`: `{ runs, bays, bands }`.
+## Every parked side of the district laid out as `grid` (`{ across, down, lots }`, its two axes,
+## `DistrictLayout._axis`, and its lots), with the placed `blocks`, the lots' driveways' mouths left
+## plain, round the loading `zones` (`DistrictLoading.place`: their bays keep off them), of the
+## district of `district_seed`: `{ runs, bays, bands }`.
 ## `runs` are the floors it adds, `[{ kind, role, rect, block, beside, slot, edges, along_x,
 ## junction_ends, faces }]` and, on a floor that has bays, `lines` (their paint, `Rect2`s in the
 ## layout's frame) and on a cut-in's notch `notch`. `block` is -1 (a lane is no block's sidewalk,
@@ -101,11 +120,13 @@ static func driving(config: float, pick: Dictionary) -> float:
 ## layout's frame.
 static func plan(
 	district_seed: int,
-	across: Dictionary,
-	down: Dictionary,
-	lots: Array,
+	grid: Dictionary,
 	blocks: Array,
+	zones: Array,
 ) -> Dictionary:
+	var across: Dictionary = grid["across"]
+	var down: Dictionary = grid["down"]
+	var lots: Array = grid["lots"]
 	var out := { "runs": [], "bays": [], "bands": [], "sides": [] }
 	var parked := false
 	for axis: Dictionary in [across, down]:
@@ -113,7 +134,7 @@ static func plan(
 			parked = parked or not (pick["sides"] as Array).is_empty()
 	if not parked:
 		return out
-	var ctx := { "seed": district_seed, "lots": lots, "towers": _towers(blocks) }
+	var ctx := { "seed": district_seed, "lots": lots, "towers": towers_of(blocks), "zones": zones }
 	_plan_axis(across, down, true, ctx, out)
 	_plan_axis(down, across, false, ctx, out)
 	return out
@@ -134,10 +155,11 @@ static func _plan_axis(
 		for toward: Vector2 in picks[k]["sides"]:
 			var sides: Array = []
 			for n in DistrictLayout.GRID:
-				var side := _side(other, k, toward, n, horizontal)
+				var side := side_of(other, k, toward, n, horizontal)
 				side["pick"] = picks[k]
-				side["span"] = _span(along, n)
-				side["road"] = k + (DistrictLayout.GRID + 1 if horizontal else 0)
+				side["span"] = span_of(along, n)
+				side["road"] = road_index(k, horizontal)
+				side["zones"] = _zones_of(side, ctx["zones"])
 				sides.append(side)
 			var rng := DistrictLayout.rng_keyed([ctx["seed"], "curb_bays", axis, k, toward])
 			var laid := _lay(sides, ctx, rng)
@@ -146,15 +168,36 @@ static func _plan_axis(
 			out["sides"].append(_record(sides[0], laid))
 
 
+## The index of road `k` as the records have it: 0 to 3 the roads along y, 4 to 7 those along x
+## (`horizontal`).
+static func road_index(k: int, horizontal: bool) -> int:
+	return k + (DistrictLayout.GRID + 1 if horizontal else 0)
+
+
+## The ranges `Vector2(from, to)` along `side`'s segment of the zones of `zones` on it.
+static func _zones_of(side: Dictionary, zones: Array) -> Array:
+	return zones.filter(
+		func(zone: Dictionary) -> bool:
+			return zone["road"] == side["road"] and zone["block"] == side["block"],
+	).map(func(zone: Dictionary) -> Vector2: return range_of(side, zone["rect"]))
+
+
+## Where `rect` lies along `side`: `Vector2(from, to)`.
+static func range_of(side: Dictionary, rect: Rect2) -> Vector2:
+	if side["horizontal"]:
+		return Vector2(rect.position.x, rect.end.x)
+	return Vector2(rect.position.y, rect.end.y)
+
+
 ## Where block pavement `n` of `along` lies along it: `Vector2(start, length)`.
-static func _span(along: Dictionary, n: int) -> Vector2:
+static func span_of(along: Dictionary, n: int) -> Vector2:
 	var sidewalk := WorldGenDistrictConfig.sidewalk
 	return Vector2(along["pavements"][n], along["lengths"][n] + sidewalk * 2.0)
 
 
 ## Where the parked side `toward` of road `k` of `other` lies along block track `n`: `{ horizontal,
 ## toward, at (its start across the road), block, k, n }`.
-static func _side(
+static func side_of(
 	other: Dictionary,
 	k: int,
 	toward: Vector2,
@@ -180,7 +223,7 @@ static func _side(
 ## Every tower of `blocks` (placed) as `{ body, strips }`: the rect the street furniture keeps off
 ## (its rooms grown by the podium band and the margin) and its doorways' strips
 ## (`HouseSpawner.door_zones`), in the layout's frame.
-static func _towers(blocks: Array) -> Array:
+static func towers_of(blocks: Array) -> Array:
 	var body := WorldGenTowerConfig.podium_depth + WorldGenTowerConfig.margin
 	var out: Array = []
 	for block: Dictionary in blocks:
@@ -429,40 +472,36 @@ static func _free(side: Dictionary, ctx: Dictionary) -> Array:
 
 
 ## What `side`'s curb may not have a bay along, `[Vector2(from, to)]` each grown by `margin`: the
-## mouths of lot driveways, the strips of the towers' door zones across its lane, and where a
-## tower's body is in a bay's door band.
+## mouths of lot driveways, the loading zones, the strips of the towers' door zones across its lane,
+## and where a tower's body is in a bay's door band.
 static func _blocked(side: Dictionary, ctx: Dictionary) -> Array:
 	var span: Vector2 = side["span"]
-	var lane := _lane_rect(side, span.x, span.x + span.y)
-	var band := _band_rect(side, span.x, span.x + span.y)
+	var lane := lane_rect(side, span.x, span.x + span.y)
+	var band := band_rect(side, span.x, span.x + span.y)
 	var rects: Array[Rect2] = []
 	for tower: Dictionary in ctx["towers"]:
 		for strip: Rect2 in tower["strips"]:
 			rects.append(strip.intersection(lane))
 		rects.append((tower["body"] as Rect2).intersection(band))
-	var out: Array = _gaps(ctx["lots"], side)
+	var out: Array = mouths(ctx["lots"], side) + side["zones"]
 	for rect: Rect2 in rects:
 		if rect.size.x > 0.5 and rect.size.y > 0.5:
-			out.append(
-				Vector2(rect.position.x, rect.end.x)
-				if side["horizontal"]
-				else Vector2(rect.position.y, rect.end.y),
-			)
+			out.append(range_of(side, rect))
 	var margin := WorldGenCurbConfig.margin
 	return out.map(func(r: Vector2) -> Vector2: return Vector2(r.x - margin, r.y + margin))
 
 
 ## The rect of the parked side's lane from `a` to `b` along it.
-static func _lane_rect(side: Dictionary, a: float, b: float) -> Rect2:
+static func lane_rect(side: Dictionary, a: float, b: float) -> Rect2:
 	var at: float = side["at"]
 	var lane := WorldGenCurbConfig.lane
 	return Rect2(a, at, b - a, lane) if side["horizontal"] else Rect2(at, a, lane, b - a)
 
 
 ## The door band over the sidewalk past the parked side's lane, from `a` to `b` along it.
-static func _band_rect(side: Dictionary, a: float, b: float) -> Rect2:
+static func band_rect(side: Dictionary, a: float, b: float) -> Rect2:
 	var depth := WorldGenCurbConfig.door_band
-	var lane := _lane_rect(side, a, b)
+	var lane := lane_rect(side, a, b)
 	var toward: Vector2 = side["toward"]
 	if side["horizontal"]:
 		var y := lane.end.y if toward.y > 0.0 else lane.position.y - depth
@@ -474,7 +513,7 @@ static func _band_rect(side: Dictionary, a: float, b: float) -> Rect2:
 ## Publish the `groups` of bays of one segment (`side`) into `out` (`plan`): its bays, their door
 ## bands and the floors, which hold the bays' paint.
 static func _publish(side: Dictionary, groups: Array, lots: Array, out: Dictionary) -> void:
-	var notch: bool = side["pick"]["option"] == CUT_IN
+	var notch := is_cut(side["pick"], side["toward"])
 	for group: Dictionary in groups:
 		_lay_bays(side, group, out)
 		group["lines"] = _lines(side, group, notch)
@@ -487,26 +526,26 @@ static func _lay_bays(side: Dictionary, group: Dictionary, out: Dictionary) -> v
 	var at: float = group["from"]
 	for variant: String in group["variants"]:
 		var length: float = WorldGenCurbConfig.bay_lengths[variant]
-		var rect := _lane_rect(side, at, at + length)
+		var rect := lane_rect(side, at, at + length)
 		out["bays"].append({
 			"rect": rect,
 			"center": rect.get_center(),
 			"facing": TRAFFIC[side["toward"]],
 			"angle": DistrictLots.STRAIGHT,
-			"corners": _corners(rect, side["toward"]),
+			"corners": corners_of(rect, side["toward"]),
 			"variant": variant,
 			"kind": "curb",
 			"block": side["block"],
 			"road": side["road"],
 		})
-		out["bands"].append(_band_rect(side, at, at + length))
+		out["bands"].append(band_rect(side, at, at + length))
 		at += length
 
 
 ## The corners of the curb bay on `rect` whose curb lies the way `toward`, in a lot bay's order
 ## (`DistrictLots.bay_corners`): the two on its back, the curb, the lower along it first, then the
 ## road side's beside the second and beside the first.
-static func _corners(rect: Rect2, toward: Vector2) -> PackedVector2Array:
+static func corners_of(rect: Rect2, toward: Vector2) -> PackedVector2Array:
 	var along := toward.orthogonal().abs()
 	var half := rect.size * 0.5
 	var back := rect.get_center() + toward * half - along * half
@@ -527,8 +566,8 @@ static func _lines(side: Dictionary, group: Dictionary, notch: bool) -> Array[Re
 	var lines: Array[Rect2] = []
 	for i in ends.size():
 		if not (notch and (i == 0 or i == ends.size() - 1)):
-			lines.append(_lane_rect(side, ends[i] - wide * 0.5, ends[i] + wide * 0.5))
-	var lane := _lane_rect(side, group["from"], group["to"])
+			lines.append(lane_rect(side, ends[i] - wide * 0.5, ends[i] + wide * 0.5))
+	var lane := lane_rect(side, group["from"], group["to"])
 	var toward: Vector2 = side["toward"]
 	# The road lies at the lower coordinates of the lane when the lane lies toward DOWN or RIGHT.
 	var road_low: bool = toward.x + toward.y > 0.0
@@ -541,31 +580,22 @@ static func _lines(side: Dictionary, group: Dictionary, notch: bool) -> Array[Re
 	return lines
 
 
-## The floors of one parked `side` (`_side`, its `pick` and along-`span`: `x` start, `y` length): a
-## lane's one run, or a cut-in's extension in runs split by the `lots`' driveway mouths (plain
-## asphalt across each) and by the `groups` of bays (a notch of asphalt each).
+## The floors of one parked `side` (`side_of`, its `pick`, `zones` and along-`span`: `x` start, `y`
+## length): a lane's one run, or a cut-in's extension in runs split by its holes (`_holes`).
 static func _segment(side: Dictionary, lots: Array, groups: Array) -> Array:
 	var span: Vector2 = side["span"]
 	var end := span.x + span.y
-	if side["pick"]["option"] != CUT_IN:
+	if not is_cut(side["pick"], side["toward"]):
 		return [_painted(_run(side, span.x, end, false), groups)]
-	var holes: Array = []
-	for gap: Vector2 in _gaps(lots, side):
-		holes.append({ "range": gap, "groups": [] })
-	for group: Dictionary in groups:
-		holes.append({ "range": Vector2(group["from"], group["to"]), "groups": [group] })
-	holes.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool: return a["range"].x < b["range"].x,
-	)
 	var out: Array = []
 	var from := span.x
-	for hole: Dictionary in holes:
+	for hole: Dictionary in _holes(side, lots, groups):
 		var range_: Vector2 = hole["range"]
 		if range_.x - from > 0.5:
 			out.append(_run(side, from, range_.x, true))
 		if range_.y > range_.x:
 			var run := _painted(_run(side, range_.x, range_.y, false), hole["groups"])
-			if not hole["groups"].is_empty():
+			if hole["notch"]:
 				run["notch"] = true
 				run["faces"] = -(side["toward"] as Vector2)
 			out.append(run)
@@ -573,6 +603,24 @@ static func _segment(side: Dictionary, lots: Array, groups: Array) -> Array:
 	if end - from > 0.5:
 		out.append(_run(side, from, end, true))
 	return out
+
+
+## What breaks the kerb extension of `side`, in order along it: `[{ range, groups, notch }]`, the
+## `lots`' driveway mouths (plain asphalt across each) and the notches of asphalt its `groups` of
+## bays and its zones stand in.
+static func _holes(side: Dictionary, lots: Array, groups: Array) -> Array:
+	var holes: Array = []
+	for gap: Vector2 in mouths(lots, side):
+		holes.append({ "range": gap, "groups": [], "notch": false })
+	for group: Dictionary in groups:
+		var range_ := Vector2(group["from"], group["to"])
+		holes.append({ "range": range_, "groups": [group], "notch": true })
+	for zone: Vector2 in side["zones"]:
+		holes.append({ "range": zone, "groups": [], "notch": true })
+	holes.sort_custom(
+		func(a: Dictionary, b: Dictionary) -> bool: return a["range"].x < b["range"].x,
+	)
+	return holes
 
 
 ## `run` with the paint of `groups` (`lines`), when they have any.
@@ -590,7 +638,7 @@ static func _run(side: Dictionary, a: float, b: float, kerb: bool) -> Dictionary
 	var span: Vector2 = side["span"]
 	var horizontal: bool = side["horizontal"]
 	var toward: Vector2 = side["toward"]
-	var rect := _lane_rect(side, a, b)
+	var rect := lane_rect(side, a, b)
 	var heads := [Vector2.LEFT, Vector2.RIGHT] if horizontal else [Vector2.UP, Vector2.DOWN]
 	var ends: Array = []
 	if absf(a - span.x) < 0.5:
@@ -613,7 +661,7 @@ static func _run(side: Dictionary, a: float, b: float, kerb: bool) -> Dictionary
 
 ## The along-ranges `Vector2(from, to)`, in order, of the driveway mouths (`WorldGenLotConfig`) of
 ## the lot of the block of `side` that borders the road its side lies on, within its span.
-static func _gaps(lots: Array, side: Dictionary) -> Array:
+static func mouths(lots: Array, side: Dictionary) -> Array:
 	var span: Vector2 = side["span"]
 	var horizontal: bool = side["horizontal"]
 	var gaps: Array = []

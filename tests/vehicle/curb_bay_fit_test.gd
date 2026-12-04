@@ -20,7 +20,7 @@ const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
 const VehicleFrame := preload("res://tests/_vehicle/vehicle_frame_probe.gd")
 ## A seed whose lanes and notches run along both axes, with a lamp, clutter or a podium piece by
 ## their door bands (`CASES`).
-const SEED := 11
+const SEED := 135
 const SCENES := {
 	&"car": "res://scenes/vehicle/car.tscn",
 	&"van": "res://scenes/vehicle/van.tscn",
@@ -51,9 +51,8 @@ const CASES := [
 	{ "variant": "large", "notch": false, "along": "y", "near": "clutter" },
 	{ "variant": "large", "notch": true, "along": "y", "near": "clutter" },
 ]
-## How near (px) the named thing stands to the bay's door band for the case to count: what seed 11
-## gives is 9.9 to 29.0 px for the podium, lamp and the notches' clutter, and 46.2 for the large
-## lane's litter, so 47 is the least that holds all six, under one door band
+## How near (px) the named thing stands to the bay's door band for the case to count: what seed 135
+## gives is 0.4 to 41.6 px over the six cases, so 47 holds all of them, under one door band
 ## (`WorldGenCurbConfig.door_band`, which `_band` reads: no thing is in it, and none is far).
 const NEAR := 47.0
 
@@ -179,7 +178,7 @@ func _pick(bays: Array, layout: Dictionary, spec: Dictionary) -> Dictionary:
 	for bay: Dictionary in bays:
 		if bay["kind"] != "curb" or bay["variant"] != spec["variant"]:
 			continue
-		if (Curbs.pick_of(layout, bay)["option"] == "cut_in") != spec["notch"]:
+		if Curbs.is_cut(layout, bay) != spec["notch"]:
 			continue
 		if _along(bay) != spec["along"]:
 			continue

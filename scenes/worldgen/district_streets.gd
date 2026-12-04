@@ -92,9 +92,10 @@ static func _curb_bays(piece: Dictionary, district_seed: int) -> Dictionary:
 ## The street lamps along the four sides of every block's sidewalk (StreetLamps, every other one a
 ## neon sign), their rows kept `lamp_corner_inset` from the corners, clear of the doorway zones of
 ## every tower, of the crossings and their landings, of the lots' driveways and mouths and of the
-## curb bays and their door bands (`taken.zones`, `taken.landings`, `taken.lots`, `taken.bays`). A
-## lamp that would break a rule is dropped. Each side draws from an RNG of its own (`_sides`). Under
-## a `Street Lamps` node of `root`; returns `[{ pos, node, size }]` (`StreetLamps.place`).
+## curb bays and loading zones and their door bands (`taken.zones`, `taken.landings`, `taken.lots`,
+## `taken.bays`). A lamp that would break a rule is dropped. Each side draws from an RNG of its own
+## (`_sides`). Under a `Street Lamps` node of `root`; returns `[{ pos, node, size }]`
+## (`StreetLamps.place`).
 static func lamps(
 	pavements: Array,
 	taken: DistrictKeepouts,

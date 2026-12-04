@@ -26,6 +26,9 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(SEED)
+	# A spot under the shoved chair lies as far from the floor either side of it, and which side a
+	# map takes hangs on how its floor is cut: held to seed 7's district without loading zones.
+	s.switch(&"worldgen.loading", false)
 	s.switch(&"nav.rebake", true)
 	# Bare: what stands on or in the shoved piece (items, D20, D21) falls where it stood.
 	s.switch(&"worldgen.items", false)
