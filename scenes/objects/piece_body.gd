@@ -1,5 +1,5 @@
 class_name PieceBody
-extends RigidBody3D
+extends LedBody
 ## Objects domain, the free 3D body of a piece of furniture (D13/D14,
 ## `docs/adr/0014-twin-staging-and-plan-space.md`): a `RigidBody3D` in the twin space (`TwinSpace`),
 ## shaped from the piece's real parts (`PieceHeights`: boxes, a cylinder for a round piece), its

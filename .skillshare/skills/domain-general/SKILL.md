@@ -27,6 +27,7 @@ Autoloads (`project.godot`): `Keybinds`, `Despawner`, `EventBus`, `GameClock`, p
 | `weighted_pick.gd`, `match_verdict.gd`, `sight_ray.gd`, `seen_area.gd` | shared helpers (`helpers.md`) |
 | `body_heights.gd`, `plan_space.gd` | `BodyHeights` (real posture heights, 42.3 px a metre), `PlanSpace` (plan `Vector2` <-> 3D): `heights.md` |
 | `twin_worlds.gd` | `TwinWorlds` (the twin space beside a `World2D`; `twins.md`) |
+| `led_body.gd` (`LedBody`), `walker_body.gd` (`WalkerBody`), `driven_body.gd` (`DrivenBody`) | The bases of a twin that leads, walks or is driven (29): `twins.md` |
 | `twin_space.gd`, `twin_shapes.gd` | `TwinSpace` (the twin 3D space: a 3D twin per solid 2D body, synced each physics frame, the hook each domain builds its twin through), `TwinShapes` (a 2D shape lifted to a 3D one): `twins.md` |
 
 ## Shared ids

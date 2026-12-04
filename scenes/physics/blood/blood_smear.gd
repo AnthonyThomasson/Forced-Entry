@@ -33,7 +33,7 @@ var _noise := FastNoiseLite.new()
 ## The free 3D body that moves the piece when there is one (furniture): the piece is
 ## then its plan handle, and it is that body's speed and sleep that decide whether the piece
 ## smears.
-var _lead: RigidBody3D = null
+var _lead: LedBody = null
 ## The footprint the fingers were last laid across.
 var _footprint := PackedVector2Array()
 
@@ -64,7 +64,7 @@ func _physics_process(_delta: float) -> void:
 		_rest()
 		set_physics_process(false)
 		return
-	if (_lead.call(&"plan_velocity") as Vector2).length() < BloodSmearConfig.min_speed:
+	if _lead.plan_velocity().length() < BloodSmearConfig.min_speed:
 		_rest()
 		return
 	for f in _fingers:

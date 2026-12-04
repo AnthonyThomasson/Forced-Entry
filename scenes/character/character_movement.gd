@@ -68,7 +68,7 @@ func walk(delta: float) -> void:
 	_update_stamina(run_input and character.posture.stance() == &"stand" and stun.level() <= 0.0
 			and move_input.length() > CharacterPaceConfig.run_min_input, delta)
 	velocity = move_input * _move_speed() * _push_slow + _knockback + stun.drift()
-	var lead := TwinSpace.walker_of(character)
+	var lead := TwinSpace.walker_of(character) as CharacterTwin
 	if lead != null:
 		# the 3D body walks and the 2D body is written from it (`CharacterTwin`); a body with no
 		# twin yet (added this frame) stays where it is
@@ -169,7 +169,7 @@ func _update_stamina(wants_run: bool, delta: float) -> void:
 
 ## Shove every pushable body the character slid into this frame; return the resulting speed
 ## multiplier (heavier furniture slows the character more, floored so it never fully locks).
-func _apply_pushes(lead: CharacterBody3D) -> float:
+func _apply_pushes(lead: CharacterTwin) -> float:
 	var input_strength := move_input.length()
 	if input_strength <= 0.0:
 		return 1.0
@@ -210,9 +210,9 @@ func _apply_pushes(lead: CharacterBody3D) -> float:
 ## What the last walk slid into: `{ body, normal, at }` per contact, the normal (plan) pointing back
 ## at the character and `at` the plan point. A character walked in the twin space reports what its
 ## 3D body slid into (the 2D body of each twin); a character with no twin slid into nothing.
-func _slides(lead: CharacterBody3D) -> Array[Dictionary]:
+func _slides(lead: CharacterTwin) -> Array[Dictionary]:
 	if lead != null:
-		return (lead as CharacterTwin).contacts()
+		return lead.contacts()
 	return []
 
 

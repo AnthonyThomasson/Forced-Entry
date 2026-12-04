@@ -58,20 +58,20 @@ var can_sleep := true:
 var linear_velocity: Vector2:
 	get:
 		var lead := _lead()
-		return lead.call(&"plan_velocity") if lead != null else Vector2.ZERO
+		return lead.plan_velocity() if lead != null else Vector2.ZERO
 	set(value):
 		var lead := _lead()
 		if lead != null:
-			lead.call(&"set_plan_velocity", value)
+			lead.set_plan_velocity(value)
 ## How fast it turns about up (rad/s, clockwise on the plan positive). A write sets it.
 var angular_velocity: float:
 	get:
 		var lead := _lead()
-		return lead.call(&"plan_spin") if lead != null else 0.0
+		return lead.plan_spin() if lead != null else 0.0
 	set(value):
 		var lead := _lead()
 		if lead != null:
-			lead.call(&"set_plan_spin", value)
+			lead.set_plan_spin(value)
 ## Whether the body is asleep (a parked vehicle is). A write to false wakes it.
 var sleeping: bool:
 	get:
@@ -84,7 +84,7 @@ var sleeping: bool:
 		if value:
 			lead.sleeping = true
 		else:
-			lead.call(&"wake")
+			lead.wake()
 
 
 func _enter_tree() -> void:
@@ -288,5 +288,5 @@ func post(stage: StringName, where: Vector2, extra := {}) -> void:
 
 ## The 3D body that leads this vehicle (`TwinSpace.leader_of`), or null before the twin space has
 ## built it.
-func _lead() -> RigidBody3D:
-	return TwinSpace.leader_of(self)
+func _lead() -> VehicleBody:
+	return TwinSpace.leader_of(self) as VehicleBody
