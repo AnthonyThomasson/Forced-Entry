@@ -75,6 +75,8 @@ var _touched := {}
 var _touched_fresh := false
 ## The free bodies put to sleep on it by their own rule (`hold`), as instance ids.
 var _held := {}
+## The query `_touching` asks, made once: a walking body asks it every physics frame.
+var _rest: PhysicsShapeQueryParameters3D
 
 
 ## A body that leaves the tree wakes what rested on it.
@@ -205,6 +207,8 @@ func real_velocity() -> Vector2:
 ## body touches along its normal (its rim toward what it touched), whatever point of the contact
 ## patch the engine reports: a shove given there turns a piece as a circle's push does.
 func contacts() -> Array[Dictionary]:
+	if get_slide_collision_count() == 0:
+		return []  # most walks slide into nothing
 	var best := {}
 	for i in get_slide_collision_count():
 		var hit := get_slide_collision(i)
@@ -298,8 +302,9 @@ func _moved_from(from: Vector3) -> void:
 ## layer, rides, changed height, was moved by a script or left the tree), those it has walked
 ## clear of when it walked (`staying` true). The woken body falls or settles as physics decides.
 func _wake_what_is_left(staying: bool, from: Transform3D) -> void:
-	var before := (_touched if _touched_fresh else _touching(from)).duplicate()
-	before.merge(_held)
+	var before := _touched if _touched_fresh else _touching(from)
+	if not _held.is_empty():
+		before = before.merged(_held)
 	var now := _touching(global_transform) if staying else {}
 	for id: int in before:
 		if not now.has(id):
@@ -357,12 +362,13 @@ func _touching(at: Transform3D) -> Dictionary:
 	var found := {}
 	if _holder.disabled or not is_inside_tree() or collision_layer == 0:
 		return found
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = _shape
-	query.collision_mask = PhysicsLayers.TWIN_WORLD
-	query.margin = REST_MARGIN
-	query.transform = at * _holder.transform
-	for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(query, REST_HITS):
+	if _rest == null:
+		_rest = PhysicsShapeQueryParameters3D.new()
+		_rest.shape = _shape
+		_rest.collision_mask = PhysicsLayers.TWIN_WORLD
+		_rest.margin = REST_MARGIN
+	_rest.transform = at * _holder.transform
+	for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(_rest, REST_HITS):
 		var body := hit["collider"] as RigidBody3D
 		if body != null and (not body.sleeping or _held.has(body.get_instance_id())):
 			found[(hit["collider"] as Object).get_instance_id()] = true

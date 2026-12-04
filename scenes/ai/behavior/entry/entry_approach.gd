@@ -36,7 +36,7 @@ const SEEN_FRESH := 0.5
 ## the end of a wait on the stack forming at `HELD_BY_FORMING_CAP`, a waypoint put back that the
 ## hold sealed) the entry asks for the map the verdict is read from (`_verdict_due`): the bake of an
 ## avoid map lands `NavBake.frames_for` frames after its start (22
-## frames, 0.37 s, on a floor up to `avoid_area`, and in proportion to a bigger one: 37 at the
+## frames, 0.37 s, on a floor up to `avoid_area`, and in proportion to a bigger one: 44 at the
 ## biggest of 200 seeds), which `warm_lead` adds to this lead, so a margin of 14 frames holds on
 ## every floor. A bake held longer than that, waiting its turn (`NavTurns`; the wait has no bound),
 ## misses the reader: a first bake reads -1, a re-bake the old mesh (`ready`). A verdict

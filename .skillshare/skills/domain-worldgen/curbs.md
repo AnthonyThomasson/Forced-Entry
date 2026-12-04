@@ -34,7 +34,8 @@ pinned worlds (seed-7 nav baseline, seed 98, the civilian indoors probes, `light
   a gap shrinks to its least, when it must), so a side whose stretches can hold one bay of each variant has all three
   (`docs/parking.md` P16; `bay_sides` in the layout: `{ road, toward, free, variants }`).
   A bay is `bay_lengths[variant]` along the curb by the whole `lane`; its `facing` is `TRAFFIC[toward]`, the lane's right-hand
-  direction (the lane the glyphs lie in). Records `{ rect, center, facing, variant, kind "curb", block, road }` (`road` 0 to 3 the
+  direction (the lane the glyphs lie in). Records `{ rect, center, facing, angle 90, corners, variant, kind "curb", block, road }`
+  (`angle` and `corners` as a lot's bay: its lines are square to the curb; the corners the rect's, the two on the curb first) (`road` 0 to 3 the
   roads along y, 4 to 7 along x); `bands` one door band `Rect2` per bay. `DistrictLayout.compute` reports them as
   `bays` and `bay_bands` beside `roads` (built widths) and `curbs` (the choices): interface 1.
 - **Notches.** On a cut-in road each group is an asphalt run (`curb_lane`, `notch`, `faces` the block's side it lies against) in the

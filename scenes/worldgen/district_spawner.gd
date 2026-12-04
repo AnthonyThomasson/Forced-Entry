@@ -67,11 +67,7 @@ static func _park(lot_lamps: Array, curb_bays: Array, root: Node2D) -> void:
 ## The curb bays of `layout`, shifted by `delta`, as `DistrictReads.get_bays` lists them.
 static func _curb_bays(layout: Dictionary, delta: Vector2) -> Array:
 	return layout["bays"].map(
-		func(bay: Dictionary) -> Dictionary:
-			var moved := bay.duplicate()
-			moved["rect"] = DistrictLayout.shifted(bay["rect"], delta)
-			moved["center"] = bay["center"] + delta
-			return moved,
+		func(bay: Dictionary) -> Dictionary: return DistrictLots.shifted_bay(bay, delta),
 	)
 
 

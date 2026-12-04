@@ -1,11 +1,14 @@
 extends GameTest
 ## A parking lot's bay lines (#295, interface 2): a street floor built through `FloorFactory` whose
-## `marks.bays` (`{ lines, worn }`, the line rects in the floor's own frame) says where they lie.
-## They are painted white and flat on the asphalt by the street's mesh, and the floor's
-## `StreetMarks.laid("bay")` says where. Worn paint is faded and broken, with oil stains in the
-## bays, all seeded by `marks.seed`; nothing solid. Expected numbers are the spec's, not read back
-## from the holders.
+## `marks.bays` says where they lie: `{ lines, slants, worn, seed, origin, width }`, the `lines`
+## rects and the `slants` segments (#296) in the lot's frame, `origin` how far the floor lies into
+## it, `width` the slants' own, `worn` and `seed` for the wear. They are painted white and flat on
+## the asphalt by the street's mesh, and the floor's `StreetMarks.laid("bay")` says where. Worn
+## paint is faded and broken, with oil stains in the bays, all seeded by `marks.seed`; nothing
+## solid. Expected numbers are the spec's, not read back from the holders.
 
+## The slanted lines (`marks.bays.slants`, #296) are 4 px wide, the paint's width in the spec.
+const SLANT_WIDTH := 4.0
 ## The road lies this far below the pavement, and its paint floats this far over it.
 const KERB := 3.0
 const MARK_LIFT := 0.3
@@ -59,6 +62,7 @@ func run(t: TestContext) -> void:
 		t.check(not _painted(paint, Vector2(23, 150)), "and not where the first floor's lie")
 	await _check_worn(t, mirror, fresh)
 	_check_parts(t)
+	await _check_slants(t, mirror)
 
 
 ## Worn floors beside the fresh one: faded, broken, stained, seeded; every seed keeps each line.
@@ -265,3 +269,384 @@ func _colour(paint: ArrayMesh) -> Color:
 		if normals[i].dot(Vector3.UP) > 0.99:
 			return colours[i]
 	return Color.BLACK
+
+
+# --- Slanted lines (#296) -------------------------------------------------------------------------
+
+
+## A lot's slanted bay lines (`marks.bays.slants`, `[from, to]` centre lines in the lot's frame):
+## laid and painted as a strip `SLANT_WIDTH` wide, clipped to the floor, a line across two floors
+## split between them; worn ones are faded and broken line by line from the lot's seed.
+func _check_slants(t: TestContext, mirror: MeshCarrier) -> void:
+	var slant := _seg(Vector2(60, 300), Vector2(180, 100))
+	var fresh := _slanted(t, Vector2(2000, 2400), [slant])
+	var none := _slanted(t, Vector2(2400, 2400), [])
+	await t.frames(3)
+	t.expect_eq(_slants(fresh), [slant] as Array, "laid(\"slant\") reports a slanted line")
+	t.expect_eq(_slants(none), [] as Array, "a lot without slants lays none")
+	t.expect_eq(_laid(none), [] as Array, "and with no lines either lays no bay lines")
+	_check_painted_strip(t, mirror, fresh, slant)
+	await _check_slant_cut(t, mirror)
+	await _check_worn_slants(t, mirror)
+	await _check_worn_cut(t)
+	await _check_slant_seams(t, mirror)
+	await _check_slant_shapes(t, mirror)
+	await _check_worn_cut_painted(t, mirror)
+	await _check_slant_corner(t, mirror)
+
+
+## `fresh`'s only line is a `SLANT_WIDTH` wide white strip along `slant`, nowhere else.
+func _check_painted_strip(
+	t: TestContext, mirror: MeshCarrier, fresh: Node, slant: PackedVector2Array
+) -> void:
+	var paint := _paint(mirror, fresh)
+	if not t.require(paint != null, "a slanted line is a Paint mesh over the asphalt"):
+		return
+	var along := (slant[1] - slant[0]).normalized()
+	var across := along.orthogonal()
+	# Off the middle, where the strip's two triangles meet.
+	var middle := slant[0].lerp(slant[1], 0.3)
+	t.check(_painted(paint, middle), "the line is painted along its centre")
+	t.check(_painted(paint, middle + across * 1.7), "and out to its edge")
+	t.check(_painted(paint, middle - across * 1.7), "on both sides")
+	t.check(not _painted(paint, middle + across * 3.0), "but no wider than its width")
+	t.check(not _painted(paint, slant[1] + along * 10.0), "and not past its end")
+	var area := slant[0].distance_to(slant[1]) * SLANT_WIDTH
+	t.expect_near(_area(paint), area, area * 0.03, "a strip's area")
+	var colour := _colour(paint)
+	t.check(colour.get_luminance() > 0.6 and colour.s < 0.2, "the paint is white (%s)" % colour)
+
+
+## A line crossing out of a floor is cut at its edge (and one wholly beside it is not laid); a line
+## across two floors of a lot is split between them, its paint meeting at the seam.
+func _check_slant_cut(t: TestContext, mirror: MeshCarrier) -> void:
+	var out := _seg(Vector2(-100, 100), Vector2(200, 400))
+	var beside := _seg(Vector2(400, 20), Vector2(500, 200))
+	var clipped := _slanted(t, Vector2(2800, 2400), [out, beside])
+	var across := _seg(Vector2(200, 50), Vector2(500, 350))
+	var left := _slanted(t, Vector2(3200, 2400), [across])
+	var right := _slanted(t, Vector2(3600, 2400), [across], { "origin": Vector2(SIZE.x, 0.0) })
+	await t.frames(3)
+	var kept := _slants(clipped)
+	t.expect_eq(kept.size(), 1, "a line wholly off the floor is not laid, the other is")
+	if kept.size() == 1:
+		_expect_seg(t, kept[0], _seg(Vector2(0, 200), Vector2(160, 360)), "cut at the floor")
+	var cut := _paint(mirror, clipped)
+	if t.require(cut != null, "the clipped line is a Paint mesh"):
+		t.check(_within(cut, Rect2(Vector2.ZERO, SIZE)), "its paint does not leave the floor")
+		t.check(_painted(cut, Vector2(80, 280)), "and it is painted on the floor")
+	t.expect_eq(_slants(left).size(), 1, "a line across two floors is laid on the left one")
+	t.expect_eq(_slants(right).size(), 1, "and on the right one")
+	_expect_seg(t, _slants(left)[0], _seg(Vector2(200, 50), Vector2(360, 210)), "up to the seam")
+	_expect_seg(t, _slants(right)[0], _seg(Vector2(0, 210), Vector2(140, 350)), "and on from it")
+	var seam_left := _paint(mirror, left)
+	var seam_right := _paint(mirror, right)
+	if not t.require(seam_left != null and seam_right != null, "both halves are Paint meshes"):
+		return
+	# Both strips reach the seam across their whole width: no notch in the paint there.
+	for dy in [-1.4, 0.0, 1.4]:
+		t.check(_painted(seam_left, Vector2(359.0, 209.0 + dy)), "left meets the seam (%s)" % dy)
+		t.check(_painted(seam_right, Vector2(1.0, 211.0 + dy)), "right meets the seam (%s)" % dy)
+	t.check(_within(seam_right, Rect2(Vector2.ZERO, SIZE)), "the right strip stays on its floor")
+
+
+## Worn slanted lines: broken line by line, alike for a seed, each keeping some paint, and faded.
+func _check_worn_slants(t: TestContext, mirror: MeshCarrier) -> void:
+	var lines: Array = [
+		_seg(Vector2(30, 330), Vector2(130, 40)),
+		_seg(Vector2(160, 330), Vector2(260, 40)),
+		_seg(Vector2(290, 330), Vector2(350, 40)),
+	]
+	var worn := _slanted(t, Vector2(2000, 3200), lines, { "worn": true })
+	var twin := _slanted(t, Vector2(2400, 3200), lines, { "worn": true })
+	var reseeded := _slanted(t, Vector2(2800, 3200), lines, { "worn": true, "seed": 12 })
+	var plain := _slanted(t, Vector2(3200, 3200), lines)
+	await t.frames(3)
+	t.expect_eq(_slants(twin), _slants(worn), "the same seed wears the slanted paint the same way")
+	t.check(_slants(reseeded) != _slants(worn), "another seed wears it another way")
+	var full := _length_of(lines)
+	var kept := _length_of(_slants(worn))
+	t.check(
+		kept < full * 0.92 and kept > full * 0.3,
+		"worn lines are broken (%.0f of %.0f)" % [kept, full],
+	)
+	for piece: PackedVector2Array in _slants(worn):
+		var on := lines.any(func(line: PackedVector2Array) -> bool: return _along(piece, line))
+		t.check(on, "a worn piece stays on its line (%s)" % piece)
+	for line: PackedVector2Array in lines:
+		var left := _slants(worn).any(
+			func(piece: PackedVector2Array) -> bool: return _along(piece, line)
+		)
+		t.check(left, "every line keeps some paint (%s)" % line)
+	t.expect_eq(_slants(plain), lines, "fresh slanted lines are laid whole")
+	t.check(_stains(worn).size() >= 1, "a worn lot of slants is stained")
+	t.expect_eq(_stains(plain).size(), 0, "a fresh one is not")
+	_check_worn_paint(t, mirror, worn, plain)
+
+
+## `worn`'s paint is its pieces, fainter than `plain`'s whole lines but showing on the asphalt.
+func _check_worn_paint(t: TestContext, mirror: MeshCarrier, worn: Node, plain: Node) -> void:
+	var worn_paint := _paint(mirror, worn)
+	var plain_paint := _paint(mirror, plain)
+	if not t.require(worn_paint != null and plain_paint != null, "worn and fresh slants are Paint"):
+		return
+	var faded := _colour(worn_paint).get_luminance()
+	var ground := Color(0.24, 0.21, 0.17).srgb_to_linear().get_luminance()
+	t.check(
+		faded < _colour(plain_paint).get_luminance() * 0.7 and faded > ground * 1.5,
+		"worn slanted paint is faded but shows (%.2f)" % faded,
+	)
+	var area := _length_of(_slants(worn)) * SLANT_WIDTH
+	t.expect_near(_area(worn_paint), area, area * 0.05, "worn paint is its pieces")
+
+
+## One worn line across a lot cut at 360, and the same lot as one floor: the same paint in all,
+## stained the same, whichever floor holds what.
+func _check_worn_cut(t: TestContext) -> void:
+	var lines: Array = [_seg(Vector2(20, 330), Vector2(680, 30))]
+	var halves: Array[Node] = []
+	var again: Array[Node] = []
+	for i in 2:
+		var opts := { "worn": true, "origin": Vector2(SIZE.x * i, 0.0) }
+		halves.append(_slanted(t, Vector2(3000 + 400 * i, 4000), lines, opts))
+		again.append(_slanted(t, Vector2(4000 + 400 * i, 4000), lines, opts))
+	var whole := { "worn": true, "size": Vector2(2.0 * SIZE.x, SIZE.y) }
+	var one := _slanted(t, Vector2(2000, 4000), lines, whole)
+	await t.frames(3)
+	var total := _length_of(_slants(one))
+	var parts := _length_of(_slants(halves[0])) + _length_of(_slants(halves[1]))
+	t.check(total < _length_of(lines) * 0.92, "a worn line is broken on one floor (%.0f)" % total)
+	t.expect_near(parts, total, 0.5, "a lot cut in two floors is worn as one")
+	t.expect_eq(_slants(again[1]), _slants(halves[1]), "the same lot seed wears alike")
+	var stains := _stains(halves[0]).size() + _stains(halves[1]).size()
+	t.expect_eq(stains, _stains(one).size(), "and is stained alike however it is cut")
+
+
+## One worn line across the seam of two floors in a lot far from the frame's origin (world-scale
+## coordinates), and the same lot as one floor: the paint of the two halves is all of the one
+## floor's, in px2, so the wear breaks the line alike and the seam loses none; each half keeps some.
+func _check_worn_cut_painted(t: TestContext, mirror: MeshCarrier) -> void:
+	var origin := Vector2(7013.37, 9021.11)
+	var line := _seg(origin + Vector2(17.3, 309.3), origin + Vector2(687.5, 14.6))
+	var at := Vector2(2000, 11_000)
+	var left := _slanted(t, at, [line], { "worn": true, "origin": origin })
+	var right := _slanted(
+		t, at + Vector2(400, 0), [line], { "worn": true, "origin": origin + Vector2(SIZE.x, 0.0) }
+	)
+	var whole := { "worn": true, "origin": origin, "size": Vector2(2.0 * SIZE.x, SIZE.y) }
+	var one := _slanted(t, at + Vector2(0, 400), [line], whole)
+	await t.frames(3)
+	var full := line[0].distance_to(line[1]) * SLANT_WIDTH
+	var painted := _area_on(mirror, one)
+	t.check(
+		painted > 0.3 * full and painted < 0.92 * full,
+		"the worn line is broken on one floor (%.0f of %.0f px2)" % [painted, full],
+	)
+	t.check(_area_on(mirror, left) > 0.0 and _area_on(mirror, right) > 0.0, "each half keeps paint")
+	t.expect_near(
+		_area_on(mirror, left) + _area_on(mirror, right),
+		painted,
+		0.5,
+		"the two halves of a worn line paint what the one floor does",
+	)
+
+
+## A slanted line through the corner four floors of a lot share (world-scale coordinates): the four
+## floors paint all of it, `width * length` px2, none lost where they meet, and each has some.
+func _check_slant_corner(t: TestContext, mirror: MeshCarrier) -> void:
+	var origin := Vector2(7013.37, 9021.11)
+	var corner := origin + SIZE
+	var line := _seg(corner + Vector2(-100.0, -40.0), corner + Vector2(100.0, 40.0))
+	var floors: Array[Node] = []
+	for i in 4:
+		var step := Vector2(i % 2, floori(i / 2.0))
+		var at := Vector2(3200, 11_000) + step * 400.0
+		floors.append(_slanted(t, at, [line], { "origin": origin + step * SIZE }))
+	await t.frames(3)
+	var total := 0.0
+	for each in floors:
+		total += _area_on(mirror, each)
+		t.check(_area_on(mirror, each) > 0.0, "%s holds some of the line" % each.name)
+	t.expect_near(
+		total,
+		line[0].distance_to(line[1]) * SLANT_WIDTH,
+		0.5,
+		"a line through a corner of four floors is painted whole",
+	)
+
+
+## A lot whose lines are far from its floors' own frame (world-scale coordinates): every slanted
+## line across the seam of two floors is painted whole, in all `width * length` px2, with no notch
+## at the seam, and the sliver of a line just off a floor still shows on it.
+func _check_slant_seams(t: TestContext, mirror: MeshCarrier) -> void:
+	var pairs: Array = []
+	for i in 24:
+		var line := _seg(
+			Vector2(7023.31 + 7.13 * i, 9031.19 + 3.31 * i),
+			Vector2(7690.77 - 5.9 * i, 9340.43 - 2.7 * i),
+		)
+		var at := Vector2(2000 + 800 * (i % 4), 7600 + 400 * floori(i / 4.0))
+		pairs.append([
+			line,
+			_slanted(t, at, [line], { "origin": Vector2(7013.37, 9021.11) }),
+			_slanted(t, at + Vector2(400, 0), [line], { "origin": Vector2(7373.37, 9021.11) }),
+		])
+	# A vertical line 1 px off the seam: 1 px of its strip is on the left floor, 3 px on the right.
+	var near := _seg(Vector2(361, 40), Vector2(361, 300))
+	var one := _slanted(t, Vector2(2000, 6000), [near])
+	var two := _slanted(t, Vector2(2400, 6000), [near], { "origin": Vector2(SIZE.x, 0.0) })
+	await t.frames(3)
+	for pair: Array in pairs:
+		_expect_whole(t, mirror, pair[0], pair[1], pair[2])
+	t.expect_eq(_slants(one), [] as Array, "a line off the floor by 1 px is not laid on it")
+	t.expect_near(_area_on(mirror, one), 260.0, 0.3, "but its strip's sliver is painted")
+	t.expect_near(_area_on(mirror, two), 780.0, 0.3, "and the rest is on the next floor")
+
+
+## `line`'s paint on the floors `left` and `right` of its seam is all of it: `width * length` px2.
+func _expect_whole(
+	t: TestContext, mirror: MeshCarrier, line: PackedVector2Array, left: Node, right: Node
+) -> void:
+	var total := _area_on(mirror, left) + _area_on(mirror, right)
+	var want := line[0].distance_to(line[1]) * SLANT_WIDTH
+	t.expect_near(
+		total,
+		want,
+		0.3,
+		"the line from %s is painted whole between its floors" % line[0],
+	)
+
+
+## Slants running right to left and upward, ending on a floor's edge or corner, and along a seam:
+## laid the way round they were given, and painted whole between the floors that hold them.
+func _check_slant_shapes(t: TestContext, mirror: MeshCarrier) -> void:
+	var lines := [
+		_seg(Vector2(500, 350), Vector2(200, 50)),
+		_seg(Vector2(100, 100), Vector2(360, 100)),
+		_seg(Vector2(200, 200), Vector2(360, 360)),
+		_seg(Vector2(360, 40), Vector2(360, 300)),
+	]
+	var floors: Array[Array] = []
+	for i in 4:
+		var at := Vector2(2000 + 800 * i, 6400)
+		floors.append([
+			_slanted(t, at, [lines[i]]),
+			_slanted(t, at + Vector2(400, 0), [lines[i]], { "origin": Vector2(SIZE.x, 0.0) }),
+		])
+	await t.frames(3)
+	_expect_seg(t, _slants(floors[0][0])[0], _seg(Vector2(360, 210), Vector2(200, 50)), "upward")
+	_expect_seg(t, _slants(floors[0][1])[0], _seg(Vector2(140, 350), Vector2(0, 210)), "and on")
+	for i in [1, 2]:
+		t.expect_eq(
+			_slants(floors[i][0]),
+			[lines[i]] as Array,
+			"a line ending on an edge or corner",
+		)
+		t.expect_eq(_slants(floors[i][1]), [] as Array, "is not laid on the floor it only touches")
+	t.expect_eq(_slants(floors[3][0]).size(), 1, "a line along the seam is laid on the left floor")
+	t.expect_eq(_slants(floors[3][1]).size(), 1, "and on the right one")
+	for i in [0, 1, 3]:
+		_expect_whole(t, mirror, lines[i], floors[i][0], floors[i][1])
+	# A line ending on the corner: its strip's end is cut by the diagonal floor, 2 px2 of it.
+	var corner := _area_on(mirror, floors[2][0]) + _area_on(mirror, floors[2][1])
+	t.expect_near(
+		corner,
+		226.274 * SLANT_WIDTH - 2.0,
+		0.3,
+		"a corner line is painted on its two floors",
+	)
+	t.expect_near(_area_on(mirror, floors[3][0]), 520.0, 0.3, "half of a seam line is on each")
+	await _check_slant_width(t, mirror)
+
+
+## The paint's width is the lot's own (`marks.bays.width`), `ObjectArtBayConfig.slant_width` when
+## it gives none; two widths are two meshes.
+func _check_slant_width(t: TestContext, mirror: MeshCarrier) -> void:
+	var line := _seg(Vector2(60, 300), Vector2(180, 100))
+	var plain := _slanted(t, Vector2(2000, 6800), [line])
+	var wide := _slanted(t, Vector2(2400, 6800), [line], { "width": 6.0 })
+	var narrow := _slanted(t, Vector2(2800, 6800), [line], { "width": 2.5 })
+	await t.frames(3)
+	var length := line[0].distance_to(line[1])
+	t.expect_near(_area_on(mirror, plain), length * SLANT_WIDTH, 0.5, "no width: the default")
+	t.expect_near(_area_on(mirror, wide), length * 6.0, 0.5, "the lot's width is painted")
+	t.expect_near(_area_on(mirror, narrow), length * 2.5, 0.5, "whatever it is")
+	var middle := line[0].lerp(line[1], 0.3)
+	var across := (line[1] - line[0]).normalized().orthogonal()
+	var paint := _paint(mirror, wide)
+	if t.require(paint != null, "a wide line is a Paint mesh"):
+		t.check(_painted(paint, middle + across * 2.7), "the wide strip is painted out to its edge")
+		t.check(not _painted(paint, middle + across * 3.4), "and no further")
+
+
+## The area of `floor_node`'s paint (0: none).
+func _area_on(mirror: MeshCarrier, floor_node: Node) -> float:
+	var paint := _paint(mirror, floor_node)
+	return 0.0 if paint == null else _area(paint)
+
+
+## `[from, to]` as a `PackedVector2Array`.
+func _seg(from: Vector2, to: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([from, to])
+
+
+## A lot floor at `at` whose bays have no straight lines and the slanted `slants`. `opts`: `worn`,
+## `origin` (px into the lot, default none), `size` (default `SIZE`), the lot's `seed` (5) and
+## `width` (none: the lot gives none).
+func _slanted(t: TestContext, at: Vector2, slants: Array, opts := {}) -> Node:
+	var definition: Dictionary = GeneralCatalog.STREET["asphalt"].duplicate(true)
+	var lines: Array[Rect2] = []
+	definition["marks"] = {
+		"seed": at.x, "lane": false, "edges": [],
+		"bays": {
+			"lines": lines,
+			"slants": slants,
+			"worn": opts.get("worn", false),
+			"seed": opts.get("seed", 5),
+			"origin": opts.get("origin", Vector2.ZERO),
+		},
+	}
+	if opts.has("width"):
+		definition["marks"]["bays"]["width"] = opts["width"]
+	return FloorFactory.spawn(Rect2(at, opts.get("size", SIZE)), definition, "Lot", t.world)
+
+
+## The slanted segments `floor_node` laid.
+func _slants(floor_node: Node) -> Array:
+	return floor_node.find_child("StreetMarks", true, false).laid("slant")
+
+
+## The summed length of `segments`.
+func _length_of(segments: Array) -> float:
+	var total := 0.0
+	for segment: PackedVector2Array in segments:
+		total += segment[0].distance_to(segment[1])
+	return total
+
+
+## `got` is `want` to a tenth of a px.
+func _expect_seg(
+	t: TestContext, got: PackedVector2Array, want: PackedVector2Array, label: String
+) -> void:
+	var near := got.size() == 2
+	near = near and got[0].distance_to(want[0]) < 0.1 and got[1].distance_to(want[1]) < 0.1
+	t.check(near, "%s (%s, wanted %s)" % [label, got, want])
+
+
+## Whether `piece` lies along `line`, between its ends.
+func _along(piece: PackedVector2Array, line: PackedVector2Array) -> bool:
+	for point in piece:
+		var nearest := Geometry2D.get_closest_point_to_segment(point, line[0], line[1])
+		if nearest.distance_to(point) > 0.05:
+			return false
+	return true
+
+
+## Whether every upward face of `paint` lies within `bounds` (px).
+func _within(paint: ArrayMesh, bounds: Rect2) -> bool:
+	var vertices: PackedVector3Array = paint.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for vertex in vertices:
+		var at := Vector2(vertex.x, vertex.z) / RenderConfig.unit
+		if not bounds.grow(0.01).has_point(at):
+			return false
+	return true

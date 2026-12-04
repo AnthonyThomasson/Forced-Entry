@@ -11,7 +11,12 @@ var facing := Vector2.RIGHT
 ## Dead characters are skipped by sight (`health.is_dead`); no wounds (`health.damage_taken()`).
 var health := SightHealth.new()
 ## Which side it is on.
-var faction: StringName = &"household"
+var faction: StringName = &"household":
+	get:
+		faction_reads += 1
+		return faction
+## How many times its side has been read.
+var faction_reads := 0
 ## What sight reads off it.
 var stun := Stun.new()
 var weapon := Weapon.new()

@@ -43,7 +43,10 @@ func run(t: TestContext) -> void:
 	var late_before := NavBake.late_total
 	var maps: Array[RID] = []
 	var at := (t.rooms[0]["rect"] as Rect2).get_center()
-	for _frame in COUNT * (ceili(ASKED / 3.0) + 3):
+	# What an avoid bake of this floor counts: `COUNT`, or more in proportion to a floor over
+	# `NavBakeConfig.avoid_area`.
+	var count := NavWorld.avoid_frames(NavWorld.map_of(t.world))
+	for _frame in count * (ceili(ASKED / 3.0) + 3):
 		for _i in PER_FRAME:
 			if maps.size() == ASKED:
 				break

@@ -26,11 +26,12 @@ func _ready() -> void:
 	EventBus.posted.connect(_on_event)
 
 
-## Walk `ground`: `{ nodes, neighbours, blocks, buildings, solids }`, a walkway graph
-## (`DistrictWalkways.of`), the rects never walked into and the footprints of what is solid on the
-## streets; its pace and choices drawn from `walk_seed`. Fleeing, it also reads `{ rooms, house,
-## bounds }` (the rects of the rooms it may hide in, the house's rect and the district's), each
-## empty with none. For `MatchBuilder.bind_civilians`.
+## Walk `ground`: `{ nodes, neighbours, blocks, buildings, lots, solids }`, a walkway graph
+## (`DistrictWalkways.of`), the rects never walked into, the parking lots' rects (walked round,
+## never across) and the footprints of what is solid on the streets; its pace and choices drawn from
+## `walk_seed`. Fleeing, it also reads `{ rooms, house, bounds }` (the rects of the rooms it may
+## hide in, the house's rect and the district's), each empty with none. For
+## `MatchBuilder.bind_civilians`.
 func walk_on(ground: Dictionary, walk_seed: int) -> void:
 	_walk.setup(ground, walk_seed)
 	_flight.setup(ground)
@@ -52,6 +53,16 @@ func head_for(from: int, to: int) -> void:
 ## Whether it has stopped at a node for a while: one behind it waits for it.
 func pausing() -> bool:
 	return not _flight.active() and _walk.pausing()
+
+
+## Whether it stands waiting on its calm walk, with no way by, for `other`.
+func waits_for(other: Node2D) -> bool:
+	return not _flight.active() and _walk.waits_for(other)
+
+
+## Whether it holds to its way, having just given way to another it stood off.
+func holds_its_way() -> bool:
+	return _walk.holds_its_way()
 
 
 ## Flee while there is something to flee; else walk calmly, never running, looking the way it goes.

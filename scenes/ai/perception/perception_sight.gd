@@ -10,6 +10,7 @@ extends RefCounted
 ## node, so no reference cycle) for the body, the memory and its sibling parts.
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
+const Roster := preload("res://scenes/ai/perception/world_roster.gd")
 ## Physics frames between two sight tests of a character that stays inside an NPC's view cone. The
 ## range and cone test runs every frame, so one that enters the cone is tested at once and one that
 ## leaves it is dropped at once; only the line of sight and the sighting written from it are renewed
@@ -25,11 +26,6 @@ const CONE_HALF_FOV := 2
 ## character that stays in view. `(1, SIGHT_EVERY_FRAMES)`: the pass runs every frame, as a test
 ## drives it.
 const BEAT_EVERY_FRAME := Vector2i(1, SIGHT_EVERY_FRAMES)
-
-## The root, physics frame and result of the character gathering shared by every perception.
-static var _shared_root: Node = null
-static var _shared_frame := -1
-static var _shared_characters: Array = []
 
 ## The perception it belongs to.
 var perception: Node
@@ -83,11 +79,9 @@ func see(rooms: Array) -> void:
 	var frame := WorldRng.frame_of(own) / beat.x
 	var order := WorldRng.order_of(own.get_instance_id())
 	_begin_pass()
-	for other in (_world_characters() if not blind else []):
+	for other in (_watched_characters() if not blind else []):
 		# Untyped: a character freed since the list was gathered must not hit a typed assignment.
 		if other == own or not is_instance_valid(other):
-			continue
-		if _unwatched(other):
 			continue
 		var point: Vector2 = other.global_position
 		if _outside_view(point - self_pos, facing):
@@ -107,12 +101,6 @@ func see(rooms: Array) -> void:
 			str(sighting["id"]),
 		)
 		perception.contacts.hostility.classify(sighting, perception._memory)
-
-
-## Whether sight takes no note of character `other`: a civilian.
-func _unwatched(other: Node) -> bool:
-	var side: Variant = other.get(&"faction")
-	return side is StringName and perception.contacts.hostility.is_civilian(side)
 
 
 ## Start a sight pass: what was visible is what the last pass left, the flash-blind state, and the
@@ -251,22 +239,21 @@ func others() -> Array:
 
 ## Every character under the NPC's world root, itself included, in tree order: the group
 ## `characters` gathered once per physics frame and world root for every perception and filtered to
-## the root then. The list is shared: a reader skips what is freed since and what is its own body,
-## and never edits it. Empty with no world root.
+## the root then (`world_roster.gd`). The list is shared: a reader skips what is freed since and
+## what is its own body, and never edits it. Empty with no world root.
 func _world_characters() -> Array:
 	var root: Node = perception._character.world_root()
 	if root == null:
 		return []
-	var frame := Engine.get_physics_frames()
-	if root != _shared_root or frame != _shared_frame:
-		_shared_root = root
-		_shared_frame = frame
-		_shared_characters = []
-		for c in perception._character.get_tree().get_nodes_in_group(&"characters"):
-			if root.is_ancestor_of(c):
-				_shared_characters.append(c)
+	if Roster.gather(perception._character, root):
 		list_builds += 1
-	return _shared_characters
+	return Roster.everyone
+
+
+## Of `_world_characters()`, the ones the sight pass walks: sight takes no note of a civilian.
+## Shared likewise.
+func _watched_characters() -> Array:
+	return [] if _world_characters().is_empty() else Roster.watched
 
 
 ## Of world `points`, the subset the NPC can SEE right now from where it stands — view cone + clear

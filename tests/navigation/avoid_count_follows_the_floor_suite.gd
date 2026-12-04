@@ -5,9 +5,9 @@ extends UnitSuite
 ## count was measured on, and a floor no bigger than that keeps it. The expected values are read
 ## off that description (the numbers are the spec's, not read back from `NavBakeConfig`).
 
-## The district's walkable footprint with no parking lane (curbs off): 3556 x 5114 px, under the
-## 18.2 million px squared the count of 22 frames was measured on (`domain-navigation`,
-## `rebake.md`).
+## Seed 23's walkable footprint on plan `garage_home` with straight parking lots and no parking
+## lane: 3556 x 5114 px, under the 18.2 million px squared the count of 22 frames was measured on
+## (`domain-navigation`, `rebake.md`).
 const REFERENCE := Rect2(0, 0, 3556, 5114)
 
 
@@ -27,8 +27,8 @@ func test_a_floor_no_bigger_than_the_measured_one_keeps_the_count() -> void:
 
 
 func test_a_bigger_floor_takes_frames_in_proportion_to_its_area() -> void:
-	# 22 x 36.4 / 18.2 = 44 (twice the area); 22 x 24.7 / 18.2 = 29.86, so 30 (the match seed with
-	# parking lanes); 22 x 30.6 / 18.2 = 36.99, so 37 (the biggest floor of 200 seeds).
+	# 22 x 36.4 / 18.2 = 44 (twice the area); 22 x 24.7 / 18.2 = 29.86, so 30;
+	# 22 x 30.6 / 18.2 = 36.99, so 37.
 	assert_int(NavBake.frames_for(_floor(36.4), true)).is_equal(44)
 	assert_int(NavBake.frames_for(_floor(24.7), true)).is_equal(30)
 	assert_int(NavBake.frames_for(_floor(30.6), true)).is_equal(37)

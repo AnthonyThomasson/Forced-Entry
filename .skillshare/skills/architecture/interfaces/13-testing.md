@@ -23,8 +23,8 @@
       built with its doors unless the switch `worldgen.doors` (`WorldGenDoorConfig.enabled`) is off.
     - **Events:** `EventBus` and character signals (7, 10) feed its event log.
     - **Behaviour switches** set existing exported props and config-holder `static var`s by name, and an NPC's tunables by the indexed
-      path `tuning:<topic>:<name>` (7). A name the holder lacks fails the test. `Settings` (14) starts each test at its defaults; then these apply, and all are restored after. Examples:
-      `BloodConfig.enabled`, `PhysicsConfig.debris_enabled`, the Audio `audio.sound` switch.
+      path `tuning:<topic>:<name>` (7). A name the holder lacks fails the test. `Settings` (14) starts each test at defaults; these apply after, and all is restored. Examples:
+      `BloodConfig.enabled`, `PhysicsConfig.debris_enabled`, `audio.sound`.
     - **Perf replays:** the switch `testing.allocation_padding` (`AllocationPadding.enabled`) has `TestWorld.build` allocate loose nodes
       and physics RIDs first, shifting every instance id and RID; a catalog entry's `extra_switches` (name -> on, set by `TestSession`
       after the test's `configure`) lets a test replay another's world under its own terms (`tests/_perf/guard_replay.gd`).

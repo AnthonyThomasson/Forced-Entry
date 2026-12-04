@@ -95,9 +95,10 @@ static func driving(config: float, pick: Dictionary) -> float:
 ## floor whatever the lots. `junction_ends` are the ends of the side's run along its road that lie
 ## at a junction (the crossing's ends). `faces` is the side of that block a kerb extension or a
 ## notch lies against (Vector2.ZERO for a lane). `bays` are the curb bays
-## `{ rect, center, facing, variant, kind "curb", block, road }` (`road` 0 to 3 the roads along y, 4
-## to 7 those along x)
-## and `bands` the door band of each, `Rect2`s of the sidewalk beside it; all in the layout's frame.
+## `{ rect, center, facing, angle, corners, variant, kind "curb", block, road }` (`angle` and
+## `corners` as a lot's bay has them: `_lay_bays`; `road` 0 to 3 the roads along y, 4 to 7 those
+## along x) and `bands` the door band of each, `Rect2`s of the sidewalk beside it; all in the
+## layout's frame.
 static func plan(
 	district_seed: int,
 	across: Dictionary,
@@ -480,7 +481,8 @@ static func _publish(side: Dictionary, groups: Array, lots: Array, out: Dictiona
 	out["runs"].append_array(_segment(side, lots, groups))
 
 
-## Group `group` of `side`'s bays, added to `out`'s bays and bands.
+## Group `group` of `side`'s bays, added to `out`'s bays and bands. A curb bay's lines are square
+## to its curb, so its `angle` is that of a straight bay (it parks parallel: its `facing`).
 static func _lay_bays(side: Dictionary, group: Dictionary, out: Dictionary) -> void:
 	var at: float = group["from"]
 	for variant: String in group["variants"]:
@@ -490,6 +492,8 @@ static func _lay_bays(side: Dictionary, group: Dictionary, out: Dictionary) -> v
 			"rect": rect,
 			"center": rect.get_center(),
 			"facing": TRAFFIC[side["toward"]],
+			"angle": DistrictLots.STRAIGHT,
+			"corners": _corners(rect, side["toward"]),
 			"variant": variant,
 			"kind": "curb",
 			"block": side["block"],
@@ -497,6 +501,18 @@ static func _lay_bays(side: Dictionary, group: Dictionary, out: Dictionary) -> v
 		})
 		out["bands"].append(_band_rect(side, at, at + length))
 		at += length
+
+
+## The corners of the curb bay on `rect` whose curb lies the way `toward`, in a lot bay's order
+## (`DistrictLots.bay_corners`): the two on its back, the curb, the lower along it first, then the
+## road side's beside the second and beside the first.
+static func _corners(rect: Rect2, toward: Vector2) -> PackedVector2Array:
+	var along := toward.orthogonal().abs()
+	var half := rect.size * 0.5
+	var back := rect.get_center() + toward * half - along * half
+	var run := along * rect.size
+	var deep := -toward * rect.size
+	return PackedVector2Array([back, back + run, back + run + deep, back + deep])
 
 
 ## The paint of group `group` of `side`: a line across the lane at each end of every bay (not at the

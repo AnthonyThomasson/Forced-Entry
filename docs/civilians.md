@@ -2,7 +2,7 @@
 
 The district's bystanders: who they are (CV13 to CV16), how they walk, and how they flee shooting. The tests named under
 each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walkway
-graph (`DistrictWalkways`, interface 1) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning`
+graph (`DistrictWalkways`, interface 1), the parking lots' rects (`DistrictReads.get_lots`) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning`
 (the walk), `CivilianFlightTuning` (the flight).
 
 ## Calm walking
@@ -13,11 +13,14 @@ CV1 to CV6 are a calm civilian's; one fleeing shooting is under "Flight".
 an inner road only inside a crossing's strip (round a seal that shuts it in, CV5, apart). At a node it takes another
 edge at random, never the one it came by while another is open. Walking, its centre stays on a sidewalk or a crossing
 (others' shoves, or its way back after bending round one, can carry it up to 8 px past for a moment), and it enters no
-tower, the house included. Each way along an edge keeps to the walker's own right (`apart` between the two ways): of the
+tower, the house included. It walks round a parking lot, never across its floor (`docs/parking.md` P10: a lot is no
+sidewalk), and crosses one only with a lot on every straight way back, or when the edges the lots leave it are all sealed (CV5); one put on a lot (placed there by a test,
+shoved or thrown) walks out of it to the nearest sidewalk edge (CV5). Each way along an edge keeps to the walker's own right (`apart` between the two ways): of the
 line along a sidewalk, of the strip's middle over a road.
 
 Tests: `ai/civilian/civilian_keeps_to_walkways`, `ai/civilian/civilian_crosses_by_a_crossing`,
-`ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_keeps_to_its_right`.
+`ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_keeps_to_its_right`,
+`ai/civilian/civilian_leaves_a_lot`.
 
 **CV2. Pace and pauses.** Each civilian has a pace of its own, 0.4 to 0.7 (`pace_min`, `pace_max`) of walk speed, drawn
 from the match seed, goes that fast over the ground and never runs while calm. At a node it stops with a chance of 0.25
@@ -33,7 +36,8 @@ already on it. One standing just in the margin round what seals it walks out of 
 the start of the match: a bin shoved since is walked into, and turned back from.
 
 Tests: `ai/civilian/civilian_walks_round_clutter`, `ai/civilian/civilian_keeps_to_walkways`,
-`ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_picks_its_way_back`.
+`ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_picks_its_way_back`,
+`ai/civilian/civilian_lane_suite`.
 
 **CV4. Round people.** NPCs shove past civilians and do not mind them, so a civilian minds everyone. It bends round a
 living character just ahead, head on to its own right. With no room there it waits short of one that is walking, and
@@ -42,18 +46,27 @@ stands. Two meeting on a crossing pass, each on its own way. One that makes no h
 (to twice as long, drawn for each leg: longer than any pause) turns back. Only time spent waiting behind one that has
 paused at a node does not count.
 
+Two civilians that wait for each other with neither room to get by (a gap one body wide) do not stand it out: after
+about a second (60 frames) one turns back, and for 4 s it holds to that way, so that whoever stands it off in turn turns
+back too and those queued behind the first back out. Of two with the same claim, the later spawned turns.
+
 Nothing holds a civilian for ever: one still within 30 px of a spot after `hold_cap` (20 s), whatever held it, turns
-back and for 4 s walks on regardless of who is in the way, pushing if it must. A crowd in a gap one body wide can still
-take two such turns, about 40 s, to come apart.
+back and for 4 s walks on regardless of who is in the way, pushing if it must. A crowd in a gap one body wide, not all
+of it standing each other off, can still take such turns, up to about a minute, to come apart.
 
 Tests: `ai/civilian/civilian_steers_round_others`, `ai/civilian/civilian_passes_head_on_on_a_crossing`,
 `ai/civilian/civilian_turns_back_when_blocked`, `ai/civilian/civilian_pushes_no_one`,
 `ai/civilian/civilian_waits_behind_a_pause`, `ai/civilian/civilian_queues_only_behind_a_pause`,
-`ai/civilian/civilian_presses_on_when_held`.
+`ai/civilian/civilian_presses_on_when_held`, `ai/civilian/civilian_backs_out_of_a_gap`,
+`ai/civilian/civilian_match_start_seed_100`.
 
 **CV5. Back to the walkway.** A civilian off the graph (where it was placed, or shoved or thrown well off its edge) gets
 back along the sidewalk. By a sidewalk edge (within `stray` + 24 px of it) it walks on along one, toward an end nothing
-seals it off from; from further off it first goes straight to the nearest point of a sidewalk edge, through no tower;
+seals it off from (one with a lot's rim between it and the edge only when every other such edge is sealed); from further off it first goes straight to the nearest point of a sidewalk edge, through no tower and across no
+parking lot (a lot's floor is no sidewalk: it takes the nearest edge the straight way reaches, so a civilian placed deep in
+a block, which angled lots grow, walks round the lot, and a bend round another never takes it onto the floor; one put on
+a lot's floor takes the nearest edge out of it; with a lot on every straight way it takes the nearest edge across a lot rather
+than stand for ever);
 from inside a tower, out as in CV12 (waiting 2 s when there is no way). It never gets back by a way over a road, nor
 sets out over one from a sidewalk. So a civilian placed on a sidewalk stays on sidewalks and crossings from the start;
 on a block whose sides are all sealed it leaves by a crossing, and at a corner with none it walks what is open to it.
@@ -66,7 +79,9 @@ civilian over the curb on purpose. With no way by even so it stays where it is a
 Tests: `ai/civilian/civilian_rejoins_the_walkway`, `ai/civilian/civilian_picks_its_way_back`,
 `ai/civilian/civilian_leaves_a_sealed_block`, `ai/civilian/civilian_gets_out_from_between_seals`,
 `ai/civilian/civilian_match_start_seed_42`, `ai/civilian/civilian_match_start_seed_77`,
-`ai/civilian/civilian_match_start_seed_98`, `ai/civilian/civilian_match_start_seed_100`,
+`ai/civilian/civilian_match_start_seed_9`, `ai/civilian/civilian_leaves_a_lot`, `ai/civilian/civilian_leaves_a_lot_past_a_second_lot`,
+`ai/civilian/civilian_crosses_a_lot_when_shut_in_by_lots`, `ai/civilian/civilian_beside_a_sealed_edge_crosses_a_lot`,
+`ai/civilian/civilian_gives_up_a_fallback_leg`, `ai/civilian/civilian_bends_round_another_off_a_lot`, `ai/civilian/civilian_match_start_seed_98`, `ai/civilian/civilian_match_start_seed_100`,
 `ai/civilian/civilian_match_start_seed_109`.
 
 **CV6. No walkways, no walk.** In a world that is no district (a lone house, a test layout) a calm civilian stands
@@ -139,17 +154,17 @@ there, or from where it hid outdoors, CV5 takes it back to the walkway (one left
 sidewalk). While walking out, anything heard starts a new flight.
 
 The way out of a tower is toward the nearest sidewalk: a NavBuilder route that gets there. The map can seal a place it
-walked into (the open leaf of a door it came through is carved where it stands): then it goes back the way it came. With
-neither it stays crouched where it is until there is a way. One still inside at the end of its way crouches again there
-and holds that spot, as any hidden one's, so no other is sent to it. Either way it tries again 2 s later, taking the
-other of the two first. A civilian with no way out takes none of the others' turns to ask for one (one route a physics
-frame among them all).
+walked into (the open leaf of a door it came through is carved where it stands): then it goes back the way it came,
+which starts where it was last more than 32 px clear of every building. With neither it stays crouched where it is until
+there is a way. One still inside at the end of its way crouches again there and holds that spot, as any hidden one's, so
+no other is sent to it. Either way it tries again 2 s later, taking the other of the two first. A civilian with no way
+out takes none of the others' turns to ask for one (one route a physics frame among them all).
 
 Tests: `ai/civilian/civilian_walks_again_after_quiet`, `ai/civilian/civilian_unseen_shot_resets_the_quiet`,
 `ai/civilian/civilian_flees_a_shot_walking_out`, `ai/civilian/civilian_leaves_a_sealed_pocket`,
 `ai/civilian/civilian_with_no_way_out_leaves_routes_to_others`,
 `ai/civilian/civilian_walks_out_to_the_nearest_sidewalk`, `ai/civilian/civilian_stays_crouched_with_no_way_out`,
-`ai/civilian/civilian_holds_its_spot_after_a_failed_walk_out`.
+`ai/civilian/civilian_holds_its_spot_after_a_failed_walk_out`, `ai/civilian/civilian_way_out_suite`.
 
 ## Who they are
 

@@ -1,5 +1,6 @@
 extends GameTest
-## What a parking lot keeps clear (#295): its aisle and driveway take a van with room to spare, the
+## What a parking lot keeps clear (#295, #296): its aisle and driveway take a van with room to
+## spare, an angled bay's mouth leaves its aisle clear along the bay's axis for a car's length, the
 ## driveway crosses the whole sidewalk from the aisle to the street the lot borders, the lot lies in
 ## its block off the tower and its podium, nothing solid stands in a bay, the aisle or the driveway,
 ## no street lamp, clutter or podium stands anywhere in the lot, and no lamp or clutter in the
@@ -12,6 +13,9 @@ const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 const SEEDS := 12
 ## The least width of an aisle and a driveway (px): a van's (125) and a margin.
 const LEAST_WIDTH := 150.0
+## A car's length (px): the room from an angled bay's mouth, along its axis, before the aisle's far
+## edge, for a car backing out.
+const BACK_OUT := 220.0
 ## The least a mouth reaches past its driveway on either side (px).
 const MOUTH_PAST := 16.0
 ## A tower's body past its rooms: half its wall (6), the podium band (20) and the margin (10).
@@ -100,10 +104,9 @@ func _check_in_block(
 		)
 
 
-## Nothing solid in the bays, the aisle or the driveway.
+## Nothing solid in the bays (their painted parallelograms), the aisle or the driveway.
 func _check_solids(t: TestContext, at: String, lot: Dictionary, bays: Array, solids: Array) -> void:
 	var ways: Array = [lot["aisle"], lot["driveway"]]
-	ways.append_array(bays.map(func(bay: Dictionary) -> Rect2: return bay["rect"]))
 	for piece: Node2D in solids:
 		var stands := Lots.footprint(piece)
 		for way: Rect2 in ways:
@@ -112,6 +115,55 @@ func _check_solids(t: TestContext, at: String, lot: Dictionary, bays: Array, sol
 				"%s: %s stands at %s, in %s" % [at, piece.name, stands, way],
 			):
 				return
+		for bay: Dictionary in bays:
+			if not t.check(
+				not Lots.in_bay(stands, bay),
+				"%s: %s stands at %s, in the bay %s" % [at, piece.name, stands, bay["corners"]],
+			):
+				return
+
+
+## The aisle is as wide as an angled bay's way out needs and clear along it: from each angled bay's
+## mouth, a car's length along the bay's axis stays inside the lot, off every bay, clear of anything
+## solid, and ends in the aisle (P26). How many angled bays were checked.
+func _check_way_out(
+	t: TestContext,
+	at: String,
+	lot: Dictionary,
+	bays: Array,
+	solids: Array,
+) -> int:
+	var checked := 0
+	var feet: Array = solids.map(func(piece: Node2D) -> Rect2: return Lots.footprint(piece))
+	for bay: Dictionary in bays:
+		if bay["angle"] == 90:
+			continue
+		checked += 1
+		var shape := Lots.shape(bay)
+		var from: Vector2 = shape["mouth"]
+		var one := "%s: the %s bay at %s" % [at, bay["variant"], from.round()]
+		for step in range(1, int(BACK_OUT / 4.0) + 1):
+			var point: Vector2 = from + shape["axis"] * 4.0 * step
+			var blocked := _blocking(point, lot, bays, feet)
+			t.check(blocked == "", "%s: %.0f px out %s" % [one, 4.0 * step, blocked])
+		t.check(
+			(lot["aisle"] as Rect2).grow(0.5).has_point(from + shape["axis"] * BACK_OUT),
+			"%s: the aisle %s ends before a car's length" % [one, lot["aisle"]],
+		)
+	return checked
+
+
+## What stops a car at `point` on a bay's way out, or "": the lot's edge, a bay or a solid.
+func _blocking(point: Vector2, lot: Dictionary, bays: Array, feet: Array) -> String:
+	if not (lot["rect"] as Rect2).grow(0.5).has_point(point):
+		return "leaves the lot"
+	for bay: Dictionary in bays:
+		if Geometry2D.is_point_in_polygon(point, bay["corners"]):
+			return "is in a bay"
+	for stands: Rect2 in feet:
+		if stands.has_point(point):
+			return "is under a solid at %s" % stands
+	return ""
 
 
 ## No street lamp, clutter or podium anywhere in the lot, and none in its driveway's mouth.
@@ -145,6 +197,7 @@ func _street_pieces(district: Node2D) -> Array:
 
 func run(t: TestContext) -> void:
 	var checked := 0
+	var angled := 0
 	for district_seed in range(1, SEEDS + 1):
 		var district := WorldGen.generate_district(district_seed, "", District.ENTRANCE, t.world)
 		var streets := DistrictReads.get_district_street(district)
@@ -160,9 +213,12 @@ func run(t: TestContext) -> void:
 			_check_ways(t, at, lot, streets)
 			_check_mouth(t, at, lot)
 			_check_in_block(t, at, lot, streets, towers)
-			_check_solids(t, at, lot, Lots.bays_of(bays, lot["block"]), solids)
+			var own := Lots.bays_of(bays, lot["block"])
+			_check_solids(t, at, lot, own, solids)
+			angled += _check_way_out(t, at, lot, own, solids)
 			_check_street_pieces(t, at, lot, pieces)
 			checked += 1
 		district.queue_free()
 		await t.frames(2)
 	t.require(checked >= SEEDS * 2, "premise: %d lots checked" % checked)
+	t.require(angled >= 20, "premise: %d angled bays checked" % angled)

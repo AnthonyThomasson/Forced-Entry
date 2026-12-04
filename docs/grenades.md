@@ -499,7 +499,7 @@ squad a side; nav re-baker, blood, debris, sound and radio on, scripted Von); on
 hostile) a puppet on the invaders' side, a test actor and not one of the match's, throws three frags and three stuns among the fighters over about 3
 s, through the controller contract, so every NPC's grenade perception, evade planning and re-decision is in the measurement, and a grenade an NPC
 throws meanwhile is part of the load. Measured from the first throw to 3 s after the last burst; the premise that all six went off counts only the
-puppet's own.
+puppet's own. The thrower, which does not die, stands far off before its first throw and again once its last grenade has left its hand.
 
 **P2. A burst in a crowded room** (`perf/grenade_burst_stress`). A frag and a stun going off together among twelve pieces of furniture and eight
 characters (blood, debris, hit particles and sound on). Measured over the burst frame and the 2 s after it.

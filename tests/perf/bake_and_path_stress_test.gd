@@ -37,6 +37,16 @@ extends GameTest
 ## whole re-bake (its seam assigned the polygons too), 21.0, 21.0 and 20.3 ms an async start, 8.8,
 ## 8.6 and 8.6 ms a steering re-bake, 38.0, 38.3 and 37.9 ms the queries. The budgets stay: 150 ms
 ## the whole re-bake (1.15x, so judge it on a quiet machine only), 60 ms the start of one (2.8x).
+## 2026-12-03, #296: with angled parking bays beside curbside parking this district's floor is 30.1
+## million px squared (24.9 with curbs alone, 16.5 with neither), four bands of the planning bake,
+## which in two threads ran two one after another in each: 150.3 to 154.3 ms a whole re-bake, over
+## its budget (curbs alone: 131.0 to 133.0). The engine's voxel bake is nearly all that grew with
+## the floor. With a thread to a band for the planning bake (`NavBakeConfig.planning_band_helpers`;
+## the same mesh: `navigation/bands_bake_a_thread_each`), `--quiet --verbose`, this test alone,
+## five runs, load 2.1 to 2.2: 95.5 to 97.3 ms a whole re-bake, 22.4 to 24.6 ms its main-thread
+## part, 6.5 to 7.3 ms a steering one, 43.0 to 43.2 ms the 300 queries; 99.5 ms a whole re-bake
+## inside the perf domain (load 3.3). The budgets stay. The bake's work is what it was, in more
+## threads: a machine with no cores free for them reads it as in two.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const REBAKES := 10

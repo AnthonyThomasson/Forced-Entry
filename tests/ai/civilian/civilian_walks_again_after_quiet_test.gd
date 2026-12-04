@@ -24,7 +24,10 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
-	# The tower's door and the sidewalk before it, in the district without curbside parking.
+	# START and GUNMAN are coordinates in the district with straight parking lots and no
+	# curbside parking: angled lots grow blocks and parked roads are wider, either of which
+	# moves the tower.
+	s.switch(&"worldgen.lot_angles", false)
 	s.switch(&"worldgen.curbs", false)
 	s.von_down()
 	s.set_static(CivilianFlightTuning, &"quiet_time", QUIET)

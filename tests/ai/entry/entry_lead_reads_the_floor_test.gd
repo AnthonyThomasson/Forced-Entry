@@ -2,20 +2,21 @@ extends GameTest
 ## The entry's two readers of the avoid map's landing take the lead from the world's floor
 ## (`EntryApproach._lead`, from `NavWorld`): `_verdict_due` (is a reader of the verdict within the
 ## lead of reading it) and `slot_sealed` (a verdict read on a map not up pulls the walk's re-plan
-## in by the lead). In a district with curbside parking on a big floor (seed 118: the avoid bake
-## lands 37 frames after its start, 15 over the base count) the lead is the base 0.6 s plus those
-## 15 frames at 60 a second; a lead held at the base 0.6 s (the reader beating the bake, #297) fails
-## here. The body the entry reads is stubbed: the stack, the walk's crowd and the perception's
-## verdict, the lead is what is asked.
+## in by the lead). In a district with curbside parking on a big floor (seed 118: 30.8 million px
+## squared, the avoid bake lands 38 frames after its start, 16 over the base count) the lead is the
+## base 0.6 s plus those 16 frames at 60 a second; a lead held at the base 0.6 s (the reader beating
+## the bake, #297) fails here. The body the entry reads is stubbed: the stack, the walk's crowd and
+## the perception's verdict, the lead is what is asked.
 
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const SEED := 118
 ## The lead on a floor the count was measured on (docs/tactical-entry.md): the base 0.6 s.
 const BASE_LEAD := 0.6
 ## The frames seed 118's avoid bake lands after its start with parking, and how many are over the
-## base count of 22 (docs/tactical-entry.md, `rebake.md`: 22 x its floor over 18.2 million).
-const LANDS_AT := 37
-const OVER := 15
+## base count of 22 (docs/tactical-entry.md, `rebake.md`: 22 x its floor over 18.2 million,
+## 22 x 30.8 / 18.2 = 37.2, so 38).
+const LANDS_AT := 38
+const OVER := 16
 ## The most (s) the lead may differ from the spec's: 0.6 s plus the frames over the base count at
 ## 60 a second.
 const TOLERANCE := 0.002

@@ -8,6 +8,9 @@ class_name LotFence
 ## The longest segment and the step every segment's length is a multiple of (px).
 const SEGMENT := 144.0
 const STEP := 16.0
+## A run's depth is taken to this (px): a run turned and shifted into its block can come out a
+## hair off its own, and a segment's art is cached by its size.
+const DEPTH_STEP := 0.01
 
 
 ## Every length a segment can be, shortest first.
@@ -22,7 +25,7 @@ static func lengths() -> Array[float]:
 static func build(holder: Node2D, run: Rect2) -> Array:
 	var vertical := run.size.y > run.size.x
 	var along := Vector2.DOWN if vertical else Vector2.RIGHT
-	var depth := run.size.x if vertical else run.size.y
+	var depth := snappedf(run.size.x if vertical else run.size.y, DEPTH_STEP)
 	var parts := _cut(run.size.y if vertical else run.size.x)
 	var total := 0.0
 	for length in parts:

@@ -249,8 +249,10 @@ static func _bind(civilians: Array, ground: Dictionary, walk_seed: int) -> void:
 				child.walk_on(ground, drawn)
 
 
-## What a civilian of `site` walks (`bind_civilians`): `{ nodes, neighbours, blocks, buildings,
-## solids, rooms, house, bounds }`, empty for null.
+## What a civilian of `site` walks (`bind_civilians`):
+## `{ nodes, neighbours, blocks, buildings, lots, solids, rooms, house, bounds }`, empty for null.
+## `lots` are the rects of the district's parking lots (`DistrictReads.get_lots`): on sidewalk they
+## walk round them, never across.
 static func _walking_ground(site: Node2D) -> Dictionary:
 	var ground := DistrictWalkways.of(site)
 	var towers := DistrictReads.get_towers(site)
@@ -268,6 +270,9 @@ static func _walking_ground(site: Node2D) -> Dictionary:
 		var past: float = tower["wall"] * 0.5 + NavBuilder.OBSTACLE_MARGIN
 		solids.append((tower["rect"] as Rect2).grow(past))
 	ground["buildings"] = buildings
+	ground["lots"] = DistrictReads.get_lots(site).map(
+		func(lot: Dictionary) -> Rect2: return lot["rect"],
+	)
 	ground["solids"] = solids
 	var house := WorldGen.house_of(site)
 	var rooms: Array = []

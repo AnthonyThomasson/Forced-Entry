@@ -192,5 +192,5 @@ func civilian_positions() -> Array:
 func character_rids() -> Array:
 	var rids := SightRay.exclude_of(perception._character)
 	for other in perception.sight.others():
-		rids.append_array(SightRay.exclude_of(other))
+		rids.append_array(SightRay.exclude_shared(other))
 	return rids

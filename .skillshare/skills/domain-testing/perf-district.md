@@ -22,8 +22,13 @@ invaders starting in the street), so these gates moved. Each was signed off by t
   part, about 21 ms. `STEERING_BUDGET_MS` and `QUERY_BUDGET_MS` stay.
 - `perf/match_civilians_stress` `P95_MS` 20 → 21.5 (#297, 2026-12-02; the user's decision; avg 16.7 and max 33.4 stay): with curbside parking the
   match's contact comes at 6.9 s (24.3 s with curbs off), so the 300-frame window covers the opening's fight (deaths, ragdoll steps, a
-  grenade) in the wider curbs-on world: p95 19.6 to 20.75 against 18.8 to 19.4. The same fight over 1200 frames reads p95 18.8 either way, so
-  it is the window, not a slower world; evidence in the test header.
+  grenade) in the wider curbs-on world: p95 19.6 to 20.75 against 18.8 to 19.4. Over 1200 frames of the same match avg / p95 read 13.6 /
+  18.8 against 14.3 / 18.7 to 18.9, one 300-frame chunk 16.4 to 21.5 in either world; 100 civilians alone (900 frames) 7.7 to 7.9 / 9.2 to
+  9.5 against 7.9 / 9.5; a ragdoll step 0.40 to 0.42 ms against 0.33 to 0.37. So it is the window, not a slower world; 21.5 is the worst
+  read plus 0.75 ms.
+- `perf/match_civilians_stress` runs with straight lots (`worldgen.lot_angles` off, #296; every number above is of straight lots): with
+  angled lots and curbs together two of its defenders freeze on the way to their ambush post and no shot is fired (#328), so no guard
+  measures 100 civilians in an angled district. `perf/grenade_match_stress` runs with both; its header has its bake figures.
 - `SMOOTH_AVG_MS`, `SMOOTH_P95_MS`, `SMOOTH_MAX_MS`, every vision budget and the house budgets of `perf/generate_houses_stress` did not move.
 
 The dated runs, profiles and spikes that followed (#190, #192 and its extensions) are history: [ADR 0017](../../../docs/adr/0017-district-perf-measurement-history.md).

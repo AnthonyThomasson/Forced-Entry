@@ -43,7 +43,8 @@ func _fence_of(lot: Dictionary, fences: Array) -> Array:
 	)
 
 
-## No fence piece or lamp post of the lot stands in a bay, the aisle, the driveway or the mouth.
+## No fence piece or lamp post of the lot stands in a bay (its painted parallelogram, straight or
+## angled), the aisle, the driveway or the mouth.
 func _check_off_ways(
 	t: TestContext,
 	at: String,
@@ -52,12 +53,17 @@ func _check_off_ways(
 	pieces: Array,
 ) -> void:
 	var ways: Array = [lot["aisle"], lot["driveway"], lot["mouth"]]
-	ways.append_array(bays.map(func(bay: Dictionary) -> Rect2: return bay["rect"]))
 	for piece: Array in pieces:
 		for way: Rect2 in ways:
 			if not t.check(
 				not Lots.meet(piece[1], way),
 				"%s: the %s at %s is in %s" % [at, piece[0], piece[1], way],
+			):
+				return
+		for bay: Dictionary in bays:
+			if not t.check(
+				not Lots.in_bay(piece[1], bay),
+				"%s: the %s at %s is in the bay %s" % [at, piece[0], piece[1], bay["corners"]],
 			):
 				return
 
@@ -154,7 +160,12 @@ func run(t: TestContext) -> void:
 			_check_fence(t, at, lot, mine)
 			_check_lamps(t, at, lot, lot_lamps, lamps)
 			seen[_kind(lot)] = true
+			if lot["angle"] != 90:
+				seen["angled %s" % lot["structure"]] = true
 		district.queue_free()
 		await t.frames(2)
-	for wanted in ["a fence", "b fence", "c fence", "a lamps", "b lamps", "c lamps", "open"]:
+	for wanted in [
+		"a fence", "b fence", "c fence", "a lamps", "b lamps", "c lamps", "open", "angled fence",
+		"angled lamps",
+	]:
 		t.check(seen.has(wanted), "premise: the sweep has a lot '%s' (%s)" % [wanted, seen.keys()])

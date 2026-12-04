@@ -6,9 +6,9 @@ extends GameTest
 
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 ## The runs: along x (a fence below a lot), along y (a fence at its side), one shorter than a whole
-## segment, and runs far from the origin at fractional places and a hair off a length (a run's
-## length is not a clean number wherever it stands, and a segment's art is cached by its size).
-## Each 10 px deep.
+## segment, and runs far from the origin at fractional places and a hair off a length or a depth (a
+## run laid in an angled lot's block is not a clean number wherever it stands, and a segment's art
+## is cached by its size). Each 10 px deep, one a hair off it.
 const RUNS := {
 	"across": Rect2(100, 100, 500, 10),
 	"down": Rect2(100, 200, 10, 330),
@@ -17,6 +17,7 @@ const RUNS := {
 	"far down": Rect2(30_000.123, 7123.3719, 10, 330.00004),
 	"on a step": Rect2(8000.1234, 9000.7, 47.99999, 10),
 	"whole": Rect2(4000.3333, 8100.2468, 288.00002, 10),
+	"a hair deep": Rect2(3064.867, 3389.0, 10.000244, 200),
 }
 ## A segment is a whole number of these long (px) and no longer than the longest (the spec's own).
 const SEGMENT_STEP := 16.0

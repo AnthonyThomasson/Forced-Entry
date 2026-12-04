@@ -57,19 +57,21 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 	return out
 
 
-## The bay paint of the lot floor `piece` (`marks.bays`, interface 2): its lot's `lines` (of `lots`)
-## whole and the floor's corner in their frame (the floor lays the part on it), whether the lot is
-## `worn` and the lot's own seed, so the lot's floors wear as one lot.
+## The bay paint of the lot floor `piece` (`marks.bays`, interface 2): its lot's `lines` and
+## `slants` (of `lots`) whole and the floor's corner in their frame (the floor lays the part on it),
+## whether the lot is `worn` and the lot's own seed, so the lot's floors wear as one lot.
 static func _bays(piece: Dictionary, lots: Array, district_seed: int) -> Dictionary:
 	for lot: Dictionary in lots:
 		if lot["block"] == piece["block"]:
 			return {
 				"lines": lot["lines"],
+				"slants": lot["slants"],
+				"width": WorldGenLotConfig.line_width,
 				"worn": lot["worn"],
 				"seed": hash([district_seed, "bays", piece["block"]]),
 				"origin": (piece["rect"] as Rect2).position,
 			}
-	return { "lines": [], "worn": false }
+	return { "lines": [], "slants": [], "worn": false }
 
 
 ## The bay paint of the parked side's floor `piece` (`marks.bays`, interface 2): the lines of its

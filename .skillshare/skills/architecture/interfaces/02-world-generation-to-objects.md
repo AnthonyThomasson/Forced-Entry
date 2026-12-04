@@ -30,13 +30,12 @@
 	 the rooms laid before.
    - `FloorFactory.spawn(rect: Rect2, definition: Dictionary, name, parent) -> Node` — a room's floor or a piece of the street (no
 	 collider). Definition: `art`, `color`, `material`, `art_opts`, optionally `sound_surface` (false: registers no `SoundSurface`, the
-	 street), `marks` (`{ seed, lane, edges, crossings, glyphs, along_x, bays }`: the street's world-placed curb and gutter litter, laid by Objects;
-	 `along_x`: runs along x (default: longer side); a lot's or curb's `bays` `{ lines, worn, seed, origin }`: painted line rects in the lot's frame,
+	 street), `marks` (`{ seed, lane, edges, crossings, glyphs, along_x, bays }`: the street's curb and gutter litter;
+	 `along_x`: runs along x (default: longer side); a lot's or curb's `bays` `{ lines, slants, width, worn, seed, origin }`: line rects, slanted `[from, to]` lines (`width` wide; lots only) in one frame,
 	 the floor `origin` px into it, `worn` faded, broken and oil-stained from `seed`; a road's or kerb strip's `crossings` `[{ side, reach }]` are a worn
 	 zebra crossing with its stop line at the road's end `side`, `reach` px deep, and `glyphs` `[{ side, from, length, text }]` a lane
-	 number and arrow on the approach to the junction at `side`, `from` px in from that end; a tests' read: the floor's `StreetMarks` child's
-	 `laid(kind)`), `tile_from` (the
-	 point in `parent`'s space its repeating tile starts from, so neighbouring pieces share a grid) and `light_layer` (`"street"`: the
+	 number and arrow on the approach to the junction at `side`, `from` px in from that end; test read: the `StreetMarks` child's `laid(kind)`), `tile_from` (the
+	 point in `parent`'s space its repeating tile starts from, neighbours share a grid) and `light_layer` (`"street"`: the
 	 piece is lit by the street's lights only, interface 20).
    - `DecalFactory` (`objects/decals/decal_factory.gd`): decals on the floor, no collider, nothing registered; World-Gen gives
 	 where and what, Objects makes the data and the 3D render shows it. `stencil(rect: Rect2, spec: Dictionary, decal_name, parent) -> Node2D` — a floor stencil (a plain `StencilDecal` node at `rect`'s corner, its flat picture the `texture` property)

@@ -16,10 +16,10 @@
 	 Rect2` (the street pieces' rect out to where the shells begin: what the nav bake must cover). Other reads: `DistrictReads`
 	 (`get_towers(district)`: `{ block, plan, turn, node, rect, front, wall, shadow, podium, awning, sign }` per tower, block 4 the house;
 	 `get_shells(district)`: `{ rect, node, holder }`; `get_district_street(district)`: `{ kind, role, rect, node, block }` per street
-	 floor, `kind` `street` (asphalt), `sidewalk` or `lot`) and `WorldGen.get_streetlights` / `get_clutter` on the district root (the
-	 lamps of every sidewalk, the sidewalk clutter).
-   - Parking reads: `DistrictReads.get_bays` / `get_lots` / `get_lot_lamps` (the lit lots' posts, apart from `streetlights`), a record each, in world
-	 space, empty for no district or with lots off. Their records: `domain-worldgen` (`lots.md`, `curbs.md`).
+	 floor, `kind` `street` (asphalt), `sidewalk` or `lot`) and `WorldGen.get_streetlights` / `get_clutter` on the district root (sidewalk
+	 lamps and clutter).
+   - Parking reads: `DistrictReads.get_bays` (lots' then curbs') / `get_lots` / `get_lot_lamps` (the lit lots' posts, apart from `streetlights`), a record each, in world
+	 space, empty for no district or with the feature off. Their records (angles, corners, slants): `domain-worldgen` (`lots.md`, `curbs.md`).
    - `DistrictWalkways.of(district) -> Dictionary` — a district's walkway graph, for walking (a copy):
 	 `{ nodes, neighbours, blocks }`, `nodes` a `PackedVector2Array` of world-space waypoints, `neighbours` an `Array` parallel to it
 	 of `PackedInt32Array`s, the nodes a straight walk away (listed from both ends), `blocks` each node's block. Corner nodes mid-sidewalk round every block,
@@ -58,4 +58,4 @@
    `MatchBuilder` (23) generates a district (else stages the spec's house) with its front entrance where the spec puts it, fixes draw
    order and builds the nav map over every tower and street (9). Its `match_spawner.gd` places defenders and the invader team through the house's `get_rooms` / `get_openings`
    only (a neighbour tower is outside for the AI) (rules: `domain-main` (`placement.md`)), civilians on `get_district_street`'s sidewalks off `get_towers`' rects (walkways: `domain-ai` (`civilian.md`)), and hands every NPC the house's `get_openings` (tactical entry) and an invader the
-   front entrance. No internals.
+   front entrance.

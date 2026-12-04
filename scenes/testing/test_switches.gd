@@ -78,6 +78,11 @@ static var ROWS := {
 			+ "tower and sidewalk alone).",
 		"static": [[WorldGenLotConfig, &"enabled"]],
 	},
+	&"worldgen.lot_angles": {
+		"description": "A generated district's parking lots may have angled bays (off = every lot "
+			+ "is straight, as before angled bays).",
+		"static": [[WorldGenLotConfig, &"angles"]],
+	},
 	&"worldgen.curbs": {
 		"description": "A generated district's roads may have curbside parking: a parking lane "
 			+ "or two, or a kerb extension, widening the road (off = every road keeps its config "

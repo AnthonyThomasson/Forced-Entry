@@ -9,7 +9,7 @@ extends GameTest
 ## polygon is held: the next tick must leave no tile due by the footprints of that moment that is
 ## neither still to bake nor held (`NavUpdater.tiles_in_play`).
 
-const SEED := 7
+const SEED := 1
 const CORNER_IN := 100.0
 ## Puppets stand this far (px) apart along their row, and move this far.
 const STEP := 700.0

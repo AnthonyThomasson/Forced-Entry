@@ -18,6 +18,7 @@ extends GameTest
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const Curbs := preload("res://tests/_worldgen/curb_probe.gd")
+const Lots := preload("res://tests/_worldgen/lot_probe.gd")
 const Digest := preload("res://tests/_worldgen/layout_digest.gd")
 const StreetMarks := preload("res://scenes/objects/decals/street_marks.gd")
 ## The seeds whose choices are swept, and the ones whose layouts and floors are checked.
@@ -27,6 +28,8 @@ const WEIGHT_SEEDS := 400
 ## How far (as a share of the draws) an option's frequency may stray from its weight: five
 ## standard deviations of a count of 1600 at the largest weight.
 const WEIGHT_SLACK := 0.06
+## A curb bay's length along the curb by variant (px, `docs/parking.md` P16).
+const LENGTHS := { "compact": 250.0, "standard": 280.0, "large": 320.0 }
 ## The default weights of the inner roads' options (`docs/parking.md`, P13).
 const WEIGHTS := { "none": 0.35, "one": 0.3, "both": 0.15, "cut_in": 0.2 }
 const LAYOUTS := [1, 2, 3, 4, 5, 8, 11, 16, 33]
@@ -40,19 +43,20 @@ const BLOCK_SIDE := {
 	["down", 0]: Vector2.DOWN,
 	["down", 3]: Vector2.UP,
 }
-## The digest (`layout_digest.gd`) of each seed's whole layout as it was built before this ticket
-## (recorded from `cd74b57f`, the commit before it): with curbs off every one is built again.
+## The digest (`layout_digest.gd`) of each seed's whole layout as a district without curbside
+## parking in its code builds it, angled lots and all (recorded from `e7a47457`, #296 before #297
+## was merged into it): with curbs off every one is built again.
 const BEFORE := {
-	1: 3_890_819_634,
-	2: 206_799_787,
-	3: 2_646_498_536,
-	4: 3_601_233_116,
-	5: 1_462_843_407,
-	7: 3_777_084_788,
-	8: 2_362_579_589,
-	11: 1_319_931_308,
-	16: 3_835_792_730,
-	33: 1_783_100_019,
+	1: 3_678_809_628,
+	2: 2_243_478_580,
+	3: 1_068_872_065,
+	4: 1_406_772_930,
+	5: 3_443_470_838,
+	7: 1_509_438_640,
+	8: 1_066_130_777,
+	11: 764_914_733,
+	16: 2_947_610_207,
+	33: 3_108_148_045,
 }
 ## A mark key from this up is a counter's: the floor has no place in the plain district.
 const ADDED_MARKS := 1_000_000
@@ -340,7 +344,10 @@ func _check_past(
 	toward: Vector2,
 	streets: Array,
 ) -> void:
+	# Half a px along from the middle: where a segment's length is fractional (an angled lot's
+	# block), the middle of a parked side's floor can be the very seam of two sidewalk tiles.
 	var past := (tile["rect"] as Rect2).get_center() + toward * (Curbs.LANE * 0.5 + 2.0)
+	past += toward.orthogonal().abs() * 0.5
 	var walks := Curbs.at(streets, past).filter(
 		func(s: Dictionary) -> bool: return s["kind"] == "sidewalk" and s["block"] >= 0,
 	)
@@ -817,7 +824,8 @@ func _check_records(t: TestContext, label: String, district_seed: int, district:
 	t.check(all.slice(0, lots.size()) == lots, "%s: the lots' bays do not come first" % label)
 
 
-## The published bay `got` is the layout's `want` moved by `moved`.
+## The published bay `got` is the layout's `want` moved by `moved`, and says its shape as a lot's
+## bay does (#296): `angle` 90 and the four painted `corners`.
 func _check_record(
 	t: TestContext,
 	at: String,
@@ -831,9 +839,38 @@ func _check_record(
 		"%s: rect" % at,
 	)
 	t.check((got["center"] as Vector2).is_equal_approx(want["center"] + moved), "%s: center" % at)
-	t.expect_eq(got.keys().size(), 7, "%s: keys %s" % [at, got.keys()])
-	for key: String in ["facing", "variant", "block", "road"]:
+	t.expect_eq(got.keys().size(), 9, "%s: keys %s" % [at, got.keys()])
+	for key: String in ["facing", "variant", "block", "road", "angle"]:
 		t.check(got[key] == want[key], "%s: %s" % [at, key])
+	_check_shape(t, at, got)
+
+
+## The curb bay `got`'s `angle` is 90 (its lines square to the curb) and its `corners` are the
+## rectangle painted on its lane: the two on the curb first, then the road's beside the second and
+## beside the first, as long along the curb as its variant and a lane deep.
+func _check_shape(t: TestContext, at: String, got: Dictionary) -> void:
+	t.expect_eq(got["angle"], 90, "%s: angle" % at)
+	var corners: PackedVector2Array = got["corners"]
+	if not t.require(corners.size() == 4, "%s: four corners" % at):
+		return
+	var shape := Lots.shape(got)
+	var rect: Rect2 = got["rect"]
+	var half := Curbs.kerb_of(got) * Curbs.LANE * 0.5
+	t.check(
+		(shape["back"] as Vector2).is_equal_approx(rect.get_center() + half)
+		and (shape["mouth"] as Vector2).is_equal_approx(rect.get_center() - half),
+		"%s: the first two corners are not on the curb, the others on the road side" % at,
+	)
+	t.check(
+		(corners[3] - corners[0]).is_equal_approx(-half * 2.0)
+		and (corners[2] - corners[1]).is_equal_approx(-half * 2.0),
+		"%s: the sides do not run square from the curb, a lane deep: %s" % [at, corners],
+	)
+	t.check(
+		is_equal_approx(shape["width"], LENGTHS[got["variant"]])
+		and absf((shape["aisle"] as Vector2).dot(got["facing"])) > 0.999,
+		"%s: not its variant's length along the way it faces: %s" % [at, corners],
+	)
 
 
 ## The bay `got` borders the sidewalk of its block, just past its kerb side.

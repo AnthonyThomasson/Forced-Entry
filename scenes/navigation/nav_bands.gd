@@ -1,13 +1,14 @@
 class_name NavBands extends RefCounted
 ## Navigation domain: a big floor baked as bands, side by side on worker threads. The voxel
 ## baker's cost grows with the floor's area (its distance field and watershed run over every
-## cell) and it is one thread's work, so a district's planning bake (and each avoid map's: the
-## same floor) took 140 to 200 ms. A floor over `BAND_AREA` is cut across its length (the plan's
-## y) into bands of about that area, on whole cells of the bake's grid; each is baked by the baker
-## and merged (`NavMerge`) on a thread of its own and `join` welds them into the one mesh a bake
-## makes. A band's cells are the same cells the whole floor's bake decides (a cell is walkable
-## where the floor stands and no obstruction's centre does, whichever band it is in), so the
-## mesh is the same floor; only the baker's cut of it into regions differs, near a seam.
+## cell) and it is one thread's work. A floor over `BAND_AREA` is cut across its length (the
+## plan's y) into bands of about that area, on whole cells of the bake's grid; each is baked by the
+## baker and merged (`NavMerge`) on one of the bake's threads (its own and its helpers: a band
+## each, or several one after another when the bands outnumber the threads) and `join` welds them
+## into the one mesh a bake makes. A band's cells are the same cells the whole floor's bake
+## decides (a cell is walkable where the floor stands and no obstruction's centre does, whichever
+## band it is in), so the mesh is the same floor; only the baker's cut of it into regions differs,
+## near a seam.
 ##
 ## The welding: two bands meet on a line of the grid, and a polygon edge on it of one band holds
 ## the vertices that band's contour has there, the other band's another set. The server joins
@@ -17,18 +18,23 @@ class_name NavBands extends RefCounted
 ## `navigation/bands_weld_the_floor`.
 
 ## A floor larger than this (px squared) is baked in bands of about this area. A district's floor
-## is 10 to 17 million, a house's and the planning ring's under 3.
+## is 15.8 to 35.6 million px squared (12.8 to 26.0 without curbside parking), over seeds 1-200 of
+## the seed-picked plan; a house's and the planning ring's are under 3 million.
 const BAND_AREA := 6.0e6
 ## The most bands one floor is cut into.
 const MAX_BANDS := 4
+## A bake of bands takes at most one thread for every this many of the machine's processors: the
+## rest are the main thread's, the other bakes' and the engine's.
+const PROCESSORS_PER_THREAD := 3
 ## How near (px) to a seam's line a vertex lies to be on it.
 const ON_SEAM := 0.01
 
-## How many banded bakes are going on and how many helper threads they have (`_borrow`), and the
-## lock that guards the counts.
-static var _going := 0
-static var _helping := 0
-static var _lock := Mutex.new()
+## How many bands are being baked at this moment (`bake`'s threads, every banded bake's together),
+## the most there have been at once since `most_at_once` was last set to 0 (a test or a guard reads
+## it), and the lock that guards both.
+static var most_at_once := 0
+static var _baking := 0
+static var _gauge := Mutex.new()
 
 
 ## How many bands the bake of `box` is made in: 1 for a floor of `BAND_AREA` or under.
@@ -48,13 +54,11 @@ static func lines_of(box: AABB, count: int) -> PackedFloat64Array:
 
 ## `box` baked in `count` bands: each band's box is given to `bake_one` (it returns `{ vertices,
 ## polygons }`, a band's mesh: vertices on the plan and merged polygons) and the bands are
-## welded (`join`). The calling thread takes bands one after another, and so do helper threads
-## of their own, as many as the baking threads' budget leaves (`_borrow`): a bake with no helper
-## to be had makes every band itself, which is the bake it was without bands. So it never waits
-## for a thread that is not coming, as it would for a pool task (a normal one waits behind the few
-## places `NavTurns` counts, and a bake already holds one of those; a high-priority one starves
-## the steering tiles' tasks).
-static func bake(box: AABB, count: int, bake_one: Callable) -> Dictionary:
+## welded (`join`). The calling thread takes bands one after another, and so do the bake's own
+## helper threads, as many of the `helpers` it wants as `helpers_for` gives this machine: threads
+## of the game's own and not pool tasks, which would wait behind the few places `NavTurns` counts
+## (a bake already holds one of those) or, as high-priority ones, starve the steering tiles' tasks.
+static func bake(box: AABB, count: int, helpers: int, bake_one: Callable) -> Dictionary:
 	var lines := lines_of(box, count)
 	var parts: Array = []
 	parts.resize(count)
@@ -68,44 +72,48 @@ static func bake(box: AABB, count: int, bake_one: Callable) -> Dictionary:
 			lock.unlock()
 			if i >= count:
 				return
+			_band_begins()
 			var made: Dictionary = bake_one.call(AABB(
 				Vector3(box.position.x, box.position.y, lines[i]),
 				Vector3(box.size.x, box.size.y, lines[i + 1] - lines[i]),
 			))
+			_band_ends()
 			lock.lock()
 			parts[i] = made
 			lock.unlock()
-	var helpers: Array[Thread] = []
-	for k in _borrow(count - 1):
+	var threads: Array[Thread] = []
+	for k in helpers_for(helpers, count, OS.get_processor_count()):
 		var helper := Thread.new()
 		helper.start(work, Thread.PRIORITY_LOW)
-		helpers.append(helper)
+		threads.append(helper)
 	work.call()
-	for helper in helpers:
+	for helper in threads:
 		helper.wait_to_finish()
-	_give_back(helpers.size())
 	return join(parts, lines)
 
 
-## This bake is going on, and how many helper threads (of `wanted`) it may start: the baking
-## threads (the bakes going on, this one too, and their helpers) are at most
-## `NavBakeConfig.band_threads`, so a game bakes on few more threads than it did without bands: a
-## bake that starts alone has a helper, and bakes that crowd have none.
-static func _borrow(wanted: int) -> int:
-	_lock.lock()
-	_going += 1
-	var granted := clampi(NavBakeConfig.band_threads - _going - _helping, 0, wanted)
-	_helping += granted
-	_lock.unlock()
-	return granted
+## The helper threads a bake of `bands` bands that wants `wanted` of them has on a machine of
+## `processors` threads: no more than the bands leave beside the bake's own thread, and no more
+## than make its threads one for every `PROCESSORS_PER_THREAD` processors, though a bake that
+## wants a helper has one on any machine. Test: `navigation/band_helpers_suite`.
+static func helpers_for(wanted: int, bands: int, processors: int) -> int:
+	var spare := maxi(floori(processors / float(PROCESSORS_PER_THREAD)) - 1, 1)
+	return clampi(mini(wanted, spare), 0, bands - 1)
 
 
-## This bake is over, and its `helping` helper threads are done (`_borrow`).
-static func _give_back(helping: int) -> void:
-	_lock.lock()
-	_going -= 1
-	_helping -= helping
-	_lock.unlock()
+## A band's bake begins on this thread: one more band is being baked.
+static func _band_begins() -> void:
+	_gauge.lock()
+	_baking += 1
+	most_at_once = maxi(most_at_once, _baking)
+	_gauge.unlock()
+
+
+## A band's bake is over on this thread.
+static func _band_ends() -> void:
+	_gauge.lock()
+	_baking -= 1
+	_gauge.unlock()
 
 
 ## The bands' meshes (`parts`, in band order, cut at `lines`) as one: vertices concatenated, the

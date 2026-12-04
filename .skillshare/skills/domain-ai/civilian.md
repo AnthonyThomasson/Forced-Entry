@@ -13,9 +13,10 @@ faction tag is declared once, `AgentHostility.CIVILIAN_FACTION`; `MatchBuilder.C
 | File | Role |
 |---|---|
 | `civilian_controller.gd` | The character's `control` child: empty hands, the death line, `walk_on` / `head_for` (a test's seam), the static `shut_in(ground, at)` `MatchBuilder` places by, writes the intent. |
-| `civilian_walk.gd` | The walk's state: the edge walked, the next node, pauses, the way back onto the sidewalks, the way out from between two seals. |
-| `civilian_lane.gd` | The way along one edge: nearest the kept offset, clear of every solid, within bounds; `sealed` when nothing gets by. |
-| `civilian_steer.gd` | Bending round the character just ahead, waiting, never walking into one it touches; `press_on` lifts that for a while. |
+| `civilian_walk.gd` | The walk's state: the edge walked, the next node, pauses, the way back onto the sidewalks (round the parking lots: the nearest ring edge its straight way reaches across no lot, else the nearest across one; one put on a lot walks out of it; beside edges that are all sealed it takes one past a lot's rim; that leg's own lane with only the lots it is not on solid, so a bend round another keeps off a lot's floor), the way out from between two seals. |
+| `civilian_lane.gd` | The way along one edge (or a straight leg): nearest the kept offset, clear of every solid (read by its box in the edge's frame, all four corners), within bounds; `sealed` when nothing gets by. |
+| `civilian_steer.gd` | Bending round the character just ahead, waiting, never walking into one it touches; `press_on` lifts that for a while. Two waiting for each other with no way by: one turns back (`gives_way`, CV4). |
+| `civilian_crowd.gd` | Who is about a point, for the bend and the dash: the group `characters` sorted by x once a physics frame for all civilians (again when its size changes). It answers what a pass over the group would (within reach, in group order) only while nothing moves more than 24 px after the frame's sort (a vehicle strike can reach about 30 px a frame) and none is added in a frame another leaves; a body that does either can be missed, for up to `LOOK_EVERY` (3) frames in the bend and 1 in the dash. |
 | `civilian_headway.gd` | Stuck: no headway over the ground for its patience (waits behind one pausing not counted), so it turns back. Held about one spot for `hold_cap`, by anything: turns back and presses on. |
 | `civilian_tuning.gd` (`CivilianTuning`) | Pace, pause, stray, escape, way-apart, notice, stall and hold tunables. |
 | `civilian_flight.gd` | The flight's states (calm, searching, running, straight, hiding, leaving), what a noise does in each (under way: an early hit or a place close ahead turns it at once; one that does not is kept and judged again), the quiet clock. The controller feeds it `shot`, `explosion` and its own `hit` (10), pre-filtered by distance. |
@@ -25,15 +26,19 @@ faction tag is declared once, `AgentHostility.CIVILIAN_FACTION`; `MatchBuilder.C
 | `civilian_dash.gd`, `civilian_doors.gd` | The way along a NavBuilder route: doors in it opened (24, duck-typed), open leaves gone round, people bent past, a fresh route when stuck. |
 | `civilian_flight_tuning.gd` (`CivilianFlightTuning`) | Hearing range, quiet spell, search, budget and re-flight tunables. |
 
-**No AI → World Generation edge:** `MatchBuilder.bind_civilians` (23) reads the walkway graph, the towers' rects, the
+**No AI → World Generation edge:** `MatchBuilder.bind_civilians` (23) reads the walkway graph, the towers' rects, the parking lots' rects (`DistrictReads.get_lots`: a calm civilian walks round a lot, CV1, CV5), the
 streets' solid footprints (the towers' walls among them) and, for a flight, the other towers' room rects, the house's rect
 (a lone house's: its rooms' bounds) and the district's, and hands them over as plain data.
 
 **Cost.** A leg's way is worked out once per edge from the solid rects, and with no way open again only every 2 s; a
 NavBuilder route is asked to walk out of a building at most one a physics frame among all civilians, and a civilian
 with no way out asks again only every 2 s (a walk out that gets no further may route afresh, as any run's does); the
-look for others is one frame in three. A flight's ray, snap and route work is capped per frame for all civilians
-together (`units_per_frame`), so a crowd fleeing at once queues instead of spiking a frame; the spot list is built
-once per ground. Each civilian is a whole character, and that body is most of what it costs a frame: its scene is in the group
-`coarse_body` (limbs worked out less often: `domain-character`, its body side file) and NPC sight skips civilians. Guard:
-`perf/match_civilians_stress` (a 5v5 with 100, some walking, some fleeing).
+look for others is one frame in three and reads the few about it (`civilian_crowd.gd`), never the whole group; the way
+out of a building measures the buildings again only once the civilian has gone as far as the last measure left room
+for. A flight's ray, snap and route work is capped per frame for all civilians together (`units_per_frame`), so a
+crowd fleeing at once queues instead of spiking a frame; the spot list is built once per ground.
+
+Each civilian is a whole character, so what scales with a district is anything done for every walker every frame, and
+any pass over every character from each civilian or each perception. Its scene is in the group `coarse_body` (limbs
+worked out less often: `domain-character`, its body side file) and NPC sight skips civilians
+(`perception-bookkeeping.md`). Guard: `perf/match_civilians_stress` (a 5v5 with 100, some walking, some fleeing).
