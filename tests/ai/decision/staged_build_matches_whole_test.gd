@@ -13,7 +13,6 @@ extends GameTest
 
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Walk := preload("res://tests/_ai/snapshot_walk_probe.gd")
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## The build's piece kinds, as the staged build names them.
 const START := 0
 const HOSTILE := 1
@@ -134,7 +133,7 @@ func _build_both(t: TestContext, brain: Node, engaged := 0) -> Dictionary:
 	var olds: Array = []
 	for i in 24:  # more than a build has pieces
 		olds.append(perception.sense(goal, "", engaged))
-		Builder.builder_of(olds[i]).ctx.rooms = old_rooms
+		olds[i].context().rooms = old_rooms
 	var whole: Snapshot = perception.sense(goal, "digging in", engaged)
 	var staged = perception.begin_sense(goal, "digging in", engaged)
 	var kinds: Array = []

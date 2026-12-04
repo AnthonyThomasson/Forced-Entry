@@ -15,7 +15,6 @@ const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const I_AT := Vector2(960, 190)
 const H_JAMB := Vector2(660, 120)
 const H_OTHER := Vector2(700, 160)
@@ -72,28 +71,27 @@ func run(t: TestContext) -> void:
 ## was found at built; the sources it went through before are none, as the whole build says.
 func _found(t: TestContext, perception: Node, goal: String) -> void:
 	var engaged: int = t.actor(&"h").get_instance_id()  # an NPC with none analyses one hostile
-	var whole: RefCounted = Builder.builder_of(perception.sense(goal, "", engaged))
+	var whole: Snapshot = perception.sense(goal, "", engaged)
 	var snap: Snapshot = perception.sense(goal, "", engaged)
-	var demand: RefCounted = Builder.builder_of(snap)
-	t.check(demand.targets.size() >= 2, "found: two hostiles are given full analysis")
+	t.check(snap.targets().size() >= 2, "found: two hostiles are given full analysis")
 	var units := _prepare(snap)
 	if not t.require(snap.facts().get("grenade_ready", false), "found: the search finds a throw"):
 		return
 	t.check(units > 0, "found: the grenade piece has throws to build")
-	var memo: Dictionary = demand.ctx.caches.throw_memo
+	var memo: Dictionary = snap.context().caches.throw_memo
 	var source: int = memo["source"]
 	var passed: Array = memo["passed"]
-	t.check(demand.holds("grenade_throws", source), "found: the throws at the source are built")
+	t.check(_holds_throws(snap, source), "found: the throws at the source are built")
 	var plans := GrenadeArc.plans
-	for id in demand.targets:
+	for id in snap.targets():
 		if id in passed:
 			t.expect_eq(
-				demand.target_group("grenade_throws", id), whole.target_group("grenade_throws", id),
+				snap.group("grenade_throws", id), whole.group("grenade_throws", id),
 				"found: the throws at hostile %d, passed by the search, are the whole build's" % id,
 			)
 		elif id != source:
 			t.check(
-				not demand.holds("grenade_throws", id),
+				not _holds_throws(snap, id),
 				"found: the throws at hostile %d, past the source, wait for the walk" % id,
 			)
 	t.expect_eq(
@@ -105,22 +103,21 @@ func _found(t: TestContext, perception: Node, goal: String) -> void:
 
 ## No throw exists: every group is the empty one, no plan asked, equal to the whole build's.
 func _none(t: TestContext, perception: Node, goal: String) -> void:
-	var whole: RefCounted = Builder.builder_of(perception.sense(goal, "", 0))
+	var whole: Snapshot = perception.sense(goal, "", 0)
 	var want := {}
-	for id in whole.targets:
-		want[id] = whole.target_group("grenade_throws", id)
+	for id in whole.targets():
+		want[id] = whole.group("grenade_throws", id)
 	var shots_want: Dictionary = whole.group("grenade_throws")
 	var snap: Snapshot = perception.sense(goal, "", 0)
-	var demand: RefCounted = Builder.builder_of(snap)
 	var units := _prepare(snap)
 	if not t.require(snap.facts().get("grenade_ready", true) == false, "none: no throw exists"):
 		return
 	t.expect_eq(units, 0, "none: the grenade piece has nothing to build")
-	t.expect_eq(demand.built, [], "none: and no group is built ahead of the walk")
+	t.expect_eq(snap.built(), [], "none: and no group is built ahead of the walk")
 	var plans := GrenadeArc.plans
-	for id in demand.targets:
+	for id in snap.targets():
 		t.expect_eq(
-			demand.target_group("grenade_throws", id), want[id],
+			snap.group("grenade_throws", id), want[id],
 			"none: the throws at hostile %d are the whole build's" % id,
 		)
 	t.expect_eq(snap.group("grenade_throws"), shots_want, "none: the shots' throws too")
@@ -138,6 +135,14 @@ func _prepare(snap: Snapshot) -> int:
 		steps.step()
 		guard += 1
 	return units
+
+
+## Whether `snap` holds the throws at source `id` (a hostile given full analysis, or the shots'
+## origin, `Snapshot.GLOBAL`).
+func _holds_throws(snap: Snapshot, id: int) -> bool:
+	if id == Snapshot.GLOBAL:
+		return snap.options().has("grenade_throws")
+	return (snap.options()["per_target"][id] as Dictionary).has("grenade_throws")
 
 
 func _sees_two(t: TestContext, brain: Node) -> bool:

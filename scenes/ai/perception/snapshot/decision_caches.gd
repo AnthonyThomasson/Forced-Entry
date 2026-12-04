@@ -13,7 +13,7 @@ var tactics_cache: Variant = {}
 ## What the decision's throws worked out (`snapshot_throws.gd`): `spots` (the throw spot by key),
 ## `points` (the candidate points for a key: what the existence search and the full one share),
 ## `exists` (whether a throw spot exists, for the throws asked only whether one is possible), and,
-## once the throw search found a throw (`SnapshotDemand.found_at`), `source` (the hostile, or the
-## shots' origin, it found one at: the throws built ahead of the walk) and `passed` (the sources it
-## went through before it).
+## once the throw search ends (`Snapshot` keeps its answer), `source` (the hostile, or the shots'
+## origin, it found a throw at: the throws built ahead of the walk; `ThrowSearch.NO_SOURCE` with
+## none found) and `passed` (the sources it went through before that throw; [] with none found).
 var throw_memo := { "spots": {}, "points": {}, "exists": {} }

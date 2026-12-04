@@ -4,7 +4,7 @@ extends RefCounted
 
 
 ## A context with nothing in it: nowhere, no one about, nothing heard, no fronts, nothing worked out
-## yet, and no tactics cache, so every geometry is computed plain.
+## yet, and no tactics cache (`covered_from` is still kept, as on any context).
 static func blank() -> DecisionContext:
 	var ctx := DecisionContext.new()
 	ctx.caches.tactics_cache = null

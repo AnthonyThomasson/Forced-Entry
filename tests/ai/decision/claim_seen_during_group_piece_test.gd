@@ -18,7 +18,6 @@ const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Job := preload("res://scenes/ai/decision/decision_job.gd")
 const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const NPC_POS := Vector2(960, 190)
 const TARGET_POS := Vector2(660, 120)
 const ALLY_POS := Vector2(1100, 300)
@@ -113,7 +112,7 @@ func run(t: TestContext) -> void:
 ## The hostiles the job's snapshot analysed, by id.
 func _targets(job: RefCounted) -> Dictionary:
 	var snapshot: Snapshot = job.get("_snapshot")
-	return Builder.builder_of(snapshot).targets if snapshot != null else {}
+	return snapshot.targets() if snapshot != null else {}
 
 
 ## Whether the job's snapshot analysed hostile `id`.

@@ -16,7 +16,6 @@ const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Job := preload("res://scenes/ai/decision/decision_job.gd")
 const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const THROWS := [Kind.THROW_BLOCK, Kind.THROW_RANK, Kind.THROW_ROUTE]
 ## The invader outside the Terrace house's back door and the householder it sees through the
 ## doorway off its axis: its lob from the hand clears no jamb, so the throw search has a throw spot
@@ -57,7 +56,7 @@ func run(t: TestContext) -> void:
 	if not await Flank.settle(t, brain):
 		return
 	# The target's left as the NPC measures it: in the target's own frame (its front).
-	var targets: Dictionary = Builder.builder_of(job.get("_snapshot")).targets
+	var targets: Dictionary = (job.get("_snapshot") as Snapshot).targets()
 	if not t.require(targets.has(target_id), "set-up: the NPC analysed the target"):
 		return
 	var front := Vector2.from_angle(targets[target_id]["a"]["front"])

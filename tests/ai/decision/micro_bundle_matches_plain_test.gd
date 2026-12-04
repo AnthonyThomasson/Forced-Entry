@@ -12,7 +12,6 @@ const AgentTactics := preload("res://scenes/ai/perception/agent_tactics.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const CountingVision := preload("res://tests/_ai/counting_vision.gd")
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const Contexts := preload("res://tests/_ai/decision_context_probe.gd")
 ## Where the invader stands outside the back door, and the householder it sees in the kitchen off
 ## its axis: a throw spot is needed, so the throw search tests many lobs for each kind carried.
@@ -69,17 +68,17 @@ func _throws(t: TestContext) -> void:
 	if not t.require(await t.until(seen, 3.0), "set-up: the invader sees the householder"):
 		return
 	var perception: Node = brain.get("_perception")
-	var fast_demand = Builder.builder_of(perception.sense(brain.get("goal"), "", 0))
-	var plain_demand = Builder.builder_of(perception.sense(brain.get("goal"), "", 0))
-	plain_demand.ctx.caches.tactics_cache = null
-	var fast_groups := _throw_groups(fast_demand)
-	var plain_groups := _throw_groups(plain_demand)
+	var fast_snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
+	var plain_snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
+	plain_snap.context().caches.tactics_cache = null
+	var fast_groups := _throw_groups(fast_snap)
+	var plain_groups := _throw_groups(plain_snap)
 	t.require(
 		not (fast_groups.values() as Array).all(func(g): return (g["options"] as Array).is_empty()),
 		"set-up: the fixture offers a throw",
 	)
 	t.expect_eq(fast_groups, plain_groups, "the throw groups equal the plain search's")
-	var hits := _hits(fast_demand, "lobs")
+	var hits := _hits(fast_snap, "lobs")
 	t.check(hits > 0, "a spot's lob is judged once for both kinds (%d asks kept)" % hits)
 
 
@@ -91,26 +90,26 @@ func _snaps(t: TestContext) -> void:
 	var perception: Node = brain.get("_perception")
 	var fast: Snapshot = perception.sense(brain.get("goal"), "", 0)
 	var plain: Snapshot = perception.sense(brain.get("goal"), "", 0)
-	Builder.builder_of(plain).ctx.caches.tactics_cache = null
+	plain.context().caches.tactics_cache = null
 	fast.complete()
 	plain.complete()
 	t.expect_eq(fast.options(), plain.options(), "the full option set equals the plain one")
 	t.expect_eq(fast.facts(), plain.facts(), "the full facts equal the plain ones")
 	t.expect_eq(fast.sections(), plain.sections(), "the full sections equal the plain ones")
-	var hits := _hits(Builder.builder_of(fast), "snaps")
+	var hits := _hits(fast, "snaps")
 	t.check(hits > 0, "a point is snapped once a decision (%d asks kept)" % hits)
 
 
-## How many asks of bucket `name` the snapshot of `demand` answered from what it had kept.
-func _hits(demand: RefCounted, name: String) -> int:
-	return (demand.ctx.caches.tactics_cache.get("hits", {}) as Dictionary).get(name, 0)
+## How many asks of bucket `name` `snap`'s decision answered from what it had kept.
+func _hits(snap: Snapshot, name: String) -> int:
+	return (snap.context().caches.tactics_cache.get("hits", {}) as Dictionary).get(name, 0)
 
 
-## Every target's throw group of `demand`, by target id.
-func _throw_groups(demand: RefCounted) -> Dictionary:
+## Every target's throw group of `snap`, by target id.
+func _throw_groups(snap: Snapshot) -> Dictionary:
 	var out := {}
-	for id in demand.targets:
-		out[id] = demand.target_group("grenade_throws", id)
+	for id in snap.targets():
+		out[id] = snap.group("grenade_throws", id)
 	return out
 
 

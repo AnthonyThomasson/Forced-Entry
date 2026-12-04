@@ -13,7 +13,6 @@ const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const PrepareSteps := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd")
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const I_AT := Vector2(960, 190)
 const H_JAMB := Vector2(660, 120)
 const H_OTHER := Vector2(700, 160)
@@ -133,12 +132,18 @@ func _walk(t: TestContext, planner: Object, snap: Snapshot) -> int:
 	return stalls
 
 
-## The root's groups and the throw search, the throws it found left out. The builder's own two runs:
-## `prepare`'s steps would begin the grenade group in the step that ends a search with a free lob.
+## The root's groups and the throw search, the throws it found left unbuilt: `prepare`'s steps, left
+## as the search has answered (the step that ends it may begin the grenade group, which is not
+## stored until its own steps run).
 func _search(snap: Snapshot) -> void:
-	var demand: RefCounted = Builder.builder_of(snap)
-	_run_steps(PrepareSteps.new().only(demand.group_steps()))
-	_run_steps(PrepareSteps.new().only(demand.throw_search(1000)))
+	var steps: RefCounted = snap.prepare(true)
+	var guard := 0
+	while guard < 500:
+		var kind: int = steps.next_kind()
+		if kind == PrepareSteps.Kind.DONE or snap.facts().has("grenade_ready"):
+			return
+		steps.step()
+		guard += 1
 
 
 ## Run every step of `steps` (a stall's; null: none to run).
