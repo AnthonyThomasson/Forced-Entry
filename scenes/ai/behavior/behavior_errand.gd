@@ -8,8 +8,8 @@ extends RefCounted
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
-## The entry's state (what it is doing, `EntryState.Doing`).
-const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
+## The base of the primitive modules, which say what a walk of theirs accounts for.
+const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 ## What its parts reach: the body, perception, locomotion, combat, watch.
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 ## How near (px) a contact out of sight must have been last seen for a walk to check that it is
@@ -37,32 +37,14 @@ func _init(npc_behavior: Node) -> void:
 	host = npc_behavior.host
 
 
-## Where a move, a melee, an interaction or a reload stands ("en route", "closing in to punch", …).
-func walk_progress() -> String:
-	var task: RunningLeaf = behavior.task
-	var running: bool = behavior.gait.running
-	match task.primitive:
-		&"move":
-			return "reached it" if task.arrived else ("running" if running else "en route")
-		&"melee":
-			return "running in to punch" if running else "closing in to punch"
-		&"interact":
-			return "using it" if in_interaction else "walking to it"
-	return "reloading"
-
-
 ## Read-only: the running search-coverage state, for the search debug overlay. `active` is true only
 ## while a `look_around` move is actually covering a room (arrived, not yet resolved); `points` are
 ## all the room's sample points, `unseen` the ones still to be seen, `target` the one being looked
 ## at now.
 func debug_coverage() -> Dictionary:
-	var task: RunningLeaf = behavior.task
 	var out: Dictionary = coverage.debug()
-	out["active"] = (
-		(task.primitive == &"move" and task.look_around and task.arrived and not task.resolved)
-		or (task.primitive == &"entry"
-				and behavior.entry_run.doing() == EntryState.Doing.CLEARING)
-	)
+	var leaf: Primitive = behavior.task.module(behavior)
+	out["active"] = leaf.readout.covering()
 	return out
 
 
@@ -107,8 +89,8 @@ func service_interaction(delta: float, force: bool) -> bool:
 ## The investigation lead the running move has reached (its `lead` param), or "" — so the controller
 ## can tell perception it was checked.
 func reached_lead() -> String:
-	var task: RunningLeaf = behavior.task
-	return str(task.params.get("lead", "")) if task.primitive == &"move" and task.arrived else ""
+	var leaf: Primitive = behavior.task.module(behavior)
+	return leaf.readout.reached_lead()
 
 
 ## Tell the locomotion what this tick's walk accounts for: the bodies it knows of, the one a melee
@@ -120,8 +102,9 @@ func set_up_walk(delta: float) -> void:
 	loco.stall.sample(delta)  # Observation only (stuck overlay); never alters the tick.
 	# Every walk accounts for the characters the NPC knows of, and only those.
 	loco.crowd.bodies = _walk_bodies()
-	# A melee closes on its target: no walk round it.
-	loco.crowd.ignore_id = behavior.fight.engage_id if task.primitive == &"melee" else 0
+	# A walk that goes straight at a body (a melee's, at its target) takes no way round it.
+	var leaf: Primitive = task.module(behavior)
+	loco.crowd.ignore_id = leaf.ignored_body()
 	host.perception.views.ordered = behavior.orders.ordered_stack()
 	loco.doors.avoid_doors = behavior.entries.keeps_out_of_views()
 	var held_room := _held_room()
@@ -131,7 +114,7 @@ func set_up_walk(delta: float) -> void:
 	)
 	var entry_state: RefCounted = behavior.entry_run.entry.state
 	loco.doors.avoid_entering = ("%s>%s" % [entry_state.opening, entry_state.into]
-			if task.primitive == &"entry" and entry_state.opening != ""
+			if leaf.runs_entry() and entry_state.opening != ""
 			else "")
 
 
@@ -226,7 +209,7 @@ func apply_interact() -> void:
 	var task: RunningLeaf = behavior.task
 	var character: Node = host.character
 	if target_obj == null or not is_instance_valid(target_obj):
-		task.primitive = &"hold"
+		task.drop_to_hold()
 		task.resolved = true
 		character.movement.move_input = Vector2.ZERO
 		return
@@ -246,7 +229,7 @@ func apply_interact() -> void:
 		in_interaction = true
 		interaction_timer = host.tuning.decision.interaction_dwell
 	else:
-		task.primitive = &"hold"
+		task.drop_to_hold()
 		task.resolved = true
 
 

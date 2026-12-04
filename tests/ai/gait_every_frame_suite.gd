@@ -16,7 +16,8 @@ func _rest() -> Array:
 	var behavior: FakeBehavior = auto_free(FakeBehavior.new())
 	auto_free(behavior.host.character)
 	behavior.host.character.global_position = DOORWAY + Vector2(1000, 0)
-	return [Gait.new(behavior), behavior]
+	behavior.gait = Gait.new(behavior)
+	return [behavior.gait, behavior]
 
 
 ## Whether the gait of a behaviour `setup` has changed needs every frame.
@@ -168,6 +169,8 @@ class FakeBehavior:
 	extends Node
 	var task := RunningLeaf.new()
 	var host := BehaviorHost.new()
+	## The gait under test, which the `entry` module asks how close its entry is.
+	var gait: Gait
 	var entry_run := FakeEntryRun.new()
 	var grenades := Part.new()
 	var orders := Part.new()

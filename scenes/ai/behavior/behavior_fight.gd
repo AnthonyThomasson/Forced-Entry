@@ -8,6 +8,8 @@ extends RefCounted
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+## The base of the primitive modules, which add their own keys to the combat read-out.
+const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 ## What its parts reach: the body, perception, locomotion, combat, watch.
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 
@@ -69,9 +71,9 @@ func debug_combat() -> Dictionary:
 	if engaged and character != null:
 		in_range = character.global_position.distance_to(engage_pos) <= tuning.combat.shoot_range
 		fire_clear = combat.has_line_of_fire_to(engage_node, engage_pos)
-	return {
+	var out := {
 		"primitive": task.primitive,
-		"style": task.params.get("style", &"peek_cover") if task.primitive == &"engage" else &"",
+		"style": &"",
 		"engaged": engaged,
 		"engage_pos": engage_pos,
 		"engage_inside": engage_inside,
@@ -80,37 +82,49 @@ func debug_combat() -> Dictionary:
 		"fire_clear": fire_clear,
 		"shoot_range": tuning.combat.shoot_range,
 		"punch_range": tuning.combat.punch_range,
-		"combat_phase": combat.phase if task.primitive in [&"engage", &"melee"] else "",
+		"combat_phase": "",
 		"cover_timer": combat.cover_timer,
 		"cover_time": tuning.combat.cover_time,
 		"fire_timer": combat.fire_timer,
 		"fire_cooldown": tuning.combat.fire_cooldown,
-		"combat_dest": combat.dest
-			if task.primitive == &"engage" and task.arrived and combat.dest != Vector2.ZERO
-			else null,
+		"combat_dest": null,
 		"aim_point": character.movement.aim_point if character != null else Vector2.ZERO,
 		"reloading": reloading,
 		"requested_point": task.params["point"] if task.params.has("point") else null,
 		"point": (task.point as Variant) if task.params.has("point") else null,
 		"arrived": task.arrived,
 		"arrive_room": task.arrive_room(),
-		"object_pos": _object_pos(),
+		"object_pos": null,
 		"in_interaction": behavior.errand.in_interaction,
 		"interaction_timer": behavior.errand.interaction_timer,
 		"interaction_dwell": tuning.decision.interaction_dwell,
-		"watch_pos": hostiles[0]["pos"]
-			if task.primitive == &"hold" and not hostiles.is_empty()
-			else null,
+		"watch_pos": null,
 		"reachable": host.loco.debug_state().get("reachable", true),
 		"timers": { "commit": task.commit_timer, "tactic": task.tactic_timer },
 	}
+	# The keys only the running primitive fills.
+	var leaf: Primitive = task.module(behavior)
+	out.merge(leaf.readout.combat(), true)
+	return out
 
 
-## Where the object the running interaction walks to stands, for `debug_combat` (null: no
-## interaction, or its object is gone).
-func _object_pos() -> Variant:
+## The engage's own keys of `debug_combat`: its style, its combat phase and, in position, where the
+## peek-and-cover cycle goes.
+func engage_readout() -> Dictionary:
+	var task: RunningLeaf = behavior.task
+	var combat: RefCounted = host.combat
+	return {
+		"style": task.params.get("style", &"peek_cover"),
+		"combat_phase": combat.phase,
+		"combat_dest": combat.dest if task.arrived and combat.dest != Vector2.ZERO else null,
+	}
+
+
+## Where the object the running interaction walks to stands, for `debug_combat` (null: its object is
+## gone, or has no spot).
+func object_pos() -> Variant:
 	var obj: Variant = behavior.errand.target_obj
-	if behavior.task.primitive == &"interact" and is_instance_valid(obj) and obj is Node2D:
+	if is_instance_valid(obj) and obj is Node2D:
 		return (obj as Node2D).global_position
 	return null
 
@@ -133,39 +147,30 @@ func engage(id: int) -> void:
 			return
 
 
-## Whether the running leaf is pointless without its target (a fight, or a move aimed at it).
-func needs_target() -> bool:
+## Take up the fight an adopted engage or melee asks for. False when its target was lost while
+## deciding: the leaf drops to hold and re-decides.
+func adopt_fight() -> bool:
 	var task: RunningLeaf = behavior.task
-	return (task.primitive in [&"engage", &"melee"]
-			or (task.primitive == &"move" and task.params.get("aim") == &"target"))
+	if engage_id == 0:
+		task.drop_to_hold()
+		task.resolved = true
+		return false
+	host.combat.begin_fight()
+	task.tactic_timer = host.tuning.decision.tactic_interval
+	host.perception.note_engaged()  # Commit to the fight (refreshed by firing).
+	return true
 
 
-## `wants_decision` for an engage or a melee: an engage still moving into position holds until its
-## safety cap; in position (and a melee) it re-asks its tactic every
-## `tuning.decision.tactic_interval` or when the engagement lapses.
+## Whether a fight at close quarters or in position wants its tactic asked again: every
+## `tuning.decision.tactic_interval`, or when the engagement lapses.
 func wants_decision() -> bool:
-	var task: RunningLeaf = behavior.task
-	if task.primitive == &"engage" and not task.arrived:
-		return task.commit_timer <= 0.0
-	return task.tactic_timer <= 0.0 or not host.perception.engaged_fresh()
+	return behavior.task.tactic_timer <= 0.0 or not host.perception.engaged_fresh()
 
 
 ## The gun ran dry mid-fight: the task is resolved, so the controller re-decides (the empty gun is
 ## in the snapshot now).
 func on_dry() -> void:
 	behavior.task.resolved = true
-
-
-## Whether the running primitive fights where it stands (an engage or a defend in position, a hold,
-## a reload), which crouches in a fight; anything else is on its way somewhere, standing.
-func fights_in_place() -> bool:
-	var task: RunningLeaf = behavior.task
-	match task.primitive:
-		&"engage", &"defend":
-			return task.arrived
-		&"hold", &"reload":
-			return true
-	return false
 
 
 ## Engage: walk to the chosen spot (shooting on the way when a line opens; by its waypoint first
@@ -240,5 +245,5 @@ func apply_reload() -> void:
 			return
 		if character.movement.is_running():
 			return
-	task.primitive = &"hold"
+	task.drop_to_hold()
 	task.resolved = true

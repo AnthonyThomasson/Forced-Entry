@@ -25,7 +25,9 @@ extends Node
 ## grenade threatens it: it runs to the safe spot the perception found, crouches there if it is
 ## behind cover, holds facing away until the burst, and re-decides. Whatever the primitive, a final
 ## WATCH stage (`watch.gd`, `docs/gaze-and-fire.md`) puts a threat in sight under the NPC's eyes and
-## gun and, with none, makes it look down its path or at its doors. It never chooses WHAT to do —
+## gun and, with none, makes it look down its path or at its doors. Each primitive is a module in
+## `primitives/` (`primitive.gd` the base), held on the running leaf: the shared rules here and in
+## the parts ask it, and never switch on the primitive's name. It never chooses WHAT to do —
 ## the planner does — and applies no policy beyond the params it is handed and where its
 ## perception's confinement lets it act (a territorial NPC does not chase out of the house). It owns
 ## a `Locomotion` child for all pathing, a `Combat` module (shots, punches, bursts, the
@@ -39,12 +41,9 @@ extends Node
 
 const Locomotion := preload("res://scenes/ai/behavior/locomotion.gd")
 const Combat := preload("res://scenes/ai/behavior/combat.gd")
-## The throw part, whose `Stage` the throw in hand is read by.
-const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
 const SearchCoverage := preload("res://scenes/ai/behavior/search_coverage.gd")
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const EntryRun := preload("res://scenes/ai/behavior/entry_run.gd")
-const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 const Watch := preload("res://scenes/ai/behavior/watch.gd")
@@ -55,6 +54,8 @@ const Gait := preload("res://scenes/ai/behavior/behavior_gait.gd")
 const Grenades := preload("res://scenes/ai/behavior/behavior_grenades.gd")
 const Orders := preload("res://scenes/ai/behavior/behavior_orders.gd")
 const Entries := preload("res://scenes/ai/behavior/behavior_entries.gd")
+## The base of the primitive modules, which the shared rules ask (`task.module`).
+const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 
 ## The running leaf: its primitive, params, path and labels, destination and arrival, commitment and
 ## tactic clocks, and whether it is resolved; see running_leaf.gd.
@@ -157,6 +158,11 @@ func order() -> Dictionary:
 	return { "path": task.path.duplicate(), "labels": task.labels.duplicate() }
 
 
+## The running primitive's module.
+func _running() -> Primitive:
+	return task.module(self)
+
+
 ## Read-only: the running leaf's root mode (`task.path[0]`), `hold` with none.
 func _intent() -> String:
 	return str(task.path[0]) if not task.path.is_empty() else "hold"
@@ -171,16 +177,7 @@ func in_combat() -> bool:
 ## rather than finished (arrived, holding) — the planner only offers "keep your current plan" for
 ## one still in progress.
 func ongoing() -> bool:
-	match task.primitive:
-		&"move":
-			return not task.arrived
-		&"engage", &"melee", &"interact", &"throw", &"defend", &"ambush", &"follow":
-			return true
-		&"reload":
-			return fight.reloading
-		&"entry":
-			return entry_run.running()
-	return false
+	return _running().ongoing()
 
 
 ## Read-only: the engaged contact's last-seen inside/outside state packed into the salient key — the
@@ -204,7 +201,7 @@ func salient_key() -> String:
 ## is in carrying it out — for debug overlays and the HUD.
 func debug_status() -> String:
 	var line: String = " - ".join(task.labels) if not task.labels.is_empty() else "HOLD"
-	var state := _progress()
+	var state := _running().progress()
 	if state != "":
 		line += "  · " + state
 	if gait.posture != &"stand":
@@ -220,23 +217,7 @@ func activity_text() -> String:
 	if task.labels.is_empty():
 		return ""
 	var secs := int((GameClock.msec() - task.leaf_ms) / 1000.0)
-	return "%s (%s, for %ds)" % [" - ".join(task.labels), _progress(), secs]
-
-
-## Where the running primitive stands ("en route", "in position, ducking behind cover", …).
-func _progress() -> String:
-	match task.primitive:
-		&"move", &"melee", &"interact", &"reload":
-			return errand.walk_progress()
-		&"engage":
-			return fight.engage_progress()
-		&"entry":
-			return entry_run.entry.state.progress()
-		&"throw":
-			return grenades.throw_progress()
-		&"defend", &"ambush", &"follow":
-			return orders.post_progress()
-	return "waiting" if not task.labels.is_empty() else ""
+	return "%s (%s, for %ds)" % [" - ".join(task.labels), _running().progress(), secs]
 
 
 ## Read-only: the full primitive/engagement/commitment state as structured data, for the
@@ -284,8 +265,7 @@ func debug_state() -> Dictionary:
 ## Whether the NPC is committed: crossing a doorway, or with its arm drawn back to throw (a grenade
 ## cannot be called back). The controller holds every re-decision until it is through.
 func committed() -> bool:
-	return ((task.primitive == &"entry" and entry_run.entry.committed())
-			or (task.primitive == &"throw" and host.combat.throw.stage == Throw.Stage.WINDUP))
+	return _running().committed()
 
 
 ## Read-only: the movement-progress sample (seconds stalled, recent trail) for the stuck overlay.
@@ -324,7 +304,8 @@ func set_leaf(leaf: Dictionary) -> void:
 		# Crossing a doorway on its own ENTER, throwing the bang, or winding up a throw: a decision
 		# that was in flight waits (it ends in a re-decision). The bang's thrower (E17) throws
 		# first, then decides again from where it stands (`EntryRun.tick`).
-		task.held = task.held or (task.primitive == &"entry" and entry_run.entry.throwing())
+		entry_run.held = (entry_run.held
+				or (_running().runs_entry() and entry_run.entry.throwing()))
 		return
 	if orders.same(leaf):
 		# The ordered stack it is carrying out, decided again: its entry (or the detour paused in
@@ -337,7 +318,7 @@ func set_leaf(leaf: Dictionary) -> void:
 
 ## Take `leaf` as the running order.
 func _adopt(leaf: Dictionary) -> void:
-	task.held = false
+	entry_run.held = false
 	task.primitive = leaf.get("primitive", &"hold")
 	task.params = leaf.get("params", {})
 	task.path = leaf.get("path", [])
@@ -361,27 +342,8 @@ func _adopt(leaf: Dictionary) -> void:
 	var target_id: int = task.params.get("target_id", 0)
 	if target_id != 0:
 		fight.engage(target_id)
-	match task.primitive:
-		&"engage", &"melee":
-			if fight.engage_id == 0:
-				task.primitive = &"hold"  # The target was lost while deciding; re-decide.
-				task.resolved = true
-				return
-			host.combat.begin_fight()
-			task.tactic_timer = host.tuning.decision.tactic_interval
-			host.perception.note_engaged()  # Commit to the fight (refreshed by firing).
-		&"interact":
-			errand.target_obj = task.params.get("object")
-			errand.interact_id = task.params.get("id", "")
-		&"reload":
-			fight.reload_started = false
-		&"throw":
-			grenades.begin_throw_order()
-		&"defend", &"ambush":
-			var spot: Vector2 = task.params.get("spot", host.character.global_position)
-			task.point = host.loco.reachable(spot)
-		&"follow":
-			orders.follow_to = Vector2.INF
+	if not _running().begin():
+		return
 	# (Refused: an order kept and held, no room for it.)
 	orders.say_step("refused" if task.params.get("refused", false) else "moving")
 
@@ -392,7 +354,7 @@ func fallback() -> void:
 	orders.awaiting = false
 	# No decision to be had: an entry in progress is given up.
 	entry_run.interrupt(&"no_decision")
-	task.primitive = &"hold"
+	task.drop_to_hold()
 	task.params = {}
 	task.path = []
 	task.labels = []
@@ -437,8 +399,8 @@ func update_known(known: Array, delta: float) -> bool:
 		fight.engage_pos = engaged["pos"]
 		fight.engage_inside = engaged.get("inside", false)
 		return false
-	if fight.needs_target():
-		task.primitive = &"hold"
+	if _running().needs_target():
+		task.drop_to_hold()
 		return true
 	return false
 
@@ -448,22 +410,7 @@ func update_known(known: Array, delta: float) -> bool:
 ## when the engagement lapses; a move or approach holds until it completes (which forces a decision)
 ## or its safety cap runs out; a hold follows the decide cadence.
 func wants_decision(decide_timer_elapsed: bool) -> bool:
-	match task.primitive:
-		&"engage", &"melee":
-			return fight.wants_decision()
-		&"move":
-			# Hold through room coverage; it ends itself (all seen, or the budget runs out).
-			var covering := task.look_around and task.arrived and not task.resolved
-			return not covering and task.commit_timer <= 0.0
-		&"interact", &"reload", &"throw":
-			return task.commit_timer <= 0.0
-		&"entry", &"follow":
-			# An entry ends itself: the room clear, or the entry given up. A follower keeps with its
-			# leader until something forces a decision.
-			return false
-		&"defend", &"ambush":
-			return orders.post_wants_decision()
-	return decide_timer_elapsed
+	return _running().wants_decision(decide_timer_elapsed)
 
 
 # --- Running the primitive --------------------------------------------------------------------
@@ -472,39 +419,24 @@ func wants_decision(decide_timer_elapsed: bool) -> bool:
 ## Carry out the running primitive this tick.
 func apply(delta: float) -> void:
 	host.loco.crowd.step = delta
-	if task.primitive != &"follow":
+	if not _running().gait.catches_up():
 		gait.catching_up = false
 	host.combat.tick(delta)
 	errand.set_up_walk(delta)
 	if not grenades.evade.is_empty():
 		grenades.apply_evade(delta)
 		return
-	match task.primitive:
-		&"move":
-			errand.apply_move(delta)
-		&"engage":
-			fight.apply_engage(delta)
-		&"melee":
-			fight.apply_melee()
-		&"interact":
-			errand.apply_interact()
-		&"reload":
-			fight.apply_reload()
-		&"entry":
-			entry_run.tick(delta, not host.watch.threat.is_empty(), entries.hostile_in_view())
-		&"throw":
-			grenades.apply_throw(delta)
-		&"defend", &"ambush":
-			orders.apply_defend()
-		&"follow":
-			orders.apply_follow()
-		_:
-			errand.apply_hold()
-	if orders.awaiting and not committed() and _walking():
+	# Held for the call: a step may drop the leaf, and with it its module.
+	var running := _running()
+	running.step(delta)
+	if orders.awaiting and not committed() and _running().walking():
 		# The order is being decided on: stop the walk it replaces, as an arrived move stands.
 		host.character.movement.move_input = Vector2.ZERO
 	if host.loco.crowd.take_blocked():
-		_way_blocked()
+		# A body seals the only way and stays: the primitive re-plans. (An evade, which replaces
+		# the order, never gets here: it holds the best spot it has until the burst.)
+		var blocked := _running()
+		blocked.way_blocked()
 	host.watch.apply(self, delta)
 	host.loco.leaves.face()
 	entries.guard_clock += delta
@@ -516,50 +448,3 @@ func apply(delta: float) -> void:
 	gait.running = host.character.movement.is_running()
 	gait.posture = host.character.posture.stance()
 	fight.reloading = host.character.weapon.ammo.is_reloading()
-
-
-## Whether the running primitive is on a walk an order replaces (LD6): a move that is not chosen
-## under COMBAT (a search's walk and cover, an investigation's, an idle walk), an entry's approach
-## to its slot, a defend or ambush walk to its post, a throw's walk to its throw spot, an
-## interaction's walk to its object. Not a fight (an engage arrived or on its way, a melee, a
-## reload, a hold, and a move chosen under COMBAT: an advance, a retreat, a locate, whose path
-## starts at `combat`) nor the rest of an entry (the pie, the crossing, the corner, the clear, the
-## cover, the rear: one stopped there stands in the doorway's funnel).
-func _walking() -> bool:
-	match task.primitive:
-		&"move":
-			return not in_combat()
-		&"entry":
-			return entry_run.doing() == EntryState.Doing.APPROACHING
-		&"defend", &"ambush", &"follow":
-			return not task.arrived
-		&"throw":
-			return host.combat.throw.stage == Throw.Stage.WALK
-		&"interact":
-			return (not errand.in_interaction
-					and errand.target_obj != null
-					and is_instance_valid(errand.target_obj)
-					and not errand.interaction_in_reach())
-	return false
-
-
-## A body seals the only way of the walk the primitive is on and stays (`Locomotion`'s
-## `crowd.take_blocked`): re-plan, so the NPC is never held for ever. A move, an engage, a melee or
-## an interact re-decides (another walk, or the same one held), and so does a throw still walking to
-## its throw spot or closing on its spot (not once the wind-up has begun); an entry re-plans its own
-## walk (`Entry.way_blocked`) and, when it gives the entry up, re-decides too, or, as a detour,
-## hands the walk back to the order it paused. An evade (not a primitive: it replaces the order)
-## holds the best spot it has until the burst.
-func _way_blocked() -> void:
-	if task.primitive in [&"move", &"engage", &"melee", &"interact", &"defend", &"ambush"]:
-		task.resolved = true
-		task.resolve_reason = "way blocked"
-	elif (task.primitive == &"throw"
-			and host.combat.throw.stage in [Throw.Stage.WALK, Throw.Stage.AIM]):
-		grenades.end_throw()
-		task.resolve_reason = "way blocked"
-	elif task.primitive == &"entry" and entry_run.way_blocked():
-		if task.resolved:
-			task.resolve_reason = "way blocked"
-	elif task.primitive == &"follow":
-		task.arrived = true  # It stands where it is held until its spot moves on.

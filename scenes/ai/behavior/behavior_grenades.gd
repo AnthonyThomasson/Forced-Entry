@@ -10,6 +10,8 @@ extends RefCounted
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 ## The throw part, whose `Stage` the throw in hand is read by.
 const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
+## The base of the primitive modules, which say how each stands to a grenade.
+const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 ## What its parts reach: the body, perception, locomotion, combat, watch.
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 ## Seconds past a grenade's fuse that the thrower waits for the burst before it gives up waiting.
@@ -51,10 +53,9 @@ func _init(npc_behavior: Node) -> void:
 ## last-known spot and keeps it when the contact ages out on the way (G17).
 func throw_target() -> int:
 	var perception: Node = host.perception
-	var now: Dictionary = behavior.entry_run.order()
-	var id := 0
-	if now["primitive"] == &"throw":
-		id = int((now["params"] as Dictionary).get("target_id", 0))
+	var now: RunningLeaf = behavior.entry_run.order_task()
+	var leaf: Primitive = now.module(behavior)
+	var id: int = leaf.offered_target(now.params)
 	if (id == 0
 			or perception == null
 			or not perception.contacts.lost_hostiles().any(func(c): return c["id"] == id)):
@@ -94,12 +95,11 @@ func begin_throw_order() -> void:
 ## ends and the NPC re-decides (G17).
 func throw_target_gone() -> bool:
 	var task: RunningLeaf = behavior.task
-	if (task.primitive != &"throw"
-			or host.combat.throw.stage in [Throw.Stage.WINDUP, Throw.Stage.AWAY]):
+	var leaf: Primitive = task.module(behavior)
+	var id: int = leaf.offered_target(task.params)
+	if id == 0 or host.combat.throw.stage in [Throw.Stage.WINDUP, Throw.Stage.AWAY]:
 		return false
-	var id := int(task.params.get("target_id", 0))
-	return (id != 0
-			and not behavior.fight.hostiles.any(func(c): return c["id"] == id)
+	return (not behavior.fight.hostiles.any(func(c): return c["id"] == id)
 			and throw_target() == 0)
 
 
@@ -133,27 +133,36 @@ func apply_throw(delta: float) -> void:
 		end_throw()
 
 
-## Called every tick before the evade reflex is handed its plan: whether the grenade being thrown
-## has left the hand (the end of the wind-up). Then it is radioed, and the wait for the burst
-## begins. This has to come first: a grenade just thrown is a live one the thrower may be inside the
-## zone of, and the evade replaces the throw order the same tick. A frag entry's thrower (LD14)
-## radios its frag the same way, the tick after it left the hand (`Entry.take_thrown`).
+## Called every tick before the evade reflex is handed its plan: the running primitive notes a
+## grenade it has just thrown, for the radio (`poll_release`, `poll_entry_throw`). This has to come
+## first: a grenade just thrown is a live one the thrower may be inside the zone of, and the evade
+## replaces the order the same tick.
 func poll_throw() -> void:
-	var task: RunningLeaf = behavior.task
-	if task.primitive == &"throw" and host.combat.throw.released():
+	var leaf: Primitive = behavior.task.module(behavior)
+	leaf.poll_throw()
+
+
+## Whether the grenade a `throw` order throws has left the hand (the end of the wind-up): then it is
+## radioed, and the wait for the burst begins.
+func poll_release() -> void:
+	if host.combat.throw.released():
 		_throw_calls.append({ "kind": _throw_kind, "point": _throw_spot })
 		throw_wait = host.perception.grenades.fuse(_throw_kind) + THROW_WAIT_MARGIN
-	elif task.primitive == &"entry":
-		var thrown: Dictionary = behavior.entry_run.entry.take_thrown()
-		if not thrown.is_empty():
-			_throw_calls.append(thrown)  # A frag entry's frag (LD14), radioed as any thrown frag.
+
+
+## A frag entry's thrower (LD14) radios its frag the same way, the tick after it left the hand
+## (`Entry.take_thrown`).
+func poll_entry_throw() -> void:
+	var thrown: Dictionary = behavior.entry_run.entry.take_thrown()
+	if not thrown.is_empty():
+		_throw_calls.append(thrown)  # A frag entry's frag (LD14), radioed as any thrown frag.
 
 
 ## The throw is over (the burst, or it could not be made): the NPC re-decides.
 func end_throw() -> void:
 	var task: RunningLeaf = behavior.task
 	host.combat.throw.end()
-	task.primitive = &"hold"
+	task.drop_to_hold()
 	throw_wait = -1.0
 	task.resolved = true
 
@@ -169,10 +178,16 @@ func take_throw_calls() -> Array:
 ## Read-only: the throw the NPC is about to make, `{ from, to, kind, radius }` (empty once it has
 ## left the hand, or when the NPC is not throwing), for the grenade overlay.
 func throw_plan() -> Dictionary:
+	var leaf: Primitive = behavior.task.module(behavior)
+	return leaf.readout.throw_plan()
+
+
+## `throw_plan` of the running `throw` order.
+func planned_throw() -> Dictionary:
 	var task: RunningLeaf = behavior.task
 	var character: Node = host.character
 	var combat: RefCounted = host.combat
-	if task.primitive != &"throw" or combat.throw.stage == Throw.Stage.AWAY:
+	if combat.throw.stage == Throw.Stage.AWAY:
 		return {}
 	var from: Vector2 = (task.params.get("from", character.global_position)
 			if combat.throw.stage == Throw.Stage.WALK
@@ -218,20 +233,15 @@ func set_evade(plan: Dictionary) -> void:
 			evade = {}
 			task.resolved = true
 		return
-	if (evade.is_empty()
-			and task.primitive == &"throw"
-			and host.combat.throw.stage == Throw.Stage.WINDUP):
-		# Its own grenade is about to leave the hand, toward the spot: thrown first, then the run.
-		return
-	if (evade.is_empty() and task.primitive == &"entry"
-			and behavior.entry_run.entry.expects_burst(plan)):
-		# The stun (or frag, its slot out of the zone) a bang entry threw into its room: the stack
-		# holds turned away from the door for it already.
+	var leaf: Primitive = task.module(behavior)
+	if evade.is_empty() and leaf.defers_evade(plan):
+		# Its own grenade about to leave the hand, or the burst of its stack's bang, which it holds
+		# for already.
 		return
 	if evade.is_empty():
 		behavior.entry_run.interrupt(&"evade")
 		_evade_arrived = false
-		task.primitive = &"hold"
+		task.drop_to_hold()
 		task.params = {}
 		task.path = ["evade"]
 		task.labels = ["EVADE", "a live %s grenade" % plan.get("kind", "")]

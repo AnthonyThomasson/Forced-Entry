@@ -3,11 +3,19 @@ extends RefCounted
 ## `task` (an entry detour swaps in a copy of it and back, `entry_run.gd`): the primitive it runs
 ## and that leaf's params, path and labels, when it was adopted, where it goes and whether it has
 ## got there, its commitment and tactic clocks, and whether it is resolved (the controller's cue to
-## re-decide, `take_resolved`). `Behavior` and its stages read and write it; it decides nothing
-## itself.
+## re-decide, `take_resolved`). It holds the primitive's module (`module`), built by the primitive's
+## name. `Behavior` and its stages read and write it; it decides nothing itself.
 
-## The running primitive.
-var primitive: StringName = &"hold"
+## The base of the primitive modules.
+const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
+## Where the primitive modules live, one script per primitive, by its name.
+const MODULES := "res://scenes/ai/behavior/primitives/%s.gd"
+
+## The running primitive's name. Writing it drops the module: the next question builds a new one.
+var primitive: StringName = &"hold":
+	set(value):
+		primitive = value
+		_module = null
 ## Its params (from the leaf).
 var params := {}
 ## The decision path ids (e.g. ["combat", "t_12", "flank", "side_left"]).
@@ -37,9 +45,8 @@ var resolved := false
 ## way of its walk and stays, "after the bang" when the bang's thrower has thrown with a decision
 ## held off ("" = it finished).
 var resolve_reason := ""
-## A decision came back while the bang's thrower was committed to its throw: it is taken again once
-## the stun is away.
-var held := false
+## The primitive's module (`module`), null until it is first asked for.
+var _module: Primitive
 
 
 ## A move that completes on ENTERING this room ("" = on reaching `point`); ignored while looking
@@ -56,3 +63,26 @@ func take_resolved() -> bool:
 	resolved = false
 	resolve_reason = ""
 	return r
+
+
+## A new module of the primitive named `primitive_name` for `behavior`: the script of that name in
+## `MODULES`, by convention, with no registry; `hold`'s for a name that has none.
+static func named(primitive_name: StringName, behavior: Node) -> Primitive:
+	var script_path := MODULES % primitive_name
+	if not ResourceLoader.exists(script_path):
+		script_path = MODULES % &"hold"
+	return (load(script_path) as GDScript).new(behavior)
+
+
+## This leaf's primitive module, which the behaviour's shared rules ask: built for `behavior` at the
+## first question after `primitive` is written, so each adopted leaf has one of its own, and a leaf
+## an entry detour pauses keeps its own (`entry_run.gd`).
+func module(behavior: Node) -> Primitive:
+	if _module == null:
+		_module = named(primitive, behavior)
+	return _module
+
+
+## Give the primitive up for a hold, in place: the leaf's params, path and labels stay.
+func drop_to_hold() -> void:
+	primitive = &"hold"

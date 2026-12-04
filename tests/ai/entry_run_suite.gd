@@ -149,6 +149,18 @@ func test_the_paused_order_comes_back_when_the_detours_entry_is_over() -> void:
 	assert_array(_left_alone(behavior)).is_equal(["door_3"])
 
 
+func test_a_paused_order_keeps_its_primitive_module_behind_a_detour() -> void:
+	var made := _run()
+	var run: EntryRun = made[0]
+	var behavior: FakeBehavior = made[1]
+	var walk := _walking(behavior)
+	var module: RefCounted = walk.module(behavior)
+	run.detour(GATE)
+	assert_object(behavior.task.module(behavior)).is_not_same(module)
+	run.cancel_detour()
+	assert_object(behavior.task.module(behavior)).is_same(module)
+
+
 func test_a_paused_throw_starts_its_throw_again() -> void:
 	var made := _run()
 	var run: EntryRun = made[0]

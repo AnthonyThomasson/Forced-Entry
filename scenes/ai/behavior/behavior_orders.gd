@@ -7,8 +7,8 @@ extends RefCounted
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
-## The throw part, whose `Stage` the throw in hand is read by.
-const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
+## The base of the primitive modules, which say what an order's primitive is.
+const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 ## The entry's state (what it is doing, `EntryState.Doing`).
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The entry claim's wire format (whether an entry leaf is a join).
@@ -45,17 +45,6 @@ func _init(npc_behavior: Node) -> void:
 	host = npc_behavior.host
 
 
-## Where a defend, an ambush or a follow stands: on its way, or at its post or its spot.
-func post_progress() -> String:
-	var task: RunningLeaf = behavior.task
-	match task.primitive:
-		&"defend":
-			return "holding the room" if task.arrived else "on the way to its post"
-		&"ambush":
-			return "waiting in ambush" if task.arrived else "on the way to its post"
-	return "by its leader" if task.arrived else "keeping up with its leader"
-
-
 ## The order leaf the NPC is carrying out (a walk that began at the ORDER node, `docs/leadership.md`
 ## LD6), as `{ path, primitive, params, paused }` (JSON-safe; `paused` while an entry detour of the
 ## entry guard holds it, its primitive and params then the paused order's, not the detour's), or {}
@@ -78,21 +67,21 @@ func order_leaf() -> Dictionary:
 ## entry running or paused behind a detour of the entry guard (`docs/leadership.md` LD9).
 func same(leaf: Dictionary) -> bool:
 	var id = (leaf.get("params", {}) as Dictionary).get("order_id")
-	if id == null or leaf.get("primitive") != &"entry":
+	if id == null or not RunningLeaf.named(leaf.get("primitive", &"hold"), behavior).runs_entry():
 		return false
-	var now: Dictionary = behavior.entry_run.order()
-	if (now["primitive"] != &"entry"
-			or str((now["params"] as Dictionary).get("order_id", "")) != str(id)):
+	var held: RunningLeaf = behavior.entry_run.order_task()
+	if (not held.module(behavior).runs_entry()
+			or str(held.params.get("order_id", "")) != str(id)):
 		return false
-	return now["paused"] or behavior.entry_run.running()
+	return behavior.entry_run.paused != null or behavior.entry_run.running()
 
 
 ## Whether the NPC is on an ordered stack's way to its door (`docs/leadership.md` LD9): running the
 ## entry an order gave it, or a detour of the entry guard paused in front of one. Its walk is
 ## guarded whatever `tuning.entry.enabled` says (D4).
 func ordered_stack() -> bool:
-	var now: Dictionary = behavior.entry_run.order()
-	return now["primitive"] == &"entry" and ordered_entry(now["params"])
+	var held: RunningLeaf = behavior.entry_run.order_task()
+	return held.module(behavior).runs_entry() and ordered_entry(held.params)
 
 
 ## Whether the running entry is a join (LD24) whose order has ended (done: the room cleared by the
@@ -101,7 +90,7 @@ func ordered_stack() -> bool:
 func join_over() -> bool:
 	return (StackClaim.is_join(behavior.task.params)
 			and not behavior.entry_run.join_done
-			and not _live()
+			and not live()
 			and behavior.entry_run.doing()
 					in [EntryState.Doing.APPROACHING, EntryState.Doing.STACKED])
 
@@ -112,24 +101,9 @@ static func ordered_entry(params: Dictionary) -> bool:
 	return params.has("order_id") and not StackClaim.is_join(params)
 
 
-## `wants_decision` for a defend or an ambush, held at its post as long as its order stands.
-func post_wants_decision() -> bool:
-	var task: RunningLeaf = behavior.task
-	if task.primitive == &"ambush":
-		# It holds its post as long as the order stands; first contact ends the order (D18), and
-		# the NPC then fights on its own.
-		return not _live() or (not task.arrived and task.commit_timer <= 0.0)
-	# On the way, the walk's safety cap; at its post it holds as long as the order stands, until a
-	# fight it began from there (its shots keep it engaged) is the decision's to weigh, in the room
-	# (LD8).
-	if not task.arrived:
-		return task.commit_timer <= 0.0
-	return host.perception.engaged_fresh()
-
-
 ## An order was taken (`on`, the frame it arrives: `docs/leadership.md` LD5) or the decision made
 ## knowing it has landed (`set_leaf` and `fallback` clear it too): until then a walk the order
-## replaces stops (the behaviour's `_walking`), as an arrived move stands, while a fight goes on (a
+## replaces stops (the primitive's `walking`), as an arrived move stands, while a fight goes on (a
 ## move chosen under COMBAT included); the watch stage still looks and shoots. A crossing or a
 ## bang's throw (`committed()`) is not stopped in the doorway. The intake tells the decision gate
 ## the same frame (`order_taken`), so a leaf from a walk begun before the order never gets here
@@ -164,12 +138,13 @@ func apply_defend() -> void:
 ## Whether the NPC is a primed ambusher (LD15): its running leaf the `ambush` of its live order, at
 ## its post.
 func primed() -> bool:
-	return behavior.task.primitive == &"ambush" and behavior.task.arrived and _live()
+	var leaf: Primitive = behavior.task.module(behavior)
+	return leaf.primed()
 
 
 ## Whether the order the running leaf carries out (its `order_id`) is still the NPC's live order
 ## (`AgentPerception.orders.current`).
-func _live() -> bool:
+func live() -> bool:
 	var task: RunningLeaf = behavior.task
 	return (task.params.has("order_id")
 			and str(host.perception.orders.current().get("id", ""))
@@ -215,7 +190,7 @@ func apply_follow() -> void:
 			else Vector2.INF)
 	if spot == Vector2.INF:
 		character.movement.move_input = Vector2.ZERO
-		task.primitive = &"hold"
+		task.drop_to_hold()
 		task.resolved = true
 		return
 	if follow_to == Vector2.INF or spot.distance_to(follow_to) > SquadFollowConfig.retarget:
@@ -249,12 +224,7 @@ func apply_follow() -> void:
 
 
 ## Whether the running primitive is on its way somewhere it chose: a move or an engage not yet
-## there, or a throw's walk to its throw spot.
+## there, or a throw's walk to its throw spot (the module's `walk_pending`).
 func walk_pending() -> bool:
-	var task: RunningLeaf = behavior.task
-	match task.primitive:
-		&"move", &"engage":
-			return not task.arrived
-		&"throw":
-			return host.combat.throw.stage == Throw.Stage.WALK
-	return false
+	var leaf: Primitive = behavior.task.module(behavior)
+	return leaf.walk_pending()

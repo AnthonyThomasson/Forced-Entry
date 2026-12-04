@@ -20,7 +20,7 @@ asks `character.use.doors.reaches(door)` (interface 24).
 - **Giving up.** A door still short of its stop after its tries is `refused` for `REFUSE_TIME` (45 s). Left open wide enough to pass
   (`gap()` at least the body's diameter + `PASS_MARGIN`, 6 px: `_passable`), it is no obstacle while refused and the walk goes through
   it as it stands; else the walk is `crowd.blocked`, so
-  `Behavior._way_blocked` re-decides as for a held walk ("way blocked"). `leaves.redirect(dest)`, called from `_begin`, sends a walk whose
+  the running module's `way_blocked()` re-decides as for a held walk ("way blocked"). `leaves.redirect(dest)`, called from `_begin`, sends a walk whose
   plain route crosses a refused door by the middle of another opening of `perception.house.openings` (the nearest by route length
   whose two legs cross no refused door) before its destination; with no other way the walk stands short of the door and raises the blocked
   call every `REBLOCK_TIME`.
