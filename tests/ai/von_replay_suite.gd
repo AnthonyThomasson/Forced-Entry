@@ -13,6 +13,7 @@ var _asked := 0
 
 
 func before_test() -> void:
+	super.before_test()
 	var holder: Script = DecisionStub
 	for prop in ["mode", "recording", "misses", "faults", "requests", "source"]:
 		_saved[prop] = holder.get(prop)
@@ -27,6 +28,7 @@ func after_test() -> void:
 	var holder: Script = DecisionStub
 	for prop in _saved:
 		holder.set(prop, _saved[prop])
+	await super.after_test()
 
 
 func _fridge_or_drawer(_s: String, _q: String, options: Dictionary) -> Dictionary:

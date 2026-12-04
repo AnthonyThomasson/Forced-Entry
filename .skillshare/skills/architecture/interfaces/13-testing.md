@@ -23,7 +23,8 @@
       built with its doors unless the switch `worldgen.doors` (`WorldGenDoorConfig.enabled`) is off.
     - **Events:** `EventBus` and character signals (7, 10) feed its event log.
     - **Behaviour switches** set existing exported props and config-holder `static var`s by name, and an NPC's tunables by the indexed
-      path `tuning:<topic>:<name>` (7). A name the holder lacks fails the test. `Settings` (14) starts each test at defaults; these apply after, and all is restored. Examples:
+      path `tuning:<topic>:<name>` (7). A name the holder lacks fails the test. `Settings` (14) starts each test at defaults; these apply after,
+      all undone by the `StaticLedger` (11). E.g.
       `BloodConfig.enabled`, `PhysicsConfig.debris_enabled`, `audio.sound`.
     - **Perf replays:** the switch `testing.allocation_padding` (`AllocationPadding.enabled`) has `TestWorld.build` allocate loose nodes
       and physics RIDs first, shifting every instance id and RID; a catalog entry's `extra_switches` (name -> on, set by `TestSession`
@@ -44,7 +45,7 @@
       human-driven player walks on WASD or the test locks the camera.
     - **Pointer:** `Pointer.inject(screen)` (26) stands a screen point in for the mouse wherever its position is polled (the player's aim,
       the camera's look-ahead, the command menu's non-mouse fallback) until `Pointer.release()`, and never warps the real mouse; a test
-      re-injects each frame to hold a world point while the camera eases. `TestWorld.restore` releases it after each test.
+      re-injects each frame to hold a world point while the camera eases. The test's end releases it (11).
     - **Sandboxes** (`sandboxes/`) may draw through Art (12: `PixelCanvas`, `PixelArt.render_flat`) and render a sound with `SoundBank.recipe_for(profile)` / `SoundSynth.render(recipe, seed_value) ->
       AudioStreamWAV`, played on their own `AudioStreamPlayer2D` (not the `Sound` service, 16).
     - **Main ↔ Testing:** Main reaches Testing only by changing scene to `testing/test_browser.tscn`; the browser's Back returns

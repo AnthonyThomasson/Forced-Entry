@@ -1,9 +1,10 @@
 extends Node2D
 ## Testing domain: one test's live world, built from a TestSetup through the published interfaces
 ## only (WorldGen, the Objects factories, NavBuilder, the character scenes + controller contract) —
-## the same way main.gd composes a match. Freed between tests; `restore()` undoes the static-var
-## overrides, which outlive the scene. Each test starts on a settings sandbox: every `Settings`
-## static at its declared default (`SettingsSandbox`) with `path` on a scratch file.
+## the same way main.gd composes a match. Freed between tests; `restore()` runs the `StaticLedger`,
+## which holds what outlives the scene: the static overrides and each domain's own reset. Each test
+## starts on a settings sandbox: every `Settings` static at its declared default (`SettingsSandbox`)
+## with `path` on a scratch file.
 
 const ArenaBuilder = preload("res://scenes/testing/arena_builder.gd")
 const LayoutBuilder = preload("res://scenes/testing/layout_builder.gd")
@@ -54,8 +55,10 @@ var player_stack: Node:
 var actors: Dictionary = {}
 var objects: Dictionary = {}
 var vehicles: Dictionary = {}
-## Original values of overridden statics: `[script, prop, value]`.
-var _saved_statics: Array = []
+## Where the `StaticLedger` stood when this world was built (a test's own second world stands above
+## the first's entries), and whether this world armed it.
+var _ledger_mark := 0
+var _armed_ledger := false
 ## The overlay toggles (`show_<x>` -> on), given to every actor as it spawns and changed by
 ## `set_overlay`.
 var _overlay_flags: Dictionary = {}
@@ -78,6 +81,7 @@ func build(setup: TestSetup) -> void:
 	for switch_name in setup.switches:
 		if not TestSwitches.has(switch_name):
 			push_error("TestWorld: unknown switch '%s'" % switch_name)
+	_open_ledger()
 	_apply_statics(setup)
 	AllocationPadding.fill()
 	var world := setup.resolved_world()
@@ -210,19 +214,14 @@ func _build_squads(setup: TestSetup) -> void:
 	)
 
 
-## Undo every static override (call after freeing the world, or before rebuilding), release an
-## injected pointer (`Pointer.inject`) and zero the steering welds' counts (`NavSeams`), so no test
-## leaks one into the next.
+## Restore the `StaticLedger` (call after freeing the world, or before rebuilding): every override
+## and every registered reset since this world was built, so no test leaks into the next. A world
+## built beside another leaves the first's; one never built restores the whole ledger.
 func restore() -> void:
-	AllocationPadding.release()
-	Pointer.release()
-	FadedTwins.clear()
-	NavSeams.reset_counts()
-	_remove_settings_scratch()
-	for i in range(_saved_statics.size() - 1, -1, -1):
-		var s: Array = _saved_statics[i]
-		(s[0] as Script).set(s[1], s[2])
-	_saved_statics.clear()
+	StaticLedger.restore(_ledger_mark)
+	if _armed_ledger:
+		StaticLedger.disarm()
+		_armed_ledger = false
 
 
 ## The current per-NPC overlay flags (for the in-game toggle bar).
@@ -261,51 +260,46 @@ func squad(faction: StringName) -> Node:
 func _apply_statics(setup: TestSetup) -> void:
 	DirAccess.make_dir_recursive_absolute(settings_scratch().get_base_dir())
 	_remove_settings_scratch()  # a killed run's file, its process id reused
+	StaticLedger.on_restore(_remove_settings_scratch)
 	_reset_settings()
 	var switches := TestSwitches.with_defaults(setup.switches)
 	for switch_name in switches:
 		var on: bool = switches[switch_name]
 		for knob in TestSwitches.row(switch_name).get("static", []):
 			if knob.size() < 3:
-				_set_static(knob[0], knob[1], on)
+				StaticLedger.override(knob[0], knob[1], on)
 			elif not on:
-				_set_static(knob[0], knob[1], knob[2])
+				StaticLedger.override(knob[0], knob[1], knob[2])
 	for s in setup.statics:
-		_set_static(s[0], s[1], s[2])
+		StaticLedger.override(s[0], s[1], s[2])
 
 
 ## The settings sandbox: each static of `Settings`, found by reflection (`SettingsSandbox`), set to
-## its declared default, the path to the scratch file. Each goes through `_set_static`, so
-## `restore()` puts back what it replaced.
+## its declared default, the path to the scratch file. Each goes through the ledger, so `restore()`
+## puts back what it replaced.
 func _reset_settings() -> void:
 	var defaults := SettingsSandbox.defaults()
 	defaults["path"] = settings_scratch()
 	for prop: String in defaults:
-		_set_static(Settings, StringName(prop), defaults[prop])
+		StaticLedger.override(Settings, StringName(prop), defaults[prop])
 
 
 ## The settings file every test reads and writes instead of the live `user://settings.json` (one per
-## runner process, so shards do not meet), deleted when the test's statics are restored.
+## runner process, so shards do not meet), deleted when the ledger is restored.
 static func settings_scratch() -> String:
 	return SETTINGS_SCRATCH % OS.get_process_id()
 
 
 ## Delete the scratch settings file a test's `Settings.save` may have written.
-func _remove_settings_scratch() -> void:
+static func _remove_settings_scratch() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(settings_scratch()))
 
 
-## Set a static var, remembering its value for `restore()`. A name the script has no static var
-## by is an error (it fails the test), never a silent no-op: a renamed or moved tunable must not
-## leave a test passing on the default.
-func _set_static(script: Script, prop: StringName, value: Variant) -> void:
-	if not prop in script:
-		push_error(
-			"TestWorld: %s has no static var '%s'" % [script.resource_path.get_file(), prop]
-		)
-		return
-	_saved_statics.append([script, prop, script.get(prop)])
-	script.set(prop, value)
+## Arm the `StaticLedger` for this world: it records from here, and `restore` undoes from here.
+func _open_ledger() -> void:
+	_armed_ledger = not StaticLedger.is_armed()
+	StaticLedger.arm()
+	_ledger_mark = StaticLedger.mark()
 
 
 ## Build what the world stage stands on and return the match spec it is staged from. A house,

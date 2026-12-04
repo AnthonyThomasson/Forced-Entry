@@ -5,7 +5,7 @@ description: Use before planning any change or exploring the code, and to find w
 
 # Forced-Entry architecture
 
-A top-down Godot 4.4 demo: a pixel-art character in a procedurally furnished house lit at dusk, plus AI defenders and invaders. The code is **seventeen isolated domains**, one folder each under `scenes/`. Keep a change inside its domain; cross a boundary only through an interface below, and load its `domain-<name>` skill. `GLOSSARY.md` holds the terms.
+A top-down Godot 4.4 demo: a pixel-art character in a procedurally furnished house lit at dusk, plus AI defenders and invaders. The code is **seventeen isolated domains**, one folder each under `scenes/`. Keep a change inside its domain; cross a boundary only through an interface below; load its `domain-<name>` skill. `GLOSSARY.md` holds the terms.
 
 ## The seventeen domains
 
@@ -36,7 +36,7 @@ A folded sub-domain is a side file `<skill>/<name>.md`.
 
 ## The cross-domain interfaces
 
-Everything not listed here is private to its domain. A signature lives only in its `interfaces/` file; a domain skill names its interfaces by number.
+Everything not listed here is private to its domain. A signature lives only in its `interfaces/` file; a domain skill names them by number.
 
 1. **Main → World Generation** (through `MatchBuilder`). Read to generate a house or district, or use the catalogue and street: `interfaces/01-main-to-world-generation.md`
 2. **World Generation → Objects.** Read to spawn a piece, wall, floor, wear or decal: `interfaces/02-world-generation-to-objects.md`
@@ -48,7 +48,7 @@ Everything not listed here is private to its domain. A signature lives only in i
 8. **Interaction ↔ Character & Objects.** Read for object interactions: `interfaces/08-interaction.md`
 9. **Main / Testing / AI → Navigation.** Read to bake, query or path the nav map: `interfaces/09-navigation.md`
 10. **Any domain ↔ General (`EventBus`).** Read to post or listen to an event and for every topic's payload: `interfaces/10-eventbus.md`
-11. **General → every domain: shared ids and rules.** Read for `PhysicsLayers`, `GameClock`, `WeightedPick`, `MatchVerdict`, `BodyHeights`, `PlanSpace`: `interfaces/11-general-shared-ids-and-rules.md`
+11. **General → every domain: shared ids and rules.** Read for `PhysicsLayers`, `GameClock`, `WeightedPick`, `MatchVerdict`, `BodyHeights`, `PlanSpace`, `StaticLedger`: `interfaces/11-general-shared-ids-and-rules.md`
 12. **Objects / Character / Items / Vehicles / World Generation → Art.** Read to render pixel art, build 3D meshes or pre-warm district textures: `interfaces/12-art.md`
 13. **Testing → every domain.** Read for what a test world (house, arena or district) may build and call: `interfaces/13-testing.md`
 14. **Main → General settings, UI settings page.** Read for saved settings and key rebinding: `interfaces/14-settings.md`

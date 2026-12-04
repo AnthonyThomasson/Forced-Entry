@@ -6,7 +6,7 @@ class_name AllocationPadding extends RefCounted
 ## a match's bodies take) before it builds anything, so every id and RID the world then takes is
 ## shifted. Its only use is a test that plays a fight with and without it and
 ## compares the two (`perf/` fight fingerprints, perf-fingerprint.md). `release` frees all of it
-## (`TestWorld.restore`).
+## (`fill` registers it with the `StaticLedger`).
 
 ## Whether `TestWorld.build` pads (the switch's knob).
 static var enabled := false
@@ -24,6 +24,7 @@ static var _held_rids: Array[RID] = []
 static func fill() -> void:
 	if not enabled or not _held_nodes.is_empty():
 		return
+	StaticLedger.on_restore(release)
 	for i in nodes:
 		_held_nodes.append(Node2D.new() if i % 2 == 0 else Node.new())
 	for i in bodies:

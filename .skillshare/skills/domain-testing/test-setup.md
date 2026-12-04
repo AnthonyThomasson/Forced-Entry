@@ -48,7 +48,8 @@ only (the browser also calls it to list the switches).
   the first `player` actor); `TestWorld` watches it as `MatchBuilder.populate` watches the human, and a declared match with a human
   has its view from `populate`, not from here (`tests-vision.md`).
 - **Behaviour:** `switch(name, on)` (`test_switches.gd`) and `set_static(Class, prop, value)`. A prop the holder has no
-  static var for is an error that fails the test, never a no-op.
+  static var for is an error that fails the test, never a no-op. Mid-run: `StaticLedger.override(Class, prop, value)`
+  (the same list, the same error).
 - **Scripted Von:** `von_script(rules, latency_frames)` replaces the server with picks (first rule whose id is offered,
   else the first offered option), so an AI test needs no server and is deterministic; `latency_frames` holds each answer
   back to test what an NPC does while a decision is in flight. `von_down()` makes every decision fail (the hold-steady

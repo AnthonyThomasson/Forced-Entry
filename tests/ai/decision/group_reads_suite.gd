@@ -12,6 +12,7 @@ var _ledger: FakeLedger
 
 
 func before_test() -> void:
+	super.before_test()
 	_ledger = FakeLedger.new()
 	_reads = Reads.new()
 	_reads.ledger = _ledger

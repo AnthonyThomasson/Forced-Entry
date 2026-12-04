@@ -24,14 +24,19 @@ func _init() -> void:
 	TestBatch.native_suites[path] = not __is_skipped
 
 
-## gdUnit's per-test setup: what was logged before the test opens is a stray of the run.
+## gdUnit's per-test setup: what was logged before the test opens is a stray of the run, and what
+## the test overrides is recorded (`StaticLedger`).
 func before_test() -> void:
 	TestBatch.poll_strays()
+	StaticLedger.arm()
 
 
-## gdUnit's per-test teardown: once its teardown has logged, fails the test on any engine error
-## or warning logged while it ran (log_watch.gd).
+## gdUnit's per-test teardown: what the test changed through `StaticLedger` is restored, then, once
+## its teardown has logged, fails the test on any engine error or warning logged while it ran
+## (log_watch.gd). A suite with its own `before_test` or `after_test` calls these.
 func after_test() -> void:
+	StaticLedger.restore()
+	StaticLedger.disarm()
 	for i in SETTLE_FRAMES:
 		await get_tree().physics_frame
 	for e in TestBatch.watch().poll(true):

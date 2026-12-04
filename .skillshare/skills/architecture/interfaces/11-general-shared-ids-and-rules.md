@@ -44,6 +44,9 @@
 	  chest, hips; `SightRay`). The values are `BodyHeights.postures` (metres, tunable, `set_static`); the research is
 	  `docs/research/3d-cover-heights.md`. `height_share(posture)`: head top over the standing one's (the drawn scale). A bullet reads `posture.pose()`'s muzzle (a ducked body rises first: `posture.firing_pose`), the aim at a torso band and a hit's `zone_at`; sight the eye and `sight_points`; `BodyHeights.person_px` is
 	  its standing head top. Test: `tests/general/body_heights_test.gd`.
+    - `StaticLedger` (`general/static_ledger.gd`, statics): what a test changed. `override(target: Object, prop, value)`,
+	  `on_restore(reset: Callable)`, `mark() -> int`, `restore(since := 0)`, `arm()`, `disarm()`, `is_armed()`; it records
+	  only while Testing arms it (13). `domain-general` (`helpers.md`).
     - `PlanSpace` (`general/plan_space.gd`, static holder): the plan-space helper. A `Vector2` in the AI, world generation, navigation and most tests means plan space, the floor
 	  plan `(x, y)` = `(x, z)` on the 3D ground; `PlanSpace.lift(plan, height := 0.0) -> Vector3` is `(x, height, y) * RenderConfig.unit`, `plan_of(point) -> Vector2` and
 	  `height_of(point) -> float` undo it; `lift_transform(xf: Transform2D, height := 0.0) -> Transform3D` lifts a body's 2D transform (a turn of `a` is a turn of `-a` about up; a local `(x, y)` is the local `(x, 0, y)`) and

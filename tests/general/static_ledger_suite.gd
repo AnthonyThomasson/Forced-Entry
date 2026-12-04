@@ -1,0 +1,123 @@
+extends UnitSuite
+## Native unit suite for General's `StaticLedger`, architecture interface 11: the one list of what a
+## test changed. `UnitSuite` arms it before each case and restores it after; `override` sets any
+## object's property, `on_restore` registers a reset and `restore` undoes both.
+
+## What the first case of the pair found before it overrode anything.
+var _cap_was := 0
+var _blood_was := false
+## How often `_count_a_run` ran.
+var _method_runs := 0
+
+
+## First of an ordered pair (gdUnit runs a suite's cases in the order written): overrides left to
+## `UnitSuite.after_test`.
+func test_pair_1_leaves_its_overrides_to_the_suite() -> void:
+	_cap_was = Despawner.max_scene_objects
+	_blood_was = BloodConfig.enabled
+	StaticLedger.override(Despawner, &"max_scene_objects", _cap_was + 7)
+	StaticLedger.override(BloodConfig, &"enabled", not _blood_was)
+	assert_int(Despawner.max_scene_objects).is_equal(_cap_was + 7)
+	assert_bool(BloodConfig.enabled).is_equal(not _blood_was)
+
+
+## Second of the pair: the case before it left nothing behind.
+func test_pair_2_finds_them_undone() -> void:
+	assert_int(_cap_was).override_failure_message("premise: the first case ran").is_greater(0)
+	assert_int(Despawner.max_scene_objects).is_equal(_cap_was)
+	assert_bool(BloodConfig.enabled).is_equal(_blood_was)
+
+
+## Resets and overrides are one list, undone newest first: each reset sees what was overridden
+## before it was registered and nothing overridden after.
+func test_overrides_and_resets_are_undone_newest_first() -> void:
+	var cap_was := Despawner.max_scene_objects
+	var speed_was := Engine.time_scale
+	var seen: Array = []
+	var early := func() -> void: seen.append(["early", Despawner.max_scene_objects])
+	var late := func() -> void: seen.append(["late", Despawner.max_scene_objects])
+	StaticLedger.on_restore(early)
+	StaticLedger.override(Despawner, &"max_scene_objects", 7)
+	StaticLedger.on_restore(late)
+	StaticLedger.override(Despawner, &"max_scene_objects", 9)
+	StaticLedger.override(Engine, &"time_scale", speed_was + 0.5)
+	assert_float(Engine.time_scale).is_equal(speed_was + 0.5)
+	StaticLedger.restore()
+	assert_array(seen).is_equal([["late", 7], ["early", cap_was]])
+	assert_int(Despawner.max_scene_objects).is_equal(cap_was)
+	assert_float(Engine.time_scale).is_equal(speed_was)
+
+
+## A reset registered twice runs once, and a restore clears the list: the next runs nothing.
+func test_a_reset_registered_twice_runs_once() -> void:
+	var runs: Array = []
+	var once := func() -> void: runs.append(1)
+	StaticLedger.on_restore(once)
+	StaticLedger.on_restore(once)
+	StaticLedger.restore()
+	assert_int(runs.size()).is_equal(1)
+	StaticLedger.restore()
+	assert_int(runs.size()).is_equal(1)
+	StaticLedger.on_restore(once)
+	StaticLedger.restore()
+	assert_int(runs.size()).override_failure_message("registered again after a restore") \
+		.is_equal(2)
+
+
+## A method registers once too, however often it is named (a domain's static one: the harness pair
+## `static_ledger_b_test`).
+func test_a_method_named_twice_runs_once() -> void:
+	_method_runs = 0
+	StaticLedger.on_restore(_count_a_run)
+	StaticLedger.on_restore(_count_a_run)
+	StaticLedger.restore()
+	assert_int(_method_runs).is_equal(1)
+
+
+func _count_a_run() -> void:
+	_method_runs += 1
+
+
+## Disarmed, as in a match, the ledger records nothing: `override` only sets, and a reset is never
+## run.
+func test_disarmed_it_records_nothing() -> void:
+	var cap_was := Despawner.max_scene_objects
+	var runs: Array = []
+	StaticLedger.disarm()
+	StaticLedger.override(Despawner, &"max_scene_objects", 7)
+	StaticLedger.on_restore(func() -> void: runs.append(1))
+	StaticLedger.restore()
+	assert_int(Despawner.max_scene_objects).is_equal(7)
+	assert_array(runs).is_empty()
+	StaticLedger.override(Despawner, &"max_scene_objects", cap_was)
+
+
+## `restore` from a `mark` undoes what was listed after it and keeps the rest.
+func test_restore_from_a_mark_keeps_what_was_listed_before_it() -> void:
+	var cap_was := Despawner.max_scene_objects
+	var speed_was := Engine.time_scale
+	StaticLedger.override(Despawner, &"max_scene_objects", 7)
+	var since := StaticLedger.mark()
+	StaticLedger.override(Engine, &"time_scale", speed_was + 0.5)
+	StaticLedger.restore(since)
+	assert_float(Engine.time_scale).is_equal(speed_was)
+	assert_int(Despawner.max_scene_objects).is_equal(7)
+	StaticLedger.restore()
+	assert_int(Despawner.max_scene_objects).is_equal(cap_was)
+
+
+## Pointer registers its release where a point is injected.
+func test_an_injected_pointer_is_released() -> void:
+	var injected := Vector2(321.0, 123.0)
+	Pointer.inject(injected)
+	assert_vector(Pointer.screen_mouse(self)).is_equal(injected)
+	StaticLedger.restore()
+	assert_vector(Pointer.screen_mouse(self)).is_not_equal(injected)
+
+
+## FadedTwins registers its clear where a unit is held.
+func test_held_faded_twins_are_forgotten() -> void:
+	FadedTwins.hold(1, 0, Vector2.ZERO, Vector2.RIGHT, Vector2(10, 10))
+	assert_int(FadedTwins.count()).is_equal(1)
+	StaticLedger.restore()
+	assert_int(FadedTwins.count()).is_equal(0)

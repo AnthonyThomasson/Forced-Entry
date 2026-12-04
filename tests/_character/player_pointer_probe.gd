@@ -5,8 +5,9 @@ extends RefCounted
 ## world point is shown: the real mouse is not warped, so a windowed run's own mouse cannot override
 ## it. The test camera is still easing toward its framing and its zoom carries that point with it,
 ## so `aim` injects it again each frame until the aim is on it. The injection holds until
-## `TestWorld.restore` (or a `Pointer.release()`). An injected wheel or pan event carries a position
-## of its own (default (0, 0)), which `at` sets to the pointer's place.
+## the test ends (`Pointer.inject` registers its release with the `StaticLedger`) or until
+## `let_go`. An injected wheel or pan event carries a position of its own (default (0, 0)), which
+## `at` sets to the pointer's place.
 
 ## How many frames in a row the aim is on its point, and the screen point holds still, before `aim`
 ## returns: the camera's ease can carry the point through the target once, and the aim then drifts
@@ -46,6 +47,12 @@ static func aim(
 			return pointer
 	t.check(false, "the player aims at %s (aims at %s)" % [goal, you.movement.aim_point])
 	return pointer
+
+
+## Stop aiming, mid-test: the injection ends and the real mouse is read again. The end of a test
+## needs none.
+static func let_go() -> void:
+	Pointer.release()
 
 
 ## Put the wheel or pan event `event` at the screen point `pointer` (from `aim`).

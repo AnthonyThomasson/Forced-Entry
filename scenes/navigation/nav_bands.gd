@@ -30,8 +30,8 @@ const PROCESSORS_PER_THREAD := 3
 const ON_SEAM := 0.01
 
 ## How many bands are being baked at this moment (`bake`'s threads, every banded bake's together),
-## the most there have been at once since `most_at_once` was last set to 0 (a test or a guard reads
-## it), and the lock that guards both.
+## the most there have been at once since `most_at_once` was last set to 0 (`reset_counts`, or a
+## test's own override; a test or a guard reads it), and the lock that guards both.
 static var most_at_once := 0
 static var _baking := 0
 static var _gauge := Mutex.new()
@@ -101,8 +101,16 @@ static func helpers_for(wanted: int, bands: int, processors: int) -> int:
 	return clampi(mini(wanted, spare), 0, bands - 1)
 
 
+## Set `most_at_once` back to 0. A band's bake registers it with the `StaticLedger`.
+static func reset_counts() -> void:
+	_gauge.lock()
+	most_at_once = 0
+	_gauge.unlock()
+
+
 ## A band's bake begins on this thread: one more band is being baked.
 static func _band_begins() -> void:
+	StaticLedger.on_restore(reset_counts)
 	_gauge.lock()
 	_baking += 1
 	most_at_once = maxi(most_at_once, _baking)

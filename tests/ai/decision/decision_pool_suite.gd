@@ -34,6 +34,7 @@ var _shipped := {}
 
 
 func before_test() -> void:
+	super.before_test()
 	_shipped = Fakes.prices()
 	Fakes.whole_prices()
 	_next_base += 1000
@@ -54,6 +55,7 @@ func after_test() -> void:
 	DecisionBudget.frame_source = Callable()
 	DecisionBudget.reset()
 	Fakes.set_prices(_shipped)
+	await super.after_test()
 
 
 ## A job with a fake perception, planner and cadence of its own, on the same pool.

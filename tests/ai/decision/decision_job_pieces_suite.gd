@@ -27,6 +27,7 @@ var _shipped := {}
 
 
 func before_test() -> void:
+	super.before_test()
 	_shipped = Fakes.prices()
 	Fakes.whole_prices()
 	_next_base += 1000
@@ -47,6 +48,7 @@ func after_test() -> void:
 	DecisionBudget.frame_source = Callable()
 	DecisionBudget.reset()
 	Fakes.set_prices(_shipped)
+	await super.after_test()
 
 
 func test_the_throw_search_is_a_piece_between_the_refusal_and_the_walk() -> void:

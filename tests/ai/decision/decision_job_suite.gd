@@ -32,6 +32,7 @@ var _shipped := {}
 
 
 func before_test() -> void:
+	super.before_test()
 	_next_base += 1000
 	_frame = _next_base
 	DecisionBudget.frame_source = func() -> int: return _frame
@@ -57,6 +58,7 @@ func after_test() -> void:
 	DecisionBudget.frame_source = Callable()
 	DecisionBudget.reset()
 	Fakes.set_prices(_shipped)
+	await super.after_test()
 
 
 func _reads() -> Dictionary:

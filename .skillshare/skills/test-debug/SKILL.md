@@ -43,8 +43,8 @@ bundles in `user://test_failures/` and reports in `user://gdunit_reports/report_
   Series and p50s hide a per-frame stall. Add a trace of your own that prints, per frame, `movement.move_input`,
   `movement.run_input`, the destination, the body holding it and the rule that stopped it (a temporary trace, below). A frame with no step that no rule names is a code
   bug. A question to the user about the miss quotes the trace.
-- Passes alone, fails after another test: a leaked `static var`. Use `set_static` or a switch so it is restored; never assign
-  a config holder directly in a test.
+- Passes alone, fails after another test: a leaked `static var`. Use `set_static`, a switch or `StaticLedger.override` so it is
+  restored; never assign it directly in a test. State a domain makes: it registers its reset (`StaticLedger.on_restore`).
 - A failure the diff cannot reach (a test of a domain the change leaves untouched, or one failing on `main` too): rerun it
   alone, `--id=<id> --repeat=10`, report its `FLAKY` / `FAILING` line and `bundle:` path, and hand it to a ticket of its
   own. The change's work stays inside the change's domains.

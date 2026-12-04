@@ -3,6 +3,10 @@
 Static holders and small classes every domain may use; their signatures are architecture interface 11. Beside them in the file map:
 `PhysicsLayers` and `ViewLayers` (`SKILL.md`, "Shared ids").
 
+## StaticLedger
+
+`static_ledger.gd` (interface 11) is a list of undo callables. `override` sets a property of any object (a script's static, an autoload's property, `Engine`) and lists a put-back of the old value; a name the target has no property by is an error. `on_restore` lists a reset once however often (name a method: a lambda written anew is another). `restore` undoes both as one list, newest first, from a `mark()` (a world built beside another undoes only its own). It records only while armed: disarmed (every match) `override` just sets and `on_restore` does nothing, so no list grows. It is thread-safe (a bake's helper threads register). It lives in General because the domains that make the state register there and none may name Testing: `Pointer.inject` its `release`, `FadedTwins.hold` its `clear`, the `NavSeams`, `NavHoles` and `NavBands` counts their `reset_counts` at each bump; a reset must be safe to run twice. Tests: `tests/general/static_ledger_suite.gd`, `static_ledger_unknown_prop_test.gd`, `tests/navigation/nav_counts_ledger_suite.gd`, `seam_counts_reset_with_the_ledger_test.gd`.
+
 ## WeightedPick
 
 One `rng.randf()` over the total weight; each entry takes the next stretch. `strict` keeps each caller's edge behaviour: false, a roll on the end of a stretch takes that entry and one past them all takes the last; true, it takes the next entry and one past them all takes the first. The room dresser, room wear and street marks, the Lighting rhythms (not strict) and the Character's style (strict) draw through it. Test: `tests/general/weighted_pick_suite.gd`.

@@ -19,6 +19,7 @@ var _timeout_was := 0.0
 
 
 func before_test() -> void:
+	super.before_test()
 	_code = 200
 	_delay_ms = DELAY_MS
 	_timeout_was = VonBlockingAsk.timeout_s
@@ -30,6 +31,7 @@ func after_test() -> void:
 		_thread.wait_to_finish()
 		_thread = null
 	_server.stop()
+	await super.after_test()
 
 
 ## Serve ONE request on a thread: wait for it, answer after DELAY_MS with `_code` and `_reply`.
