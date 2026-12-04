@@ -81,7 +81,8 @@ static var tile_frames := 3
 ## bake and a lone house's are under the banding's area and have none.
 static var band_helpers := 1
 ## The helpers of a district's planning bake (a polygon of `NavSource.base`), the synchronous one's
-## (`NavWorld.add`, on the main thread) too: a thread to a band. The bands' work and the mesh are
+## (`NavWorld.add`, on the main thread) too: a thread to a band, as far as the machine's processors
+## allow (`NavBands.helpers_for`: all three from 12 up). The bands' work and the mesh are
 ## the same in any number of threads; the threads are what the bake takes of wall time. A district
 ## of angled lots and curbside parking (30 million px squared, four bands) took 131 ms for it in
 ## two threads, two bands one after another in each, and 73 ms in four (a 12-thread Mac;

@@ -52,7 +52,7 @@ back too and those queued behind the first back out. Of two with the same claim,
 
 Nothing holds a civilian for ever: one still within 30 px of a spot after `hold_cap` (20 s), whatever held it, turns
 back and for 4 s walks on regardless of who is in the way, pushing if it must. A crowd in a gap one body wide, not all
-of it standing each other off, can still take two such turns, about 40 s, to come apart.
+of it standing each other off, can still take such turns, up to about a minute, to come apart.
 
 Tests: `ai/civilian/civilian_steers_round_others`, `ai/civilian/civilian_passes_head_on_on_a_crossing`,
 `ai/civilian/civilian_turns_back_when_blocked`, `ai/civilian/civilian_pushes_no_one`,

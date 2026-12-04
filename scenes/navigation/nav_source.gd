@@ -30,7 +30,7 @@ const OBSTRUCTION_HEIGHT := 100.0
 const SOURCE_META := "nav_baked_source"
 const ORIGIN_META := "nav_baked_origin"
 ## What marks the polygon of a job of `base`, a district's planning bake when its floor is big
-## enough for bands: it has `NavBakeConfig.planning_band_helpers`, any other bake `band_helpers`.
+## enough for bands: it wants `NavBakeConfig.planning_band_helpers`, any other bake `band_helpers`.
 const PLANNING_META := "nav_planning_bake"
 ## The baker's contour error (cells): the most a hole's edge is moved by simplifying its outline.
 ## Not 1: at 1 a one-cell stair step of a hole's outline is no corner, which takes the district's
@@ -212,7 +212,8 @@ static func bake_polygon(
 	poly.set_meta(ORIGIN_META, origin)
 
 
-## The helper threads the bands of a bake into `poly` have (`PLANNING_META`).
+## The helper threads the bands of a bake into `poly` want (`PLANNING_META`; `NavBands.helpers_for`
+## caps them).
 static func _helpers_of(poly: NavigationPolygon) -> int:
 	if poly.has_meta(PLANNING_META):
 		return NavBakeConfig.planning_band_helpers

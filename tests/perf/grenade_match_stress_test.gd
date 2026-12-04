@@ -19,7 +19,8 @@ extends GameTest
 ## so every body a player would see is drawn. Headless measures the CPU only (the drawing calls
 ## included, not the GPU); `tools/run_tests.sh --windowed` measures the render too.
 ## The thrower, a puppet that does not die, waits far off again once its last grenade has left its
-## hand, so no later burst finds a body beside it that takes its fragments and never falls.
+## hand (its sixth `throw` event), so no later burst finds a body beside it that takes its
+## fragments and never falls. All six of its grenades are to go off near the fight (a premise).
 ## Bakes: on this district's floor (29.0 million px squared: seed 23, plan `garage_home`, with
 ## angled lots and parking lanes) the planning re-bakes, a thread to a band
 ## (`NavBakeConfig.planning_band_helpers`), are done in their 36 frames: none of 39 late in four
@@ -76,6 +77,10 @@ const P95_MS := 25.0
 const MAX_MS := 37.0
 ## Where the thrower waits: far off the house, before its first throw and after its last.
 const OFF := Vector2(-3000, -3000)
+## How near (px) a spot thrown at each of the puppet's grenades is to go off: a frag's blast radius
+## (`docs/grenades.md` G7), so it reaches the fighter it was thrown at. One let fly from `OFF` goes
+## off thousands of px away.
+const NEAR_FIGHT := Probe.BLAST_RADIUS
 
 
 func describe() -> Dictionary:
@@ -155,12 +160,16 @@ func _set_up(t: TestContext, characters: Array) -> bool:
 
 
 ## The per-frame script of the window: each `THROW_EVERY` frames the puppet picks the next of
-## `THROWS` (where it throws appended to `targets`) and clicks `CLICK_AFTER` frames later; the
-## turn after the last, its hand empty, it stands off again.
+## `THROWS` (where it throws appended to `targets`) and clicks `CLICK_AFTER` frames later; once the
+## last has left its hand (its sixth `throw` event) it stands off again.
 func _throws(t: TestContext, characters: Array, targets: Array) -> Callable:
+	var last_click := (THROWS.size() - 1) * THROW_EVERY + CLICK_AFTER
+	var state := { "off": false }
 	return func(i: int) -> void:
 		var k := int(i / float(THROW_EVERY))
-		if i == THROWS.size() * THROW_EVERY:
+		# the log is read through, so it is asked only from the last click until it has left
+		if not state["off"] and i > last_click and _thrown(t) >= THROWS.size():
+			state["off"] = true
 			t.actor(&"thrower").global_position = OFF
 			t.actor(&"thrower").movement.velocity = Vector2.ZERO
 		if k >= THROWS.size():
@@ -173,8 +182,16 @@ func _throws(t: TestContext, characters: Array, targets: Array) -> Callable:
 			t.puppet(&"thrower").shoot()
 
 
-## The premises on the window from `start` to `end` (s): all six of the puppet's `booms` inside it
-## (`targets` where it threw), and it running `AFTER_LAST_S` past the last.
+## How many grenades have left the thrower's hand.
+func _thrown(t: TestContext) -> int:
+	var thrower := t.actor(&"thrower")
+	var own := func(d: Dictionary) -> bool: return d.get("attacker") == thrower
+	return t.events_of(&"throw", own).size()
+
+
+## The premises on the window from `start` to `end` (s): all six of the puppet's `booms` inside it,
+## each near the fight (`NEAR_FIGHT` of a spot of `targets`, where it threw), and the window running
+## `AFTER_LAST_S` past the last.
 func _window_holds_bursts(
 	t: TestContext,
 	booms: Array,
@@ -185,16 +202,27 @@ func _window_holds_bursts(
 	var last := -INF
 	for b: Dictionary in booms:
 		last = maxf(last, float(b["time"]))
+	var near: Array = booms.filter(
+		func(b: Dictionary) -> bool: return _near_fight(b["data"]["position"], targets),
+	)
 	if not t.require(
-			booms.size() == THROWS.size(),
-			"all six grenades went off inside the window (%d bursts; thrown at %s)"
-				% [booms.size(), str(targets)],
+			booms.size() == THROWS.size() and near.size() == THROWS.size(),
+			"all six grenades went off inside the window, near the fight (%d bursts at %s; "
+				% [booms.size(), str(booms.map(func(b): return b["data"]["position"].round()))]
+				+ "thrown at %s)" % str(targets),
 	):
 		return false
 	return t.require(
 			end - last >= AFTER_LAST_S - 0.05,
 			"the window runs %.1f s past the last burst (%.2f s after the first throw)"
 				% [end - last, last - start],
+	)
+
+
+## Whether a burst at `at` is within `NEAR_FIGHT` of one of the spots thrown at (`targets`).
+func _near_fight(at: Vector2, targets: Array) -> bool:
+	return targets.any(
+		func(target: Vector2) -> bool: return target.distance_to(at) <= NEAR_FIGHT,
 	)
 
 

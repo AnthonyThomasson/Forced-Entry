@@ -18,10 +18,14 @@ class_name NavBands extends RefCounted
 ## `navigation/bands_weld_the_floor`.
 
 ## A floor larger than this (px squared) is baked in bands of about this area. A district's floor
-## is 10 to 17 million, a house's and the planning ring's under 3.
+## is 12.8 to 35.6 million (12.8 to 26.0 without curbside parking), a house's and the planning
+## ring's under 3.
 const BAND_AREA := 6.0e6
 ## The most bands one floor is cut into.
 const MAX_BANDS := 4
+## A bake of bands takes at most one thread for every this many of the machine's processors: the
+## rest are the main thread's, the other bakes' and the engine's.
+const PROCESSORS_PER_THREAD := 3
 ## How near (px) to a seam's line a vertex lies to be on it.
 const ON_SEAM := 0.01
 
@@ -51,9 +55,9 @@ static func lines_of(box: AABB, count: int) -> PackedFloat64Array:
 ## `box` baked in `count` bands: each band's box is given to `bake_one` (it returns `{ vertices,
 ## polygons }`, a band's mesh: vertices on the plan and merged polygons) and the bands are
 ## welded (`join`). The calling thread takes bands one after another, and so do the bake's own
-## helper threads, `helpers` of them (fewer than the bands leave): threads of
-## the game's own and not pool tasks, which would wait behind the few places `NavTurns` counts (a
-## bake already holds one of those) or, as high-priority ones, starve the steering tiles' tasks.
+## helper threads, as many of the `helpers` it wants as `helpers_for` gives this machine: threads
+## of the game's own and not pool tasks, which would wait behind the few places `NavTurns` counts
+## (a bake already holds one of those) or, as high-priority ones, starve the steering tiles' tasks.
 static func bake(box: AABB, count: int, helpers: int, bake_one: Callable) -> Dictionary:
 	var lines := lines_of(box, count)
 	var parts: Array = []
@@ -78,7 +82,7 @@ static func bake(box: AABB, count: int, helpers: int, bake_one: Callable) -> Dic
 			parts[i] = made
 			lock.unlock()
 	var threads: Array[Thread] = []
-	for k in clampi(helpers, 0, count - 1):
+	for k in helpers_for(helpers, count, OS.get_processor_count()):
 		var helper := Thread.new()
 		helper.start(work, Thread.PRIORITY_LOW)
 		threads.append(helper)
@@ -86,6 +90,15 @@ static func bake(box: AABB, count: int, helpers: int, bake_one: Callable) -> Dic
 	for helper in threads:
 		helper.wait_to_finish()
 	return join(parts, lines)
+
+
+## The helper threads a bake of `bands` bands that wants `wanted` of them has on a machine of
+## `processors` threads: no more than the bands leave beside the bake's own thread, and no more
+## than make its threads one for every `PROCESSORS_PER_THREAD` processors, though a bake that
+## wants a helper has one on any machine. Test: `navigation/band_helpers_suite`.
+static func helpers_for(wanted: int, bands: int, processors: int) -> int:
+	var spare := maxi(floori(processors / float(PROCESSORS_PER_THREAD)) - 1, 1)
+	return clampi(mini(wanted, spare), 0, bands - 1)
 
 
 ## A band's bake begins on this thread: one more band is being baked.

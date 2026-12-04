@@ -21,7 +21,7 @@ Tests: `worldgen/district_lots` (2 or 3 lots over a sweep of seeds, one per bloc
 `ai/civilian/civilian_hides_in_a_tower`, `ai/civilian/civilian_flees_away_from_a_shot`,
 `ai/civilian/civilian_match_start_seed_98`, `ai/civilian/civilian_never_runs_past_the_shooter`,
 `ai/civilian/civilian_leaves_a_sealed_pocket`, `ai/civilian/civilian_turns_from_a_shot_ahead`,
-`lighting/light_3d_dusk_and_sky` (the last eight run with lots off: their pinned worlds are as before).
+`lighting/light_3d_dusk_and_sky` (the last eight run with lots off: their pinned places are those of a district without lots).
 
 **P2. Where.** Per lot the seed picks one position: **a** beside the tower, on either side, aisle parallel to the front street with
 one row of nose-in bays behind it; **b** beside the tower, aisle running from the front street into the block with a row of
@@ -117,7 +117,7 @@ other draw shifts and a seed reproduces every choice: **none** (the road as it w
 one 0.3, both 0.15, cut-in 0.2). An outer road (the first and last of its axis) has a sidewalk on its block's side only: it
 never draws both and parks on that side. A sweep of seeds draws all four options. `WorldGenCurbConfig.enabled` (test switch
 `worldgen.curbs`) turns it off: a district is then built exactly as before (the layout of every pinned seed digests as it did).
-The worlds pinned to a layout run with it off.
+A world pinned to a layout the curbs would change runs with it off.
 Tests: `worldgen/district_curbs` (the same choices twice, all four options in about their weights, outer roads, the pre-#297 layout
 digests with curbs off, no other draw shifted, a road tile's mark key and glyphs as with curbs off).
 
@@ -199,8 +199,8 @@ Tests: the district perf tests (`tools/run_tests.sh --domain=perf`), the civilia
 `WorldGenLotConfig.angle_weights`: **straight** (90 degrees to the aisle, nose-in) 2, **45** 1, **60** 1. It shifts no other draw, so a
 straight lot is exactly as P2 to P8 describe, and positions a, b and c may each be angled. A seed reproduces the layout. Test switch
 `worldgen.lot_angles` (`WorldGenLotConfig.angles`) forces every lot straight, for a test whose seeded world must stay as it was:
-`navigation/bands_weld_the_floor_seed_1`, `_seed_7` and `_seed_23` (their angled lots break a check on the bands' weld, a bake
-problem; #323 tracks the weld at these seeds), `perf/match_civilians_stress` (with angled lots and curbside parking together two
+`navigation/bands_weld_the_floor_seed_23` (with its angled lots a seam crossing's detour passes the sweep's slack, a bake
+problem; #323 tracks the weld), `perf/match_civilians_stress` (with angled lots and curbside parking together two
 of its defenders freeze on the way to their ambush post and no shot opens the window, #328; no guard measures 100 civilians in an
 angled district), and `civilian_with_no_way_out_leaves_routes_to_others`, `civilian_flees_a_shot_walking_out` and
 `civilian_walks_again_after_quiet` (the shared `Walk.SEED` world, with curbs off too).

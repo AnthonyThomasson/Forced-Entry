@@ -22,13 +22,6 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.SEED, Walk.PLAN)
-	# Pinned to the district without curbside parking. With it two assertions fail ("it runs again",
-	# "and crouches again"): the civilian never flees again from the second shot. The coordinates
-	# above are absolute on seed 23's layout, and curb bays moved the lamps and clutter on the
-	# sidewalks they stand along (the bays have no collider, and without their keepouts the test
-	# passes), so the fixed shot and hiding places no longer fit. That is the layout's sensitivity
-	# to a fixed place, not a proven fault of the civilian's AI.
-	s.switch(&"worldgen.curbs", false)
 	s.von_down()
 	s.actor(&"civ", &"civilian", START)
 	s.actor(&"first", &"puppet", FIRST, { "start_slot": 3 })
