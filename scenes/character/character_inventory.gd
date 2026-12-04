@@ -109,11 +109,11 @@ func throw_release_offset(slot := -1) -> Vector2:
 ## the lowest slot holding something that does; -1 with none.
 func gun_slot() -> int:
 	var held := current_item()
-	if held != null and held.ammo.capacity() >= 0:
+	if held != null and held.takes_ammo():
 		return _current_slot
 	var best := -1
 	for slot: int in _items:
-		if _items[slot].ammo.capacity() >= 0 and (best < 0 or slot < best):
+		if _items[slot].takes_ammo() and (best < 0 or slot < best):
 			best = slot
 	return best
 
@@ -155,10 +155,10 @@ func tick(delta: float) -> void:
 	for slot: int in _items.keys():
 		var item: Item = _items[slot]
 		item.tick(delta)
-		if item.uses_left() == 0:
+		if item.is_depleted():
 			_items.erase(slot)
 			emptied = emptied or slot == _current_slot
-		elif item.ammo.capacity() >= 0 and (gun < 0 or slot < gun):
+		elif item.takes_ammo() and (gun < 0 or slot < gun):
 			gun = slot
 	if not emptied:
 		return
@@ -180,5 +180,5 @@ func drop_held(momentum: Vector2) -> void:
 	var rng := WorldRng.of(character)
 	var toss := (Vector2.from_angle(rng.randf() * TAU) * CharacterRagdollFallConfig.drop_toss
 			* rng.randf_range(0.5, 1.0))
-	if item.drop(character, momentum + toss):
+	if item.drop(character.item_user, momentum + toss):
 		_items.erase(_current_slot)

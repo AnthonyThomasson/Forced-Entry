@@ -15,7 +15,7 @@ A painter's options carry the look as an int (`opts.look`, `PixelArt.handle`, re
 
 ## Gun art
 
-The painters draw in the canonical frame (muzzle toward +y, butt at y = 0) and scale from `c.w` / `c.h`; the 3D render stands the flat render up (below). Hand 0 is the weapon hand. Firing calls `user.weapon.kick(weapon_hand(), recoil)`; the supporting hand follows by its stance's `recoil_share`. A gun raised off a wall is pitched by `GunArt.held_lift` (`RAISED_LENGTH`: the foreshortened barrel length at full raise).
+The painters draw in the canonical frame (muzzle toward +y, butt at y = 0) and scale from `c.w` / `c.h`; the 3D render stands the flat render up (below). Hand 0 is the weapon hand. Firing calls `user.recoil(weapon_hand(), strength)` (a character's: `weapon.kick`); the supporting hand follows by its stance's `recoil_share`. A gun raised off a wall is pitched by `GunArt.held_lift` (`RAISED_LENGTH`: the foreshortened barrel length at full raise).
 
 ## Prepainting
 

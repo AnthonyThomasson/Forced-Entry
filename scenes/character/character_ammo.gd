@@ -38,7 +38,7 @@ func reload() -> void:
 			or character.movement.is_running()
 			or is_reloading()
 			or item == null
-			or not item.ammo.can_reload(character)):
+			or not item.ammo.can_reload(character.item_user)):
 		return
 	_reloading_item = item
 	_reload_left = item.ammo.reload_time()
@@ -54,7 +54,7 @@ func is_reloading() -> bool:
 ## Whether a reload of the item in `slot` (the held one by default) would add rounds right now.
 func can_reload(slot := -1) -> bool:
 	var item: Item = character.inventory.item_in(slot)
-	return item != null and not is_reloading() and item.ammo.can_reload(character)
+	return item != null and not is_reloading() and item.ammo.can_reload(character.item_user)
 
 
 ## How many spare magazines are carried.
@@ -112,7 +112,7 @@ func update(delta: float) -> void:
 		return
 	var item := _reloading_item
 	cancel()
-	item.ammo.finish_reload(character)
+	item.ammo.finish_reload(character.item_user)
 	_post(item, &"done")
 
 

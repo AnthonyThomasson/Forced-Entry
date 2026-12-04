@@ -1,7 +1,8 @@
 extends Node2D
 ## Character domain: a generic top-down character. It owns its aim-based "facing" and the push
 ## contract, and holds a typed component per topic (`health`, `movement`, `posture`, `inventory`,
-## `weapon` and its `weapon.ammo`, `stun`, `use`, `anatomy`, `wardrobe`).
+## `weapon` and its `weapon.ammo`, `stun`, `use`, `anatomy`, `wardrobe`). The items it holds see it
+## as its `item_user`.
 ## It reads its intent from a pluggable controller child (any node with a
 ## `control(character, delta)` method): the controller writes `movement.move_input` /
 ## `movement.aim_point` and calls `weapon.melee` / `weapon.shoot` / `inventory.select_slot`. The 3D
@@ -41,6 +42,9 @@ var inventory := CharacterInventory.new(self)
 ## The held item's use: firing, melee, the raise, recoil and aim, and its magazines and reload
 ## (`character_weapon.gd`).
 var weapon := CharacterWeapon.new(self)
+## The character as the items it holds see it, handed to every item call that takes a user
+## (`character_item_user.gd`, Items' `ItemUser`).
+var item_user := CharacterItemUser.new(self)
 ## The stun (a grenade's flash and bang; `take_stun`; `character_stun.gd`).
 var stun := CharacterStun.new(self)
 ## What occupies the body: an object interaction, a vehicle ride, and the collision exceptions
@@ -166,7 +170,7 @@ func _post_melee_hit(hand: int, body: Node, damage: float) -> void:
 	})
 
 
-# --- Item-facing API (what an Item may call on its user) --------------------------------
+# --- The world and the shot report (`item_user` forwards both) ---------------------------
 
 
 ## The scene node transient projectiles/casings/debris spawn into (world space, not under us).
@@ -174,7 +178,7 @@ func world_root() -> Node:
 	return get_parent()
 
 
-## An item forwards a projectile hit here so the character can surface it (HUD).
+## A projectile hit of a held item arrives here so the character can surface it (HUD).
 func report_shot(body: Node, damage: float) -> void:
 	hit_landed.emit(body, damage, -1)
 

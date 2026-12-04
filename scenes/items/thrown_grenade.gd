@@ -95,7 +95,7 @@ static func spawn(throw: GrenadeThrow, parent: Node) -> ThrownGrenade:
 	var node := ThrownGrenade.new()
 	node.name = "Thrown%s" % throw.kind.capitalize()
 	node.kind = throw.kind
-	node.thrower = throw.thrower
+	node.thrower = throw.thrower.body() if throw.thrower != null else null
 	node.item = ItemRegistry.create(int(row.get("slot", -1)), 1)
 	node.item.art.style = throw.style
 	node._row = row.duplicate()

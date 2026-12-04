@@ -3,7 +3,7 @@ class_name GrenadeItem extends Item
 ## driven by its row in `GrenadeConfig` (docs/grenades.md G1 to G6). It is a *count* carried in its
 ## slot (`uses_left()`), spent one per throw: left-click (`secondary`) starts a throw, the arm is
 ## drawn back in the `throw` stance for `windup` seconds (counted in `tick`), and then the grenade
-## leaves the hand as a `ThrownGrenade` flying to the character's `weapon.aim_target()`. The fuse
+## leaves the hand as a `ThrownGrenade` flying to its user's `aim_target()`. The fuse
 ## starts on release; there is no cooking. A character that dies, or puts the grenade away, during
 ## the wind-up throws nothing. When the last one is thrown the character empties the slot
 ## (`Character`). It is drawn by its `art` part (`GrenadeArt`), in its weapon style by the row's
@@ -17,7 +17,7 @@ var count := 1
 ## Seconds until the grenade leaves the hand; negative = no throw under way.
 var _windup_left := -1.0
 ## Who is winding up.
-var _user: Node
+var _user: ItemUser
 
 
 func _init(id: StringName) -> void:
@@ -70,7 +70,7 @@ func is_winding_up() -> bool:
 
 ## LMB: start a throw. Nothing with none left or while one is already under way. True when a throw
 ## began.
-func secondary(user: Node2D) -> bool:
+func secondary(user: ItemUser) -> bool:
 	if count <= 0 or is_winding_up():
 		return false
 	_user = user
@@ -84,9 +84,7 @@ func secondary(user: Node2D) -> bool:
 func tick(delta: float) -> void:
 	if not is_winding_up():
 		return
-	if (not is_instance_valid(_user)
-			or _user.health.is_dead
-			or _user.inventory.current_item() != self):
+	if not is_instance_valid(_user.body()) or _user.is_dead() or _user.held_item() != self:
 		_windup_left = -1.0
 		return
 	_windup_left -= delta
@@ -100,16 +98,16 @@ func _release() -> void:
 	var user := _user
 	_windup_left = -1.0
 	_user = null
-	var from: Vector2 = user.anatomy.hands.world(weapon_hand())
-	var world: Node = user.world_root()
+	var from := user.hand_world(weapon_hand())
+	var world := user.world_root()
 	count -= 1
 	var throw := GrenadeThrow.new()
 	throw.kind = kind
 	throw.from = from
-	throw.release = BodyHeights.release(user.posture.pose())
-	throw.to = user.weapon.aim_target()
+	throw.release = BodyHeights.release(user.pose())
+	throw.to = user.aim_target()
 	throw.thrower = user
 	throw.style = art.style
 	ThrownGrenade.spawn(throw, world)
-	GrenadeSpoon.pop(from, (user.weapon.aim_target() - from).angle(), world)
-	EventBus.post(&"throw", { "position": from, "kind": kind, "attacker": user })
+	GrenadeSpoon.pop(from, (user.aim_target() - from).angle(), world)
+	EventBus.post(&"throw", { "position": from, "kind": kind, "attacker": user.body() })

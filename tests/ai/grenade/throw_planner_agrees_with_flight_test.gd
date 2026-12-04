@@ -110,7 +110,7 @@ func _throw(t: TestContext, thrower: Node, from: Vector2, to: Vector2) -> Vector
 	throw.from = from
 	throw.release = BodyHeights.release(BodyHeights.STAND)
 	throw.to = to
-	throw.thrower = thrower
+	throw.thrower = thrower.item_user
 	ThrownGrenade.spawn(throw, thrower.world_root())
 	var flight := await Probe.track(t, 4.0)
 	if flight.is_empty():

@@ -27,11 +27,11 @@ func reload_time() -> float:
 
 ## Whether reloading would change anything: a carried magazine fuller than what is loaded. Default:
 ## no.
-func can_reload(_user: Node2D) -> bool:
+func can_reload(_user: ItemUser) -> bool:
 	return false
 
 
-## The reload time is up: swap the loaded magazine for a carried one (through the character's
-## `weapon.ammo.best_magazine` / `take_magazine` / `stow_magazine`). Default: nothing.
-func finish_reload(_user: Node2D) -> void:
+## The reload time is up: swap the loaded magazine for a carried one (through the user's
+## `magazines`). Default: nothing.
+func finish_reload(_user: ItemUser) -> void:
 	pass

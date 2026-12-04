@@ -254,12 +254,10 @@ static func flight_for(
 
 ## The bodies a throw by `thrower` passes just after the release: its own twin (none for a thrower
 ## with none, or outside a world with a twin space).
-static func passed_by(thrower: Node) -> Array[RID]:
-	if thrower == null or not thrower.has_method(&"world_root"):
-		return NOBODY
-	var world: Node = thrower.world_root()
+static func passed_by(thrower: ItemUser) -> Array[RID]:
+	var world: Node = thrower.world_root() if thrower != null else null
 	var twins := world.get_node_or_null(^"Twins") as TwinSpace if world != null else null
-	var twin := twins.twin_of(thrower) as CollisionObject3D if twins != null else null
+	var twin := twins.twin_of(thrower.body()) as CollisionObject3D if twins != null else null
 	if twin == null:
 		return NOBODY
 	var out: Array[RID] = [twin.get_rid()]

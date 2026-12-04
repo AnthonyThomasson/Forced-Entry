@@ -32,18 +32,18 @@ func reload_time() -> float:
 
 
 ## A carried magazine holds more rounds than the one loaded.
-func can_reload(user: Node2D) -> bool:
-	var best: Magazine = user.weapon.ammo.best_magazine(gun)
+func can_reload(user: ItemUser) -> bool:
+	var best := user.magazines.best_magazine(gun)
 	return best != null and best.rounds > rounds_loaded()
 
 
 ## Seat the fullest carried magazine; the one it replaces goes back into the carried store unless it
 ## is empty (nothing refills a magazine, so an empty one is dropped).
-func finish_reload(user: Node2D) -> void:
-	var fresh: Magazine = user.weapon.ammo.take_magazine(gun)
+func finish_reload(user: ItemUser) -> void:
+	var fresh := user.magazines.take_magazine(gun)
 	if fresh == null:
 		return
 	var spent := magazine
 	magazine = fresh
 	if spent != null and spent.rounds > 0:
-		user.weapon.ammo.stow_magazine(spent)
+		user.magazines.stow_magazine(spent)

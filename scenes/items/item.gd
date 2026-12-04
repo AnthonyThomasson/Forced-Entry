@@ -3,14 +3,9 @@ class_name Item extends RefCounted
 ## behaviour + a little state (e.g. which fist punches next); it owns what the primary (F) and
 ## secondary (LMB) actions do, how each hand is held, and what it leaves behind when its user dies
 ## (drop); how it is drawn is its `art` part.
-## The character calls into these; an Item talks back only through the small character API
-## (facing, weapon.facing(), weapon.raise(), anatomy.hands.punch(), anatomy.hands.punch_amount(),
-## weapon.kick(), anatomy.hands.hand_position(), anatomy.hands.world(), weapon.muzzle_origin(),
-## world_root(), report_shot(), weapon.aim_target(), weapon.aim_sway(), weapon.one_handed(),
-## weapon.shot_direction(), weapon.muzzle_height(), weapon.aim_height(), weapon.aim_sway_lift(),
-## current_item(), posture.pose(), and for its `ammo` part's reload weapon.ammo.best_magazine() /
-## weapon.ammo.take_magazine() / weapon.ammo.stow_magazine()), so Items and the Character are
-## otherwise independent.
+## The character calls into these; an Item talks back only through the `ItemUser` it is handed (and
+## its `ammo` part's reload through `ItemUser.magazines`), so Items and the Character are otherwise
+## independent.
 
 ## Shown in the HUD.
 var display_name := "Item"
@@ -46,13 +41,13 @@ func hand_stance(_hand: int) -> StringName:
 
 
 ## Primary action (F). Default: nothing (unarmed).
-func primary(_user: Node2D) -> void:
+func primary(_user: ItemUser) -> void:
 	pass
 
 
 ## Secondary action (left-click); true when it did something (a gun: a round left the barrel).
 ## Default: nothing.
-func secondary(_user: Node2D) -> bool:
+func secondary(_user: ItemUser) -> bool:
 	return false
 
 
@@ -121,6 +116,21 @@ func uses_left() -> int:
 	return -1
 
 
+## Whether it is a gun: it has a `gun_id()`.
+func is_gun() -> bool:
+	return gun_id() != &""
+
+
+## Whether it is loaded with ammo (a gun, loaded or not): its `ammo` part has a capacity.
+func takes_ammo() -> bool:
+	return ammo.capacity() >= 0
+
+
+## Whether it is used up: a counted item (a grenade) with no uses left.
+func is_depleted() -> bool:
+	return uses_left() == 0
+
+
 ## Whether the item is thrown rather than fired or swung (a grenade). Default: no.
 func is_throwable() -> bool:
 	return false
@@ -136,5 +146,5 @@ func throw_stats() -> Dictionary:
 
 ## Let go of the item into the world (its user has died), flying off at `velocity`; returns the
 ## dropped node, or null when nothing is left behind (the default).
-func drop(_user: Node2D, _velocity: Vector2) -> Node2D:
+func drop(_user: ItemUser, _velocity: Vector2) -> Node2D:
 	return null
