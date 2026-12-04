@@ -170,7 +170,7 @@ func _post_melee_hit(hand: int, body: Node, damage: float) -> void:
 	})
 
 
-# --- The world and the shot report (`item_user` forwards both) ---------------------------
+# --- World and shot report (`item_user` forwards both; the AI reads `world_root` too) -------
 
 
 ## The scene node transient projectiles/casings/debris spawn into (world space, not under us).
