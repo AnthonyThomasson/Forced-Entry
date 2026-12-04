@@ -254,8 +254,8 @@ func confinement() -> RefCounted:
 	return _confinement
 
 
-## Read-only: the decision's context (null in a hand-made snapshot). A test sets one up through it
-## (poisoned rooms, no tactics cache).
+## The decision's context (null in a hand-made snapshot). The other views are read only;
+## `context()` is also where a test sets a decision up (poisoned rooms, no tactics cache).
 func context() -> DecisionContext:
 	return _ctx
 
@@ -513,10 +513,11 @@ func _keep_group(name: String, id: int, out: Dictionary) -> void:
 	_built.append("%s:%d" % [name, id])
 
 
-## Keep the answer of the throw search: the `grenade_ready` fact, and in the decision's throw memo
-## the source it found a throw at (`found`: a hostile's id, `GLOBAL` the shots' origin,
-## `ThrowSearch.NO_SOURCE` none), the one the throws are built for ahead of the walk, and the
-## sources it went through before it (`passed`), at which it found none.
+## Keep the answer of the throw search: the `grenade_ready` fact (`found`), and in the decision's
+## throw memo `source`, the one the throws are built for ahead of the walk (the hostile's id, or
+## `GLOBAL` the shots' origin, it found a throw at; `ThrowSearch.NO_SOURCE` with none found, or one
+## found in a group already built), and `passed`, the sources it went through before that throw, at
+## which it found none ([] with none found).
 func _keep_answer(found: bool, source: int, passed: Array) -> void:
 	_facts["grenade_ready"] = found
 	var memo := _ctx.caches.throw_memo

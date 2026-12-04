@@ -132,13 +132,14 @@ func _walk(t: TestContext, planner: Object, snap: Snapshot) -> int:
 	return stalls
 
 
-## The root's groups and the throw search, the throws it found left unbuilt: `prepare`'s steps, left
-## as the search has answered (the step that ends it may begin the grenade group, which is not
-## stored until its own steps run).
+## The root's groups and the throw search, the throws it found left unbuilt: `prepare`'s steps,
+## stopped once the search has answered. A search that ends in a step stops them before the grenade
+## group is begun; one that `next_kind()` ends with free work may begin it, and it is not stored
+## until its own steps run.
 func _search(snap: Snapshot) -> void:
 	var steps: RefCounted = snap.prepare(true)
 	var guard := 0
-	while guard < 500:
+	while guard < 500 and not snap.facts().has("grenade_ready"):
 		var kind: int = steps.next_kind()
 		if kind == PrepareSteps.Kind.DONE or snap.facts().has("grenade_ready"):
 			return

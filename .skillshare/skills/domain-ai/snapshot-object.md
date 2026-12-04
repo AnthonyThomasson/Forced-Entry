@@ -6,7 +6,7 @@ Side file of `snapshot.md`: what `build()` / `sense()` return, how it is read, a
 
 It owns one decision's `facts`, global `sections`, each analysed hostile's sections, option groups (a hostile's under `options()["per_target"][id]`), gun name and frozen confinement, and what the rest is built over: the context, the analysed targets and whether a stun can be thrown. `AgentSnapshot` builds it; a test hand-makes one with `Snapshot.new(parts)` (any of `facts`, `sections`, `sections_per_target`, `options`, `gun`, `confinement`), which holds only what it is given.
 
-What a walk rarely reads is built when first read: the snapshot has its own builder, `SnapshotDemand` (`snapshot-demand.md`), return the value and keeps it. Eager or lazy is private, and only `Snapshot` makes or reaches the builder, over a `SnapshotAuthors` record (`snapshot_authors.gd`: the options, sections and throws authors, the claim ledger, the tactics; `AgentSnapshot.setup()` fills one for all its snapshots).
+What a walk rarely reads is built when first read: the snapshot asks its own builder, `SnapshotDemand` (`snapshot-demand.md`), for the value and keeps it. Eager or lazy is private, and only `Snapshot` makes or reaches the builder, over a `SnapshotAuthors` record (`snapshot_authors.gd`: the options, sections and throws authors, the claim ledger, the tactics; `AgentSnapshot.setup()` fills one for all its snapshots).
 
 | Call | What it does |
 |---|---|
@@ -19,7 +19,7 @@ What a walk rarely reads is built when first read: the snapshot has its own buil
 | `reread(callouts)` | the radio read again, below |
 | `refuse(confinement)` | an order that cannot be carried out: fact `ordered` false, and `confinement` replaces the frozen copy |
 
-The planner reads through `fact`, `group`, `section`, `gun()` and `confinement()`; the job changes a built snapshot only through these methods. The views `facts()`, `sections()`, `sections_per_target()`, `analysed()`, `options()`, `gun()`, `confinement()`, `context()`, `targets()` (each analysed hostile's `{ t, a }`) and `built()` (the groups built on demand) show what is held now, for the equality tests, `ZoneList` and the debug reads. They hand out the snapshot's own objects: read only (a test sets a decision up through `context()`: poisoned rooms, no tactics cache). Tests read a snapshot through them, never its builder.
+The planner reads through `fact`, `group`, `section`, `gun()` and `confinement()`; the job changes a built snapshot only through these methods. The views `facts()`, `sections()`, `sections_per_target()`, `analysed()`, `options()`, `gun()`, `confinement()`, `context()`, `targets()` (each analysed hostile's `{ t, a }`) and `built()` (the groups built on demand) show what is held now, for the equality tests, `ZoneList` and the debug reads. They hand out the snapshot's own objects. The others are read only; `context()` is also where a test sets a decision up (poisoned rooms, no tactics cache). Tests read a snapshot through them, never its builder.
 
 ## The stall (`arm`, `missing`)
 
