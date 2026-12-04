@@ -18,8 +18,8 @@ class_name NavBands extends RefCounted
 ## `navigation/bands_weld_the_floor`.
 
 ## A floor larger than this (px squared) is baked in bands of about this area. A district's floor
-## is 12.8 to 35.6 million (12.8 to 26.0 without curbside parking), a house's and the planning
-## ring's under 3.
+## is 15.8 to 35.6 million px squared (12.8 to 26.0 without curbside parking), over seeds 1-200 of
+## the seed-picked plan; a house's and the planning ring's are under 3 million.
 const BAND_AREA := 6.0e6
 ## The most bands one floor is cut into.
 const MAX_BANDS := 4
