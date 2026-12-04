@@ -28,7 +28,7 @@ invaders starting in the street), so these gates moved. Each was signed off by t
   read plus 0.75 ms.
 - `perf/match_civilians_stress` runs with straight lots (`worldgen.lot_angles` off, #296; every number above is of straight lots): with
   angled lots and curbs together two of its defenders freeze on the way to their ambush post and no shot is fired (#328), so no guard
-  measures 100 civilians in an angled district. `perf/grenade_match_stress` runs with both; its header has its late planning bakes.
+  measures 100 civilians in an angled district. `perf/grenade_match_stress` runs with both; its header has its bake figures.
 - `SMOOTH_AVG_MS`, `SMOOTH_P95_MS`, `SMOOTH_MAX_MS`, every vision budget and the house budgets of `perf/generate_houses_stress` did not move.
 
 The dated runs, profiles and spikes that followed (#190, #192 and its extensions) are history: [ADR 0017](../../../docs/adr/0017-district-perf-measurement-history.md).

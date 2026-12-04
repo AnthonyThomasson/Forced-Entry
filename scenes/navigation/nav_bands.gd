@@ -51,10 +51,10 @@ static func lines_of(box: AABB, count: int) -> PackedFloat64Array:
 ## `box` baked in `count` bands: each band's box is given to `bake_one` (it returns `{ vertices,
 ## polygons }`, a band's mesh: vertices on the plan and merged polygons) and the bands are
 ## welded (`join`). The calling thread takes bands one after another, and so do the bake's own
-## helper threads, `NavBakeConfig.band_helpers` of them (fewer than the bands leave): threads of
+## helper threads, `helpers` of them (fewer than the bands leave): threads of
 ## the game's own and not pool tasks, which would wait behind the few places `NavTurns` counts (a
 ## bake already holds one of those) or, as high-priority ones, starve the steering tiles' tasks.
-static func bake(box: AABB, count: int, bake_one: Callable) -> Dictionary:
+static func bake(box: AABB, count: int, helpers: int, bake_one: Callable) -> Dictionary:
 	var lines := lines_of(box, count)
 	var parts: Array = []
 	parts.resize(count)
@@ -77,13 +77,13 @@ static func bake(box: AABB, count: int, bake_one: Callable) -> Dictionary:
 			lock.lock()
 			parts[i] = made
 			lock.unlock()
-	var helpers: Array[Thread] = []
-	for k in clampi(NavBakeConfig.band_helpers, 0, count - 1):
+	var threads: Array[Thread] = []
+	for k in clampi(helpers, 0, count - 1):
 		var helper := Thread.new()
 		helper.start(work, Thread.PRIORITY_LOW)
-		helpers.append(helper)
+		threads.append(helper)
 	work.call()
-	for helper in helpers:
+	for helper in threads:
 		helper.wait_to_finish()
 	return join(parts, lines)
 

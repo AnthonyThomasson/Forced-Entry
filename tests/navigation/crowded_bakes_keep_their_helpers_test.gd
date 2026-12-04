@@ -1,5 +1,5 @@
 extends GameTest
-## Every district bake is baked in two threads, however many are baking (`domain-navigation`
+## Every district avoid bake is baked in two threads, however many are baking (`domain-navigation`
 ## `baker.md`, "A big floor is baked in bands"): a floor over `NavBands.BAND_AREA` is cut into
 ## bands, and the bake's own thread and its helper (`NavBakeConfig.band_helpers`) each take one at
 ## a time. Here as many district avoid maps as may bake at once (`width`) are asked in one frame,
@@ -22,7 +22,7 @@ const THREADS_EACH := 2
 
 func describe() -> Dictionary:
 	return {
-		"name": "Crowded district bakes are each baked in two threads",
+		"name": "Crowded district avoid bakes are each baked in two threads",
 		"description": "As many district avoid maps as the pool bakes at once, asked in one "
 			+ "frame: while they bake, two bands for each are being baked at once.",
 		"tags": ["navigation", "bake", "avoid", "district", "bands"],

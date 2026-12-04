@@ -29,6 +29,9 @@ const OBSTRUCTION_HEIGHT := 100.0
 ## again with cells closed (`NavSeams`).
 const SOURCE_META := "nav_baked_source"
 const ORIGIN_META := "nav_baked_origin"
+## What marks the polygon of a job of `base`, a district's planning bake when its floor is big
+## enough for bands: it has `NavBakeConfig.planning_band_helpers`, any other bake `band_helpers`.
+const PLANNING_META := "nav_planning_bake"
 ## The baker's contour error (cells): the most a hole's edge is moved by simplifying its outline.
 ## Not 1: at 1 a one-cell stair step of a hole's outline is no corner, which takes the district's
 ## merged mesh (`NavMerge`) from 1142 polygons to 853 and a sofa's lane 4 px narrower (a 140 px
@@ -106,7 +109,9 @@ static func base(site: NavSite, parsed: Dictionary = {}) -> Dictionary:
 	source.set_projected_obstructions(walls_here["projected"])
 	# Walkable footprint: the whole house bounds. The walls carve it, leaving the doorways.
 	source.add_traversable_outline(rect_outline(local_bounds))
-	return { "poly": new_polygon(site.agent_radius), "source": source }
+	var poly := new_polygon(site.agent_radius)
+	poly.set_meta(PLANNING_META, true)
+	return { "poly": poly, "source": source }
 
 
 ## Add each of `footprints` (closed WORLD-space polygons) to `source` as an obstruction outline, so
@@ -200,11 +205,18 @@ static func bake_polygon(
 	if count == 1:
 		made = _bake_part(template, box, plan, squares, false)
 	else:
-		made = NavBands.bake(box, count, func(band: AABB) -> Dictionary:
+		made = NavBands.bake(box, count, _helpers_of(poly), func(band: AABB) -> Dictionary:
 			return _bake_part(template, band, plan, squares, true))
 	_take_mesh(poly, made)
 	poly.set_meta(SOURCE_META, source)
 	poly.set_meta(ORIGIN_META, origin)
+
+
+## The helper threads the bands of a bake into `poly` have (`PLANNING_META`).
+static func _helpers_of(poly: NavigationPolygon) -> int:
+	if poly.has_meta(PLANNING_META):
+		return NavBakeConfig.planning_band_helpers
+	return NavBakeConfig.band_helpers
 
 
 ## The grid baker's settings (the same for every bake and every band): `poly`'s tile border, and
