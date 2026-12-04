@@ -2,9 +2,9 @@ class_name GrenadeConfig
 
 ## Tuning for the grenades (Items domain). Static vars, like the other config holders, so a test or
 ## tool can change them (tests restore them with `set_static`). One row per kind, by kind id
-## (`GrenadeItem.kind`); the spec behind every number is `docs/grenades.md` (G1 to G19). The thrown
-## grenade carries its row to the burst (`Explosion.frag` / `Explosion.stun`, Projectile System),
-## which reads the effect numbers.
+## (`GrenadeItem.kind`); the spec behind every number is `docs/grenades.md` (G1 to G19). The burst
+## (`Explosion.frag` / `Explosion.stun`, Projectile System) takes the effect numbers as a
+## `BlastSpec` (`blast_spec`), which a thrown grenade makes as it is thrown.
 ##
 ## Row keys, both kinds:
 ##   name           display name (HUD, and how the AI words it).
@@ -160,6 +160,40 @@ static func slots() -> Array:
 		out.append(int(grenades[kind].get("slot", -1)))
 	out.sort()
 	return out
+
+
+## What a grenade of `kind` does when it bursts: the effect numbers of its row as the typed spec
+## `Explosion.frag` / `Explosion.stun` take, a copy of the row as it stands now. The one place those
+## keys are read for the burst; a key the row has not (all of them, for an unknown kind) leaves the
+## spec's own default.
+static func blast_spec(kind: StringName) -> BlastSpec:
+	var source := row(kind)
+	var spec := BlastSpec.new()
+	var blast := spec.blast
+	blast.radius = float(source.get("blast_radius", blast.radius))
+	blast.kill_radius = float(source.get("kill_radius", blast.kill_radius))
+	blast.damage = float(source.get("blast_damage", blast.damage))
+	blast.impulse = float(source.get("blast_impulse", blast.impulse))
+	blast.max_speed = float(source.get("blast_max_speed", blast.max_speed))
+	var fragments := spec.fragments
+	fragments.count = int(source.get("fragments", fragments.count))
+	fragments.damage = float(source.get("fragment_damage", fragments.damage))
+	fragments.speed = float(source.get("fragment_speed", fragments.speed))
+	fragments.max_range = float(source.get("fragment_range", fragments.max_range))
+	fragments.penetration = float(source.get("fragment_penetration", fragments.penetration))
+	fragments.flatness = float(source.get("fragment_flatness", fragments.flatness))
+	var flash := spec.flash
+	flash.radius = float(source.get("flash_radius", flash.radius))
+	flash.full = float(source.get("flash_full", flash.full))
+	flash.max_blind = float(source.get("max_blind", flash.max_blind))
+	flash.cover_reach = float(source.get("flash_cover_reach", flash.cover_reach))
+	var bang := spec.bang
+	bang.radius = float(source.get("bang_radius", bang.radius))
+	bang.max_deaf = float(source.get("max_deaf", bang.max_deaf))
+	bang.wall_factor = float(source.get("wall_factor", bang.wall_factor))
+	bang.point_blank = float(source.get("point_blank", bang.point_blank))
+	bang.point_blank_damage = float(source.get("point_blank_damage", bang.point_blank_damage))
+	return spec
 
 
 ## What a grenade of `kind` tells whoever holds it or watches it fly, from `source` (its row; a

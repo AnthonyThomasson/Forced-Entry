@@ -29,9 +29,6 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 1000, 800))
 	s.switch(&"nav.rebake", false)
 	s.switch(&"physics.debris", false)
-	var rows: Dictionary = GrenadeConfig.grenades.duplicate(true)
-	rows[&"frag"]["fragments"] = 0
-	s.set_static(GrenadeConfig, &"grenades", rows)
 	s.actor(&"bare", &"puppet", AT + Vector2(0, -DISTANCE), { "health:maximum": 1000.0 })
 	s.actor(&"helmet", &"puppet", AT + Vector2(-DISTANCE, 0), { "health:maximum": 1000.0 })
 	s.actor(&"vest", &"puppet", AT + Vector2(0, DISTANCE), { "health:maximum": 1000.0 })
@@ -45,7 +42,9 @@ func run(t: TestContext) -> void:
 	OutfitProbe.wear(t.actor(&"helmet"), { "head": &"helmet" })
 	await t.seconds(0.3)
 
-	Explosion.frag(AT, t.world, null, GrenadeConfig.row(&"frag"))
+	var spec := GrenadeConfig.blast_spec(&"frag")
+	spec.fragments.count = 0
+	Explosion.frag(AT, t.world, null, spec)
 	if not t.require(
 			await t.until(func(): return not Probe.blast_hits(t, vested).is_empty(), 1.0),
 			"the blast reaches the vested body",

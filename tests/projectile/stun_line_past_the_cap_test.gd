@@ -53,16 +53,16 @@ func run(t: TestContext) -> void:
 	t.check(
 		not Explosion.reaches({ "collider": null }, 30.0), "a line with a stop on it does not reach"
 	)
-	var row: Dictionary = GrenadeConfig.row(&"stun").duplicate()
-	row["flash_radius"] = RADIUS
-	row["bang_radius"] = RADIUS
+	var spec := GrenadeConfig.blast_spec(&"stun")
+	spec.flash.radius = RADIUS
+	spec.bang.radius = RADIUS
 	var victim := t.actor(&"victim")
-	Explosion.stun(BURST, t.world, t.actor(&"thrower"), row)
+	Explosion.stun(BURST, t.world, t.actor(&"thrower"), spec)
 	await t.frames(2)
 	var events := t.events_of(&"stun", func(d): return d.get("character") == victim)
 	if not t.require(not events.is_empty(), "the victim is stunned"):
 		return
-	var want := float(row["max_deaf"]) * (1.0 - BURST.distance_to(VICTIM) / RADIUS)
+	var want := spec.bang.max_deaf * (1.0 - BURST.distance_to(VICTIM) / RADIUS)
 	t.check(
 		absf(float(events[0].get("deaf", -1.0)) - want) < 0.01,
 		"the bang is the full %.2f s past the cap: %s" % [want, events[0].get("deaf")],

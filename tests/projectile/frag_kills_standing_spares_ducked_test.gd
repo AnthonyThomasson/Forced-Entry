@@ -36,8 +36,7 @@ func run(t: TestContext) -> void:
 	var standing := t.actor(&"standing")
 	t.puppet(&"ducked").set_posture(&"crouch")
 	await t.seconds(0.6)
-	var row: Dictionary = GrenadeConfig.grenades[&"frag"]
-	Explosion.frag(AT, t.world, t.actor(&"thrower"), row)
+	Explosion.frag(AT, t.world, t.actor(&"thrower"), GrenadeConfig.blast_spec(&"frag"))
 	await t.seconds(1.0)
 	t.check(standing.health.is_dead, "the standing hostile in the open is killed")
 	t.check(

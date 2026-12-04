@@ -69,9 +69,9 @@ func run(t: TestContext) -> void:
 ## the flat door away from it.
 func _blasted(t: TestContext, door: Node2D) -> void:
 	var before: Vector2 = Probe.middle(door)
-	var row := GrenadeConfig.row(&"frag").duplicate()
-	row["fragments"] = 0
-	Explosion.frag(door.global_position + Vector2(0.0, -30.0), t.world, null, row, BLAST_HEIGHT)
+	var spec := GrenadeConfig.blast_spec(&"frag")
+	spec.fragments.count = 0
+	Explosion.frag(door.global_position + Vector2(0.0, -30.0), t.world, null, spec, BLAST_HEIGHT)
 	await t.seconds(0.3)
 	t.check(await Probe.settle(t, door, 8.0), "after a blast it comes to rest again")
 	var slid: Vector2 = Probe.middle(door) - before

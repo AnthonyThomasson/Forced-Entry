@@ -51,11 +51,11 @@ func run(t: TestContext) -> void:
 	var bounds := Rect2()
 	for body in pieces:
 		bounds = bounds.expand((body as Node2D).global_position)
-	var row := GrenadeConfig.row(&"frag")
+	var spec := GrenadeConfig.blast_spec(&"frag")
 	var spots := [0.3, 0.45, 0.6, 0.75]
 	for share in spots:
 		var at := bounds.position + bounds.size * Vector2(share, 0.5)
-		Explosion.frag(at, t.world, null, row, 40.0)
+		Explosion.frag(at, t.world, null, spec, 40.0)
 	await t.seconds(0.3)
 	t.require(
 		_awake(pieces).size() >= 3,

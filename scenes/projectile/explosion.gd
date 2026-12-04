@@ -2,13 +2,13 @@ class_name Explosion
 ## Projectile System: the burst of a grenade, called by the thrown grenade (Items) when its fuse
 ## runs out. `frag` is the frag grenade's blast and fragments, `stun` the stun grenade's flash and
 ## bang (docs/grenades.md G7 to G12). `at` is the burst point, `world` the world root, `source` the
-## thrower (null when gone) and `row` the grenade's `GrenadeConfig` row. Both post `&"explosion"`
+## thrower (null when gone) and `spec` what the burst does (`BlastSpec`). Both post `&"explosion"`
 ## `{ position, height, kind, attacker, radius }` (the sound, the camera shake and the AI's
 ## perception hear it) and call `Physics.spawn_explosion` for its look. A grenade hurts and stuns
 ## everyone, its thrower and its own side included (G9).
 ##
 ## **The blast** reaches every hittable body with a clear line from the burst point within
-## `blast_radius`, measured to its centre. The line is the real 3D line in the twin space
+## `spec.blast.radius`, measured to its centre. The line is the real 3D line in the twin space
 ## (`TwinSpace`, interface 29) from the burst point (the grenade's centre, at its real altitude: one
 ## at rest on a desk bursts at the desk's top) to a point of the body at its real height (a
 ## character's head, chest and hips in its posture, `BodyHeights.sight_points`: any one clear
@@ -60,14 +60,14 @@ static func frag(
 	at: Vector2,
 	world: Node,
 	source: Node,
-	row: Dictionary,
+	spec: BlastSpec,
 	altitude := 0.0,
 ) -> void:
 	var burst := PlanSpace.lift(at, altitude + BURST_CENTRE)
-	_announce(burst, &"frag", source, float(row.get("blast_radius", 0.0)))
+	_announce(burst, &"frag", source, spec.blast.radius)
 	Physics.spawn_explosion(world, at, &"frag")
-	var shoved := _blast(burst, world, source, row)
-	_fragments(burst, world, source, row, shoved)
+	var shoved := _blast(burst, world, source, spec.blast)
+	_fragments(burst, world, source, spec, shoved)
 
 
 ## The stun grenade goes off at `at`, `altitude` px up: its flash and its bang.
@@ -75,31 +75,30 @@ static func stun(
 	at: Vector2,
 	world: Node,
 	source: Node,
-	row: Dictionary,
+	spec: BlastSpec,
 	altitude := 0.0,
 ) -> void:
 	var burst := PlanSpace.lift(at, altitude + BURST_CENTRE)
-	_announce(burst, &"stun", source, float(row.get("flash_radius", 0.0)))
+	var flash := spec.flash
+	var bang := spec.bang
+	_announce(burst, &"stun", source, flash.radius)
 	Physics.spawn_explosion(world, at, &"stun")
 	var space := TwinSpace.space_of(world)
-	var flash_radius := float(row.get("flash_radius", 0.0))
-	var bang_radius := float(row.get("bang_radius", 0.0))
 	for c: Node2D in _characters(world):
 		if _dead(c):
 			continue
 		var d := at.distance_to(c.global_position)
-		if d >= maxf(flash_radius, bang_radius):
+		if d >= maxf(flash.radius, bang.radius):
 			continue
-		var cover_reach := float(row.get("flash_cover_reach", INF))
-		var seen := not _reach(space, burst, c, cover_reach).is_empty()
+		var seen := not _reach(space, burst, c, flash.cover_reach).is_empty()
 		var walled := _reach(space, burst, c, WALLS_ONLY).is_empty()
-		var blind := _blind_time(row, c, at, d) if seen else 0.0
-		var deaf := (float(row.get("max_deaf", 0.0))
-				* clampf(1.0 - d / maxf(bang_radius, 0.01), 0.0, 1.0)
-				* (float(row.get("wall_factor", 1.0)) if walled else 1.0))
+		var blind := _blind_time(flash, c, at, d) if seen else 0.0
+		var deaf := (bang.max_deaf
+				* clampf(1.0 - d / maxf(bang.radius, 0.01), 0.0, 1.0)
+				* (bang.wall_factor if walled else 1.0))
 		c.call("take_stun", blind, deaf)
-		if d < float(row.get("point_blank", 0.0)):
-			Hittable.of(c).call("take_damage", float(row.get("point_blank_damage", 0.0)))
+		if d < bang.point_blank:
+			Hittable.of(c).call("take_damage", bang.point_blank_damage)
 
 
 ## Post the burst at the 3D point `burst` for whoever listens (the Audio domain, the camera, the
@@ -118,12 +117,16 @@ static func _announce(burst: Vector3, kind: StringName, source: Node, radius: fl
 
 
 ## Hurt and shove everything the blast reaches: damage full out to `kill_radius`, falling linearly
-## to 0 at `blast_radius`. `burst` is the burst point in the twin space. Returns the pieces it
+## to 0 at `radius`. `burst` is the burst point in the twin space. Returns the pieces it
 ## shoved (what takes `apply_impulse`: furniture, a door, a vehicle; not the characters).
-static func _blast(burst: Vector3, world: Node, source: Node, row: Dictionary) -> Array[Node]:
+static func _blast(
+	burst: Vector3,
+	world: Node,
+	source: Node,
+	blast: BlastSpec.Blast,
+) -> Array[Node]:
 	var shoved: Array[Node] = []
-	var radius := float(row.get("blast_radius", 0.0))
-	var kill := float(row.get("kill_radius", 0.0))
+	var radius := blast.radius
 	var at := PlanSpace.plan_of(burst)
 	var space := TwinSpace.space_of(world)
 	for body: Node2D in _bodies_near(space, at, radius, _characters(world)):
@@ -133,17 +136,14 @@ static func _blast(burst: Vector3, world: Node, source: Node, row: Dictionary) -
 		var reach := _reach(space, burst, body)
 		if reach.is_empty():
 			continue
-		var strength := clampf((radius - d) / maxf(radius - kill, 0.01), 0.0, 1.0)
+		var strength := clampf((radius - d) / maxf(radius - blast.kill_radius, 0.01), 0.0, 1.0)
 		var away := (body.global_position - at).normalized() if d > 0.01 else Vector2.RIGHT
 		if not _dead(body) and Hittable.of(body).has_method("take_hit"):
-			_strike(body, reach, away, float(row.get("blast_damage", 0.0)) * strength, source)
-		var shove := float(row.get("blast_impulse", 0.0)) * strength
+			_strike(body, reach, away, blast.damage * strength, source)
+		var shove := blast.impulse * strength
 		# a light body is not thrown faster than the blast's top speed
 		if body.has_method("get_mass"):
-			shove = minf(
-				shove,
-				float(body.call("get_mass")) * float(row.get("blast_max_speed", INF)),
-			)
+			shove = minf(shove, float(body.call("get_mass")) * blast.max_speed)
 		if body.has_method("blast_push"):
 			body.call("blast_push", at, shove)
 		elif body.has_method("apply_impulse"):
@@ -155,7 +155,7 @@ static func _blast(burst: Vector3, world: Node, source: Node, row: Dictionary) -
 
 ## Hand `body` a blast `HitInfo` of `damage` and post the `&"hit"` the listeners hear (outcome
 ## `blast`). The hit carries no impact of its own (`speed_factor` 0): the shove of a blast is the
-## grenade's `blast_impulse`, applied by the caller; and no height (-1): it strikes the whole body
+## spec's `blast.impulse`, applied by the caller; and no height (-1): it strikes the whole body
 ## (a character's torso armour cuts it).
 static func _strike(
 	body: Node2D,
@@ -180,11 +180,11 @@ static func _strike(
 	Projectile.post_hit(body, info, source, &"blast", surface)
 
 
-## The grenade's fragments: `fragments` bullets from the burst point `burst` over the upper
-## hemisphere, evenly round the circle (each jittered within its share of it) and each at its own
-## elevation: `sin(elevation) = q^fragment_flatness`, `q` a stratified draw over [0, 1) (one
+## The grenade's fragments (`spec.fragments`): `count` bullets from the burst point `burst` over
+## the upper hemisphere, evenly round the circle (each jittered within its share of it) and each at
+## its own elevation: `sin(elevation) = q^flatness`, `q` a stratified draw over [0, 1) (one
 ## fragment in each share of the draws, shuffled over the azimuths), so most fly near level, as a
-## shell's fragments do, and a few climb steeply. Low power and fast, spent past `fragment_range`
+## shell's fragments do, and a few climb steeply. Low power and fast, spent past `max_range`
 ## (3D px). They strike like any bullet through the real twins (a wall, a piece of furniture at
 ## its real height, a body in its posture), so a piece lower than their line is cleared and a ducked
 ## body behind one is shielded, and name the thrower, who is not spared (G9).
@@ -197,21 +197,20 @@ static func _fragments(
 	burst: Vector3,
 	world: Node,
 	source: Node,
-	row: Dictionary,
+	spec: BlastSpec,
 	shoved: Array[Node] = [],
 ) -> void:
-	var count := int(row.get("fragments", 0))
+	var fragments := spec.fragments
+	var count := fragments.count
 	if count <= 0:
 		return
 	var shot := Shot.new()
 	shot.shooter = source
-	shot.muzzle_speed = float(row.get("fragment_speed", -1.0))
-	shot.penetration = float(row.get("fragment_penetration", 1.0))
+	shot.muzzle_speed = fragments.speed
+	shot.penetration = fragments.penetration
 	shot.strikes_shooter = true
-	shot.damage = float(row.get("fragment_damage", 10.0))
+	shot.damage = fragments.damage
 	shot.height = PlanSpace.height_of(burst)
-	var flatness := float(row.get("fragment_flatness", 1.0))
-	var reach := float(row.get("fragment_range", -1.0))
 	var rng := WorldRng.of(world)
 	var turn := rng.randf() * TAU
 	var strata := _shuffled(count, rng)
@@ -220,9 +219,9 @@ static func _fragments(
 			turn + TAU * (float(i) + rng.randf_range(-0.4, 0.4)) / float(count)
 		)
 		var share := (float(strata[i]) + rng.randf()) / float(count)
-		var sine := minf(pow(share, flatness), MAX_ELEVATION_SINE)
+		var sine := minf(pow(share, fragments.flatness), MAX_ELEVATION_SINE)
 		shot.rise = sine / sqrt(1.0 - sine * sine)
-		shot.max_range = _reach_under_ceiling(reach, shot.height, sine)
+		shot.max_range = _reach_under_ceiling(fragments.max_range, shot.height, sine)
 		shot.passes = _off_the_line(
 			TwinSpace.space_of(world), burst, _end_of(burst, heading, shot), shoved
 		)
@@ -289,18 +288,16 @@ static func _shuffled(count: int, rng: RandomNumberGenerator) -> Array:
 
 
 ## Seconds `c`, `d` px from the burst at `at`, is blinded by it with a clear line: `max_blind`
-## scaled by distance (full inside `flash_full`, linearly less out to `flash_radius`) and by how
+## scaled by distance (full inside `full`, linearly less out to `radius`) and by how
 ## squarely it faces the burst (x1 facing it, x0.6 side-on, x0.25 back to it, linear between).
-static func _blind_time(row: Dictionary, c: Node2D, at: Vector2, d: float) -> float:
-	var radius := float(row.get("flash_radius", 0.0))
-	var full := float(row.get("flash_full", 0.0))
-	var reach := clampf((radius - d) / maxf(radius - full, 0.01), 0.0, 1.0)
+static func _blind_time(flash: BlastSpec.Flash, c: Node2D, at: Vector2, d: float) -> float:
+	var reach := clampf((flash.radius - d) / maxf(flash.radius - flash.full, 0.01), 0.0, 1.0)
 	var facing: Vector2 = c.get("facing")
 	var dot := (facing.normalized().dot((at - c.global_position).normalized())
 			if d > 0.5 and facing.length() > 0.0
 			else 1.0)
 	var share := lerpf(0.6, 1.0, dot) if dot >= 0.0 else lerpf(0.6, 0.25, -dot)
-	return float(row.get("max_blind", 0.0)) * reach * share
+	return flash.max_blind * reach * share
 
 
 # --- Lines and who is near ------------------------------------------------------------------------

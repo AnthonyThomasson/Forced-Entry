@@ -87,10 +87,10 @@ static func fell_all(t: TestContext, angles: Array, along: Vector2, label: Strin
 static func blast_all(t: TestContext, angles: Array, sides: Array) -> void:
 	for i in angles.size():
 		var leaf = door(t, i)
-		var row := GrenadeConfig.row(&"frag").duplicate()
-		row["fragments"] = 0
+		var spec := GrenadeConfig.blast_spec(&"frag")
+		spec.fragments.count = 0
 		var from: Vector2 = leaf.global_position - (sides[i] as Vector2) * BLAST_AWAY
-		Explosion.frag(from, t.world, null, row, BLAST_HEIGHT)
+		Explosion.frag(from, t.world, null, spec, BLAST_HEIGHT)
 		await t.seconds(0.3)
 		if not t.require(leaf.is_down(), "blasted door %d is knocked down" % i):
 			return

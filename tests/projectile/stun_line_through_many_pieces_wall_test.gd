@@ -36,21 +36,21 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	await t.frames(3)
-	var row: Dictionary = GrenadeConfig.row(&"stun").duplicate()
-	row["flash_radius"] = RADIUS
-	row["bang_radius"] = RADIUS
+	var spec := GrenadeConfig.blast_spec(&"stun")
+	spec.flash.radius = RADIUS
+	spec.bang.radius = RADIUS
 	var victim := t.actor(&"victim")
-	Explosion.stun(BURST, t.world, t.actor(&"thrower"), row)
+	Explosion.stun(BURST, t.world, t.actor(&"thrower"), spec)
 	await t.frames(2)
 	var events := t.events_of(&"stun", func(d): return d.get("character") == victim)
 	if not t.require(not events.is_empty(), "the victim is stunned"):
 		return
-	var full := float(row["max_deaf"]) * (1.0 - BURST.distance_to(VICTIM) / RADIUS)
-	var want := full * float(row["wall_factor"])
+	var full := spec.bang.max_deaf * (1.0 - BURST.distance_to(VICTIM) / RADIUS)
+	var want := full * spec.bang.wall_factor
 	t.check(
 		absf(float(events[0].get("deaf", -1.0)) - want) < 0.01,
 		"the bang is x%s through the wall: %.2f s, expected %.2f (full %.2f)"
-			% [row["wall_factor"], float(events[0].get("deaf", -1.0)), want, full],
+			% [spec.bang.wall_factor, float(events[0].get("deaf", -1.0)), want, full],
 	)
 	t.check(
 		float(events[0].get("blind", -1.0)) == 0.0,

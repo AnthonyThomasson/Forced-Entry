@@ -54,9 +54,9 @@ func run(t: TestContext) -> void:
 	t.require(
 		not TwinSpace.twin_for(door) is PieceBody, "premise: a standing door is no free piece",
 	)
-	var row := GrenadeConfig.row(&"frag").duplicate()
-	row["fragments"] = 0
-	Explosion.frag(BURST_AT, t.world, null, row, BURST_HEIGHT)
+	var spec := GrenadeConfig.blast_spec(&"frag")
+	spec.fragments.count = 0
+	Explosion.frag(BURST_AT, t.world, null, spec, BURST_HEIGHT)
 	await t.seconds(0.3)
 	t.check(door.is_down(), "the blast fells the door (hp %.0f)" % door.damage.hp)
 	var lead := Probe.body(door)
@@ -91,9 +91,9 @@ func run(t: TestContext) -> void:
 func _from_the_pull_side(t: TestContext) -> void:
 	var door = t.object(&"blown_pull")
 	t.require(not door.is_down(), "premise: the second door stands")
-	var row := GrenadeConfig.row(&"frag").duplicate()
-	row["fragments"] = 0
-	Explosion.frag(PULL_BURST_AT, t.world, null, row, BURST_HEIGHT)
+	var spec := GrenadeConfig.blast_spec(&"frag")
+	spec.fragments.count = 0
+	Explosion.frag(PULL_BURST_AT, t.world, null, spec, BURST_HEIGHT)
 	await t.seconds(0.3)
 	t.check(door.is_down(), "a blast from the pull side fells the door (hp %.0f)" % door.damage.hp)
 	t.check(Probe.body(door) is PieceBody, "its 3D body is a free piece")

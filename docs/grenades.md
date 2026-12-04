@@ -515,13 +515,15 @@ were cut from: 2D build) is `docs/adr/0017-district-perf-measurement-history.md`
 
 ## How the rules are enforced
 
-- **Items** (`scenes/items/`): `GrenadeConfig` (the numbers above, one row per kind), `GrenadeItem` (count, wind-up, `throw` stance),
-  `ThrownGrenade` (flight, bounce, fuse), the art, `ItemRegistry` (`STUN_SLOT`, `FRAG_SLOT`, `create(id, count)`), `LoadoutConfig`, and `GunConfig`'s `one_hand_spread_deg`.
+- **Items** (`scenes/items/`): `GrenadeConfig` (the numbers above, one row per kind; `blast_spec(kind)` makes a row's burst numbers the
+  typed `BlastSpec`), `GrenadeItem` (count, wind-up, `throw` stance),
+  `ThrownGrenade` (flight, bounce, fuse; it takes its `BlastSpec` as it is thrown, `items/grenade_bursts_as_thrown`), the art, `ItemRegistry` (`STUN_SLOT`, `FRAG_SLOT`, `create(id, count)`), `LoadoutConfig`, and `GunConfig`'s `one_hand_spread_deg`.
 - **Character**: `inventory.item_count`, `inventory.throw_stats`, `weapon.aim_target`, `movement.run_speed` and `movement.walk_speed` (what the AI judges a place in time by), the stun state
   (`take_stun`, and the `stun` component's `is_blind`, `is_deaf`, `level`, `view`; its numbers are `CharacterStunConfig`'s) and its effect on speed, running and aim, the stunned look
   (the `eyes` and `one_hand` stances, the hunch and the stagger) and `weapon.one_handed()`, `blast_push` for ragdolls.
 - **Lighting**: the stun's flash (`LightingConfig.flashes`, `WorldLighting3D`).
-- **Projectile**: `Explosion.frag` / `Explosion.stun`, and the `max_range` of the `Shot` `ProjectileSpawner.spawn` takes. **Physics**: the explosion FX.
+- **Projectile**: `Explosion.frag` / `Explosion.stun`, which take a `BlastSpec` and read no grenade row, and the `max_range` of the `Shot`
+  `ProjectileSpawner.spawn` takes. **Physics**: the explosion FX.
   **Audio**, **General** (camera, EventBus topics `throw`, `grenade`, `explosion`, `stun`), **UI** (`StunScreen`, the setup window,
   the overlay table) and **AI** (perception of live grenades, the throw geometry, the `grenade` and `stun_entry` nodes, the `throw`
   primitive, the evade reflex, the blind-fire roll and holding fire, the bang phase of `entry.gd`, the overlay).

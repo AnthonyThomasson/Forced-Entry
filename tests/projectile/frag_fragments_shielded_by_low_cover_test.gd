@@ -38,9 +38,9 @@ func run(t: TestContext) -> void:
 	var standing := t.actor(&"standing")
 	t.puppet(&"ducked").set_posture(&"crouch")
 	await t.seconds(0.6)
-	var row: Dictionary = (GrenadeConfig.grenades[&"frag"] as Dictionary).duplicate()
-	row["blast_damage"] = 0.0
-	row["blast_impulse"] = 0.0
+	var spec := GrenadeConfig.blast_spec(&"frag")
+	spec.blast.damage = 0.0
+	spec.blast.impulse = 0.0
 	# every hit shoves and spins what it strikes: each burst finds the dummies and the couches where
 	# (and as) they stood (a couch left turned would show a gap or its low seat side to the burst)
 	var placed: Dictionary = {}
@@ -55,7 +55,7 @@ func run(t: TestContext) -> void:
 			body.set("angular_velocity", 0.0)
 			body.set("linear_velocity", Vector2.ZERO)
 			body.set("velocity", Vector2.ZERO)
-		Explosion.frag(AT, t.world, thrower, row)
+		Explosion.frag(AT, t.world, thrower, spec)
 		await t.frames(14)
 	var hits := func(victim: Node) -> int:
 		return t.events_of(
