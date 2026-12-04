@@ -19,9 +19,9 @@ var _keys := {}
 ## What group `name` (`entries` or `leads`) reads of the radio, of the decision's context `ctx`:
 ## each ally's combat call by the ally's id, so the order the calls are listed in (a call radioed
 ## again moves to the end of the list) is no change.
-func key(ctx: Dictionary, name: String) -> Dictionary:
+func key(ctx: DecisionContext, name: String) -> Dictionary:
 	var calls := {}
-	for c: Dictionary in ctx["callouts"]:
+	for c: Dictionary in ctx.callouts:
 		if str(c.get("path", "")).begins_with("combat"):
 			var said := c.duplicate()
 			said.erase("age")
@@ -30,13 +30,13 @@ func key(ctx: Dictionary, name: String) -> Dictionary:
 
 
 ## Note what group `name` is about to read, when the re-read can find it out of date.
-func note(ctx: Dictionary, name: String) -> void:
+func note(ctx: DecisionContext, name: String) -> void:
 	if name == "entries" or name == "leads":
 		_keys[name] = key(ctx, name)
 
 
 ## Whether group `name` read the radio as it is not now (`false` for one not noted).
-func stale(ctx: Dictionary, name: String) -> bool:
+func stale(ctx: DecisionContext, name: String) -> bool:
 	return _keys.has(name) and _keys[name] != key(ctx, name)
 
 

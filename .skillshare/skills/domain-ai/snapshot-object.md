@@ -1,4 +1,4 @@
-# AI · The `Snapshot` object and the decision scope (`snapshot/snapshot.gd`, `snapshot/decision_scope.gd`)
+# AI · The `Snapshot` object and the decision context (`snapshot/snapshot.gd`, `snapshot/decision_context.gd`)
 
 Side file of `snapshot.md`: what `build()` / `sense()` return, how it is read, and where a decision's authors find what they are built over.
 
@@ -31,8 +31,8 @@ Makes again what the snapshot made of the radio when the calls differ from those
 
 The leads and entries built ahead are forgotten when what they read of the radio (`GroupReads`, `snapshot/group_reads.gd`: the allies' combat calls without their ages, and for the entries the ledger's slot claims, noted as each begins) differs now (`SnapshotDemand.forget_stale_groups`; the leads go with the entries while a stun can be thrown, whose rooms they leave out), so two NPCs bound for one doorway never pick one slot (`claim_seen_by_entries_during_throw_piece`). A claim that puts a stun in the stack (`stun_stack` changed) drops the leads the same way (`forget_leads()`). The walk builds a forgotten group whole as it reads it: a lump, rare, since it takes a doorway claim or a combat call in the few frames the stage lasts.
 
-## The decision scope
+## The decision context
 
-`ctx["scope"]` is a `DecisionScope`: `rooms` (the house rooms) and `knowledge`, a `DecisionKnowledge` split by topic into `world` (`WorldKnowledge`) and `combat` (`CombatKnowledge`), filled by `AgentPerception._gather_knowledge` at the build's START. An author reads it from the `ctx` a call hands it (`DecisionScope.rooms_of` / `world_of` / `combat_of`) and keeps nothing of a decision, so an older snapshot completed between the pieces of a newer build reads its own. A new thing a decision's authors read is a field on `WorldKnowledge` or `CombatKnowledge`.
+`DecisionContext` (`class_name`) is what one build's snapshot is built over, each a typed field: `self_pos`, `self_id`, `space`, `map`, `world` (the `World2D`), `exclude`, the contacts' `hostiles` and `allies`, `callouts`, each hostile's `fronts` and `analyses` (written by the FINISH piece, read by `reread`), the house `rooms`, `knowledge` (a `DecisionKnowledge` split by topic into `world` (`WorldKnowledge`) and `combat` (`CombatKnowledge`), filled by `AgentPerception._gather_knowledge` at the build's START; the engaged hostile is `knowledge.combat.engaged_id`) and `caches` (`DecisionCaches`, `decision_caches.gd`: `covered_from`, the tactics geometry's `tactics_cache`, null to compute everything plain, and the throws' `throw_memo`). `AgentSnapshot._context` makes one per build. An author reads the one a call hands it and keeps nothing of a decision, so an older snapshot completed between the pieces of a newer build reads its own. A new thing a decision's authors read is a field on `WorldKnowledge` or `CombatKnowledge`.
 
-After the START the radio's calls are `ctx["callouts"]` alone (`reread` writes there, not into the knowledge). The throws' caches are the decision's too (`ctx["throw_memo"]`). `ctx` itself is a Dictionary.
+After the START the radio's calls are `ctx.callouts` alone (`reread` writes there, not into the knowledge). A test hand-makes a context with `tests/_ai/decision_context_probe.gd` (`blank()`, `at(body)`: no tactics cache).

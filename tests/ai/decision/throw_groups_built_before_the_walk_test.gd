@@ -80,7 +80,7 @@ func _found(t: TestContext, perception: Node, goal: String) -> void:
 	if not t.require(snap.facts().get("grenade_ready", false), "found: the search finds a throw"):
 		return
 	t.check(units > 0, "found: the grenade piece has throws to build")
-	var memo: Dictionary = demand.throws.memo_of(demand.ctx)
+	var memo: Dictionary = demand.ctx.caches.throw_memo
 	var source: int = memo["source"]
 	var passed: Array = memo["passed"]
 	t.check(demand.holds("grenade_throws", source), "found: the throws at the source are built")

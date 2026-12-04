@@ -49,7 +49,7 @@ var _missing := {}
 func _init(
 	parts := {},
 	authors: SnapshotAuthors = null,
-	ctx := {},
+	ctx: DecisionContext = null,
 	targets := {},
 	stun_stack := false,
 ) -> void:
@@ -150,24 +150,24 @@ func arm(on: bool) -> void:
 func reread(callouts: Array) -> void:
 	if _demand == null:
 		return
-	var ctx: Dictionary = _demand.ctx
+	var ctx := _demand.ctx
 	var _walks: RefCounted = _demand.open()
-	if callouts == ctx["callouts"]:
+	if callouts == ctx.callouts:
 		return
-	ctx["callouts"] = callouts
+	ctx.callouts = callouts
 	for id in _demand.targets:
 		var target: Dictionary = _demand.targets[id]
 		for side: Dictionary in target["a"]["flanks"]:
 			side["held_by"] = _authors.tactics.side_holder(
-				target["t"], target["a"]["front"], side["side"], ctx["allies"], callouts
+				target["t"], target["a"]["front"], side["side"], ctx.allies, callouts
 			)
 		_options["per_target"][id]["flank_sides"] = _authors.options.flank_group(
-			target["t"], target["a"], DecisionScope.rooms_of(ctx)
+			target["t"], target["a"], ctx.rooms
 		)
 		_sections_per_target[id].merge(
 			_authors.texts.target_sections(ctx, target["t"], target["a"]), true
 		)
-	_options["hostiles"] = _authors.options.hostile_group(ctx, ctx["hostiles"], ctx["analyses"])
+	_options["hostiles"] = _authors.options.hostile_group(ctx, ctx.hostiles, ctx.analyses)
 	var stun_stack := SnapshotSections.stun_stack(ctx)
 	if stun_stack != _demand.stun_stack:
 		_demand.forget_leads()  # Made with other rooms left out of them than the stack now says.
@@ -267,8 +267,8 @@ func _note(need: Dictionary) -> bool:
 
 ## The global section `name` (`allies` or `flanks`), taken from the nearest hostile with full
 ## analysis as the build does.
-func _primary_section(ctx: Dictionary, name: String) -> String:
-	var primary := SnapshotSections.primary_id(ctx["hostiles"], _sections_per_target)
+func _primary_section(ctx: DecisionContext, name: String) -> String:
+	var primary := SnapshotSections.primary_id(ctx.hostiles, _sections_per_target)
 	if primary != SnapshotSections.NO_PRIMARY:
 		return _sections_per_target[primary][name]
 	return _authors.texts.allies_text(ctx, {}, {}) if name == "allies" else ""

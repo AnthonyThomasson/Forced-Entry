@@ -23,7 +23,7 @@ var found := false
 ## Whether the search is over: a throw was found or every source is through.
 var over := false
 ## The decision's context the search reads.
-var ctx := {}
+var ctx: DecisionContext
 ## The sources not yet tried, in order, and which one is next (`source`).
 var plan: Array = []
 var source := 0
@@ -46,7 +46,7 @@ var _published := false
 
 
 ## Begin a search by `throws` (a `SnapshotThrows`) over `plan_`, `block_` raw candidates a block.
-func begin(throws: RefCounted, ctx_: Dictionary, plan_: Array, block_: int) -> void:
+func begin(throws: RefCounted, ctx_: DecisionContext, plan_: Array, block_: int) -> void:
 	_throws = throws
 	ctx = ctx_
 	plan = plan_

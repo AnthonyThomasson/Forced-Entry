@@ -105,4 +105,4 @@ func _below_the_root(t: TestContext, snap: Snapshot) -> void:
 ## The grenade group at the source `snap`'s throw search found a throw at, as `built` names it.
 func _found(snap: Snapshot) -> String:
 	var demand: RefCounted = Builder.builder_of(snap)
-	return "grenade_throws:%d" % demand.throws.memo_of(demand.ctx).get("source", 0)
+	return "grenade_throws:%d" % demand.ctx.caches.throw_memo.get("source", 0)

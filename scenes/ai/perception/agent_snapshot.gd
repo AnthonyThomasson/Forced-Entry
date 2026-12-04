@@ -105,8 +105,8 @@ func build(
 ## piece calls `gather` for the knowledge `build()` takes (a `DecisionKnowledge`) and `freeze`, if
 ## given, for entries that go into the snapshot as they stand at that moment (the perception's
 ## confinement copy). The pieces do the work in the order `build()` always did, so a staged build
-## moves no ray, route or random draw. What a build is made over rides in its context
-## (`ctx["scope"]`, `DecisionScope`): the author and its parts hold nothing of a decision.
+## moves no ray, route or random draw. What a build is made over is its own context
+## (`DecisionContext`): the author and its parts hold nothing of a decision.
 func begin_build(
 		rooms: Array, goal: String, activity: String, gather: Callable, freeze := Callable(),
 ) -> SnapshotBuild:
@@ -143,13 +143,13 @@ func hold_walks() -> RefCounted:
 	return _options.begin_decision()
 
 
-## The START piece: the knowledge, the decision's context (its scope: the rooms and the knowledge)
-## and which hostiles get full analysis.
+## The START piece: the knowledge, the decision's context (over the rooms and the knowledge) and
+## which hostiles get full analysis.
 func _start_build(staged: SnapshotBuild) -> void:
 	var knowledge: DecisionKnowledge = staged.gather.call()
 	if staged.freeze.is_valid():
 		staged.frozen = staged.freeze.call()
-	var ctx := _context(DecisionScope.new(staged.rooms, knowledge))
+	var ctx := _context(staged.rooms, knowledge)
 	staged.ctx = ctx
 	# The damage taken is read here once: the RETREAT piece, the facts and the situation line all
 	# use it, whatever lands on the NPC before the build ends.
@@ -159,46 +159,31 @@ func _start_build(staged: SnapshotBuild) -> void:
 	}
 	staged.analysed = _analysed_ids(ctx)
 	staged.piece = SnapshotBuild.Piece.HOSTILE
-	if ctx["hostiles"].is_empty():
+	if ctx.hostiles.is_empty():
 		_after_hostiles(staged)
 
 
-## The decision's context every group reads: where the NPC stands, its world, space, map and body,
-## the hostiles and allies among the contacts of `scope`'s knowledge, the callouts heard, the
-## engaged hostile, `scope` itself and each hostile's front.
-func _context(scope: DecisionScope) -> Dictionary:
-	var self_pos: Vector2 = _character.global_position
-	var known := scope.knowledge.combat.contacts
-	var hostiles: Array = known.filter(func(c): return c["hostile"])
-	var allies: Array = known.filter(func(c): return c["ally"] and not c["hostile"])
-	var ctx := {
-		"world": _character.get_world_2d(),
-		"space": TwinSpace.space_of(_character),
-		"map": NavWorld.map_of(_character),
-		"self_pos": self_pos,
-		"self_id": _character.get_instance_id(),
-		"exclude": SightRay.exclude_of(_character),
-		"hostiles": hostiles,
-		"allies": allies,
-		"callouts": scope.knowledge.combat.callouts,
-		"engaged_id": scope.knowledge.combat.engaged_id,
-		"scope": scope,
-		"fronts": {},
-		# hostile id -> whether this NPC is hidden from it where it stands (see agent_tactics.gd
-		# `_watched_in_open`)
-		"covered_from": {},
-		# Snapshot-scoped tactics geometry: routes, self rings and per-(point, hostile) cover.
-		"tactics_cache": {},
-		# What this decision's throws worked out (`SnapshotThrows.memo_of`): its own, never an
-		# older build's.
-		"throw_memo": { "spots": {}, "points": {}, "exists": {} },
-	}
+## The context of a decision over the house `rooms` and what the NPC knows (`knowledge`): where it
+## stands, its world, space, map and body, the hostiles and allies among its contacts, the callouts
+## heard and each hostile's front.
+func _context(rooms: Array, knowledge: DecisionKnowledge) -> DecisionContext:
+	var ctx := DecisionContext.new(rooms, knowledge)
+	ctx.self_pos = _character.global_position
+	var known := knowledge.combat.contacts
+	ctx.hostiles = known.filter(func(c): return c["hostile"])
+	ctx.allies = known.filter(func(c): return c["ally"] and not c["hostile"])
+	ctx.world = _character.get_world_2d()
+	ctx.space = TwinSpace.space_of(_character)
+	ctx.map = NavWorld.map_of(_character)
+	ctx.self_id = _character.get_instance_id()
+	ctx.exclude = SightRay.exclude_of(_character)
+	ctx.callouts = knowledge.combat.callouts
 	# Each hostile's front (its last-seen facing while recent, else toward this NPC): the frame its
 	# flanks are measured in, and where it is looking when a spot is judged watched.
-	for h in hostiles:
-		ctx["fronts"][h["id"]] = _tactics.front_angle(
+	for h in ctx.hostiles:
+		ctx.fronts[h["id"]] = _tactics.front_angle(
 			h,
-			self_pos,
+			ctx.self_pos,
 			h["visible"] or h["age"] <= vocab.tuning.context.recency_bands.y,
 		)
 	return ctx
@@ -213,7 +198,7 @@ func _context(scope: DecisionScope) -> Dictionary:
 ## its geometry, for what the snapshot builds of it later (its grenade throws and its exposure).
 func _hostile_piece(staged: SnapshotBuild) -> void:
 	var ctx := staged.ctx
-	var hostiles: Array = ctx["hostiles"]
+	var hostiles: Array = ctx.hostiles
 	var analyses: Dictionary = staged.parts["analyses"]
 	# Selection reserves the engaged slot; iteration keeps the contacts' nearest-first order.
 	var listed: int = vocab.tuning.decision.max_options_per_level
@@ -240,7 +225,7 @@ func _hostile_piece(staged: SnapshotBuild) -> void:
 func _after_hostiles(staged: SnapshotBuild) -> void:
 	staged.ambush_work = _orders.ambush_work(staged.ctx)
 	_before_finish(staged)
-	if not NavBuilder.ready(staged.ctx["map"]):
+	if not NavBuilder.ready(staged.ctx.map):
 		# Nothing is kept on an unbaked map: a ranking in chunks would be made again by the option.
 		staged.ambush_work = {}
 	if not staged.ambush_work.is_empty():
@@ -250,7 +235,7 @@ func _after_hostiles(staged: SnapshotBuild) -> void:
 ## What runs before the finish: the RETREAT piece when there is a threat to fall back from (a
 ## hostile known, or fire it came from), else the finish itself.
 func _before_finish(staged: SnapshotBuild) -> void:
-	var threat: bool = not staged.ctx["hostiles"].is_empty() or _memory.under_fire()
+	var threat: bool = not staged.ctx.hostiles.is_empty() or _memory.under_fire()
 	staged.piece = SnapshotBuild.Piece.RETREAT if threat else SnapshotBuild.Piece.FINISH
 
 
@@ -260,7 +245,7 @@ func _before_finish(staged: SnapshotBuild) -> void:
 ## frame's lump.
 func _retreat_piece(staged: SnapshotBuild) -> void:
 	var ctx := staged.ctx
-	staged.parts["retreat"] = _options.retreat_group(ctx, ctx["hostiles"], staged.parts["dmg"])
+	staged.parts["retreat"] = _options.retreat_group(ctx, ctx.hostiles, staged.parts["dmg"])
 	staged.piece = SnapshotBuild.Piece.FINISH
 
 
@@ -280,7 +265,7 @@ func _ambush_piece(staged: SnapshotBuild) -> void:
 
 ## Whether a hostile given full analysis is yet to come in the contacts' order.
 func _analysed_ahead(staged: SnapshotBuild) -> bool:
-	var hostiles: Array = staged.ctx["hostiles"]
+	var hostiles: Array = staged.ctx.hostiles
 	for i in range(staged.cursor, hostiles.size()):
 		if staged.analysed.has(hostiles[i]["id"]):
 			return true
@@ -316,13 +301,13 @@ func _analyse_step(staged: SnapshotBuild, t: Dictionary) -> bool:
 func _rings_piece(staged: SnapshotBuild, t: Dictionary) -> void:
 	var ctx := staged.ctx
 	var pinned := _pinned(t)
-	var front: float = ctx["fronts"][t["id"]]
+	var front: float = ctx.fronts[t["id"]]
 	staged.parts["half"] = {
 		"pin": pinned,
 		"next": SnapshotBuild.Piece.SPOTS,
 		"a": {
 			"front": front,
-			"own_side": _tactics.side_of(t["pos"], front, ctx["self_pos"]),
+			"own_side": _tactics.side_of(t["pos"], front, ctx.self_pos),
 			"line": _line(ctx, pinned),
 		},
 	}
@@ -366,9 +351,9 @@ func _rest_piece(staged: SnapshotBuild, t: Dictionary, pin: Dictionary) -> void:
 	parts["targets"][t["id"]] = { "t": t, "a": a }
 	parts["per_target"][t["id"]] = {
 		"fire_positions": _options.fire_group(ctx, t, a),
-		"flank_sides": _options.flank_group(t, a, DecisionScope.rooms_of(ctx)),
+		"flank_sides": _options.flank_group(t, a, ctx.rooms),
 		"advance_positions": _options.advance_group(ctx, t, a),
-		"melee": _options.melee_group(ctx["self_pos"], t),
+		"melee": _options.melee_group(ctx.self_pos, t),
 	}
 	parts["per_sections"][t["id"]] = _sections.target_sections(ctx, t, a)
 
@@ -392,7 +377,7 @@ func _finish_build(staged: SnapshotBuild) -> void:
 	var facts := _facts(ctx, parts)
 	var options := _option_groups(ctx, parts)
 	var sections := _state_sections(ctx, parts, staged.goal, staged.activity)
-	ctx["analyses"] = parts["analyses"]
+	ctx.analyses = parts["analyses"]
 	var held := {
 		"facts": facts, "sections": sections, "sections_per_target": parts["per_sections"],
 		"options": options, "gun": vocab.gun_noun(parts["gun"]),
@@ -407,20 +392,20 @@ func _finish_build(staged: SnapshotBuild) -> void:
 ## analyses one (the second slot is for the one that is fighting): the nearest in sight now, else
 ## the nearest by its last known spot. A remembered hostile behind a wall does not take the slot
 ## from a farther one in plain view (the one that shoots it is the one the decision is about).
-func _analysed_ids(ctx: Dictionary) -> Array:
+func _analysed_ids(ctx: DecisionContext) -> Array:
 	var cap := mini(
 		vocab.tuning.decision.max_analysed_targets, vocab.tuning.decision.max_options_per_level
 	)
 	var selected: Array = []
-	var engaged_id: int = ctx["engaged_id"]
-	if ctx["hostiles"].any(func(t): return t["id"] == engaged_id):
+	var engaged_id := ctx.knowledge.combat.engaged_id
+	if ctx.hostiles.any(func(t): return t["id"] == engaged_id):
 		selected.append(engaged_id)
 	else:
 		cap = mini(cap, 1)
-		var seen_now: Array = ctx["hostiles"].filter(func(t): return t["visible"])
+		var seen_now: Array = ctx.hostiles.filter(func(t): return t["visible"])
 		if not seen_now.is_empty():
 			selected.append(seen_now[0]["id"])
-	for t in ctx["hostiles"]:
+	for t in ctx.hostiles:
 		if selected.size() >= cap:
 			break
 		if not selected.has(t["id"]):
@@ -433,7 +418,7 @@ func _analysed_ids(ctx: Dictionary) -> Array:
 ## was read by the START.
 ## The doorways to enter by, the leads, the throws and the other groups the walk reads rarely are
 ## built by the snapshot when first read.
-func _shared(ctx: Dictionary) -> Dictionary:
+func _shared(ctx: DecisionContext) -> Dictionary:
 	var stun_stack := SnapshotSections.stun_stack(ctx)
 	# Rounds in the gun it fights with (-1 without one): the AI shoots, reloads and plans around it.
 	var gun: int = _character.inventory.gun_slot()
@@ -443,11 +428,11 @@ func _shared(ctx: Dictionary) -> Dictionary:
 
 ## The named facts a `requires` or an entry rule gates on, from the context and the `parts` worked
 ## out for this decision.
-func _facts(ctx: Dictionary, parts: Dictionary) -> Dictionary:
-	var knowledge := DecisionScope.combat_of(ctx)
-	var gate := GateFacts.of(_memory, ctx["hostiles"], knowledge.order, knowledge.follows)
-	var hostiles: Array = ctx["hostiles"]
-	var self_pos: Vector2 = ctx["self_pos"]
+func _facts(ctx: DecisionContext, parts: Dictionary) -> Dictionary:
+	var knowledge := ctx.knowledge.combat
+	var gate := GateFacts.of(_memory, ctx.hostiles, knowledge.order, knowledge.follows)
+	var hostiles: Array = ctx.hostiles
+	var self_pos: Vector2 = ctx.self_pos
 	var primary: Dictionary = hostiles[0] if not hostiles.is_empty() else {}
 	var line: Dictionary = (parts["analyses"][primary["id"]]["line"]
 			if not primary.is_empty()
@@ -469,7 +454,7 @@ func _facts(ctx: Dictionary, parts: Dictionary) -> Dictionary:
 		"engaged": gate["engaged"],
 		"stack_has_stun": parts["stun_stack"],
 		"hurt": parts["dmg"] >= vocab.tuning.context.hurt_threshold,
-		"inside": not HouseRooms.at(self_pos, DecisionScope.rooms_of(ctx)).is_empty(),
+		"inside": not HouseRooms.at(self_pos, ctx.rooms).is_empty(),
 		"exposed": line.get("clear", false) or (primary.is_empty() and gate["under_fire"]),
 		"ordered": gate["ordered"],
 		"follows": gate["follows"],
@@ -480,15 +465,15 @@ func _facts(ctx: Dictionary, parts: Dictionary) -> Dictionary:
 ## The named state-text sections Von reads, framed around the nearest hostile with full analysis
 ## (the engaged one when a cap of one leaves the nearest with line facts only).
 func _state_sections(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	parts: Dictionary,
 	goal: String,
 	activity: String,
 ) -> Dictionary:
-	var self_pos: Vector2 = ctx["self_pos"]
-	var hostiles: Array = ctx["hostiles"]
-	var rooms := DecisionScope.rooms_of(ctx)
-	var knowledge := DecisionScope.combat_of(ctx)
+	var self_pos: Vector2 = ctx.self_pos
+	var hostiles: Array = ctx.hostiles
+	var rooms := ctx.rooms
+	var knowledge := ctx.knowledge.combat
 	var per_sections: Dictionary = parts["per_sections"]
 	var primary := SnapshotSections.primary_id(hostiles, per_sections)
 	var has_primary := primary != SnapshotSections.NO_PRIMARY
@@ -512,9 +497,9 @@ func _state_sections(
 
 
 ## The option groups the planner walks: per hostile (`per_target`) and for the whole decision.
-func _option_groups(ctx: Dictionary, parts: Dictionary) -> Dictionary:
-	var self_pos: Vector2 = ctx["self_pos"]
-	var hostiles: Array = ctx["hostiles"]
+func _option_groups(ctx: DecisionContext, parts: Dictionary) -> Dictionary:
+	var self_pos: Vector2 = ctx.self_pos
+	var hostiles: Array = ctx.hostiles
 	return {
 		"per_target": parts["per_target"],
 		"threat": { "summary": _sections.threat_summary(self_pos, hostiles) },
@@ -528,10 +513,10 @@ func _option_groups(ctx: Dictionary, parts: Dictionary) -> Dictionary:
 
 ## The retreat group: the RETREAT piece's when it ran, else made now (a build with no threat to fall
 ## back from, or one made whole).
-func _retreat(ctx: Dictionary, parts: Dictionary) -> Dictionary:
+func _retreat(ctx: DecisionContext, parts: Dictionary) -> Dictionary:
 	if parts.has("retreat"):
 		return parts["retreat"]
-	return _options.retreat_group(ctx, ctx["hostiles"], parts["dmg"])
+	return _options.retreat_group(ctx, ctx.hostiles, parts["dmg"])
 
 
 ## The line of fire to hostile `t`, also computed for hostiles outside the full-analysis cap:
@@ -540,14 +525,14 @@ func _retreat(ctx: Dictionary, parts: Dictionary) -> Dictionary:
 ## hostile), `blocker` (what stops the round, "" when none), `hidden` (not clear, and by more than
 ## civilians: what a grenade is thrown at, G17) and `over` (the piece the line of a clear shot
 ## passes over, "" when none).
-func _line(ctx: Dictionary, t: Dictionary) -> Dictionary:
-	var self_pos: Vector2 = ctx["self_pos"]
-	var ex: Array = ctx["exclude"] + AgentCover.rids_of(t)
-	var plan = _tactics.blocker(ctx["space"], self_pos, t["pos"], ex)
+func _line(ctx: DecisionContext, t: Dictionary) -> Dictionary:
+	var self_pos: Vector2 = ctx.self_pos
+	var ex: Array = ctx.exclude + AgentCover.rids_of(t)
+	var plan = _tactics.blocker(ctx.space, self_pos, t["pos"], ex)
 	var node: Variant = t.get("node")
 	var target: Node2D = node if is_instance_valid(node) else null
 	var shot: Dictionary = _tactics.vision.fire_stop_from(
-		ctx["space"], self_pos, t["pos"], target
+		ctx.space, self_pos, t["pos"], target
 	)
 	var stop = shot.get("body")
 	var body: Node2D = (
@@ -566,7 +551,7 @@ func _line(ctx: Dictionary, t: Dictionary) -> Dictionary:
 		"in_range": self_pos.distance_to(t["pos"]) <= vocab.tuning.combat.shoot_range,
 		"cover": _tactics.object_label(
 			_tactics.vision.hiding_piece(
-				ctx["space"], self_pos, t["pos"], AgentCover.eye_of_contact(t), ex
+				ctx.space, self_pos, t["pos"], AgentCover.eye_of_contact(t), ex
 			)
 		),
 		"blocker": "" if shot.is_empty() else _tactics.object_label(stop),
@@ -580,7 +565,7 @@ func _line(ctx: Dictionary, t: Dictionary) -> Dictionary:
 
 ## Whether civilians alone hold the shot at `target` standing at `at`, `first` the body met first:
 ## it is one, and with every civilian let by no other body holds the shot.
-func _civilians_only(ctx: Dictionary, target: Node2D, at: Vector2, first: Node2D) -> bool:
+func _civilians_only(ctx: DecisionContext, target: Node2D, at: Vector2, first: Node2D) -> bool:
 	if not AgentHostility.is_civilian_body(first):
 		return false
 	var welcome := _welcome(ctx)
@@ -595,9 +580,9 @@ func _civilians_only(ctx: Dictionary, target: Node2D, at: Vector2, first: Node2D
 
 
 ## The bodies a round may hit without holding the shot: the hostiles this snapshot knows.
-func _welcome(ctx: Dictionary) -> Callable:
+func _welcome(ctx: DecisionContext) -> Callable:
 	return func(body: Node) -> bool:
-		return (ctx["hostiles"] as Array).any(func(h): return h.get("node") == body)
+		return ctx.hostiles.any(func(h): return h.get("node") == body)
 
 
 ## The goal text with `{gun}` replaced by what the NPC calls its gun ("shoot them with your {gun}"

@@ -19,8 +19,8 @@ extends RefCounted
 ## What a group reads live (the event memory, the physics space, the navigation map) it reads when
 ## it is built, up to a walk's latency after the decision began: a door turned or a sound heard
 ## meanwhile is in the group, and the walk neither throws nor loses an option
-## (`tests/ai/decision/lazy_groups_read_live_test.gd`). What it reads from `ctx`, its scope's rooms
-## and knowledge included, is the decision's frozen copy.
+## (`tests/ai/decision/lazy_groups_read_live_test.gd`). What it reads from `ctx`, its rooms and
+## knowledge included, is the decision's frozen copy.
 
 const SnapshotOptions = preload("res://scenes/ai/perception/snapshot/snapshot_options.gd")
 const SnapshotSections = preload("res://scenes/ai/perception/snapshot/snapshot_sections.gd")
@@ -56,8 +56,8 @@ var options: SnapshotOptions
 var throws: SnapshotThrows
 ## The state text's author (`snapshot_sections.gd`).
 var texts: SnapshotSections
-## The decision's frozen context (`AgentSnapshot._context`), its scope (`DecisionScope`) in it.
-var ctx := {}
+## The decision's frozen context (`AgentSnapshot._context`).
+var ctx: DecisionContext
 ## Whether a stun can be thrown, which hands the leads the rooms the entries lead into.
 var stun_stack := false
 ## The hostiles given full analysis, by id: `{ t, a }`, the contact and its combat geometry.
@@ -189,7 +189,7 @@ func open() -> RefCounted:
 ## Whether the NPC is in a room and a lead lies outside the house.
 func _lead_outside() -> bool:
 	SnapshotCounts.note("lead_outside")
-	if HouseRooms.at(ctx["self_pos"], DecisionScope.rooms_of(ctx)).is_empty():
+	if HouseRooms.at(ctx.self_pos, ctx.rooms).is_empty():
 		return false
 	return (group("leads")["options"] as Array).any(func(o): return not o["tags"]["inside"])
 
@@ -215,7 +215,7 @@ func _grenade_ready() -> bool:
 func throw_search(block: int) -> RefCounted:
 	if facts.has("grenade_ready"):
 		return null
-	if DecisionScope.combat_of(ctx).carried_grenades.is_empty():
+	if ctx.knowledge.combat.carried_grenades.is_empty():
 		# No grenade in the pack, no throw to make: false, without the scan, the rank and the
 		# routes.
 		facts["grenade_ready"] = false
@@ -227,7 +227,7 @@ func throw_search(block: int) -> RefCounted:
 		plan.append({ "of": "known", "value": _offers(groups["grenade_throws"]) })
 		ids.append(NO_SOURCE)
 	else:
-		plan.append({ "of": "shots", "hostiles": ctx["hostiles"] })
+		plan.append({ "of": "shots", "hostiles": ctx.hostiles })
 		ids.append(GLOBAL)
 	for id: int in targets:
 		var per: Dictionary = groups["per_target"][id]
@@ -247,7 +247,7 @@ func throw_search(block: int) -> RefCounted:
 ## at: the one the throws are built for ahead of the walk (`grenade_steps`), and the sources it went
 ## through before it (`passed`), at which it found none.
 func found_at(id: int, passed: Array) -> void:
-	var memo := throws.memo_of(ctx)
+	var memo := ctx.caches.throw_memo
 	memo["source"] = id
 	memo["passed"] = passed
 
@@ -270,7 +270,7 @@ func group_steps() -> RefCounted:
 ## in a grenade match). Those the search went through before the throw it found are none
 ## (`_searched_none`): no planner call.
 func grenade_steps() -> RefCounted:
-	var source: int = throws.memo_of(ctx).get("source", NO_SOURCE)
+	var source: int = ctx.caches.throw_memo.get("source", NO_SOURCE)
 	if source == NO_SOURCE or not facts.get("grenade_ready", false):
 		return null
 	return _steps([{ "name": "grenade_throws", "id": source }])
@@ -303,7 +303,7 @@ func missing_section(name: String, id: int) -> Dictionary:
 		return missing_group("grenade_throws", id)
 	if sections.has(name):
 		return {}
-	var primary := SnapshotSections.primary_id(ctx["hostiles"], targets)
+	var primary := SnapshotSections.primary_id(ctx.hostiles, targets)
 	if primary != SnapshotSections.NO_PRIMARY:
 		return missing_section(name, primary)
 	return missing_group("grenade_throws", GLOBAL)
@@ -367,9 +367,9 @@ func begin_group(name: String, id: int) -> RefCounted:
 		"entries":
 			return options.begin_entry_group(ctx)
 		"leads":
-			return options.begin_lead_group(ctx, ctx["hostiles"], _entered_for_leads())
+			return options.begin_lead_group(ctx, ctx.hostiles, _entered_for_leads())
 		"grenade_throws":
-			return throws.begin_shots_group(ctx, ctx["hostiles"])
+			return throws.begin_shots_group(ctx, ctx.hostiles)
 	return GroupBuild.new().already(_build(name))
 
 
@@ -392,7 +392,7 @@ func store(name: String, id: int, out: Dictionary) -> void:
 func _searched_none(id: int) -> bool:
 	if facts.get("grenade_ready", true) == false:
 		return true
-	return id in (throws.memo_of(ctx).get("passed", []) as Array)
+	return id in (ctx.caches.throw_memo.get("passed", []) as Array)
 
 
 ## A grenade group with no option, as the build makes one.
@@ -409,15 +409,15 @@ func _offers(throw_group: Dictionary) -> bool:
 ## is trouble out of sight (a lead), which asks for the leads only with no hostile known and
 ## nobody firing at the NPC.
 func _odds() -> String:
-	var trouble: bool = (texts.is_quiet(ctx["hostiles"])
+	var trouble: bool = (texts.is_quiet(ctx.hostiles)
 			and not (group("leads")["options"] as Array).is_empty())
-	return texts.odds_text(ctx["hostiles"], ctx["allies"], ctx["callouts"], trouble)
+	return texts.odds_text(ctx.hostiles, ctx.allies, ctx.callouts, trouble)
 
 
 ## The exposure the walk reads at a level with no hostile bound: the nearest hostile given full
 ## analysis, else (shot at by someone unseen) what the throws where the shots came from allow.
 func _exposure() -> String:
-	var primary := SnapshotSections.primary_id(ctx["hostiles"], targets)
+	var primary := SnapshotSections.primary_id(ctx.hostiles, targets)
 	if primary != SnapshotSections.NO_PRIMARY:
 		return target_section("exposure", primary)
 	var shots := group("grenade_throws")
@@ -431,7 +431,7 @@ func _build(name: String) -> Dictionary:
 		"entries":
 			out = options.entry_group(ctx)
 		"leads":
-			out = options.lead_group(ctx, ctx["hostiles"], _entered_for_leads())
+			out = options.lead_group(ctx, ctx.hostiles, _entered_for_leads())
 		"search_rooms":
 			out = options.search_group(ctx, _entered_rooms())
 		"explore":
@@ -441,7 +441,7 @@ func _build(name: String) -> Dictionary:
 		"rooms":
 			out = options.room_group(ctx)
 		"grenade_throws":
-			out = throws.shots_grenade_group(ctx, ctx["hostiles"])
+			out = throws.shots_grenade_group(ctx, ctx.hostiles)
 	return out
 
 

@@ -33,7 +33,7 @@ var points: Array = []
 ## Whether the blocks have all been through (`points` is complete).
 var candidates_done := false
 ## The decision's context, the aim searched for and the bodies a ray ignores.
-var ctx: Dictionary
+var ctx: DecisionContext
 var aim: ThrowAim
 var exclude: Array
 ## The raw candidates (made by the first block step: `raw_made`), where the next block starts and
@@ -51,7 +51,11 @@ var _tactics: RefCounted
 ## A search for a throw spot for `aim_` by `tactics` (an `AgentTactics`). `known` are the candidate
 ## points already found for this aim (null: found here, block by block).
 func _init(
-	tactics: RefCounted, ctx_: Dictionary, aim_: ThrowAim, exclude_: Array, known: Variant = null,
+	tactics: RefCounted,
+	ctx_: DecisionContext,
+	aim_: ThrowAim,
+	exclude_: Array,
+	known: Variant = null,
 ) -> void:
 	_tactics = tactics
 	ctx = ctx_

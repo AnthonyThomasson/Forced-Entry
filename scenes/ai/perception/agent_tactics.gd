@@ -98,7 +98,7 @@ func blocker(space: PhysicsDirectSpaceState3D, a: Vector2, b: Vector2, exclude: 
 ## plain line (where a walk may go). Asked once per snapshot for the same line: candidates are
 ## annotated, ringed and watched again from the same points (a hit is counted in the tally).
 func _shot_blocked(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	a: Vector2,
 	b: Vector2,
 	target: Variant = null,
@@ -114,8 +114,8 @@ func _shot_blocked(
 	if lines.has(key):
 		_count_hit(ctx, name)
 		return lines[key]
-	var blocked_here := _shot_blocked_in(ctx["space"], a, b, target, posture)
-	if ctx.has("tactics_cache"):
+	var blocked_here := _shot_blocked_in(ctx.space, a, b, target, posture)
+	if ctx.caches.tactics_cache != null:
 		lines[key] = blocked_here
 	return blocked_here
 
@@ -132,8 +132,8 @@ func _shot_blocked_in(
 
 
 ## Count one answer the snapshot's cache kept in the bucket `name` (`tactics_cache["hits"]`).
-func _count_hit(ctx: Dictionary, name: String) -> void:
-	var root: Variant = ctx.get("tactics_cache")
+func _count_hit(ctx: DecisionContext, name: String) -> void:
+	var root: Variant = ctx.caches.tactics_cache
 	if root == null:
 		return
 	var hits: Dictionary = root.get("hits", {})
@@ -162,7 +162,7 @@ func object_label(obj: Object) -> String:
 ## (`watch_arc`): a route behind the threat's back is not in its view, however clear the line.
 ## Without one, only the line counts.
 func _route_exposed(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	path: PackedVector2Array,
 	threat: Vector2,
 	front := NAN,
@@ -284,7 +284,7 @@ func _cover_near(
 ## watch test asks it. Nothing leaves the snapshot. In a world with twin space the answer does not
 ## depend on `ex` (a body is no cover), so it is not part of the key there.
 func cover_cached(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	p: Vector2,
 	threat: Vector2,
 	ex: Array,
@@ -292,7 +292,7 @@ func cover_cached(
 ) -> String:
 	var eye := AgentCover.eye_of(node)
 	var bucket := _cache_bucket(ctx, "cover")
-	var twinned: bool = ctx["space"] != null
+	var twinned: bool = ctx.space != null
 	var group: Variant = ex
 	if twinned:
 		group = eye
@@ -304,13 +304,13 @@ func cover_cached(
 		_count_hit(ctx, "cover")
 		return kept[key]
 	cover_queries += 1
-	kept[key] = _cover_near(ctx["space"], p, threat, ex, eye)
+	kept[key] = _cover_near(ctx.space, p, threat, ex, eye)
 	return kept[key]
 
 
 ## Names of the known hostiles other than `skip_id` with a clear line to `p` within shooting reach.
 func exposed_to(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	p: Vector2,
 	hostiles: Array,
 	skip_id: int,
@@ -397,12 +397,12 @@ func _route_crosses(path: PackedVector2Array, hostiles: Array) -> String:
 ## clears every hostile; the goal walks by its `via` first, so the route checked is the route
 ## walked.
 func _flank_walk(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	target: Dictionary,
 	path: PackedVector2Array,
 	p: Vector2,
 ) -> Dictionary:
-	var others: Array = ctx["hostiles"].filter(
+	var others: Array = ctx.hostiles.filter(
 		func(h: Dictionary) -> bool: return h["id"] != target["id"])
 	if _route_crosses(path, [target]) == "" or _route_crosses(path, others) != "":
 		return { "path": path, "via": Vector2.INF }
@@ -414,8 +414,8 @@ func _flank_walk(
 ## `{ path, via }`, through a waypoint beside the hostile (to either side, at `BENT_CLEARANCES`
 ## times `route_clearance` off it, the smallest that works). One that crosses no ally's line of fire
 ## to the hostile is preferred.
-func _bent_route(ctx: Dictionary, hostile: Dictionary, p: Vector2) -> Dictionary:
-	var self_pos: Vector2 = ctx["self_pos"]
+func _bent_route(ctx: DecisionContext, hostile: Dictionary, p: Vector2) -> Dictionary:
+	var self_pos: Vector2 = ctx.self_pos
 	var hpos: Vector2 = hostile["pos"]
 	var line := p - self_pos
 	if line.length() < 1.0:
@@ -426,17 +426,17 @@ func _bent_route(ctx: Dictionary, hostile: Dictionary, p: Vector2) -> Dictionary
 		var best_cost := INF
 		for way in [1.0, -1.0]:
 			var raw: Vector2 = hpos + beside * way * route_clearance * factor
-			var via := NavBuilder.snap(ctx["map"], raw)
+			var via := NavBuilder.snap(ctx.map, raw)
 			if via.distance_to(raw) > SNAP_TOLERANCE:
 				continue
 			var bent := _route(ctx, via)
 			route_queries += 1
-			bent.append_array(NavBuilder.route(ctx["map"], via, p).slice(1))
+			bent.append_array(NavBuilder.route(ctx.map, via, p).slice(1))
 			if (bent[bent.size() - 1].distance_to(p) > SNAP_TOLERANCE
-					or _route_crosses(bent, ctx["hostiles"]) != ""):
+					or _route_crosses(bent, ctx.hostiles) != ""):
 				continue
 			var cost := NavBuilder.path_length(bent)
-			if _ally_lane(p, hpos, ctx["allies"], bent) != "":
+			if _ally_lane(p, hpos, ctx.allies, bent) != "":
 				cost += BENT_LANE_COST
 			if cost < best_cost:
 				best = { "path": bent, "via": via }
@@ -452,18 +452,18 @@ func _bent_route(ctx: Dictionary, hostile: Dictionary, p: Vector2) -> Dictionary
 ## now hidden or covered from it, when most of that route is open to it — stepping out of cover
 ## under its eye.
 func _watched_in_open(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	p: Vector2,
 	path: PackedVector2Array = PackedVector2Array(),
 ) -> String:
-	var self_pos: Vector2 = ctx["self_pos"]
+	var self_pos: Vector2 = ctx.self_pos
 	var half := deg_to_rad(watch_arc) * 0.5
-	var fronts: Dictionary = ctx.get("fronts", {})
-	for h in ctx["hostiles"]:
+	var fronts: Dictionary = ctx.fronts
+	for h in ctx.hostiles:
 		var hpos: Vector2 = h["pos"]
 		# Unknown facing counts as facing this NPC, the safe assumption.
 		var front: float = fronts.get(h["id"], (self_pos - hpos).angle())
-		var ex: Array = ctx["exclude"] + body_rid(h)
+		var ex: Array = ctx.exclude + body_rid(h)
 		if (_looking_at(hpos, front, p, half)
 				and hpos.distance_to(p) <= shoot_range * 1.5
 				and not _shot_blocked(ctx, hpos, p)
@@ -477,7 +477,7 @@ func _watched_in_open(
 ## Whether hostile `h` (facing `front`) looks along the route `path` while this NPC is now hidden or
 ## covered from it, with most of that route open to it. `ex` holds the rids the rays pass through.
 func _eyes_route(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	h: Dictionary,
 	front: float,
 	path: PackedVector2Array,
@@ -492,13 +492,13 @@ func _eyes_route(
 
 ## Whether this NPC is hidden or covered from hostile `h` where it stands. That does not depend on
 ## the spot judged, so it is worked out once per hostile for the whole snapshot
-## (`ctx.covered_from`) rather than for every candidate spot.
-func _covered_from(ctx: Dictionary, h: Dictionary, ex: Array) -> bool:
-	var covered_from: Dictionary = ctx.get("covered_from", {})
+## (`ctx.caches.covered_from`) rather than for every candidate spot.
+func _covered_from(ctx: DecisionContext, h: Dictionary, ex: Array) -> bool:
+	var covered_from: Dictionary = ctx.caches.covered_from
 	if covered_from.has(h["id"]):
 		return covered_from[h["id"]]
 	var hpos: Vector2 = h["pos"]
-	var self_pos: Vector2 = ctx["self_pos"]
+	var self_pos: Vector2 = ctx.self_pos
 	var covered: bool = (_shot_blocked(ctx, hpos, self_pos)
 			or cover_cached(ctx, self_pos, hpos, ex, AgentCover.viewer_of(h)) != "")
 	covered_from[h["id"]] = covered
@@ -514,9 +514,8 @@ func _looking_at(hpos: Vector2, front: float, p: Vector2, half: float) -> bool:
 
 
 ## The flanking spots around `target` (one per side, excluding the side this NPC is already on),
-## each annotated — `crosses` names a known hostile the route there passes. `ctx` = { space, map,
-## self_pos, exclude, hostiles, allies, callouts, fronts, covered_from }.
-func flank_sides(ctx: Dictionary, target: Dictionary, front: float) -> Array:
+## each annotated — `crosses` names a known hostile the route there passes.
+func flank_sides(ctx: DecisionContext, target: Dictionary, front: float) -> Array:
 	var out: Array = []
 	for side in flank_sides_to_try(ctx, target, front):
 		var a: Variant = flank_side(ctx, target, front, side)
@@ -526,16 +525,16 @@ func flank_sides(ctx: Dictionary, target: Dictionary, front: float) -> Array:
 
 
 ## The sides `flank_sides` tries, in order: every side of the target but the one this NPC is on.
-func flank_sides_to_try(ctx: Dictionary, target: Dictionary, front: float) -> Array:
-	var own_side := side_of(target["pos"], front, ctx["self_pos"])
+func flank_sides_to_try(ctx: DecisionContext, target: Dictionary, front: float) -> Array:
+	var own_side := side_of(target["pos"], front, ctx.self_pos)
 	return SIDES.keys().filter(func(side): return side != own_side)
 
 
 ## The flanking spot on `side` of `target`, annotated (see `flank_sides`), or null when the side has
 ## no reachable point.
-func flank_side(ctx: Dictionary, target: Dictionary, front: float, side: String) -> Variant:
+func flank_side(ctx: DecisionContext, target: Dictionary, front: float, side: String) -> Variant:
 	var tpos: Vector2 = target["pos"]
-	var ex: Array = ctx["exclude"] + body_rid(target)
+	var ex: Array = ctx.exclude + body_rid(target)
 	var p = _flank_point(ctx, tpos, front, side, target.get("node"))
 	if p == null:
 		return null
@@ -547,11 +546,11 @@ func flank_side(ctx: Dictionary, target: Dictionary, front: float, side: String)
 	a.merge(_annotate(ctx, target, p, ex, path))
 	a.merge({
 		"route_exposed": _route_exposed(ctx, path, tpos, front),
-		"crosses": _route_crosses(path, ctx["hostiles"]),
-		"held_by": side_holder(target, front, side, ctx["allies"], ctx["callouts"]),
+		"crosses": _route_crosses(path, ctx.hostiles),
+		"held_by": side_holder(target, front, side, ctx.allies, ctx.callouts),
 		"heading_toward": vel.length() >= still_speed
 			and absf(vel.angle_to(p - tpos)) < PI / 3.0,
-		"ally_lane": _ally_lane(p, tpos, ctx["allies"], path),
+		"ally_lane": _ally_lane(p, tpos, ctx.allies, path),
 	}, true)
 	return a
 
@@ -559,7 +558,7 @@ func flank_side(ctx: Dictionary, target: Dictionary, front: float, side: String)
 ## A reachable point on `side` of a target: sampled across `flank_arc` at full then shorter range,
 ## preferring one with a clear shot. Null when the side has no reachable point.
 func _flank_point(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	tpos: Vector2,
 	front: float,
 	side: String,
@@ -570,7 +569,7 @@ func _flank_point(
 	for dist in [flank_distance, flank_distance * 0.65]:
 		for k in [0.0, -0.5, 0.5]:
 			var raw: Vector2 = tpos + Vector2.from_angle(base + deg_to_rad(flank_arc) * k) * dist
-			var p := NavBuilder.snap(ctx["map"], raw)
+			var p := NavBuilder.snap(ctx.map, raw)
 			if p.distance_to(raw) > SNAP_TOLERANCE or side_of(tpos, front, p) != side:
 				continue
 			if not _shot_blocked(ctx, p, tpos, node):
@@ -582,10 +581,10 @@ func _flank_point(
 
 ## A named bucket of the context's snapshot-scoped cache, or an unretained dictionary for a plain
 ## computation with no `tactics_cache`.
-func _cache_bucket(ctx: Dictionary, name: String) -> Dictionary:
-	if not ctx.has("tactics_cache"):
+func _cache_bucket(ctx: DecisionContext, name: String) -> Dictionary:
+	if ctx.caches.tactics_cache == null:
 		return {}
-	var root: Dictionary = ctx["tactics_cache"]
+	var root: Dictionary = ctx.caches.tactics_cache
 	if not root.has(name):
 		root[name] = {}
 	return root[name]
@@ -594,8 +593,8 @@ func _cache_bucket(ctx: Dictionary, name: String) -> Dictionary:
 ## What this snapshot already worked out under `key` in the bucket `name` of its cache, or null:
 ## null too for a plain computation (no `tactics_cache`), which works everything out. A hit is
 ## counted in `tactics_cache["hits"][name]` (what was kept in all is the bucket's size).
-func recall(ctx: Dictionary, name: String, key: Variant) -> Variant:
-	var root: Variant = ctx.get("tactics_cache")
+func recall(ctx: DecisionContext, name: String, key: Variant) -> Variant:
+	var root: Variant = ctx.caches.tactics_cache
 	if root == null or not root.has(name):
 		return null
 	var kept: Variant = root[name].get(key)
@@ -607,8 +606,8 @@ func recall(ctx: Dictionary, name: String, key: Variant) -> Variant:
 
 ## `value` worked out for `key` in the bucket `name`, kept for the snapshot's later asks
 ## (`recall`); returns `value`.
-func remember(ctx: Dictionary, name: String, key: Variant, value: Variant) -> Variant:
-	var root: Variant = ctx.get("tactics_cache")
+func remember(ctx: DecisionContext, name: String, key: Variant, value: Variant) -> Variant:
+	var root: Variant = ctx.caches.tactics_cache
 	if root != null:
 		if not root.has(name):
 			root[name] = {}
@@ -618,26 +617,26 @@ func remember(ctx: Dictionary, name: String, key: Variant, value: Variant) -> Va
 
 
 ## `p` snapped onto the navmesh, asked once a snapshot (throw candidates and room centres repeat).
-func snap(ctx: Dictionary, p: Vector2) -> Vector2:
+func snap(ctx: DecisionContext, p: Vector2) -> Vector2:
 	var kept: Variant = recall(ctx, "snaps", p)
 	if kept != null:
 		return kept
-	return remember(ctx, "snaps", p, NavBuilder.snap(ctx["map"], p))
+	return remember(ctx, "snaps", p, NavBuilder.snap(ctx.map, p))
 
 
 ## The route from the frozen NPC position to `p`, shared by every target analysis in this snapshot.
-func _route(ctx: Dictionary, p: Vector2) -> PackedVector2Array:
+func _route(ctx: DecisionContext, p: Vector2) -> PackedVector2Array:
 	var cache := _cache_bucket(ctx, "routes")
 	if not cache.has(p):
 		route_queries += 1
-		cache[p] = NavBuilder.route(ctx["map"], ctx["self_pos"], p)
+		cache[p] = NavBuilder.route(ctx.map, ctx.self_pos, p)
 	return cache[p]
 
 
 ## The walk to `point` (`route`: `{ path, len, detour }`, else the plain route with no detour) as
 ## `{ route_len, detour }`, or {} when it does not qualify: it must end within 12 px of the point,
 ## be at most `max_len` long and pass no known hostile (the throw spots' walk, `throw_spots.gd`).
-func walk_leg(ctx: Dictionary, point: Vector2, route: Callable, max_len: float) -> Dictionary:
+func walk_leg(ctx: DecisionContext, point: Vector2, route: Callable, max_len: float) -> Dictionary:
 	var way: Dictionary = route.call(point) if route.is_valid() else {}
 	if way.is_empty():
 		var plain := _route(ctx, point)
@@ -647,26 +646,26 @@ func walk_leg(ctx: Dictionary, point: Vector2, route: Callable, max_len: float) 
 	if (length > max_len
 			or path.is_empty()
 			or path[path.size() - 1].distance_to(point) > 12.0
-			or _route_crosses(path, ctx["hostiles"]) != ""):
+			or _route_crosses(path, ctx.hostiles) != ""):
 		return {}
 	return { "route_len": length, "detour": bool(way.get("detour", false)) }
 
 
 ## Ways to close in on `target`: points part-way along the route to it (with any cover there) and
 ## its last-known position itself.
-func advance_positions(ctx: Dictionary, target: Dictionary) -> Array:
+func advance_positions(ctx: DecisionContext, target: Dictionary) -> Array:
 	var tpos: Vector2 = target["pos"]
-	var ex: Array = ctx["exclude"] + body_rid(target)
+	var ex: Array = ctx.exclude + body_rid(target)
 	var path := _route(ctx, tpos)
 	var total := NavBuilder.path_length(path)
 	var out: Array = []
 	if total > 160.0:
 		for frac in [0.5, 0.75]:
-			var p := NavBuilder.snap(ctx["map"], _along(path, total * frac))
+			var p := NavBuilder.snap(ctx.map, _along(path, total * frac))
 			var a := _annotate(ctx, target, p, ex)
 			a["fraction"] = frac
 			out.append(a)
-	var rush := _annotate(ctx, target, NavBuilder.snap(ctx["map"], tpos), ex)
+	var rush := _annotate(ctx, target, NavBuilder.snap(ctx.map, tpos), ex)
 	rush["rush"] = true
 	rush["route_exposed"] = _route_exposed(ctx, path, tpos)
 	out.append(rush)
@@ -679,15 +678,15 @@ func advance_positions(ctx: Dictionary, target: Dictionary) -> Array:
 ## judged there. A retreat takes the NPC out of sight of every threat when it stands in sight of
 ## one, else farther (by a `STRIDE`) from the nearest; one taken by a character it knows of
 ## (`TAKEN`) or where it already stands (`STRIDE`) is no place to fall back to.
-func retreat_positions(ctx: Dictionary, threats: Array, rooms: Array) -> Array:
-	var self_pos: Vector2 = ctx["self_pos"]
+func retreat_positions(ctx: DecisionContext, threats: Array, rooms: Array) -> Array:
+	var self_pos: Vector2 = ctx.self_pos
 	var here_gap := _nearest_gap(self_pos, threats)
 	# Rays toward a threat end on the hostile's own body — it must not count as what hides a spot.
-	var ex: Array = ctx["exclude"].duplicate()
-	for h in ctx["hostiles"]:
+	var ex: Array = ctx.exclude.duplicate()
+	for h in ctx.hostiles:
 		ex += body_rid(h)
 	var here_hidden := _hidden_from(ctx, threats, self_pos)
-	var bodies: Array = (ctx["allies"] + ctx["hostiles"]).map(func(c): return c["pos"])
+	var bodies: Array = (ctx.allies + ctx.hostiles).map(func(c): return c["pos"])
 	var out: Array = []
 	for c in _retreat_candidates(ctx, threats, rooms, ex):
 		var p: Vector2 = c["point"]
@@ -705,8 +704,8 @@ func retreat_positions(ctx: Dictionary, threats: Array, rooms: Array) -> Array:
 ## The places a retreat from `threats` weighs, each `{ point, room }` (and `ally` for a spot beside
 ## one): the centre of every known room the NPC is not in, then, with a threat, the cover spots on
 ## the ring round the NPC (`combat_ring_radius` x2) against the nearest and a spot beside each ally.
-func _retreat_candidates(ctx: Dictionary, threats: Array, rooms: Array, ex: Array) -> Array:
-	var self_pos: Vector2 = ctx["self_pos"]
+func _retreat_candidates(ctx: DecisionContext, threats: Array, rooms: Array, ex: Array) -> Array:
+	var self_pos: Vector2 = ctx.self_pos
 	var candidates: Array = []
 	for room in rooms:
 		var rect: Rect2 = room["rect"]
@@ -723,8 +722,8 @@ func _retreat_candidates(ctx: Dictionary, threats: Array, rooms: Array, ex: Arra
 		self, ctx, { "pos": nearest }, ex, combat_ring_radius * 2.0
 	):
 		# A ring point off the navmesh is walked to its edge.
-		candidates.append({ "point": NavBuilder.snap(ctx["map"], p), "room": "" })
-	for a in ctx["allies"]:
+		candidates.append({ "point": NavBuilder.snap(ctx.map, p), "room": "" })
+	for a in ctx.allies:
 		var spot := _beside(ctx, a["pos"], nearest)
 		if spot != Vector2.INF:
 			candidates.append({ "point": spot, "room": "", "ally": a["name"] })
@@ -734,7 +733,7 @@ func _retreat_candidates(ctx: Dictionary, threats: Array, rooms: Array, ex: Arra
 ## Whether a body at `p` is hidden from every one of `threats` (a wall or solid piece between), true
 ## with none. The body is a ducked one: a retreat takes cover there, so a piece low enough to shoot
 ## over a standing body but tall enough to hide a crouched one counts.
-func _hidden_from(ctx: Dictionary, threats: Array, p: Vector2) -> bool:
+func _hidden_from(ctx: DecisionContext, threats: Array, p: Vector2) -> bool:
 	for t in threats:
 		if not _shot_blocked(ctx, t, p, null, BodyHeights.DUCK):
 			return false
@@ -746,7 +745,7 @@ func _hidden_from(ctx: Dictionary, threats: Array, p: Vector2) -> bool:
 ## when the walk there is under a `STRIDE` (where the NPC stands: the walk would be over before it
 ## began).
 func _annotate_retreat(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	c: Dictionary,
 	threats: Array,
 	ex: Array,
@@ -769,9 +768,9 @@ func _annotate_retreat(
 
 ## Whether a walk from where the NPC stands to `p` is over the moment it begins: the point on the
 ## navmesh it ends at is within a `STRIDE` of walking (cheap straight-line test first).
-func where_it_stands(ctx: Dictionary, p: Vector2) -> bool:
-	var self_pos: Vector2 = ctx["self_pos"]
-	var q := NavBuilder.snap(ctx["map"], p)
+func where_it_stands(ctx: DecisionContext, p: Vector2) -> bool:
+	var self_pos: Vector2 = ctx.self_pos
+	var q := NavBuilder.snap(ctx.map, p)
 	return (self_pos.distance_to(q) < STRIDE
 			and NavBuilder.path_length(_route(ctx, q)) < STRIDE)
 
@@ -779,14 +778,14 @@ func where_it_stands(ctx: Dictionary, p: Vector2) -> bool:
 ## The spot beside the ally at `ally` that the NPC falls back to: `BESIDE_ALLY` px behind it from
 ## `threat` (the ally between the NPC and the threat), else to one side of it; open floor (the
 ## navmesh does not pull it) with no wall between it and the ally. INF when there is none.
-func _beside(ctx: Dictionary, ally: Vector2, threat: Vector2) -> Vector2:
+func _beside(ctx: DecisionContext, ally: Vector2, threat: Vector2) -> Vector2:
 	var away := (ally - threat).normalized()
 	if away == Vector2.ZERO:
 		away = Vector2.RIGHT
 	for turn in [0.0, PI * 0.5, -PI * 0.5]:
 		var p: Vector2 = ally + away.rotated(turn) * BESIDE_ALLY
-		var q := NavBuilder.snap(ctx["map"], p)
-		if q.distance_to(p) <= 3.0 and not blocked(ctx["space"], ally, q, ctx["exclude"]):
+		var q := NavBuilder.snap(ctx.map, p)
+		if q.distance_to(p) <= 3.0 and not blocked(ctx.space, ally, q, ctx.exclude):
 			return q
 	return Vector2.INF
 
@@ -794,7 +793,7 @@ func _beside(ctx: Dictionary, ally: Vector2, threat: Vector2) -> Vector2:
 ## The facts about standing at `p` to fight `target`: clear shot, cover, route length, exposure.
 ## `path` is the route there when the caller already has it.
 func _annotate(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	target: Dictionary,
 	p: Vector2,
 	ex: Array,
@@ -809,7 +808,7 @@ func _annotate(
 		"cover": cover_cached(ctx, p, tpos, ex, AgentCover.viewer_of(target)),
 		"route_len": NavBuilder.path_length(path),
 		"route_exposed": false,
-		"exposed_to": exposed_to(ctx, p, ctx["hostiles"], target["id"]),
+		"exposed_to": exposed_to(ctx, p, ctx.hostiles, target["id"]),
 	}
 
 
