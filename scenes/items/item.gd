@@ -14,9 +14,9 @@ var reach := 28.0
 ## Its melee geometry, which the character's hands read through a blow (`ItemStrike`): a fist's
 ## unless its kind hands up its own. Built once with the item.
 var strike: ItemStrike
-## What it is loaded with and its reload (`ItemAmmo`), which the character's `weapon.ammo` and
-## `inventory` components call: no ammo unless its kind hands up its own (a gun's `GunAmmo`). Built
-## once with the item.
+## What it is loaded with and its reload (`ItemAmmo`), which the character's `weapon.ammo`
+## component calls: no ammo unless its kind hands up its own (a gun's `GunAmmo`). Built once with
+## the item.
 var ammo: ItemAmmo
 ## How it is drawn and in which weapon style (`ItemArt`), which the character's visuals, a
 ## `DroppedItem` and a `ThrownGrenade` call: nothing drawn unless its kind hands up its own (a

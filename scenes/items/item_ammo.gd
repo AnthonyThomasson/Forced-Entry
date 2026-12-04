@@ -1,9 +1,9 @@
 class_name ItemAmmo extends RefCounted
 ## Items domain: what a held item is loaded with and its reload, the item's `ammo` part, which the
-## character's `weapon.ammo` and `inventory` components call on the held item. This base is the
-## inert default every item that takes no ammo has (fists, a key, a grenade): no rounds, nothing to
-## reload. A gun hands up its own (`GunAmmo`). Built once with its item and never replaced; it holds
-## no reference to its item, and the user is passed in on each call.
+## character's `weapon.ammo` component calls. This base is the inert default every item that takes
+## no ammo has (fists, a key, a grenade): no rounds, nothing to reload. A gun hands up its own
+## (`GunAmmo`). Built once with its item and never replaced; it holds no reference to its item, and
+## the user is passed in on each call.
 
 ## True while the character is reloading this item (the character's `weapon.ammo` component sets and
 ## clears it).

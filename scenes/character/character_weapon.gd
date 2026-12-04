@@ -113,10 +113,10 @@ func facing() -> Vector2:
 	return Vector2.from_angle(character.anatomy.pose.weapon_angle)
 
 
-## Recoil: throw `hand` back and twist the shoulders, as a fired weapon does (the item calls it);
-## `strength` scales it (1 = a pistol's), so a light automatic's stream of rounds does not pile up.
-## A long gun (one too long for a wall, `raises_at_contact`) fired one-handed kicks
-## `CharacterStanceConfig.one_hand_recoil` times harder.
+## Recoil: throw `hand` back and twist the shoulders, as a fired weapon does (an item calls it
+## through `item_user.recoil`); `strength` scales it (1 = a pistol's), so a light automatic's
+## stream of rounds does not pile up. A long gun (one too long for a wall, `raises_at_contact`)
+## fired one-handed kicks `CharacterStanceConfig.one_hand_recoil` times harder.
 func kick(hand: int, strength := 1.0) -> void:
 	var item: Item = character.inventory.current_item()
 	if item != null and item.raises_at_contact() and one_handed():
