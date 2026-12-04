@@ -1,6 +1,6 @@
 extends "res://scenes/ai/behavior/primitives/primitive.gd"
 ## AI BEHAVIOUR sub-domain — the `hold` primitive's module, and the one a name with no module of its
-## own gets: stand and watch. Standing is the errand part's (`behavior_errand.gd`).
+## own gets: stand and watch.
 
 
 func _init(npc_behavior: Node) -> void:
@@ -10,9 +10,10 @@ func _init(npc_behavior: Node) -> void:
 	readout = Readout.new(npc_behavior)
 
 
-## Stand.
+## Stand still. Where it looks is the watch stage's (`Watch.apply`): a threat if one has its eyes,
+## else the doors.
 func step(_delta: float) -> void:
-	behavior.errand.apply_hold()
+	_stand()
 
 
 class Gait:

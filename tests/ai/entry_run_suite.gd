@@ -12,6 +12,8 @@ const Entries := preload("res://scenes/ai/behavior/behavior_entries.gd")
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+const Combat := preload("res://scenes/ai/behavior/combat.gd")
+const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
 ## The doorway a detour goes through.
 const GATE := { "opening": "door_3", "into": "kitchen" }
 const ENTER_PARAMS := { "opening": "door_1", "into": "hall" }
@@ -144,7 +146,7 @@ func test_the_paused_order_comes_back_when_the_detours_entry_is_over() -> void:
 	assert_str(walk.resolve_reason).is_equal("after the bang")
 	assert_float(walk.tactic_timer).is_equal(-2.0)
 	assert_float(walk.commit_timer).is_equal(COMMIT_CAP)
-	assert_array(behavior.grenades.thrown_from).is_empty()
+	assert_array(behavior.thrown_from).is_empty()
 	# The room was not cleared: the guard leaves that doorway alone for a while.
 	assert_array(_left_alone(behavior)).is_equal(["door_3"])
 
@@ -169,7 +171,7 @@ func test_a_paused_throw_starts_its_throw_again() -> void:
 	throw.primitive = &"throw"
 	run.detour(GATE)
 	run.cancel_detour()
-	assert_array(behavior.grenades.thrown_from).is_equal([throw])
+	assert_array(behavior.thrown_from).is_equal([throw])
 
 
 func test_a_cancelled_detour_gives_the_entry_up_and_resumes_the_order() -> void:
@@ -399,24 +401,26 @@ class FakeEntry:
 		return {}
 
 
-## A stand-in part, with every answer the run and its guard ask of any of its parts: a quiet house,
-## nothing under fire, no room cleared, no join over.
+## The combat's throw part, noting the running leaf at each throw it begins.
+class FakeThrow:
+	extends Throw
+	var behavior: Node
+
+
+	func begin(slot: int, to: Vector2, let_go: float, throw_from := Vector2.INF) -> void:
+		behavior.thrown_from.append(behavior.task)
+		super(slot, to, let_go, throw_from)
+
+
+## A stand-in part, with every answer the run, its guard and a throw order's start ask of any of
+## them: a quiet house, nothing under fire, no room cleared.
 class Part:
 	extends RefCounted
-	## The running leaf at each throw order begun.
-	var thrown_from: Array = []
-	var behavior: Node
 	var move_input := Vector2.ZERO
-	var entry: Part
-	var views: Part
 
 
-	func join_over() -> bool:
-		return false
-
-
-	func begin_throw_order() -> void:
-		thrown_from.append(behavior.task)
+	func reach(_kind: StringName) -> float:
+		return 40.0
 
 
 	func under_fire() -> bool:
@@ -431,16 +435,13 @@ class Part:
 		return []
 
 
-class FakeCharacter:
-	extends Node2D
-	var movement := Part.new()
-
-
-## The perception and the locomotion the guard reads, which are nodes.
+## The perception and the locomotion the guard reads, and the character the run stills, all nodes.
 class FakeNode:
 	extends Node
+	var movement := Part.new()
 	var entry := Part.new()
 	var views := Part.new()
+	var grenades := Part.new()
 
 
 	func under_fire() -> bool:
@@ -462,16 +463,19 @@ class FakeBehavior:
 	var task := RunningLeaf.new()
 	var entry_run: RefCounted
 	var entries: RefCounted
-	var orders := Part.new()
-	var grenades := Part.new()
+	## The running leaf at each throw order begun.
+	var thrown_from: Array = []
 	var rooms: Array = []
 	var committed_now := false
 	var host := BehaviorHost.new()
 
 
 	func _init() -> void:
-		grenades.behavior = self
-		host.character = FakeCharacter.new()
+		host.combat = Combat.new()
+		var throw := FakeThrow.new()
+		throw.behavior = self
+		host.combat.throw = throw
+		host.character = FakeNode.new()
 		host.perception = FakeNode.new()
 		host.loco = FakeNode.new()
 		add_child(host.perception)

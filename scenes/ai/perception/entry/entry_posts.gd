@@ -49,7 +49,7 @@ const AMBUSH_WHOLE := 1 << 30
 ## clear of each other's footprint).
 const AMBUSH_SPACING := 44.0
 ## How far (px) round its post an ambusher may stand once there (it stops within a reach of the
-## spot, the behaviour's `orders.DEFEND_REACH`, and a little): a post is hidden only when it is
+## spot, the `defend` module's `DEFEND_REACH`, and a little): a post is hidden only when it is
 ## hidden there too.
 const AMBUSH_SLACK := 12.0
 ## The weight of each rank of an ambush post (`_ambush_post`; the lower its score the better), each

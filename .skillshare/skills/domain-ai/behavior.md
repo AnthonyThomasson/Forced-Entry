@@ -4,7 +4,8 @@ The ACT half of the AI (`scenes/ai/behavior/`): `Behavior` runs the LEAF the dec
 
 ## Files
 
-- `behavior.gd`: the executor (a `Node`): the commitment state and the read-outs. Its parts are nodes built once in `setup`, reached by preload const: `fight` (`behavior_fight.gd`: hostiles known, the contact fought; `engage`, `melee`, `reload`), `errand` (`behavior_errand.gd`: `move`, `interact`, `hold`, the search `coverage`, `set_up_walk`), `gait` (`behavior_gait.gd`: run and posture policy), `grenades` (`behavior_grenades.gd`: `throw`, the evade reflex, blind fire), `orders` (`behavior_orders.gd`: `defend`, `ambush`, `follow`, order steps, ordered stacks and joins), `entries` (`behavior_entries.gd`: the entry guard, which finds the detours and keeps the doorways left alone, and the entry read-outs).
+- `behavior.gd`: the executor (a `Node`): commitment state and read-outs. Its parts (`behavior_<name>.gd`), built once in `setup`, keep what primitives share: `fight` (hostiles, the engaged contact), `errand` (search `coverage`, `set_up_walk`, `aim_move`, the interaction in hand), `gait` (run and posture, a catch-up), `grenades` (evade, throws to radio, a throw's kept target, blind fire), `orders` (squad, order steps, ordered stacks), `entries` (entry guard, detours, entry read-outs).
+- `primitives/<name>.gd`: one module per primitive (base `primitive.gd`, concern parts in `parts/`) with its own steps and state, one per adopted leaf (`task.module`).
 - `behavior_host.gd` (`BehaviorHost`, `Behavior.host`): the owner-free leaf the parts read the character, perception, `loco`, `combat`, `watch` and `tuning` through; no part reads a private of the behaviour or of another part (`behavior-seams.md`).
 - `combat.gd` (`combat.md`), `search_coverage.gd` (`coverage.md`), `watch.gd` and the watch stage (`watch.md`), `entry.gd` and `entry/` (`entry.md`).
 - `entry_run.gd` (`EntryRun`, held as `Behavior.entry_run`): the one owner of the running entry's lifecycle and the `entry` primitive (`entry-run.md`).
@@ -15,21 +16,21 @@ The controller calls `setup(perception, nav_agent, tuning)` once, then `apply_co
 
 ## Primitives
 
-| Primitive | Part | Notes | Re-decides |
-|---|---|---|---|
-| `move` | errand | Stops on arrival and zeroes `move_input` every tick after, so the NPC stands while the next decision is in flight. A `look_around` move walks INTO the room, then covers it by sight (`coverage.md`). ADVANCE is a `move` with `aim: target`. | Arrival; a `look_around` only once covered or out of budget (`max_commit_time` caps the walk in) |
-| `engage` | fight | Walk to the anchor firing at will (by the leaf's `via` first when a flank's route bends round the target, B2), then peek-and-cover or ambush (`combat.md`). ENGAGE and FLANK use it. | Moving: `max_commit_time`. In position: `tactic_interval`, or `engaged` lapse |
-| `melee` | fight | Closes in only while the confinement allows the contact's last-known spot. | `tactic_interval` / `engaged` lapse |
-| `interact` | errand | Walk to the object, face it, run it, hold `interaction_dwell`. | Dwell over, or approach cap |
-| `reload` | fight | Equip the gun, stand, `weapon.ammo.reload()`. | The reload ending, or `max_commit_time` |
-| `entry` | entry_run | A tactical entry through a doorway (`entry.md`). The entry guard also runs it as a detour in the middle of another order. | When the entry is over; never on the cadence |
-| `throw` | grenades | The GRENADE tactic (G17): optional walk to the throw spot (guarded like an engage's), take the grenade, aim, throw, radio `frag_out` / `bang_out` (`grenades.take_throw_calls`), gun back, stand out the fuse. | The grenade has gone off or the throw failed; none in the wind-up (committed) |
-| `defend` | orders | Walk to the post (`DEFEND_REACH`), stand, the watch stage on `door_pos`; walks back when pushed `DEFEND_DRIFT` off. Crouches in a fight like a hold. LD8, D2. | Walking: `max_commit_time`. At the post: only when `engaged` is fresh or forced |
-| `ambush` | orders | The `defend` walk and hold, crouched once arrived. LD15. | Its order no longer live (`orders.live()`: first contact ends it, D18; a cancel; a new order) or, walking, `max_commit_time` |
-| `follow` | orders | Keep to `squad.follow_spot(character)`, re-aimed only once the spot moved `SquadFollowConfig.retarget`; at the spot, face away from the leader (`confinement.leash_center`, refreshed by the controller's reflexes, no `squad.leader()` read) and top up a low magazine after `still_time` (`Combat.top_off`). LD20 to LD22. | Never on the cadence (`ongoing`); its spot gone (`Vector2.INF`) resolves it as a hold |
-| `hold` | errand | Stand; the watch stage looks and shoots or turns among the room's doors. | Decide cadence |
+| Primitive | Notes | Re-decides |
+|---|---|---|
+| `move` | Stops on arrival and zeroes `move_input` every tick after, so the NPC stands while the next decision is in flight. A `look_around` move walks INTO the room, then covers it by sight (`coverage.md`). ADVANCE is a `move` with `aim: target`. | Arrival; a `look_around` only once covered or out of budget (`max_commit_time` caps the walk in) |
+| `engage` | Walk to the anchor firing at will (by the leaf's `via` first when a flank's route bends round the target, B2), then peek-and-cover or ambush (`combat.md`). ENGAGE and FLANK use it. | Moving: `max_commit_time`. In position: `tactic_interval`, or `engaged` lapse |
+| `melee` | Closes in only while the confinement allows the contact's last-known spot. | `tactic_interval` / `engaged` lapse |
+| `interact` | Walk to the object, face it, run it, hold `interaction_dwell`. | Dwell over, or approach cap |
+| `reload` | Equip the gun, stand, `weapon.ammo.reload()`. | The reload ending, or `max_commit_time` |
+| `entry` | A tactical entry through a doorway (`entry.md`). The entry guard also runs it as a detour in the middle of another order. | When the entry is over; never on the cadence |
+| `throw` | The GRENADE tactic (G17): optional walk to the throw spot (guarded like an engage's), take the grenade, aim, throw, radio `frag_out` / `bang_out` (`grenades.take_throw_calls`), gun back, stand out the fuse. | The grenade has gone off or the throw failed; none in the wind-up (committed) |
+| `defend` | Walk to the post (`DEFEND_REACH`), stand, the watch stage on `door_pos`; walks back when pushed `DEFEND_DRIFT` off. Crouches in a fight like a hold. LD8, D2. | Walking: `max_commit_time`. At the post: only when `engaged` is fresh or forced |
+| `ambush` | The `defend` walk and hold, crouched once arrived. LD15. | Its order no longer live (`orders.live()`: first contact ends it, D18; a cancel; a new order) or, walking, `max_commit_time` |
+| `follow` | Keep to `squad.follow_spot(character)`, re-aimed only once the spot moved `SquadFollowConfig.retarget`; at the spot, face away from the leader (`confinement.leash_center`, refreshed by the controller's reflexes, no `squad.leader()` read) and top up a low magazine after `still_time` (`Combat.top_off`). LD20 to LD22. | Never on the cadence (`ongoing`); its spot gone (`Vector2.INF`) resolves it as a hold |
+| `hold` | Stand; the watch stage looks and shoots or turns among the room's doors. | Decide cadence |
 
-The policies after a primitive steers (confinement, running, posture, orders, the evade reflex, the blind NPC) are `behavior-policy.md`. Option params are built in `scenes/ai/perception/snapshot/snapshot_options.gd`. A throw keeps its spot when the contact ages out on the way: `salient_key()` keeps that hostile while the perception holds it lost (`contacts.lost_hostiles()`, which drops the dead), and `update_known` ends a throw not yet in its wind-up whose target is neither a contact nor lost (`grenades.throw_target_gone`), so nothing is thrown onto a body.
+The policies after a primitive steers (confinement, running, posture, orders, the evade reflex, the blind NPC) are `behavior-policy.md`. Option params are built in `scenes/ai/perception/snapshot/snapshot_options.gd`. A throw keeps its spot when the contact ages out on the way: `salient_key()` keeps that hostile while the perception holds it lost (`contacts.lost_hostiles()`, which drops the dead), and `update_known` ends a throw not yet in its wind-up whose target is neither a contact nor lost (the module's `give_up_lost_target`), so nothing is thrown onto a body.
 
 ## What the orchestrator calls
 

@@ -10,7 +10,7 @@ Starting, ending, interrupting and pausing an entry: `scenes/ai/behavior/entry_r
 
 ## The lifecycle (`EntryRun`)
 
-It holds `pending` (an adopted ENTER, or a detour, waits a tick, and for its slots to be laid, before `begin`), `paused` (the order a detour swapped out), `held` (a decision held off while the bang's thrower throws), `join_done` and the nav-map wait (`ROUTE_WAIT`).
+It holds `pending` (an adopted ENTER, or a detour, waits a tick, and for its slots to be laid, before `begin`), `paused` (the order a detour swapped out), `held` (a decision held off while the bang's thrower throws), `join_done` (a join whose order ended while it approaches or stacks is told so once, `_join_over`, LD25) and the nav-map wait (`ROUTE_WAIT`).
 
 - `set_leaf` -> `adopt(leaf, take)`: an ENTER is pending; with a detour that `carries(leaf)` still running, the new order is paused behind it.
 - `apply` -> `tick(delta, gaze_held, hostile_in_view)`; the `entry` module's `way_blocked()` -> `way_blocked()`.

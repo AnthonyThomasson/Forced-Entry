@@ -4,10 +4,13 @@ extends RefCounted
 
 ## The behaviour it belongs to.
 var behavior: Node
+## The module it reads for, held weakly (the module holds it); null for one that needs none.
+var _of: WeakRef
 
 
-func _init(npc_behavior: Node) -> void:
+func _init(npc_behavior: Node, of_module: RefCounted = null) -> void:
 	behavior = npc_behavior
+	_of = weakref(of_module)
 
 
 ## Whether it is covering a room by sight (the search debug overlay).
@@ -28,3 +31,18 @@ func combat() -> Dictionary:
 ## The throw about to be made, `{ from, to, kind, radius }`, or {}.
 func throw_plan() -> Dictionary:
 	return {}
+
+
+## The running tactical entry (`Entry.debug`), or {}.
+func entry_debug() -> Dictionary:
+	return {}
+
+
+## The running tactical entry as world-space data (`Entry.debug_view`), or {}.
+func entry_view() -> Dictionary:
+	return {}
+
+
+## The module it reads for, for a read-out that forwards to it.
+func _module() -> Variant:
+	return _of.get_ref()

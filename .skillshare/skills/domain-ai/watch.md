@@ -21,10 +21,10 @@ Where an NPC looks and when it takes the shot, in every primitive: `scenes/ai/be
 - **Every gaze turn goes through the static `Watch.ease_gaze(character, point, rate, delta)`** (doors here, `Entry.sweep.look_toward`, `SearchCoverage.step`; rate `tuning.coverage.look_rate`). It eases from the actual facing, not a private angle, so the gaze does not snap back when a threat lets go.
 - **Doors:** `idle_gaze` turns among `perception.entry.room_doorways(room)` (outer doors included, each with a clear line and not under `DOOR_MIN_DISTANCE`), nearest first on entering a room, `door_dwell` apiece. Nothing outdoors or with no door in line. `reset()` on every new order.
 - **No sprinting with a shot to take:** `gait.should_run` is false while `Combat.can_fire_at(threat)` or `Combat.reload_due()`, unless the leaf has `run_through_fire` (RETREAT). A running character can neither shoot nor reload.
-- **Entry flags:** `state.gaze_held` (whether there is a `threat`, handed to `Entry.step` each tick) makes `sweep.look_toward` report settled, so a threat the gaze cannot settle on does not hold the pie. `state.hostile_in_view` (`entries.hostile_in_view()`: threat plus line of fire, handed in the same way) stops the pie and a follower's crossing while the stage fires (E14, `entry.md`).
+- **Entry flags:** `state.gaze_held` (whether there is a `threat`, handed to `Entry.step` each tick) makes `sweep.look_toward` report settled, so a threat the gaze cannot settle on does not hold the pie. `state.hostile_in_view` (the `entry` module's `_hostile_in_view()`: threat plus line of fire, handed in the same way) stops the pie and a follower's crossing while the stage fires (E14, `entry.md`).
 - An arrived `move` zeroes `movement.move_input`, so the NPC stands still while the next decision is in flight. `Combat.peek_cover` shoots only once facing; `ambush` waits for the facing.
 - A held NPC needs a look direction to see a target at start (test helper `Flank.npc`'s `opts.look_at`).
 
-Tunables: `tuning.watch` (`look_ahead`, `door_dwell`, `lost_gaze`), read live; `Behavior` reads `lost_gaze` for `entries.hostile_in_view()` too.
+Tunables: `tuning.watch` (`look_ahead`, `door_dwell`, `lost_gaze`), read live; the `entry` module reads `lost_gaze` for `_hostile_in_view()` too.
 
 Tests: `tests/ai/gaze/`, with the helper `tests/_ai/gaze_probe.gd`; also `tests/ai/movement/` (`ai_runs_to_destination`, `retreat_keeps_running`) and `tests/ai/combat/combat_waits_for_facing_test.gd`.

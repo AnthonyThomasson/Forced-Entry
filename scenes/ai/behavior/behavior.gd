@@ -27,7 +27,8 @@ extends Node
 ## WATCH stage (`watch.gd`, `docs/gaze-and-fire.md`) puts a threat in sight under the NPC's eyes and
 ## gun and, with none, makes it look down its path or at its doors. Each primitive is a module in
 ## `primitives/` (`primitive.gd` the base), held on the running leaf: the shared rules here and in
-## the parts ask it, and never switch on the primitive's name. It never chooses WHAT to do —
+## the parts ask it, and never switch on the primitive's name; a primitive's own steps and state
+## are its module's, the parts keep what primitives share. It never chooses WHAT to do —
 ## the planner does — and applies no policy beyond the params it is handed and where its
 ## perception's confinement lets it act (a territorial NPC does not chase out of the house). It owns
 ## a `Locomotion` child for all pathing, a `Combat` module (shots, punches, bursts, the
@@ -60,18 +61,17 @@ const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 ## The running leaf: its primitive, params, path and labels, destination and arrival, commitment and
 ## tactic clocks, and whether it is resolved; see running_leaf.gd.
 var task := RunningLeaf.new()
-## The fight: the hostiles known, the contact fought, the engage, melee and reload primitives; see
+## The fight: the hostiles known, the contact fought and what a fight's primitives share; see
 ## behavior_fight.gd.
 var fight: Fight
-## The errands: the move, interact and hold primitives, a search's room coverage and what a walk
-## accounts for; see behavior_errand.gd.
+## The errands: a search's room coverage, what a walk accounts for and the interaction in hand; see
+## behavior_errand.gd.
 var errand: Errand
 ## The gait: running and the posture; see behavior_gait.gd.
 var gait: Gait
-## The grenades: the throw primitive and the evade reflex; see behavior_grenades.gd.
+## The grenades: the evade reflex and the throws to radio; see behavior_grenades.gd.
 var grenades: Grenades
-## The orders: the squad, the defend, ambush and follow primitives, the order steps, an ordered
-## stack and a join; see behavior_orders.gd.
+## The orders: the squad, the order steps and an ordered stack; see behavior_orders.gd.
 var orders: Orders
 ## The entries: the entry guard and its detours, and the entry read-outs; see behavior_entries.gd.
 var entries: Entries
@@ -245,12 +245,12 @@ func debug_state() -> Dictionary:
 				if not host.watch.threat.is_empty() and is_instance_valid(host.watch.threat["node"])
 				else "",
 		},
-		"in_interaction": errand.in_interaction,
+		"in_interaction": errand.in_interaction(),
 		"evade": json_safe(grenades.evade) if not grenades.evade.is_empty() else {},
 		"timers": {
 			"commit": task.commit_timer,
 			"tactic": task.tactic_timer,
-			"interaction": errand.interaction_timer,
+			"interaction": errand.interaction_timer(),
 			"fire": host.combat.fire_timer,
 			"cover": host.combat.cover_timer,
 			"combat_dest": host.combat.dest_timer,
@@ -327,17 +327,15 @@ func _adopt(leaf: Dictionary) -> void:
 	task.arrived = false
 	task.act_armed = false
 	task.commit_timer = host.tuning.decision.max_commit_time
-	task.look_around = bool(task.params.get("look_around", false))
+	task.look_around = false
 	# Room sample points are built on arrival, once we know which room we're in.
 	errand.coverage.reset()
 	host.watch.reset()
 	task.point = Vector2.ZERO
 	if task.params.has("point"):
 		task.point = host.loco.reachable(task.params["point"])
-	task.via = task.params.get("via", Vector2.INF)
-	errand.target_obj = null
+	task.via = Vector2.INF
 	host.combat.throw.end()
-	grenades.throw_wait = -1.0
 	fight.engage_id = 0
 	var target_id: int = task.params.get("target_id", 0)
 	if target_id != 0:
@@ -358,7 +356,6 @@ func fallback() -> void:
 	task.params = {}
 	task.path = []
 	task.labels = []
-	errand.target_obj = null
 
 
 # --- Per-tick bookkeeping ---------------------------------------------------------------------
@@ -375,8 +372,9 @@ func update_known(known: Array, delta: float) -> bool:
 	task.tactic_timer -= delta
 	fight.known = known
 	fight.hostiles = known.filter(func(c): return c["hostile"])
-	if grenades.throw_target_gone():
-		grenades.end_throw()
+	# Held for the call: a leaf given up drops its module.
+	var offered := _running()
+	if offered.give_up_lost_target():
 		return true
 	if fight.engage_id == 0:
 		return false

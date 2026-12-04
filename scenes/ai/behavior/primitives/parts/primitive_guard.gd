@@ -25,3 +25,8 @@ func covers_walk() -> bool:
 ## Whether the walk it is on keeps out of the doorway views (E18).
 func keeps_out_of_views() -> bool:
 	return false
+
+
+## The crossing its walk takes no way through (`LocoDoors.avoid_entering`, `opening>room`), or "".
+func avoid_entering() -> String:
+	return ""

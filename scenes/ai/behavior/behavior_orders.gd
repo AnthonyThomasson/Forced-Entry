@@ -1,24 +1,17 @@
 extends RefCounted
 ## AI BEHAVIOUR sub-domain — the behaviour's orders, its part `orders` (`docs/leadership.md`): the
-## squad, the `defend`, `ambush` and `follow` primitives, the order steps it radios, the walk an
-## order replaces (`await_next`), an ordered stack and a join, and their read-outs. Built once with
-## its `Behavior`, it holds it (a node, so no reference cycle) for the running leaf, the body, the
-## perception, the locomotion and `Combat`.
+## squad, whether the running leaf's order is live, the order steps it radios, the walk an order
+## replaces (`await_next`), an ordered stack, and their read-outs. Built once with its `Behavior`,
+## it holds it (a node, so no reference cycle) for the running leaf, the body and the perception.
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 ## The base of the primitive modules, which say what an order's primitive is.
 const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
-## The entry's state (what it is doing, `EntryState.Doing`).
-const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The entry claim's wire format (whether an entry leaf is a join).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 ## What its parts reach: the body, perception, locomotion, combat, watch.
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
-## How close (px) a defender walks into its defend spot.
-const DEFEND_REACH := 8.0
-## How far (px) a defender at its post may be pushed off its defend spot before it walks back.
-const DEFEND_DRIFT := 24.0
 
 ## The behaviour it belongs to.
 var behavior: Node
@@ -26,10 +19,6 @@ var behavior: Node
 var host: BehaviorHost
 ## The NPC's squad (`ai/team/squad.gd`), null without one: where a follower keeps to.
 var squad: Node = null
-## Where a follower's walk is going: its follow spot as last re-aimed (`Vector2.INF`: not yet).
-var follow_to := Vector2.INF
-## When (game s, `GameClock`) the follower last came to a stop at its spot.
-var _follow_stood := 0.0
 ## Progress on the order being carried out, to radio since the last `take_steps()`: { order_id,
 ## step }.
 var _steps: Array = []
@@ -84,17 +73,6 @@ func ordered_stack() -> bool:
 	return held.module(behavior).runs_entry() and ordered_entry(held.params)
 
 
-## Whether the running entry is a join (LD24) whose order has ended (done: the room cleared by the
-## rest of the stack) while the member is still on its way to the stack or in it, where its entry
-## would never end on its own (LD25, D26): once per leaf.
-func join_over() -> bool:
-	return (StackClaim.is_join(behavior.task.params)
-			and not behavior.entry_run.join_done
-			and not live()
-			and behavior.entry_run.doing()
-					in [EntryState.Doing.APPROACHING, EntryState.Doing.STACKED])
-
-
 ## Whether an entry leaf's `params` are an ordered stack's, which goes in the order's way (LD9): an
 ## order's that is no join (a join is the member's own entry joining its leader's stack, LD24).
 static func ordered_entry(params: Dictionary) -> bool:
@@ -110,29 +88,6 @@ static func ordered_entry(params: Dictionary) -> bool:
 ## (`accepts_leaf`).
 func await_next(on: bool) -> void:
 	awaiting = on
-
-
-## Defend (LD8): walk to the defend spot (a guarded walk where the entry guard applies, as any
-## walk), then hold it, still; the watch stage keeps the gun on its doorway, or turns it among the
-## room's doorways, and on a threat in sight. Pushed off the spot, it walks back. It says
-## `in_position` on the radio once there. An empty gun is reloaded meanwhile, as in a hold. An
-## ambush (LD15) is the same walk and hold at its post, crouched, its gun on the threshold.
-func apply_defend() -> void:
-	var task: RunningLeaf = behavior.task
-	var character: Node = host.character
-	var loco: Node = host.loco
-	if task.arrived and character.global_position.distance_to(task.point) > DEFEND_DRIFT:
-		task.arrived = false
-	if not task.arrived:
-		task.arrived = loco.reached(task.point, DEFEND_REACH)
-		if task.arrived:
-			say_step("in_position")
-	if not task.arrived:
-		loco.move_to(task.point, DEFEND_REACH)
-		behavior.errand.aim_move()
-		return
-	character.movement.move_input = Vector2.ZERO
-	host.combat.reload_if_dry()
 
 
 ## Whether the NPC is a primed ambusher (LD15): its running leaf the `ambush` of its live order, at
@@ -170,57 +125,6 @@ func take_steps() -> Array:
 	var out := _steps
 	_steps = []
 	return out
-
-
-## Follow (LD20 to LD22): keep to the spot the squad gives the NPC (`Squad.follow_spot`). The walk
-## is re-aimed only once that spot has moved `SquadFollowConfig.retarget` from where it is going,
-## and is over within `arrive` of it or where its path ends short of one it cannot reach; a
-## follower catching up (`gait.catching_up`) whose walk target lagged its live spot re-aims at that
-## spot there, until it is within `caught_up` of it. Its walk over, its catch-up is over too.
-## There it stands facing away from its leader (its confinement's leash centre, the leader's live
-## position) and, at rest with nothing to fight, tops up a low magazine. The watch stage shoots what
-## it sees on the way. Its spot gone (it leads now, or left the squad): re-decide.
-func apply_follow() -> void:
-	var task: RunningLeaf = behavior.task
-	var character: Node = host.character
-	var combat: RefCounted = host.combat
-	var loco: Node = host.loco
-	var spot: Vector2 = (squad.follow_spot(character)
-			if squad != null and is_instance_valid(squad)
-			else Vector2.INF)
-	if spot == Vector2.INF:
-		character.movement.move_input = Vector2.ZERO
-		task.drop_to_hold()
-		task.resolved = true
-		return
-	if follow_to == Vector2.INF or spot.distance_to(follow_to) > SquadFollowConfig.retarget:
-		follow_to = spot
-		task.arrived = false
-	if not task.arrived:
-		task.arrived = loco.reached(follow_to, SquadFollowConfig.arrive)
-		if (task.arrived and behavior.gait.catching_up
-				and follow_to.distance_to(spot) > SquadFollowConfig.arrive
-				and character.global_position.distance_to(spot) > SquadFollowConfig.caught_up):
-			# Catching up, it is not there until it has caught up: on to its live spot.
-			follow_to = spot
-			task.arrived = false
-		_follow_stood = GameClock.seconds()
-	if not task.arrived:
-		loco.move_to(follow_to, SquadFollowConfig.arrive)
-		behavior.errand.aim_move()
-		return
-	behavior.gait.catching_up = false
-	character.movement.move_input = Vector2.ZERO
-	var here: Vector2 = character.global_position
-	var lead: Vector2 = host.perception.confinement.leash_center
-	if lead != Vector2.INF and here.distance_to(lead) > 1.0:
-		character.movement.aim_point = here + (here - lead).normalized() * 100.0
-	# At rest once it has stood as long as a still leader does (a file walk stops between re-aims).
-	if (GameClock.seconds() - _follow_stood >= SquadFollowConfig.still_time
-			and host.watch.threat.is_empty()
-			and not host.perception.under_fire()
-			and combat.magazine_low(host.tuning.context.low_ammo_fraction)):
-		combat.top_off()
 
 
 ## Whether the running primitive is on its way somewhere it chose: a move or an engage not yet

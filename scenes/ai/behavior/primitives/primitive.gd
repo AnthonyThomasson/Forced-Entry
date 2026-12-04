@@ -2,7 +2,9 @@ extends RefCounted
 ## AI BEHAVIOUR sub-domain — a PRIMITIVE's module, the base: the fixed set of questions the
 ## behaviour's shared rules ask the running leaf's primitive, each with the answer of a primitive
 ## that does nothing special. One module per primitive, `primitives/<name>.gd`, overrides what
-## differs; the running leaf holds one of its own (`RunningLeaf.module`). The questions here are its
+## differs and holds that primitive's own steps and state; the running leaf holds one of its own
+## (`RunningLeaf.module`). Building one does nothing but build its parts: a throwaway module is
+## made to ask a question of a leaf not running (`RunningLeaf.named`). The questions here are its
 ## life and its walk; four parts hold the rest, each a small base of its own that a module
 ## overrides in an inner class: `gait` (posture and running), `gaze` (the watch stage), `guard` (the
 ## entry guard) and `readout` (the read-outs). A module and its parts hold their Behavior (a node,
@@ -123,6 +125,12 @@ func offered_target(_params: Dictionary) -> int:
 	return 0
 
 
+## Give the leaf up when the target it was offered on is gone for good, neither a contact nor lost;
+## true when it did (the controller re-decides).
+func give_up_lost_target() -> bool:
+	return false
+
+
 ## Note a grenade it has just thrown, for the radio; called every tick before the evade reflex is
 ## handed its plan.
 func poll_throw() -> void:
@@ -137,6 +145,13 @@ func defers_evade(_plan: Dictionary) -> bool:
 ## The contact (an id) its walk goes straight at rather than round; 0 for none.
 func ignored_body() -> int:
 	return 0
+
+
+## Stand still, an empty gun reloaded meanwhile (so a steady NPC, no decision to be had, isn't left
+## unarmed): a hold, a defender at its post, a fight with nobody to fight.
+func _stand() -> void:
+	host.character.movement.move_input = Vector2.ZERO
+	host.combat.reload_if_dry()
 
 
 ## Its walk is sealed: the task is resolved, so the controller re-decides.

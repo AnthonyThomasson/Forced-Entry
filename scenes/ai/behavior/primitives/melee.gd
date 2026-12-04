@@ -1,6 +1,6 @@
 extends "res://scenes/ai/behavior/primitives/primitive.gd"
-## AI BEHAVIOUR sub-domain — the `melee` primitive's module: close on the target and punch. The
-## fight is the fight part's (`behavior_fight.gd`).
+## AI BEHAVIOUR sub-domain — the `melee` primitive's module: close on the target and punch. What a
+## fight shares with an engage is the fight part's (`behavior_fight.gd`).
 
 
 func _init(npc_behavior: Node) -> void:
@@ -15,9 +15,16 @@ func begin() -> bool:
 	return behavior.fight.adopt_fight()
 
 
-## Close in and punch.
+## Close to punch range and swing on the fire cooldown (no cover cycle for fists). While holding
+## ground it won't chase a contact where its confinement does not let it act — it only swings if one
+## is already in reach.
 func step(_delta: float) -> void:
-	behavior.fight.apply_melee()
+	var fight: RefCounted = behavior.fight
+	if fight.engage_id == 0:
+		_stand()
+		return
+	fight.face_target()
+	host.combat.melee(fight.engage_pos)
 
 
 ## A fight is in progress as long as it runs.

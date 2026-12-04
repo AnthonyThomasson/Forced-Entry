@@ -1,6 +1,9 @@
 extends "res://scenes/ai/behavior/primitives/primitive.gd"
 ## AI BEHAVIOUR sub-domain — the `reload` primitive's module: stand and swap in a fresh magazine,
-## then re-decide. The reload is the fight part's (`behavior_fight.gd`).
+## then re-decide.
+
+## Its reload has been seen to begin, so the leaf ends when the reload does.
+var _started := false
 
 
 func _init(npc_behavior: Node) -> void:
@@ -9,15 +12,28 @@ func _init(npc_behavior: Node) -> void:
 	gaze = Gaze.new(npc_behavior)
 
 
-## No reload seen to begin yet.
-func begin() -> bool:
-	behavior.fight.reload_started = false
-	return true
-
-
-## Stand and swap magazines.
+## Stand and swap magazines, its eyes where the watch stage puts them (a threat, else the doors);
+## when the reload ends (or can't start) the task is resolved and the NPC re-decides. A reload
+## refused while the previous leaf's run is still winding down is retried the next tick.
 func step(_delta: float) -> void:
-	behavior.fight.apply_reload()
+	var character: Node = host.character
+	character.movement.move_input = Vector2.ZERO
+	if character.weapon.ammo.is_reloading():
+		_started = true
+		return
+	if not _started:
+		var gun: int = character.inventory.gun_slot()
+		if gun >= 0:
+			character.inventory.select_slot(gun)
+		character.weapon.ammo.reload()
+		if character.weapon.ammo.is_reloading():
+			_started = true
+			return
+		if character.movement.is_running():
+			return
+	var task: RefCounted = behavior.task
+	task.drop_to_hold()
+	task.resolved = true
 
 
 ## While the character reloads.

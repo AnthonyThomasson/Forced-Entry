@@ -1,6 +1,12 @@
 extends "res://scenes/ai/behavior/primitives/primitive.gd"
 ## AI BEHAVIOUR sub-domain — the `defend` primitive's module: walk to the post and hold it, the gun
-## on its doorway (LD8, D2). The walk and the hold are the orders part's (`behavior_orders.gd`).
+## on its doorway (LD8, D2). The order's steps it radios are the orders part's
+## (`behavior_orders.gd`).
+
+## How close (px) a defender walks into its defend spot.
+const DEFEND_REACH := 8.0
+## How far (px) a defender at its post may be pushed off its defend spot before it walks back.
+const DEFEND_DRIFT := 24.0
 
 
 func _init(npc_behavior: Node) -> void:
@@ -17,9 +23,25 @@ func begin() -> bool:
 	return true
 
 
-## Walk to the post and hold it.
+## Walk to the defend spot (a guarded walk where the entry guard applies, as any walk), then hold
+## it, still; the watch stage keeps the gun on its doorway, or turns it among the room's doorways,
+## and on a threat in sight. Pushed off the spot, it walks back. It says `in_position` on the radio
+## once there. An empty gun is reloaded meanwhile, as in a hold. An ambush (LD15) is the same walk
+## and hold at its post, crouched, its gun on the threshold.
 func step(_delta: float) -> void:
-	behavior.orders.apply_defend()
+	var task: RefCounted = behavior.task
+	var loco: Node = host.loco
+	if task.arrived and host.character.global_position.distance_to(task.point) > DEFEND_DRIFT:
+		task.arrived = false
+	if not task.arrived:
+		task.arrived = loco.reached(task.point, DEFEND_REACH)
+		if task.arrived:
+			behavior.orders.say_step("in_position")
+	if not task.arrived:
+		loco.move_to(task.point, DEFEND_REACH)
+		behavior.errand.aim_move()
+		return
+	_stand()
 
 
 ## In progress as long as it runs: on its way, or holding the post.

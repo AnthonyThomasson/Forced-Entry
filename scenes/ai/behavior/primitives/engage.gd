@@ -1,6 +1,7 @@
 extends "res://scenes/ai/behavior/primitives/primitive.gd"
 ## AI BEHAVIOUR sub-domain — the `engage` primitive's module: walk to the anchor firing at will,
-## then fight from it. The fight is the fight part's (`behavior_fight.gd`).
+## then fight from it. What a fight shares with a melee (the engaged contact, taking the fight up,
+## where it is held, when it is asked again) is the fight part's (`behavior_fight.gd`).
 
 
 func _init(npc_behavior: Node) -> void:
@@ -11,14 +12,30 @@ func _init(npc_behavior: Node) -> void:
 	readout = Readout.new(npc_behavior)
 
 
-## Take up the fight; false when the target was lost while deciding.
+## Take the leaf's waypoint and take up the fight; false when the target was lost while deciding.
 func begin() -> bool:
+	behavior.task.via = behavior.task.params.get("via", Vector2.INF)
 	return behavior.fight.adopt_fight()
 
 
-## Walk into position, or fight from it.
+## Walk to the chosen spot (shooting on the way when a line opens; by its waypoint first when the
+## flank's route bends round the target, `RunningLeaf.via`), then fight from it — peek-and-cover, or
+## an ambush that holds the covered spot and fires the moment a line opens. Its confinement keeps
+## where it fights (the fight part's `hold_ground` against a contact where it may not act).
 func step(delta: float) -> void:
-	behavior.fight.apply_engage(delta)
+	var fight: RefCounted = behavior.fight
+	if fight.engage_id == 0:
+		_stand()
+		return
+	fight.face_target()
+	if not behavior.task.arrived:
+		_walk_in()
+		if not behavior.task.arrived:
+			return
+	if behavior.task.params.get("style", &"peek_cover") == &"ambush":
+		host.combat.ambush(fight.engage_node, fight.engage_pos)
+		return
+	host.combat.peek_cover(delta, fight.engage_node, fight.engage_pos)
 
 
 ## A fight is in progress as long as it runs.
@@ -50,7 +67,32 @@ func needs_target() -> bool:
 
 ## Into position, in ambush, or peeking and ducking.
 func progress() -> String:
-	return behavior.fight.engage_progress()
+	if not behavior.task.arrived:
+		return "running into position" if behavior.gait.running else "moving into position"
+	if behavior.task.params.get("style", &"peek_cover") == &"ambush":
+		return "in ambush, waiting for a shot"
+	return "in position, %s" % ("ducking behind cover"
+			if host.combat.phase == "cover"
+			else "looking for a shot")
+
+
+## One tick of the walk into position: by the waypoint first, then to the spot. Once there the task
+## has arrived, and the tactic gets its full run from here.
+func _walk_in() -> void:
+	var task: RefCounted = behavior.task
+	var loco: Node = host.loco
+	if task.via != Vector2.INF:
+		# The route offered bends round the target by this waypoint: walk it, not the plain one.
+		if not loco.reached(task.via):
+			loco.move_to(task.via)
+			return
+		task.via = Vector2.INF
+	task.arrived = loco.reached(task.point)
+	if not task.arrived:
+		loco.move_to(task.point)
+		return
+	task.tactic_timer = host.tuning.decision.tactic_interval
+	host.perception.note_engaged()
 
 
 class Gait:
@@ -99,6 +141,13 @@ class Readout:
 	extends PrimitiveReadout
 
 
-	## Its style, combat phase and cover destination.
+	## Its style, combat phase and, in position, where the peek-and-cover cycle goes.
 	func combat() -> Dictionary:
-		return behavior.fight.engage_readout()
+		var fight_combat: RefCounted = behavior.host.combat
+		return {
+			"style": behavior.task.params.get("style", &"peek_cover"),
+			"combat_phase": fight_combat.phase,
+			"combat_dest": (fight_combat.dest
+					if behavior.task.arrived and fight_combat.dest != Vector2.ZERO
+					else null),
+		}

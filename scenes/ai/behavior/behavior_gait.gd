@@ -7,14 +7,10 @@ extends RefCounted
 
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
-## The entry's state (what it is doing, `EntryState.Doing`).
-const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The base of the primitive modules, which say how each stands and runs.
 const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 ## What its parts reach: the body, perception, locomotion, combat, watch.
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
-## Distance (px) from its doorway under which an entry approach runs every frame.
-const ENTRY_FAR := 200.0
 
 ## The behaviour it belongs to.
 var behavior: Node
@@ -80,9 +76,9 @@ func _wanted_posture() -> StringName:
 ## empty gun to reload (a running character can do neither), except a retreat
 ## (`params.run_through_fire`), which is about leaving the line, not trading shots. The Character
 ## spends the stamina and runs
-## dry on its own. A follower runs to catch up once it has fallen `SquadFollowConfig.step` behind
-## its spot, whatever the leaf, and keeps on (`catching_up`) until it is back within `caught_up` of
-## it, through a tick with no step; the gates still drop that run.
+## dry on its own. What the run asks for (whether it is asked, how far off, whether it is under way)
+## is the primitive's (`gait.asks_run`, `run_near`, `sprinting`); one that catches up (a follower)
+## keeps on (`catching_up`) through a tick with no step; the gates still drop that run.
 func should_run() -> bool:
 	var movement: CharacterMovement = host.character.movement
 	if catching_up and movement.stamina_fraction() <= 0.0:
@@ -96,8 +92,8 @@ func should_run() -> bool:
 	return go
 
 
-## `should_run`'s judgement on a tick the NPC steps: the primitive's destination, the leaf's ask
-## or fire, the distance, a shot or reload due and the stamina.
+## `should_run`'s judgement on a tick the NPC steps: the primitive's destination, its ask or fire,
+## the distance, a shot or reload due and the stamina.
 func _run_now() -> bool:
 	var leaf: Primitive = behavior.task.module(behavior)
 	if not leaf.gait.may_run():
@@ -105,20 +101,10 @@ func _run_now() -> bool:
 	var task: RunningLeaf = behavior.task
 	var character: Node = host.character
 	var dest: Vector2 = leaf.gait.run_destination()
-	var near: float = host.tuning.pace.run_min_distance
-	var run: bool = task.params.get("run", false)
-	var sprinting: bool = character.movement.is_running()
-	if leaf.gait.catches_up():
-		# A follower runs to catch up once it has fallen a place behind its spot, and keeps on
-		# until it has caught up: a stop on the way keeps the catch-up, and its next step runs on
-		# whatever stamina is left.
-		near = SquadFollowConfig.caught_up if catching_up else SquadFollowConfig.step
-		sprinting = catching_up
-		run = true
 	var perception: Node = host.perception
-	if not run and not (perception != null and perception.under_fire()):
+	if not leaf.gait.asks_run() and not (perception != null and perception.under_fire()):
 		return false
-	if character.global_position.distance_to(dest) <= near:
+	if character.global_position.distance_to(dest) <= leaf.gait.run_near():
 		return false
 	var threat: Dictionary = host.watch.threat
 	var combat: RefCounted = host.combat
@@ -127,7 +113,7 @@ func _run_now() -> bool:
 		# A shot (or the reload an empty gun needs) is on: a running character can do neither, so
 		# walk and take it.
 		return false
-	return (sprinting
+	return (leaf.gait.sprinting()
 			or character.movement.stamina_fraction() >= host.tuning.pace.run_start_fraction)
 
 
@@ -146,20 +132,6 @@ func needs_every_frame() -> bool:
 			or behavior.grenades.evading()
 			or behavior.orders.primed()
 			or host.character.stun.is_blind())
-
-
-## Whether the running tactical entry is at a point a frame late would show (the `entry` module's
-## `every_frame`): not its approach while it is still far from the doorway (`ENTRY_FAR`), whose walk
-## a beat carries as well as any, and whose guard reads a beat apart move a covering by a few pixels
-## only.
-func entry_close() -> bool:
-	var state: RefCounted = behavior.entry_run.entry.state
-	if (behavior.entry_run.doing() != EntryState.Doing.APPROACHING
-			or behavior.entry_run.order()["paused"]
-			or state.geo.is_empty()):
-		return true
-	var here: Vector2 = host.character.global_position
-	return here.distance_to(state.geo["pos"]) < ENTRY_FAR
 
 
 ## A frame between the NPC's beats: the shot already decided is fired (an automatic gun's burst

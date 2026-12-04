@@ -1,6 +1,6 @@
 extends "res://scenes/ai/behavior/primitives/primitive.gd"
 ## AI BEHAVIOUR sub-domain — the `move` primitive's module: walk to a point or into a room, and with
-## `look_around` cover the room by sight. Its walk is the errand part's (`behavior_errand.gd`).
+## `look_around` cover the room by sight (the errand part's `coverage`, `search_coverage.gd`).
 
 
 func _init(npc_behavior: Node) -> void:
@@ -8,12 +8,41 @@ func _init(npc_behavior: Node) -> void:
 	gait = Gait.new(npc_behavior)
 	gaze = Gaze.new(npc_behavior)
 	guard = Guard.new(npc_behavior)
-	readout = Readout.new(npc_behavior)
+	readout = Readout.new(npc_behavior, self)
 
 
-## Walk there, or cover the room by sight.
+## Take whether the leaf covers the room it walks into by sight (`look_around`).
+func begin() -> bool:
+	behavior.task.look_around = bool(behavior.task.params.get("look_around", false))
+	return true
+
+
+## Walk to the destination (or into the destination room), aiming as the leaf asks (a threat in
+## sight takes the eyes and the gun in the watch stage). A `look_around` move (search / explore)
+## walks all the way to the interior point and, on arrival, COVERS the room by sight — turning and
+## relocating until it has seen (near-)every sampled point (see `search_coverage.gd`) — before
+## flagging the task resolved; any other move stops on arrival and flags resolved at once.
 func step(delta: float) -> void:
-	behavior.errand.apply_move(delta)
+	var task: RefCounted = behavior.task
+	var character: Node = host.character
+	if not task.arrived:
+		_note_arrival()
+	if not task.arrived:
+		host.loco.move_to(task.point)
+	elif not task.look_around:
+		# Arrived: stand. (The last steering input would walk it on into the wall ahead.)
+		character.movement.move_input = Vector2.ZERO
+	else:
+		if behavior.errand.coverage.step(delta):  # Look around until the room is covered by sight.
+			task.look_around = false
+			task.resolved = true
+			var confinement: RefCounted = host.perception.confinement
+			var covered: String = confinement.room_at(character.global_position)
+			if covered != "":
+				# Seen all of it: cleared, as by an entry.
+				host.perception.entry.mark_cleared(covered)
+		return
+	behavior.errand.aim_move()
 
 
 ## Until it arrives.
@@ -24,7 +53,7 @@ func ongoing() -> bool:
 ## Held through room coverage, which ends itself (all seen, or the budget runs out); else until it
 ## completes or its safety cap runs out.
 func wants_decision(_decide_timer_elapsed: bool) -> bool:
-	return not readout.covering() and behavior.task.commit_timer <= 0.0
+	return not covering() and behavior.task.commit_timer <= 0.0
 
 
 ## Not one chosen under COMBAT: an advance, a retreat, a locate is part of the fight.
@@ -52,6 +81,27 @@ func progress() -> String:
 	if behavior.task.arrived:
 		return "reached it"
 	return "running" if behavior.gait.running else "en route"
+
+
+## Whether it is covering the room it has arrived in by sight: a search move, not yet through.
+func covering() -> bool:
+	return behavior.task.look_around and behavior.task.arrived and not behavior.task.resolved
+
+
+## Whether a move still on its way has arrived (in its `arrive_room`, or at its point): a
+## `look_around` move then begins covering the room, any other is resolved.
+func _note_arrival() -> void:
+	var task: RefCounted = behavior.task
+	if task.arrive_room() != "" and not task.look_around:
+		var here: Vector2 = host.character.global_position
+		task.arrived = host.perception.confinement.room_at(here) == task.arrive_room()
+	if not task.arrived:
+		task.arrived = host.loco.reached(task.point)
+	if task.arrived:
+		if task.look_around:
+			behavior.errand.coverage.begin()
+		else:
+			task.resolved = true
 
 
 class Gait:
@@ -95,9 +145,9 @@ class Readout:
 	extends PrimitiveReadout
 
 
-	## A search move covering the room it has arrived in.
+	## The move's own (`covering`).
 	func covering() -> bool:
-		return behavior.task.look_around and behavior.task.arrived and not behavior.task.resolved
+		return _module().covering()
 
 
 	## The leaf's `lead`, once arrived.

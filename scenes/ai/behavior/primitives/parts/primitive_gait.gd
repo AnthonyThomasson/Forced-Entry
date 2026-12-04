@@ -27,7 +27,22 @@ func run_destination() -> Vector2:
 	return behavior.task.point
 
 
-## Whether it runs to catch up with a spot that moves (LD21): it asks to run whatever the leaf says,
-## and the gait keeps the catch-up while it is the running primitive.
+## Whether it asks to run (under fire it runs unasked): the leaf's `run`.
+func asks_run() -> bool:
+	return behavior.task.params.get("run", false)
+
+
+## How far (px) from its destination it has to be for a run.
+func run_near() -> float:
+	return behavior.host.tuning.pace.run_min_distance
+
+
+## Whether it is in a run already, which goes on whatever stamina is left.
+func sprinting() -> bool:
+	return behavior.host.character.movement.is_running()
+
+
+## Whether it runs to catch up with a spot that moves (LD21): the gait keeps the catch-up
+## (`catching_up`) while it is the running primitive.
 func catches_up() -> bool:
 	return false

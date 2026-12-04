@@ -5,6 +5,8 @@ extends "res://scenes/ai/behavior/primitives/primitive.gd"
 
 ## The entry's state (what it is doing, `EntryState.Doing`).
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
+## Distance (px) from its doorway under which an entry approach runs every frame.
+const ENTRY_FAR := 200.0
 
 
 func _init(npc_behavior: Node) -> void:
@@ -17,9 +19,7 @@ func _init(npc_behavior: Node) -> void:
 
 ## One tick of the entry, with what the NPC sees (`EntryRun.tick`).
 func step(delta: float) -> void:
-	behavior.entry_run.tick(
-		delta, not host.watch.threat.is_empty(), behavior.entries.hostile_in_view(),
-	)
+	behavior.entry_run.tick(delta, not host.watch.threat.is_empty(), _hostile_in_view())
 
 
 ## While its entry is under way, or about to begin.
@@ -49,9 +49,17 @@ func committed() -> bool:
 	return behavior.entry_run.entry.committed()
 
 
-## Unless it is still far from its doorway (`gait.entry_close`).
+## Whether the entry is at a point a frame late would show: not its approach while it is still far
+## from the doorway (`ENTRY_FAR`), whose walk a beat carries as well as any, and whose guard reads a
+## beat apart move a covering by a few pixels only.
 func every_frame() -> bool:
-	return behavior.gait.entry_close()
+	var state: RefCounted = behavior.entry_run.entry.state
+	if (behavior.entry_run.doing() != EntryState.Doing.APPROACHING
+			or behavior.entry_run.order()["paused"]
+			or state.geo.is_empty()):
+		return true
+	var here: Vector2 = host.character.global_position
+	return here.distance_to(state.geo["pos"]) < ENTRY_FAR
 
 
 ## The entry's phase.
@@ -64,15 +72,30 @@ func runs_entry() -> bool:
 	return true
 
 
-## A frag entry's frag (LD14), radioed as any thrown frag.
+## A frag entry's thrower (LD14) radios its frag as any thrown frag, the tick after it left the hand
+## (`Entry.take_thrown`).
 func poll_throw() -> void:
-	behavior.grenades.poll_entry_throw()
+	var thrown: Dictionary = behavior.entry_run.entry.take_thrown()
+	if not thrown.is_empty():
+		behavior.grenades.note_thrown(thrown)
 
 
 ## The stun (or frag, its slot out of the zone) a bang entry threw into its room: the stack holds
 ## turned away from the door for it already.
 func defers_evade(plan: Dictionary) -> bool:
 	return behavior.entry_run.entry.expects_burst(plan)
+
+
+## Whether a hostile stands in view for the entry's purposes (E14): the threat holding the NPC's
+## eyes is seen now, or was a moment ago (`tuning.watch.lost_gaze` s), and there is a line of fire
+## to it from here, so it can be engaged from outside. A hostile remembered from longer ago, or one
+## seen but behind a wall or out of range (nothing to engage it with from outside), does not hold an
+## entry outside.
+func _hostile_in_view() -> bool:
+	return (not host.watch.threat.is_empty()
+			and (bool(host.watch.threat["visible"])
+					or float(host.watch.threat["age"]) <= host.tuning.watch.lost_gaze)
+			and host.combat.has_line_of_fire(host.watch.threat))
 
 
 class Gait:
@@ -102,6 +125,12 @@ class Guard:
 		return behavior.entry_run.doing() == EntryState.Doing.APPROACHING
 
 
+	## The crossing it enters by, its walk to it taking no way through there.
+	func avoid_entering() -> String:
+		var state: RefCounted = behavior.entry_run.entry.state
+		return "%s>%s" % [state.opening, state.into] if state.opening != "" else ""
+
+
 class Readout:
 	extends PrimitiveReadout
 
@@ -109,3 +138,13 @@ class Readout:
 	## Clearing the room by sight.
 	func covering() -> bool:
 		return behavior.entry_run.doing() == EntryState.Doing.CLEARING
+
+
+	## The running entry.
+	func entry_debug() -> Dictionary:
+		return behavior.entry_run.entry.debug()
+
+
+	## The running entry as world-space data.
+	func entry_view() -> Dictionary:
+		return behavior.entry_run.entry.debug_view()

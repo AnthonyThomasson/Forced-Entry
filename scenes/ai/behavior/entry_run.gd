@@ -38,7 +38,7 @@ var paused: RunningLeaf
 ## A decision came back while the bang's thrower was committed to its throw: it is taken again once
 ## the stun is away.
 var held := false
-## The running join's end has been said (`orders.join_over`, LD25).
+## The running join's end has been said (`_join_over`, LD25).
 var join_done := false
 ## Why the last running entry was interrupted (&"" never): read by `debug_state()`, and nothing
 ## acts on it.
@@ -179,7 +179,7 @@ func tick(delta: float, gaze_held: bool, hostile_in_view: bool) -> void:
 	if entry.step(delta, gaze_held, hostile_in_view):
 		_finish()
 		return
-	if behavior.orders.join_over():
+	if _join_over():
 		# Its leader's stack went in and cleared the room without it (LD25, D26): it follows again
 		# now, not once its entry would have ended. One inside holds the room until its entry ends.
 		join_done = true
@@ -271,6 +271,16 @@ func _resume() -> void:
 	pending = _runs_entry(leaf)
 	var resumed: Primitive = leaf.module(behavior)
 	resumed.resume()
+
+
+## Whether the running entry is a join (LD24) whose order has ended (done: the room cleared by the
+## rest of the stack) while the member is still on its way to the stack or in it, where its entry
+## would never end on its own (LD25, D26): once per leaf.
+func _join_over() -> bool:
+	return (StackClaim.is_join(behavior.task.params)
+			and not join_done
+			and not behavior.orders.live()
+			and doing() in [EntryState.Doing.APPROACHING, EntryState.Doing.STACKED])
 
 
 ## Whether `leaf` is the tactical entry.

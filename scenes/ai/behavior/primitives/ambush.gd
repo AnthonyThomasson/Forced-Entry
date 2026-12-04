@@ -1,6 +1,6 @@
 extends "res://scenes/ai/behavior/primitives/defend.gd"
-## AI BEHAVIOUR sub-domain — the `ambush` primitive's module (LD15): the defend walk and hold at its
-## post, crouched once there, as long as its order is live.
+## AI BEHAVIOUR sub-domain — the `ambush` primitive's module (LD15): the defend module's walk and
+## hold at its post, crouched once there, as long as its order is live.
 
 
 func _init(npc_behavior: Node) -> void:

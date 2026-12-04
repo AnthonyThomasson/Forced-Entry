@@ -2,7 +2,7 @@ extends RefCounted
 ## AI BEHAVIOUR sub-domain — the behaviour's entries, its part `entries`: the entry guard (E9, E15:
 ## a walk into a room not cleared goes in by entry first, `docs/tactical-entry.md`, as a detour that
 ## `EntryRun` pauses the order for), the doorways it leaves alone, an ordered stack's way read
-## before its claim (LD9), what the NPC sees for the entry, and the entry read-outs. The running
+## before its claim (LD9), and the entry read-outs. The running
 ## entry's lifecycle is `entry_run.gd`'s. Built once with its `Behavior`, it holds it (a node, so no
 ## reference cycle) for the running leaf, the body, the perception, the locomotion and the run.
 
@@ -53,7 +53,8 @@ func adopt_bang(path: Array, labels: Array) -> void:
 ## Read-only: the running tactical entry (doorway, slot, side, phase, what the pie saw, the corner),
 ## or {} when the NPC isn't entering. See entry.gd `debug()`.
 func debug() -> Dictionary:
-	return behavior.entry_run.entry.debug() if _in_entry() else {}
+	var leaf: Primitive = behavior.task.module(behavior)
+	return leaf.readout.entry_debug()
 
 
 ## Read-only, for the entry debug overlays: the running entry as world-space data (entry.gd
@@ -98,8 +99,8 @@ func debug_view() -> Dictionary:
 				if not geo.is_empty():
 					gate["pos"] = geo["pos"]
 					guard_view["ahead"] = gate
-	var entry: Dictionary = behavior.entry_run.entry.debug_view() if _in_entry() else {}
-	return { "entry": entry, "guard": guard_view }
+	var leaf: Primitive = behavior.task.module(behavior)
+	return { "entry": leaf.readout.entry_view(), "guard": guard_view }
 
 
 ## The entry steps to radio since the last call (claims in `StackClaim`'s fields), with the
@@ -227,18 +228,6 @@ func _recipients_coming() -> bool:
 			return (is_instance_valid(m) and m != character
 					and not ("health" in m and m.health.is_dead)),
 	)
-
-
-## Whether a hostile stands in view for the entry's purposes (E14): the threat holding the NPC's
-## eyes is seen now, or was a moment ago (`tuning.watch.lost_gaze` s), and there is a line of fire
-## to it from here, so it can be engaged from outside. A hostile remembered from longer ago, or one
-## seen but behind a wall or out of range (nothing to engage it with from outside), does not hold an
-## entry outside.
-func hostile_in_view() -> bool:
-	return (not host.watch.threat.is_empty()
-			and (bool(host.watch.threat["visible"])
-					or float(host.watch.threat["age"]) <= host.tuning.watch.lost_gaze)
-			and host.combat.has_line_of_fire(host.watch.threat))
 
 
 ## A detour's entry (`state`) is over: a doorway whose room is still not cleared (the entry did not

@@ -6,6 +6,7 @@ extends UnitSuite
 
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 const Gait := preload("res://scenes/ai/behavior/behavior_gait.gd")
+const EntryPrimitive := preload("res://scenes/ai/behavior/primitives/entry.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const DOORWAY := Vector2(500, 300)
@@ -72,8 +73,8 @@ func test_an_entry_approach_wakes_it_within_two_hundred_px_of_its_doorway() -> v
 			b.task.primitive = &"entry"
 			b.host.character.global_position = DOORWAY + Vector2(away, 0)
 		)
-	assert_bool(near.call(Gait.ENTRY_FAR - 1.0)).is_true()
-	assert_bool(near.call(Gait.ENTRY_FAR + 1.0)).is_false()
+	assert_bool(near.call(EntryPrimitive.ENTRY_FAR - 1.0)).is_true()
+	assert_bool(near.call(EntryPrimitive.ENTRY_FAR + 1.0)).is_false()
 
 
 func test_a_guards_detour_wakes_an_entry_approach_wherever_it_is() -> void:
@@ -169,7 +170,7 @@ class FakeBehavior:
 	extends Node
 	var task := RunningLeaf.new()
 	var host := BehaviorHost.new()
-	## The gait under test, which the `entry` module asks how close its entry is.
+	## The gait under test.
 	var gait: Gait
 	var entry_run := FakeEntryRun.new()
 	var grenades := Part.new()
