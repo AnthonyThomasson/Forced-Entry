@@ -26,9 +26,9 @@ invaders starting in the street), so these gates moved. Each was signed off by t
   18.8 against 14.3 / 18.7 to 18.9, one 300-frame chunk 16.4 to 21.5 in either world; 100 civilians alone (900 frames) 7.7 to 7.9 / 9.2 to
   9.5 against 7.9 / 9.5; a ragdoll step 0.40 to 0.42 ms against 0.33 to 0.37. So it is the window, not a slower world; 21.5 is the worst
   read plus 0.75 ms.
-- `perf/match_civilians_stress` and `perf/grenade_match_stress` run with straight lots (`worldgen.lot_angles` off, #296; every number
-  above is of straight lots). With angled lots and curbs together the first's sides lie in ambush and no shot is fired in 90 s, and the
-  second's fight bursts a frag beside its undying thrower: 40 fragments into one body, about 21 ms of a 43 ms frame (worst budget 37).
+- `perf/match_civilians_stress` runs with straight lots (`worldgen.lot_angles` off, #296; every number above is of straight lots): with
+  angled lots and curbs together two of its defenders freeze on the way to their ambush post and no shot is fired (#328), so no guard
+  measures 100 civilians in an angled district. `perf/grenade_match_stress` runs with both; its header has its late planning bakes.
 - `SMOOTH_AVG_MS`, `SMOOTH_P95_MS`, `SMOOTH_MAX_MS`, every vision budget and the house budgets of `perf/generate_houses_stress` did not move.
 
 The dated runs, profiles and spikes that followed (#190, #192 and its extensions) are history: [ADR 0017](../../../docs/adr/0017-district-perf-measurement-history.md).

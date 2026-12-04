@@ -4,7 +4,8 @@ extends RefCounted
 ## bends its step to the side away from it (head on: to its own right) where its lane has the room.
 ## With no room there it waits for one that is walking (to go round it, or to draw ahead), and goes
 ## round one that stands by its other side. It never walks on into someone it is up against: its
-## push would put them off the sidewalk.
+## push would put them off the sidewalk. Two that wait for each other with no way by do not stand
+## it out: one gives way (`gives_way`).
 
 const Crowd := preload("res://scenes/ai/civilian/civilian_crowd.gd")
 ## Frames between two looks.
@@ -21,6 +22,11 @@ const INTO := 0.5
 const STANDING := 5.0
 ## Frames it presses on for, minding no one, once told to (`press_on`).
 const PRESS := 240
+## Frames two civilians wait for each other, neither with room to get by, before one gives way.
+const STANDOFF := 60
+## Frames one that gave way holds to its new way: whoever then stands it off gives way in turn, so
+## those queued behind the first back out too.
+const HOLDS := 240
 ## A bent step is taken only while its lane is free this far (px) along it.
 const PROBE := 8.0
 
@@ -34,6 +40,11 @@ var _look_in := 0
 var _pressing := 0
 ## The unit way to each it is up against.
 var _against := PackedVector2Array()
+## The one it waits for, or null.
+var _waits_for: Node2D = null
+## Frames it and that one have waited for each other, and frames it still holds to its way.
+var _standoff := 0
+var _holds := 0
 
 
 ## Spread the looks of many civilians over the frames.
@@ -52,9 +63,43 @@ func press_on() -> void:
 	_halt = false
 
 
+## Whether it waits, with no way by, for `other`.
+func waits_for(other: Node2D) -> bool:
+	return _halt and _waits_for == other
+
+
+## Whether it holds to its way, having given way a moment ago.
+func holds_its_way() -> bool:
+	return _holds > 0
+
+
+## Whether `character` is to give way now to the one it stands off: the two have waited for each
+## other `STANDOFF` frames, and of the two it is the one that does not hold to its way (neither or
+## both holding: the later of the two among the world's bodies). It holds to the way it takes next
+## for `HOLDS` frames, and looks afresh.
+func gives_way(character: Node2D) -> bool:
+	# The one waited for may be gone since the last look.
+	var other: Node = _mind_of(_waits_for) if _halt and is_instance_valid(_waits_for) else null
+	if other == null or not other.waits_for(character):
+		_standoff = 0
+		return false
+	_standoff += 1
+	var theirs: bool = other.holds_its_way()
+	var mine := (theirs if theirs != (_holds > 0)
+			else character.get_index() > _waits_for.get_index())
+	if _standoff < STANDOFF or not mine:
+		return false
+	_standoff = 0
+	_holds = HOLDS
+	_halt = false
+	_look_in = 0
+	return true
+
+
 ## `want` (a unit step) bent round whoever is ahead of `character`, or ZERO to wait. `lane` is the
 ## lane it walks (`civilian_lane.gd`), null off the graph: nothing then limits the side.
 func round_others(character: Node2D, want: Vector2, lane: RefCounted) -> Vector2:
+	_holds = maxi(_holds - 1, 0)
 	if _pressing > 0:
 		_pressing -= 1
 		return want
@@ -117,13 +162,21 @@ func _look(character: Node2D, want: Vector2, lane: RefCounted) -> void:
 		return
 	_halt = here.distance_to(other.global_position) < CivilianTuning.notice
 	_queued = _pauses(other)
+	_waits_for = other
 
 
 ## Whether `other` is a civilian pausing at a node.
 func _pauses(other: Node2D) -> bool:
-	return other.get_children().any(
-		func(child: Node) -> bool: return child.has_method("pausing") and child.pausing(),
-	)
+	var mind := _mind_of(other)
+	return mind != null and mind.pausing()
+
+
+## The civilian controller of `other`, or null when it is no civilian.
+func _mind_of(other: Node2D) -> Node:
+	for child in other.get_children():
+		if child.has_method("pausing"):
+			return child
+	return null
 
 
 ## Whether the lane is free `aside` px to `side` of `here`.

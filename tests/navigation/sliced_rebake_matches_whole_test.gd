@@ -12,9 +12,11 @@ extends GameTest
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 const SEED := 7
 ## The most physics frames the gather may take, from the timer to the swap: the district's steady
-## tick (the footprints read, the characters', the outlines binned, the tiles checked: ten of this
-## district's 857 pieces, measured) and the gather's own seven, with a few to spare.
-const MOST_FRAMES := 20
+## tick, 14 on seed 7's floor with angled lots and curbside parking (24.1 million px squared,
+## measured: the footprints of its 1249 pieces read 3, the characters' 1, the outlines binned 3,
+## its 100 tiles checked 7), and the gather's own seven, with three to spare. The tick's steps are
+## work counts, so its length follows the district's floor.
+const MOST_FRAMES := 24
 ## How long (sim s) a bake may take to land: it runs on the server's worker thread in real time.
 const WAIT := 12.0
 
@@ -26,7 +28,7 @@ var _timer: Timer
 func describe() -> Dictionary:
 	return {
 		"name": "A district's sliced planning re-bake equals a whole one",
-		"description": "A piece is shoved; the planning gather takes two to 20 frames with "
+		"description": "A piece is shoved; the planning gather takes two to 24 frames with "
 			+ "the previous map answering throughout, then the map equals a whole re-bake.",
 		"tags": ["navigation", "district", "rebake", "perf"],
 		"timeout": 60.0,
@@ -36,10 +38,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(SEED)
 	s.switch(&"nav.rebake", true)
-	# The tick's steps are work counts, so its length follows the district's floor, and
-	# `MOST_FRAMES` is for the floor with straight parking lots and curbside parking (20 frames):
-	# seed 7's angled lots grow it to 24.1 million px squared, a step more of tiles due (21).
-	s.switch(&"worldgen.lot_angles", false)
 
 
 func run(t: TestContext) -> void:

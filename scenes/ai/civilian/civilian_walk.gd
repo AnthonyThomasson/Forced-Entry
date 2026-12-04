@@ -124,6 +124,16 @@ func pausing() -> bool:
 	return _wait > 0.0 and _to >= 0
 
 
+## Whether it stands waiting, with no way by, for `other`.
+func waits_for(other: Node2D) -> bool:
+	return _wait <= 0.0 and _steer.waits_for(other)
+
+
+## Whether it holds to its way, having given way a moment ago.
+func holds_its_way() -> bool:
+	return _steer.holds_its_way()
+
+
 ## Whether one standing at `at` is shut in: between seals, with no node to be reached either way.
 ## One further off the sidewalk is asked of where it would first walk to.
 func shut_in(at: Vector2) -> bool:
@@ -161,7 +171,8 @@ func move(character: Node2D, delta: float) -> Vector2:
 	var held := _headway.held(here, delta)
 	if held:
 		_steer.press_on()
-	if held or stuck:
+	# Nor one it stands off with no way by, when it is the one to give way.
+	if held or stuck or _steer.gives_way(character):
 		_give_up()
 		return Vector2.ZERO
 	var lane: RefCounted = _lane if _to >= 0 else _leg

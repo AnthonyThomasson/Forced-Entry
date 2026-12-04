@@ -18,10 +18,15 @@ extends GameTest
 ## of the load. The camera frames the fighters as Main's spectator view does, on a player's screen,
 ## so every body a player would see is drawn. Headless measures the CPU only (the drawing calls
 ## included, not the GPU); `tools/run_tests.sh --windowed` measures the render too.
-## The district's parking lots are straight (`worldgen.lot_angles` off, `docs/parking.md` P23): with
-## angled lots and curbside parking together this seed's fight bursts a frag beside the guard's own
-## thrower, a puppet that does not die, whose body takes 40 fragments in one frame (43 ms against
-## `MAX_MS`, about 21 ms of it the fragments).
+## The thrower, a puppet that does not die, waits far off again once its last grenade has left its
+## hand, so no later burst finds a body beside it that takes its fragments and never falls.
+## Late bakes: on this district's floor (29.0 million px squared: seed 23, plan `garage_home`, with
+## angled lots and parking lanes) up to three of a run's planning re-bakes are not done in their 36
+## frames, those at frames #505 and #549 of the window among them. A late one holds its frame for
+## the rest of its thread, so those frames follow the machine: the worst frame read 20.5 to 28.7 ms
+## in runs at load 3.6 to 6.4, and #549 about 35 to 37 ms in one more. It stays within `MAX_MS`,
+## with little to spare. Contact comes at 9.0 s; four runs inside the perf domain (load 4.1 to 4.9)
+## read avg 7.2 to 7.8, p95 11.4 to 12.5 and max 21.0 to 22.4 ms.
 ## Budget: average 16.7 ms, the smooth standard; p95 `P95_MS` = 25 ms and worst frame `MAX_MS` =
 ## 37 ms, each its own by the decisions on #195 (item 4, rule 13; every other guard holds 20 and
 ## 33.4). Measured at the standard's 20, the fight's p95 reads 20.9 to 22.6 ms at load about 3 and
@@ -69,6 +74,8 @@ const NODE_GROWTH := 2500
 const P95_MS := 25.0
 ## This guard's worst-frame budget, ms (the smooth standard's is `Perf.SMOOTH_MAX_MS`).
 const MAX_MS := 37.0
+## Where the thrower waits: far off the house, before its first throw and after its last.
+const OFF := Vector2(-3000, -3000)
 
 
 func describe() -> Dictionary:
@@ -85,14 +92,13 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	Perf.configure_match(s, PER_SIDE)
-	s.switch(&"worldgen.lot_angles", false)
 	# a person's wheel or camera keys would change what is drawn, so what is measured
 	s.lock_interaction([&"camera"])
 	# Far off the house until its first throw: it plays no part in the warm-up.
 	s.actor(
 		&"thrower",
 		&"puppet",
-		Vector2(-3000, -3000),
+		OFF,
 		{ "faction": &"invader", "health:maximum": 1_000_000.0 },
 	)
 
@@ -149,10 +155,14 @@ func _set_up(t: TestContext, characters: Array) -> bool:
 
 
 ## The per-frame script of the window: each `THROW_EVERY` frames the puppet picks the next of
-## `THROWS` (where it throws appended to `targets`) and clicks `CLICK_AFTER` frames later.
+## `THROWS` (where it throws appended to `targets`) and clicks `CLICK_AFTER` frames later; the
+## turn after the last, its hand empty, it stands off again.
 func _throws(t: TestContext, characters: Array, targets: Array) -> Callable:
 	return func(i: int) -> void:
 		var k := int(i / float(THROW_EVERY))
+		if i == THROWS.size() * THROW_EVERY:
+			t.actor(&"thrower").global_position = OFF
+			t.actor(&"thrower").movement.velocity = Vector2.ZERO
 		if k >= THROWS.size():
 			return
 		var step := i % THROW_EVERY

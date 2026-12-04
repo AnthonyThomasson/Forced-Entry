@@ -46,14 +46,19 @@ stands. Two meeting on a crossing pass, each on its own way. One that makes no h
 (to twice as long, drawn for each leg: longer than any pause) turns back. Only time spent waiting behind one that has
 paused at a node does not count.
 
+Two civilians that wait for each other with neither room to get by (a gap one body wide) do not stand it out: after
+about a second (60 frames) one turns back, and for 4 s it holds to that way, so that whoever stands it off in turn turns
+back too and those queued behind the first back out. Of two with the same claim, the later spawned turns.
+
 Nothing holds a civilian for ever: one still within 30 px of a spot after `hold_cap` (20 s), whatever held it, turns
-back and for 4 s walks on regardless of who is in the way, pushing if it must. A crowd in a gap one body wide can still
-take two such turns, about 40 s, to come apart.
+back and for 4 s walks on regardless of who is in the way, pushing if it must. A crowd in a gap one body wide, not all
+of it standing each other off, can still take two such turns, about 40 s, to come apart.
 
 Tests: `ai/civilian/civilian_steers_round_others`, `ai/civilian/civilian_passes_head_on_on_a_crossing`,
 `ai/civilian/civilian_turns_back_when_blocked`, `ai/civilian/civilian_pushes_no_one`,
 `ai/civilian/civilian_waits_behind_a_pause`, `ai/civilian/civilian_queues_only_behind_a_pause`,
-`ai/civilian/civilian_presses_on_when_held`.
+`ai/civilian/civilian_presses_on_when_held`, `ai/civilian/civilian_backs_out_of_a_gap`,
+`ai/civilian/civilian_match_start_seed_100`.
 
 **CV5. Back to the walkway.** A civilian off the graph (where it was placed, or shoved or thrown well off its edge) gets
 back along the sidewalk. By a sidewalk edge (within `stray` + 24 px of it) it walks on along one, toward an end nothing

@@ -9,9 +9,11 @@ extends GameTest
 ## listens to `shot`). Some civilians walking in every frame and some running in the window are
 ## checked. The fight fingerprint records the civilians after the combatants.
 ## Headless measures CPU only; rendering is not in these numbers.
-## The district's parking lots are straight (`worldgen.lot_angles` off, `docs/parking.md` P23):
-## with angled lots and curbside parking together this match's two sides both settle into ambush
-## after the stun entry and no shot is fired (none in 90 s), so no window opens.
+## The district's parking lots are straight (`worldgen.lot_angles` off, `docs/parking.md` P23).
+## With angled lots and curbside parking together two of this match's defenders freeze on the way
+## to their ambush post (ORDER ambush the doorway from the bedroom, #328), the rest end up waiting
+## for a shot and none is fired, so no window opens. No guard measures 100 civilians in an angled
+## district.
 ## The window plays the same every run. How early the shooting starts sets how many are still
 ## walking in it, and so much of what a frame costs: each civilian is a whole character, though NPC
 ## sight skips civilians and they pose every second frame and sweep no hand or leg

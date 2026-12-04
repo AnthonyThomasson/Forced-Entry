@@ -96,10 +96,10 @@ a calm civilian walks round its floor, and crosses it only with a lot on every s
 Tests: `worldgen/district_lots_ground`.
 
 **P11. Reads.** `DistrictReads.get_bays(district)`: per lot bay `{ rect, center, facing, angle, corners, variant, kind "lot", block }`
-(the curb bays follow them, P20; `angle` 90, 60 or 45; `corners` its four painted corners, `rect` their bounding box, `center` the parallelogram's centre where a
-vehicle parks, `facing` along the painted angle toward the nose); `DistrictReads.get_lots(district)`: per lot `{ rect, aisle,
-driveway, mouth, block, position, angle, structure, worn, lines, slants, fence, lamps, ... }` (`lots.md`), in world space; lot lamps are
-apart from the street lamps.
+(`angle` 90, 60 or 45; `corners` its four painted corners, `rect` their bounding box, `center` the parallelogram's centre where a
+vehicle parks, `facing` along the painted angle toward the nose). The curb bays follow the lots' in the same read (P20).
+`DistrictReads.get_lots(district)`: per lot `{ rect, aisle, driveway, mouth, block, position, angle, structure, worn, lines, slants,
+fence, lamps, ... }` (`lots.md`), in world space; lot lamps are apart from the street lamps.
 Tests: `worldgen/district_lots` (the records against the pieces), `worldgen/district_lots_ground`.
 
 **P12. Walkways and civilians.** The walkway graph and the civilians work with lots: a walkway that crosses a driveway stays on
@@ -200,12 +200,10 @@ Tests: the district perf tests (`tools/run_tests.sh --domain=perf`), the civilia
 straight lot is exactly as P2 to P8 describe, and positions a, b and c may each be angled. A seed reproduces the layout. Test switch
 `worldgen.lot_angles` (`WorldGenLotConfig.angles`) forces every lot straight, for a test whose seeded world must stay as it was:
 `navigation/bands_weld_the_floor_seed_1`, `_seed_7` and `_seed_23` (their angled lots break a check on the bands' weld, a bake
-problem; #323 tracks the weld at these seeds), `navigation/sliced_rebake_matches_whole` (its frame bound is for seed 7's floor
-with straight lots: angled ones grow it by a step of the tick), `ai/civilian/civilian_match_start_seed_100` (with angled lots
-and curbside parking together three civilians jam beside a bench), `perf/match_civilians_stress` (with both, its two sides settle
-into ambush and no shot opens the window), `perf/grenade_match_stress` (with both, a frag bursts beside the guard's own thrower,
-whose body takes 40 fragments in one frame), and `civilian_with_no_way_out_leaves_routes_to_others`,
-`civilian_flees_a_shot_walking_out` and `civilian_walks_again_after_quiet` (the shared `Walk.SEED` world, with curbs off too).
+problem; #323 tracks the weld at these seeds), `perf/match_civilians_stress` (with angled lots and curbside parking together two
+of its defenders freeze on the way to their ambush post and no shot opens the window, #328; no guard measures 100 civilians in an
+angled district), and `civilian_with_no_way_out_leaves_routes_to_others`, `civilian_flees_a_shot_walking_out` and
+`civilian_walks_again_after_quiet` (the shared `Walk.SEED` world, with curbs off too).
 Tests: `worldgen/district_lots` (a sweep gives every position straight, 45 and 60; the same layout twice; the angle's draw shifts no
 other: each lot as it is with angles off, a straight one the same in every field).
 

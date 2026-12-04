@@ -55,6 +55,16 @@ func pausing() -> bool:
 	return not _flight.active() and _walk.pausing()
 
 
+## Whether it stands waiting on its calm walk, with no way by, for `other`.
+func waits_for(other: Node2D) -> bool:
+	return not _flight.active() and _walk.waits_for(other)
+
+
+## Whether it holds to its way, having just given way to another it stood off.
+func holds_its_way() -> bool:
+	return _walk.holds_its_way()
+
+
 ## Flee while there is something to flee; else walk calmly, never running, looking the way it goes.
 func control(character: Node, delta: float) -> void:
 	_walk.note((character as Node2D).global_position)

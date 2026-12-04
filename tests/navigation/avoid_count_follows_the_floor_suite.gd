@@ -5,9 +5,9 @@ extends UnitSuite
 ## count was measured on, and a floor no bigger than that keeps it. The expected values are read
 ## off that description (the numbers are the spec's, not read back from `NavBakeConfig`).
 
-## Seed 7's walkable footprint with straight parking lots and no parking lane: 3556 x 5114 px, under
-## the 18.2 million px squared the count of 22 frames was measured on (`domain-navigation`,
-## `rebake.md`).
+## Seed 23's walkable footprint on plan `garage_home` with straight parking lots and no parking
+## lane: 3556 x 5114 px, under the 18.2 million px squared the count of 22 frames was measured on
+## (`domain-navigation`, `rebake.md`).
 const REFERENCE := Rect2(0, 0, 3556, 5114)
 
 
