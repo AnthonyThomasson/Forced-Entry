@@ -23,6 +23,7 @@
      for any other item, 0 for none) / `throw_stats(slot := -1)` (a carried grenade's `{ kind, max_range, danger_radius, fuse,
      flash_cover_reach, max_blind }`, `{}` otherwise) / `throw_release_offset(slot := -1)` (a standing throw's release point:
      `Vector2(px ahead, px right)`, body frame); `anatomy.hands.is_attacking()`;
+     `world_root()` (the node the character stands in, the group `characters` under it; the AI's perception reads it);
      `weapon.blocked()` / `raise()` / `is_automatic()` / `aim_target()` (swayed; a grenade's mark, 6).
    - **Wardrobe** (`docs/outfits.md` O15, looks only): `wardrobe.style` (a key of `CharacterStyleConfig.styles`: `zenitex` /
      `trauma` police, `merc` / `borg` defenders' crew; default `zenitex`), `wardrobe.look_seed`, `wardrobe.rank` (police: 0 trooper, 1 sergeant, 2 lead), `wardrobe.set_style(style, seed, rank := 0)`; `wardrobe.outfit` (an `Outfit`): `set_ids(ids)` (replaces

@@ -23,7 +23,7 @@
    grenade nobody holds (an entry's throw, `docs/leadership.md` LD15). `secondary` throws after a
    `windup` in the `throw` stance (`GrenadeItem` posts `&"throw"`) a `ThrownGrenade` (a node in the group `live_grenades`: `kind`, `fuse_left()`, `throw_stats()`, `thrower`, `item` = the grenade item that draws it);
    it flies in the twin space (29), posts `&"grenade"` and, when the fuse ends, calls `Explosion.frag` / `Explosion.stun` `(at, world, source, row)`.
-   `GrenadeThrow.thrower` is an `ItemUser` (null: nobody), the live node's `thrower` its `body()`; `GrenadeArc.passed_by(user)` the twin passed.
+   `GrenadeThrow.thrower` is an `ItemUser` (null: nobody), the live node's `thrower` its `body()`.
    `GrenadeArc.plan(course: GrenadeCourse) -> GrenadeLaunch` is the one arc planner of the human's and the AI's throw; `GrenadeArc.clear(course) -> bool` its question.
 
    **`LoadoutConfig`** (static) is what `MatchBuilder.arm` (interface 23) hands a character: `options()` (setup-window rows: `RANDOM`, then every gun with its magazines), `grenade_options()` (`{ id, label, slot, max }`; a loadout names counts `stuns` /

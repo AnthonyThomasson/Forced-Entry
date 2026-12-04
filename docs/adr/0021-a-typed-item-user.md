@@ -19,8 +19,10 @@ calls, `body_facing()` and `weapon_facing()`. The names say what the item asks, 
 (`weapon.kick` → `recoil`, `weapon.raise` → `raise_amount`). `Item` gains `is_gun()`, `takes_ammo()` and
 `is_depleted()`, which Character asks instead of probing. Behaviour is unchanged.
 
-**Consequences.** What an item needs of a holder is one file, checked by the engine, and the static edge stays Character
-→ Items. A new need is a virtual on `ItemUser` and a forward in the adapter; the base is at gdstyle's cap, so a new
+**Consequences.** What an item needs of a holder is one file, and an item's calls on it are checked by the engine; the
+static edge stays Character → Items. The adapter's own forwards (`character_item_user.gd`,
+`character_item_magazines.gd`) go through an untyped `character` node, so a rename in Character still fails only when that
+forward runs. A new need is a virtual on `ItemUser` and a forward in the adapter; the base is at gdstyle's cap, so a new
 group of calls is another part. Each character holds two more small objects, and each call is one more hop. A winding-up
 grenade holds its `ItemUser`, which holds the character's node and no item, so nothing cycles; `body()` answers null
 once the node is freed. Another holder of items (a turret, a new character type) subclasses `ItemUser` and overrides
