@@ -92,11 +92,11 @@ func should_run() -> bool:
 	return go
 
 
-## `should_run`'s judgement on a tick the NPC steps: the primitive's destination, its ask or fire,
-## the distance, a shot or reload due and the stamina.
+## `should_run`'s judgement on a tick the NPC steps: a walk that may be run, its destination, its
+## ask or fire, the distance, a shot or reload due and the stamina.
 func _run_now() -> bool:
 	var leaf: Primitive = behavior.task.module(behavior)
-	if not leaf.gait.may_run():
+	if not (leaf.gait.may_run() and leaf.walking()):
 		return false
 	var task: RunningLeaf = behavior.task
 	var character: Node = host.character

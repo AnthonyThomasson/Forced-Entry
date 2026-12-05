@@ -107,6 +107,16 @@ class Gait:
 		return &"crouch" if behavior.entry_run.entry.holds_crouched() else &"stand"
 
 
+	## Never: an entrant walks with its gun up from the moment it heads for the door.
+	func may_run() -> bool:
+		return false
+
+
+	## No: the leash break reads an entry as no walk it chose (a guard's detour, under COMBAT).
+	func leash_waits() -> bool:
+		return false
+
+
 class Gaze:
 	extends PrimitiveGaze
 
@@ -120,9 +130,9 @@ class Guard:
 	extends PrimitiveGuard
 
 
-	## Its approach to its stack; the pie and the crossing are the entry's own.
-	func keeps_out_of_views() -> bool:
-		return behavior.entry_run.doing() == EntryState.Doing.APPROACHING
+	## Its approach to its stack keeps out, though the guard turns no entry into another.
+	func keeps_out(_params: Dictionary) -> bool:
+		return true
 
 
 	## The crossing it enters by, its walk to it taking no way through there.

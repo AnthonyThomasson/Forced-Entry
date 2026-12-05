@@ -117,7 +117,8 @@ squad.
 
 An order stops a walk, not a fight. From the frame it takes an order until the decision made knowing it lands (`Behavior.orders.await_next`,
 set as the decision gate takes the order, `order_taken()`), a decision walk already in flight is restarted and its answer, when it comes, dropped, and a
-walk the order replaces stops where it is, as an arrived move stands (the running primitive's `walking()`): a move not chosen under COMBAT (a search's
+walk the order replaces stops where it is, as an arrived move stands (`Behavior.orders.stops_walk`: the running primitive is on a walk,
+`walking()`, and it is no fight's): a move not chosen under COMBAT (a search's
 walk, an investigation's, an idle walk), an entry's approach to its slot, a defend or ambush walk to its post, a throw's walk to its throw
 spot, an interaction's walk to its object. The member never walks on with what it chose before the order. A fight goes on until the new
 decision lands: an engage (arrived or on its way, its peek-and-cover peeking, firing and ducking), a melee, a reload, and a move chosen
@@ -687,9 +688,9 @@ leashed follower:
   on the contact when the contact is within the leash and holds where it is when it is beyond; melee closes in only on a target within
   the leash. The follow primitive faces away from the confinement's `leash_center`.
 - **The break.** A fighting follower (`in_combat`) further than `SquadFollowConfig.leash_break` (1.3) leashes from its leader, neither committed nor on its
-  way somewhere it chose (`Behavior.orders.walk_pending`: a move or an engage not there yet, a throw's walk), decides again ("off the leash"),
-  once until it has been back within that; with no COMBAT option left within the leash the decision is FOLLOW, which fires at what it sees
-  on the way.
+  way somewhere it chose (`Behavior.orders.walk_pending`: a walk not there yet, such as a move's, an engage's or a throw's to its spot; not
+  a melee closing in, nor an entry's approach), decides again ("off the leash"), once until it has been back within that; with no COMBAT
+  option left within the leash the decision is FOLLOW, which fires at what it sees on the way.
 
 Tests: `ai/combat/leash_no_chase` (recorded Von: a target the follower fights flees far down an open hall; the follower never stands more than
 the leash and 40 px from its puppet leader), `ai/combat/leash_free_chase` (its contrast: the same hall with no squad bound, and the NPC goes

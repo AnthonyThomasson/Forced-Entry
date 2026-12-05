@@ -1,7 +1,8 @@
 extends RefCounted
-## AI BEHAVIOUR sub-domain — a primitive module's gait, the base: the posture it takes and whether
-## it travels somewhere it may run to. The shared rules are the gait's (`behavior_gait.gd`). A part
-## of a `Primitive`; it holds its Behavior (a node, so no reference cycle).
+## AI BEHAVIOUR sub-domain — a primitive module's gait, the base: the posture it takes, whether its
+## walk (`Primitive.walking`) may be run, and how an order and the leash take that walk. The shared
+## rules are the gait's (`behavior_gait.gd`) and the orders part's (`behavior_orders.gd`). A part of
+## a `Primitive`; it holds its Behavior (a node, so no reference cycle).
 
 ## The behaviour it belongs to.
 var behavior: Node
@@ -17,9 +18,20 @@ func posture(_in_fight: bool) -> StringName:
 	return &"stand"
 
 
-## Whether it is travelling to a destination it may run to.
+## Whether its walk may be run: false for one that never is, whatever the leaf asks.
 func may_run() -> bool:
+	return true
+
+
+## Whether its walk is part of a fight, which an order does not stop (`docs/leadership.md` LD6): the
+## fight goes on until the decision made knowing the order lands.
+func walk_is_fight() -> bool:
 	return false
+
+
+## Whether the leash break waits for its walk (LD23): the NPC is on its way somewhere it chose.
+func leash_waits() -> bool:
+	return true
 
 
 ## The destination a run goes to.

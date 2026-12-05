@@ -71,22 +71,23 @@ func wants_decision(decide_timer_elapsed: bool) -> bool:
 	return decide_timer_elapsed
 
 
-## Whether it is on a walk an order replaces (`docs/leadership.md` LD6): the frame an order is taken
-## until the decision made knowing it lands, such a walk stops. A fight is no such walk, nor is the
-## rest of an entry (one stopped there stands in the doorway's funnel).
+## Whether it is on a walk at this stage of it, on its way somewhere: the one answer the walk's
+## rules read. An order replaces it (`orders.stops_walk`, LD6), a sealed way re-plans it
+## (`way_blocked`), the entry guard reads it and it keeps out of the doorway views
+## (`behavior_entries.gd`), the leash break waits for it (`orders.walk_pending`) and it may be run
+## (`behavior_gait.gd`). Each rule keeps its own filter, and a primitive its rule leaves out says so
+## in `gait` or `guard`. Of an entry it is the approach alone: one stopped in the rest stands in the
+## doorway's funnel, and that walking is the entry's own.
 func walking() -> bool:
 	return false
 
 
-## Whether it is on its way somewhere it chose, which a leash break reads (`orders.walk_pending`).
-func walk_pending() -> bool:
-	return false
-
-
-## A body seals the only way of its walk and stays (`Locomotion`'s `crowd.take_blocked`): re-plan,
-## so the NPC is never held for ever. Nothing for a primitive with no walk.
+## A body seals the only way and stays (`Locomotion`'s `crowd.take_blocked`): on a walk, the leaf is
+## resolved, so the controller re-plans and the NPC is never held for ever.
 func way_blocked() -> void:
-	pass
+	if walking():
+		behavior.task.resolved = true
+		behavior.task.resolve_reason = "way blocked"
 
 
 ## Whether the NPC is committed: no decision starts and none is adopted until it is through.
@@ -152,9 +153,3 @@ func ignored_body() -> int:
 func _stand() -> void:
 	host.character.movement.move_input = Vector2.ZERO
 	host.combat.reload_if_dry()
-
-
-## Its walk is sealed: the task is resolved, so the controller re-decides.
-func _resolve_blocked() -> void:
-	behavior.task.resolved = true
-	behavior.task.resolve_reason = "way blocked"

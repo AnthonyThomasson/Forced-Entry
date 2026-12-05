@@ -3,6 +3,9 @@ extends "res://scenes/ai/behavior/primitives/primitive.gd"
 ## then fight from it. What a fight shares with a melee (the engaged contact, taking the fight up,
 ## where it is held, when it is asked again) is the fight part's (`behavior_fight.gd`).
 
+## The guard part of a walk the entry guard covers.
+const GuardedWalk := preload("res://scenes/ai/behavior/primitives/parts/guarded_walk.gd")
+
 ## The waypoint the walk goes by before the leaf's point (a flank's route bends round the target by
 ## it), `Vector2.INF` once passed or when the leaf has none.
 var _via := Vector2.INF
@@ -12,7 +15,7 @@ func _init(npc_behavior: Node) -> void:
 	super(npc_behavior)
 	gait = Gait.new(npc_behavior)
 	gaze = Gaze.new(npc_behavior)
-	guard = Guard.new(npc_behavior)
+	guard = GuardedWalk.new(npc_behavior)
 	readout = Readout.new(npc_behavior)
 
 
@@ -54,14 +57,9 @@ func wants_decision(_decide_timer_elapsed: bool) -> bool:
 	return behavior.fight.wants_decision()
 
 
-## Until it is in position.
-func walk_pending() -> bool:
-	return not behavior.task.arrived
-
-
-## Re-plan.
-func way_blocked() -> void:
-	_resolve_blocked()
+## Into position, and repositioning there.
+func walking() -> bool:
+	return true
 
 
 ## A fight is pointless without one.
@@ -108,9 +106,14 @@ class Gait:
 		return &"crouch" if in_fight and behavior.task.arrived else &"stand"
 
 
-	## On its way into position.
+	## On its way into position; never a peek or an ambush.
 	func may_run() -> bool:
 		return not behavior.task.arrived
+
+
+	## It is the fight.
+	func walk_is_fight() -> bool:
+		return true
 
 
 class Gaze:
@@ -120,25 +123,6 @@ class Gaze:
 	## In position it fights its own target and aims at it itself.
 	func own() -> bool:
 		return behavior.task.arrived
-
-
-class Guard:
-	extends PrimitiveGuard
-
-
-	## A walk the guard covers.
-	func covers(_params: Dictionary) -> bool:
-		return true
-
-
-	## On its way and repositioning in position alike.
-	func covers_walk() -> bool:
-		return true
-
-
-	## Unless it is a retreat (`entry_guard` off).
-	func keeps_out_of_views() -> bool:
-		return bool(behavior.task.params.get("entry_guard", true))
 
 
 class Readout:

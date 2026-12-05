@@ -643,7 +643,7 @@ the stack toward the door's axis, clear of the slots.
   entry's approach (`entering`, `Locomotion`'s `doors.avoid_entering`) the set keeps that doorway's own view, and when the way round goes into the room being
   entered that room is carved too (`_with_room`; test `ai/entry/entry_ordered_approach_keeps_out_of_entered_room`); with no way round all of it, round those two (`_entering_set`), uncapped on an ordered approach
   (`AgentDoorViews.ordered_approach`). `Locomotion`'s `doors.update` puts a guarded walk on that map (`Behavior.entries.keeps_out_of_views`:
-  a move, engage or interact that is not a retreat, and an entry's approach), and walks the stretch past the avoid route's end (a slot at a
+  the walk under way of a move, engage, interaction, defence, ambush or throw that is not a retreat, and an entry's approach), and walks the stretch past the avoid route's end (a slot at a
   view's edge) on the plain map (`last_stretch`); `Behavior.entries._passing_gate` (E15) secures what the plain
   walk still goes into. `SnapshotOptions._route_len` measures the same route for the bands Von reads.
 - **The team.** Roles, readiness and progress travel on the callout radio: each step is a `callout` with

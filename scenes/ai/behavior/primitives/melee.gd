@@ -37,9 +37,9 @@ func wants_decision(_decide_timer_elapsed: bool) -> bool:
 	return behavior.fight.wants_decision()
 
 
-## Re-plan.
-func way_blocked() -> void:
-	_resolve_blocked()
+## It closes on its target.
+func walking() -> bool:
+	return true
 
 
 ## A fight is pointless without one.
@@ -61,14 +61,19 @@ class Gait:
 	extends PrimitiveGait
 
 
-	## Closing in.
-	func may_run() -> bool:
-		return true
-
-
 	## The target's last-known spot.
 	func run_destination() -> Vector2:
 		return behavior.fight.engage_pos
+
+
+	## It is the fight.
+	func walk_is_fight() -> bool:
+		return true
+
+
+	## No: it chases a target, which is what the leash holds it back from.
+	func leash_waits() -> bool:
+		return false
 
 
 class Gaze:

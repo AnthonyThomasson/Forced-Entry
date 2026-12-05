@@ -6,6 +6,12 @@ extends UnitSuite
 
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+const DecisionTree := preload("res://scenes/ai/decision/decision_tree.gd")
+## Where the modules are, a file per primitive of its name.
+const MODULES := "res://scenes/ai/behavior/primitives/"
+## A primitive written as a name in a script: a leaf's or an option's `"primitive"`, or a running
+## leaf's, set.
+const WRITTEN := "(?:\"primitive\"\\s*:|\\bprimitive\\s*=)\\s*&\"(\\w+)\""
 const PRIMITIVES: Array[StringName] = [
 	&"move",
 	&"engage",
@@ -34,6 +40,34 @@ func test_each_primitive_loads_the_module_of_its_name() -> void:
 	var behavior := _behavior()
 	for primitive in PRIMITIVES:
 		assert_str(_file_of(RunningLeaf.named(primitive, behavior))).is_equal(String(primitive))
+
+
+## The primitives the scripts under `dir` write by name.
+func _written_under(dir: String, pattern: RegEx) -> Array:
+	var names: Array = []
+	for file in DirAccess.get_files_at(dir):
+		if file.ends_with(".gd"):
+			var source := FileAccess.get_file_as_string(dir.path_join(file))
+			names.append_array(pattern.search_all(source).map(
+				func(found: RegExMatch) -> String: return found.get_string(1)))
+	for sub in DirAccess.get_directories_at(dir):
+		names.append_array(_written_under(dir.path_join(sub), pattern))
+	return names
+
+
+## The loader gives `hold` for a name with no module, so a misspelt or missing one would only stand
+## there: every name the decision tree, the order options and the rest of the AI write has its file.
+func test_every_primitive_the_ai_writes_has_a_module_of_its_name() -> void:
+	var named: Array = DecisionTree.NODES.values().filter(
+		func(node: Dictionary) -> bool: return node.has("primitive"),
+	).map(func(node: Dictionary) -> String: return String(node["primitive"]))
+	var written := _written_under("res://scenes/ai", RegEx.create_from_string(WRITTEN))
+	# The premise: the scan reaches the order options, which alone write these two.
+	assert_array(written).contains(["defend", "ambush"])
+	var missing := (named + written).filter(
+		func(leaf: String) -> bool: return not ResourceLoader.exists(MODULES + leaf + ".gd"),
+	)
+	assert_array(missing).is_empty()
 
 
 func test_a_name_with_no_module_gets_holds() -> void:

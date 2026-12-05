@@ -138,19 +138,21 @@ func guards(leaf: Dictionary, into: String) -> bool:
 			and (not host.perception.under_fire() or behavior.fight.into_the_shots(into)))
 
 
-## Whether the walk the running primitive is on keeps out of the doorway views (E18): the walks the
-## entry guard covers, so a move, an engage or an interact that is not a retreat, a throw's walk to
-## its throw spot, and an entry's approach to its stack (its other walks, the pie and the crossing,
-## are the entry's own), while the NPC is not under fire. Not an evade. An ordered stack's walk does
-## whatever `tuning.entry.enabled` says (D4).
+## Whether the walk the running primitive is on (`walking`) keeps out of the doorway views (E18):
+## one its module's guard part keeps out (`keeps_out`: the walks the entry guard covers, and an
+## entry's approach to its stack), not a retreat, while the NPC is not under fire. Not an evade. An
+## ordered stack's walk does whatever `tuning.entry.enabled` says (D4).
 func keeps_out_of_views() -> bool:
 	if (not host.tuning.entry_guard.enabled
 			or not (host.tuning.entry.enabled or behavior.orders.ordered_stack())
 			or not behavior.grenades.evade.is_empty()
 			or host.perception.under_fire()):
 		return false
-	var leaf: Primitive = behavior.task.module(behavior)
-	return leaf.guard.keeps_out_of_views()
+	var task: RunningLeaf = behavior.task
+	var leaf: Primitive = task.module(behavior)
+	return (bool(task.params.get("entry_guard", true))
+			and leaf.guard.keeps_out(task.params)
+			and leaf.walking())
 
 
 ## An ordered stack's way to its doorway (D4, LD9), read before the member's claim goes out: its
@@ -302,9 +304,9 @@ func _guard_running() -> void:
 		_guard_approach()
 
 
-## Whether the running primitive (not an entry) is on a walk the entry guard covers this tick: the
-## guard on, the NPC stepping, a move, defend or ambush not yet arrived, an engage, an interaction
-## or a throw's walk to its throw spot, and not a retreat (`tuning.entry_guard.enabled: false`).
+## Whether the running primitive (not an entry) is on a walk the entry guard reads this tick: the
+## guard on, a walk its module's guard part covers (`covers`) at a stage it may turn into an entry
+## (`enters`), the NPC stepping, and not a retreat (`tuning.entry_guard.enabled: false`).
 func _walk_guarded() -> bool:
 	var task: RunningLeaf = behavior.task
 	var perception: Node = host.perception
@@ -312,11 +314,11 @@ func _walk_guarded() -> bool:
 			or perception == null
 			or not host.tuning.entry.enabled):
 		return false
-	var leaf: Primitive = task.module(behavior)
-	if not leaf.guard.covers_walk():
+	if (not bool(task.params.get("entry_guard", true))
+			or (host.character.movement.move_input as Vector2).length() < 0.1):
 		return false
-	return not ((host.character.movement.move_input as Vector2).length() < 0.1
-			or not bool(task.params.get("entry_guard", true)))
+	var leaf: Primitive = task.module(behavior)
+	return leaf.guard.covers(task.params) and leaf.guard.enters() and leaf.walking()
 
 
 ## An ENTER order's own walk to its stack (E15): a doorway it goes past on the way (in a corridor,

@@ -3,6 +3,8 @@ extends "res://scenes/ai/behavior/primitives/primitive.gd"
 ## on its doorway (LD8, D2). The order's steps it radios are the orders part's
 ## (`behavior_orders.gd`).
 
+## The guard part of a walk the entry guard covers.
+const GuardedWalk := preload("res://scenes/ai/behavior/primitives/parts/guarded_walk.gd")
 ## How close (px) a defender walks into its defend spot.
 const DEFEND_REACH := 8.0
 ## How far (px) a defender at its post may be pushed off its defend spot before it walks back.
@@ -13,7 +15,7 @@ func _init(npc_behavior: Node) -> void:
 	super(npc_behavior)
 	gait = Gait.new(npc_behavior)
 	gaze = Gaze.new(npc_behavior)
-	guard = Guard.new(npc_behavior)
+	guard = GuardedWalk.new(npc_behavior)
 
 
 ## Its post: the leaf's `spot` (where it stands with none), snapped onto the navmesh.
@@ -31,7 +33,7 @@ func begin() -> bool:
 func step(_delta: float) -> void:
 	var task: RefCounted = behavior.task
 	var loco: Node = host.loco
-	if task.arrived and host.character.global_position.distance_to(task.point) > DEFEND_DRIFT:
+	if task.arrived and _pushed_off():
 		task.arrived = false
 	if not task.arrived:
 		task.arrived = loco.reached(task.point, DEFEND_REACH)
@@ -58,19 +60,19 @@ func wants_decision(_decide_timer_elapsed: bool) -> bool:
 	return host.perception.engaged_fresh()
 
 
-## Until it is at its post.
+## Until it is at its post, and once pushed off it.
 func walking() -> bool:
-	return not behavior.task.arrived
-
-
-## Re-plan.
-func way_blocked() -> void:
-	_resolve_blocked()
+	return not behavior.task.arrived or _pushed_off()
 
 
 ## On its way to its post, or holding the room.
 func progress() -> String:
 	return "holding the room" if behavior.task.arrived else "on the way to its post"
+
+
+## Whether it stands farther off its post than the drift it holds through.
+func _pushed_off() -> bool:
+	return host.character.global_position.distance_to(behavior.task.point) > DEFEND_DRIFT
 
 
 class Gait:
@@ -80,11 +82,6 @@ class Gait:
 	## In position, it fights in place: crouched in a fight.
 	func posture(in_fight: bool) -> StringName:
 		return &"crouch" if in_fight and behavior.task.arrived else &"stand"
-
-
-	## On its way to its post.
-	func may_run() -> bool:
-		return not behavior.task.arrived
 
 
 class Gaze:
@@ -99,22 +96,3 @@ class Gaze:
 	## A defender's gun on its own doorway (D2), an ambusher's on the threshold (LD15).
 	func door() -> Variant:
 		return behavior.task.params.get("door_pos")
-
-
-class Guard:
-	extends PrimitiveGuard
-
-
-	## A walk the guard covers.
-	func covers(_params: Dictionary) -> bool:
-		return true
-
-
-	## On its way: at its post it holds.
-	func covers_walk() -> bool:
-		return not behavior.task.arrived
-
-
-	## Unless it is a retreat (`entry_guard` off).
-	func keeps_out_of_views() -> bool:
-		return bool(behavior.task.params.get("entry_guard", true))

@@ -81,13 +81,21 @@ static func ordered_entry(params: Dictionary) -> bool:
 
 ## An order was taken (`on`, the frame it arrives: `docs/leadership.md` LD5) or the decision made
 ## knowing it has landed (`set_leaf` and `fallback` clear it too): until then a walk the order
-## replaces stops (the primitive's `walking`), as an arrived move stands, while a fight goes on (a
-## move chosen under COMBAT included); the watch stage still looks and shoots. A crossing or a
-## bang's throw (`committed()`) is not stopped in the doorway. The intake tells the decision gate
-## the same frame (`order_taken`), so a leaf from a walk begun before the order never gets here
-## (`accepts_leaf`).
+## replaces stops (`stops_walk`). The intake tells the decision gate the same frame (`order_taken`),
+## so a leaf from a walk begun before the order never gets here (`accepts_leaf`).
 func await_next(on: bool) -> void:
 	awaiting = on
+
+
+## Whether the order being decided on (`awaiting`) stops the walk of the primitive `running`, as an
+## arrived move stands (LD6): any walk but a fight's (`gait.walk_is_fight`: a fight goes on, a move
+## chosen under COMBAT included; the watch stage still looks and shoots). A crossing or a bang's
+## throw (`committed()`) is not stopped in the doorway.
+func stops_walk(running: Primitive) -> bool:
+	return (awaiting
+			and not behavior.committed()
+			and running.walking()
+			and not running.gait.walk_is_fight())
 
 
 ## Whether the NPC is a primed ambusher (LD15): its running leaf the `ambush` of its live order, at
@@ -127,8 +135,9 @@ func take_steps() -> Array:
 	return out
 
 
-## Whether the running primitive is on its way somewhere it chose: a move or an engage not yet
-## there, or a throw's walk to its throw spot (the module's `walk_pending`).
+## Whether the running primitive is on its way somewhere it chose, which the leash break waits for
+## (LD23): a walk (`walking`) not yet there, one the leash break waits for (`gait.leash_waits`).
 func walk_pending() -> bool:
-	var leaf: Primitive = behavior.task.module(behavior)
-	return leaf.walk_pending()
+	var task: RunningLeaf = behavior.task
+	var leaf: Primitive = task.module(behavior)
+	return not task.arrived and leaf.gait.leash_waits() and leaf.walking()

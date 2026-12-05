@@ -430,6 +430,30 @@ _Avoid_: know, scratch
 What a decision job builds ahead of the walk, after the order-refusal step, as one priced stepper (`Snapshot.prepare`, `PrepareSteps`): the **group piece** (`leads`, and `entries` first while a stun can be thrown, only for a decision that starts at the root), the **throw piece** (the `grenade_ready` search, in blocks of candidates, a rank pass and routes) and the **grenade piece** (the throws at the hostile the search found one at). What it builds equals the one-shot build's.
 _Avoid_: prefetch, group stage, throw stage
 
+### Behaviour
+
+**Primitive**:
+What a decision's leaf runs, by name: move, engage, melee, interact, hold, reload, entry, throw, defend, ambush or
+follow.
+_Avoid_: action (a decision's option), skill
+
+**Primitive module**:
+One primitive's own script (`scenes/ai/behavior/primitives/<name>.gd`, loaded by that name): its steps, its state and
+its answers to the question set. The running leaf holds one of its own; the behaviour's shared rules ask it and never
+switch on a primitive's name. A new primitive is a module and a node in the decision tree.
+_Avoid_: adapter, primitive handler
+
+**Question set**:
+The fixed set of questions the shared rules ask a primitive module, each with the answer of a primitive that does
+nothing special: its life and its walk (`primitive.gd`), and its gait, gaze, entry guard and read-out parts.
+_Avoid_: interface (the cross-domain ones), traits
+
+**Walk** (a primitive's):
+A stage of a primitive on its way somewhere, its module's `walking()`: the one answer an order, a sealed way, the entry
+guard, the doorway views, the leash break and running read, each through its own filter (a fight's walk is one an order
+does not stop).
+_Avoid_: travelling, walk list (each rule's own list, gone)
+
 ### Where an NPC acts
 
 **Confinement**:

@@ -21,6 +21,7 @@ var _seen := false
 
 func _init(npc_behavior: Node) -> void:
 	super(npc_behavior)
+	gait = Gait.new(npc_behavior)
 	gaze = Gaze.new(npc_behavior)
 	guard = Guard.new(npc_behavior)
 	readout = Readout.new(npc_behavior, self)
@@ -78,11 +79,6 @@ func wants_decision(_decide_timer_elapsed: bool) -> bool:
 
 ## Its walk to the throw spot only.
 func walking() -> bool:
-	return host.combat.throw.stage == Throw.Stage.WALK
-
-
-## Its walk to the throw spot.
-func walk_pending() -> bool:
 	return host.combat.throw.stage == Throw.Stage.WALK
 
 
@@ -186,6 +182,15 @@ func _end() -> void:
 	task.resolved = true
 
 
+class Gait:
+	extends PrimitiveGait
+
+
+	## It walks to its throw spot, the gun in hand.
+	func may_run() -> bool:
+		return false
+
+
 class Gaze:
 	extends PrimitiveGaze
 
@@ -207,16 +212,6 @@ class Guard:
 	## A throw from a throw spot walks there.
 	func covers(params: Dictionary) -> bool:
 		return bool(params.get("walk", false))
-
-
-	## On its walk to the throw spot: throwing where it stands, no walk.
-	func covers_walk() -> bool:
-		return behavior.host.combat.throw.stage == Throw.Stage.WALK
-
-
-	## On its walk to the throw spot.
-	func keeps_out_of_views() -> bool:
-		return behavior.host.combat.throw.stage == Throw.Stage.WALK
 
 
 class Readout:

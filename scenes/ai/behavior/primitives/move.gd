@@ -2,6 +2,9 @@ extends "res://scenes/ai/behavior/primitives/primitive.gd"
 ## AI BEHAVIOUR sub-domain — the `move` primitive's module: walk to a point or into a room, and with
 ## `look_around` cover the room by sight (the errand part's `coverage`, `search_coverage.gd`).
 
+## The guard part of a walk the entry guard covers.
+const GuardedWalk := preload("res://scenes/ai/behavior/primitives/parts/guarded_walk.gd")
+
 ## The room it is to cover by sight, which its parts read too.
 var _search := Search.new()
 
@@ -59,19 +62,9 @@ func wants_decision(_decide_timer_elapsed: bool) -> bool:
 	return not covering() and behavior.task.commit_timer <= 0.0
 
 
-## Not one chosen under COMBAT: an advance, a retreat, a locate is part of the fight.
+## Until it arrives, and while it covers the room it searches.
 func walking() -> bool:
-	return not behavior.in_combat()
-
-
-## Until it arrives.
-func walk_pending() -> bool:
-	return not behavior.task.arrived
-
-
-## Re-plan.
-func way_blocked() -> void:
-	_resolve_blocked()
+	return not behavior.task.arrived or covering()
 
 
 ## A move aimed at its target is pointless without one.
@@ -126,9 +119,14 @@ class Gait:
 		_search = search
 
 
-	## On its way, but not a room search.
+	## But not a room search.
 	func may_run() -> bool:
-		return not (behavior.task.arrived or _search.wanted)
+		return not _search.wanted
+
+
+	## One chosen under COMBAT: an advance, a retreat, a locate is part of the fight.
+	func walk_is_fight() -> bool:
+		return behavior.in_combat()
 
 
 class Gaze:
@@ -148,22 +146,12 @@ class Gaze:
 
 
 class Guard:
-	extends PrimitiveGuard
+	extends GuardedWalk
 
 
-	## A walk the guard covers.
-	func covers(_params: Dictionary) -> bool:
-		return true
-
-
-	## Not once it holds at the destination, or covers the room by sight.
-	func covers_walk() -> bool:
+	## Not once it has arrived: covering the room by sight, it is in the room already.
+	func enters() -> bool:
 		return not behavior.task.arrived
-
-
-	## Unless it is a retreat (`entry_guard` off).
-	func keeps_out_of_views() -> bool:
-		return bool(behavior.task.params.get("entry_guard", true))
 
 
 class Readout:

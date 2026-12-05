@@ -4,6 +4,9 @@ extends "res://scenes/ai/behavior/primitives/primitive.gd"
 ## so its module goes on holding it: the errand part (`behavior_errand.gd`) keeps it as the
 ## interaction in hand (`interaction`) until another starts.
 
+## The guard part of a walk the entry guard covers.
+const GuardedWalk := preload("res://scenes/ai/behavior/primitives/parts/guarded_walk.gd")
+
 ## Committed to the interaction it started.
 var in_interaction := false
 ## Seconds left before ending it.
@@ -18,8 +21,9 @@ var _armed := false
 
 func _init(npc_behavior: Node) -> void:
 	super(npc_behavior)
+	gait = Gait.new(npc_behavior)
 	gaze = Gaze.new(npc_behavior)
-	guard = Guard.new(npc_behavior)
+	guard = GuardedWalk.new(npc_behavior)
 	readout = Readout.new(npc_behavior, self)
 
 
@@ -102,11 +106,6 @@ func walking() -> bool:
 			and not _in_reach())
 
 
-## Re-plan.
-func way_blocked() -> void:
-	_resolve_blocked()
-
-
 ## Walking to it, or using it.
 func progress() -> String:
 	return "using it" if behavior.errand.in_interaction() else "walking to it"
@@ -131,6 +130,15 @@ func _in_reach() -> bool:
 	return false
 
 
+class Gait:
+	extends PrimitiveGait
+
+
+	## Never to an interaction.
+	func may_run() -> bool:
+		return false
+
+
 class Gaze:
 	extends PrimitiveGaze
 
@@ -138,25 +146,6 @@ class Gaze:
 	## An interaction has its own gaze.
 	func own() -> bool:
 		return true
-
-
-class Guard:
-	extends PrimitiveGuard
-
-
-	## A walk the guard covers.
-	func covers(_params: Dictionary) -> bool:
-		return true
-
-
-	## Its walk to the object, and the use of it (which steers nowhere).
-	func covers_walk() -> bool:
-		return true
-
-
-	## Unless it is a retreat (`entry_guard` off).
-	func keeps_out_of_views() -> bool:
-		return bool(behavior.task.params.get("entry_guard", true))
 
 
 class Readout:

@@ -106,11 +106,6 @@ class Gait:
 	extends PrimitiveGait
 
 
-	## On its way to its spot.
-	func may_run() -> bool:
-		return not behavior.task.arrived
-
-
 	## Its live spot, not the walk's last aim.
 	func run_destination() -> Vector2:
 		return behavior.orders.squad.follow_spot(behavior.host.character)

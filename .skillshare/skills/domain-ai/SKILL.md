@@ -45,7 +45,7 @@ Perception (what the NPC knows)
 - `snapshot-demand.md` — the groups, facts and sections built when the walk first reads them (`SnapshotDemand`, private to `Snapshot`), `complete()` for the overlay and tests, the `grenade_ready` existence search, the heard leads' route memo.
 
 Behaviour (how a chosen option is run)
-- `behavior.md` — editing `scenes/ai/behavior/` (`behavior.gd`, `locomotion.gd`): how a chosen option becomes movement, holding ground, commitment and dwell timers, pathing, opening a door in the way (`behavior-doors.md`), posture and run policy, engagement and retargeting.
+- `behavior.md` — editing `scenes/ai/behavior/` (`behavior.gd`, `locomotion.gd`): how a chosen option becomes movement, holding ground, timers, pathing, a door in the way (`behavior-doors.md`), posture, running, retargeting; primitive modules (`behavior-primitives.md`).
 - `combat.md` — `combat.gd` and `combat_throw.gd`: how NPCs shoot, reload, take cover, step back from a blocked gun, punch, throw a grenade, peek and duck, ambush.
 - `coverage.md` — `search_coverage.gd`: search and explore behaviour, covering a room by sight, the `search_coverage_*` tunables and overlay data.
 - `watch.md` — `watch.gd` (`Watch.apply`), `errand.aim_move`, `gait.should_run`: where an NPC looks and when it takes the shot; an NPC turning its back on a threat, staring at a wall, or seeing an enemy and not shooting (spec `docs/gaze-and-fire.md`).

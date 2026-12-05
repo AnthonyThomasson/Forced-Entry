@@ -424,7 +424,7 @@ func apply(delta: float) -> void:
 	# Held for the call: a step may drop the leaf, and with it its module.
 	var running := _running()
 	running.step(delta)
-	if orders.awaiting and not committed() and _running().walking():
+	if orders.stops_walk(_running()):
 		# The order is being decided on: stop the walk it replaces, as an arrived move stands.
 		host.character.movement.move_input = Vector2.ZERO
 	if host.loco.crowd.take_blocked():

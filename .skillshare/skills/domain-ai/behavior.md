@@ -5,7 +5,7 @@ The ACT half of the AI (`scenes/ai/behavior/`): `Behavior` runs the LEAF the dec
 ## Files
 
 - `behavior.gd`: the executor (a `Node`): commitment state and read-outs. Its parts (`behavior_<name>.gd`), built once in `setup`, keep what primitives share: `fight` (hostiles, the engaged contact), `errand` (search `coverage`, `set_up_walk`, `aim_move`, the interaction in hand), `gait` (run and posture, a catch-up), `grenades` (evade, throws to radio, a throw's kept target, blind fire), `orders` (squad, order steps, ordered stacks), `entries` (entry guard, detours, entry read-outs).
-- `primitives/<name>.gd`: one module per primitive (base `primitive.gd`, concern parts in `parts/`) with its own steps and state, one per adopted leaf (`task.module`).
+- `primitives/<name>.gd`: one primitive module each, its steps and state, one per adopted leaf (`task.module`): `behavior-primitives.md`.
 - `behavior_host.gd` (`BehaviorHost`, `Behavior.host`): the owner-free leaf the parts read the character, perception, `loco`, `combat`, `watch` and `tuning` through; no part reads a private of the behaviour or of another part (`behavior-seams.md`).
 - `combat.gd` (`combat.md`), `search_coverage.gd` (`coverage.md`), `watch.gd` and the watch stage (`watch.md`), `entry.gd` and `entry/` (`entry.md`).
 - `entry_run.gd` (`EntryRun`, held as `Behavior.entry_run`): the one owner of the running entry's lifecycle and the `entry` primitive (`entry-run.md`).
