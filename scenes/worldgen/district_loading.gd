@@ -32,9 +32,9 @@ static func sided(curbs: Dictionary, blocks: Array) -> Dictionary:
 ## The zones of the `blocks` placed in `grid` (`{ across, down, lots }`):
 ## `{ zones, bands, outlines, short }`. `zones` are
 ## `{ rect, center, facing, angle, corners, variant, kind "loading", block, road }`
-## (a curb bay's record), block by block, `bands` the door band of each, `outlines` the painted
-## lines of each (`_outline`) and `short` the blocks that have no room for theirs; all in the
-## layout's frame.
+## (`DistrictCurbs.bay_record`), block by block, `bands` the door band of each, `outlines` the
+## painted lines of each (`_outline`) and `short` the blocks that have no room for theirs; all in
+## the layout's frame.
 static func place(grid: Dictionary, blocks: Array) -> Dictionary:
 	var out := { "zones": [], "bands": [], "outlines": [], "short": [] }
 	var served := _served(blocks)
@@ -49,7 +49,7 @@ static func place(grid: Dictionary, blocks: Array) -> Dictionary:
 			out["short"].append(block["block"])
 			continue
 		var to: float = from + WorldGenCurbConfig.loading_length
-		out["zones"].append(_zone(side, from, to))
+		out["zones"].append(DistrictCurbs.bay_record(side, from, to, KIND, KIND))
 		out["bands"].append(DistrictCurbs.band_rect(side, from, to))
 		out["outlines"].append(_outline(side, from, to))
 	return out
@@ -207,19 +207,3 @@ static func _spot(side: Dictionary, door: Vector2, stretches: Array) -> Variant:
 	if past != null:
 		return past
 	return before if forward else after
-
-
-## The record of the zone from `from` to `to` along `side`.
-static func _zone(side: Dictionary, from: float, to: float) -> Dictionary:
-	var rect := DistrictCurbs.lane_rect(side, from, to)
-	return {
-		"rect": rect,
-		"center": rect.get_center(),
-		"facing": DistrictCurbs.TRAFFIC[side["toward"]],
-		"angle": DistrictLots.STRAIGHT,
-		"corners": DistrictCurbs.corners_of(rect, side["toward"]),
-		"variant": KIND,
-		"kind": KIND,
-		"block": side["block"],
-		"road": DistrictCurbs.road_index(side["k"], side["horizontal"]),
-	}

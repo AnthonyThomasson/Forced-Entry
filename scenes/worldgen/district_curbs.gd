@@ -520,32 +520,45 @@ static func _publish(side: Dictionary, groups: Array, lots: Array, out: Dictiona
 	out["runs"].append_array(_segment(side, lots, groups))
 
 
-## Group `group` of `side`'s bays, added to `out`'s bays and bands. A curb bay's lines are square
-## to its curb, so its `angle` is that of a straight bay (it parks parallel: its `facing`).
+## Group `group` of `side`'s bays, added to `out`'s bays and bands.
 static func _lay_bays(side: Dictionary, group: Dictionary, out: Dictionary) -> void:
 	var at: float = group["from"]
 	for variant: String in group["variants"]:
 		var length: float = WorldGenCurbConfig.bay_lengths[variant]
-		var rect := lane_rect(side, at, at + length)
-		out["bays"].append({
-			"rect": rect,
-			"center": rect.get_center(),
-			"facing": TRAFFIC[side["toward"]],
-			"angle": DistrictLots.STRAIGHT,
-			"corners": corners_of(rect, side["toward"]),
-			"variant": variant,
-			"kind": "curb",
-			"block": side["block"],
-			"road": side["road"],
-		})
+		out["bays"].append(bay_record(side, at, at + length, variant, "curb"))
 		out["bands"].append(band_rect(side, at, at + length))
 		at += length
+
+
+## The record of the bay of `variant` and `kind` from `a` to `b` along the parked `side`
+## (`side_of`): `{ rect, center, facing, angle, corners, variant, kind, block, road }`. A curb
+## bay's lines are square to its curb, so its `angle` is that of a straight bay (it parks parallel:
+## its `facing`).
+static func bay_record(
+	side: Dictionary,
+	a: float,
+	b: float,
+	variant: String,
+	kind: String,
+) -> Dictionary:
+	var rect := lane_rect(side, a, b)
+	return {
+		"rect": rect,
+		"center": rect.get_center(),
+		"facing": TRAFFIC[side["toward"]],
+		"angle": DistrictLots.STRAIGHT,
+		"corners": _corners_of(rect, side["toward"]),
+		"variant": variant,
+		"kind": kind,
+		"block": side["block"],
+		"road": road_index(side["k"], side["horizontal"]),
+	}
 
 
 ## The corners of the curb bay on `rect` whose curb lies the way `toward`, in a lot bay's order
 ## (`DistrictLots.bay_corners`): the two on its back, the curb, the lower along it first, then the
 ## road side's beside the second and beside the first.
-static func corners_of(rect: Rect2, toward: Vector2) -> PackedVector2Array:
+static func _corners_of(rect: Rect2, toward: Vector2) -> PackedVector2Array:
 	var along := toward.orthogonal().abs()
 	var half := rect.size * 0.5
 	var back := rect.get_center() + toward * half - along * half

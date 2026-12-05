@@ -118,7 +118,7 @@ static func _begins(pieces: Array, axis: int, delta: Vector2) -> Dictionary:
 	return out
 
 
-## The bay paint of the lot floor `piece` (`marks.bays`, interface 2): its lot's `lines` and
+## The bay paint of the lot floor `piece` (`marks.bays`, interface 30): its lot's `lines` and
 ## `slants` (of `lots`) whole and the floor's corner in their frame (the floor lays the part on it),
 ## whether the lot is `worn` and the lot's own seed, so the lot's floors wear as one lot.
 static func _bays(piece: Dictionary, lots: Array, district_seed: int) -> Dictionary:
@@ -135,7 +135,7 @@ static func _bays(piece: Dictionary, lots: Array, district_seed: int) -> Diction
 	return { "lines": [], "slants": [], "worn": false }
 
 
-## The bay paint of the parked side's floor `piece` (`marks.bays`, interface 2): the lines of its
+## The bay paint of the parked side's floor `piece` (`marks.bays`, interface 30): the lines of its
 ## curb bays on it, fresh, and the floor's corner in their frame, each side's paint seeded by its
 ## slot.
 static func _curb_bays(piece: Dictionary, district_seed: int) -> Dictionary:
@@ -150,7 +150,7 @@ static func _curb_bays(piece: Dictionary, district_seed: int) -> Dictionary:
 	}
 
 
-## The loading zones' paint on the floor `piece` (`marks.zones`, interface 2): its `zone_paint` and
+## The loading zones' paint on the floor `piece` (`marks.zones`, interface 30): its `zone_paint` and
 ## the floor's corner in its frame.
 static func _zone_paint(piece: Dictionary) -> Dictionary:
 	var out: Dictionary = (piece["zone_paint"] as Dictionary).duplicate(true)

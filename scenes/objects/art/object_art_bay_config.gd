@@ -1,5 +1,5 @@
 class_name ObjectArtBayConfig
-## A parking lot's painted bay lines (street_marks.gd, street_mesh.gd; interface 2's `marks.bays`)
+## A parking lot's painted bay lines (street_marks.gd, street_mesh.gd; interface 30's `marks.bays`)
 ## and a loading zone's paint (`marks.zones`).
 ## A `class_name` holder of `static var`s, read as `ObjectArtBayConfig.<name>` (ADR 0003).
 
