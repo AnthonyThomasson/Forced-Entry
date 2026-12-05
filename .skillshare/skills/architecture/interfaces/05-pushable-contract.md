@@ -14,7 +14,7 @@
      punch, kick, shoves and leg press are cast and struck in the twin space at their real heights (`BodyHeights.contact`: hip, fist,
      knee, leg, ankle; a kick lands at the shin, its column the height give or take its radius; a punch reaches from the ankle up to the fist), so a blow at a free piece reaches
      its `PieceBody` through `Knockback.push` at the point and height struck: a fist high on a tall thin piece tips it, a foot low on it slides it.
-   - Pushers: furniture→character contact transfers, bullet impacts, an explosion's blast (central), the character's punch, kick, leg press
+   - Pushers: furniture→character contact transfers, bullet impacts, a grenade's burst (`take_blast`, 3: central, at the burst's height, capped by `get_mass()`), the character's punch, kick, leg press
      and walking push (each at its contact point).
    - A vehicle (`vehicle.gd`, the 2D footprint of a free 3D body locked upright, `VehicleBody`: `TwinSpace.leader_of`) is pushable through `Knockback.push` like a led
      piece (a bullet shoves it at the hit, at its height; locked upright, a blow turns it about up or slides it, never leans it); its

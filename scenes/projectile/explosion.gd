@@ -15,11 +15,15 @@ class_name Explosion
 ## reaches it; a piece's middle): a wall, a door, a vehicle or a piece of furniture stops it only
 ## where it really stands in the way, so a ducked character behind a couch is shielded and a
 ## standing one right behind it is hit over the back, while one far behind it is in the couch's
-## shadow. What it reaches takes `take_hit` and is shoved away. **The fragments** are 3D rays over
-## the upper hemisphere from the same point: they outrun the shove, so a piece the blast throws
-## cannot get into a fragment's way. **The flash** works by sight (the same line to the eye, the
-## facing of the victim scaling it); **the bang** by range, through walls at `wall_factor` (a wall
+## shadow. **The fragments** are 3D rays over the upper hemisphere from the same point: they outrun
+## the shove, so a piece the blast throws cannot get into a fragment's way. **The flash** works by
+## sight (the same line to the eye); **the bang** by range, through walls at `wall_factor` (a wall
 ## only: furniture muffles nothing).
+##
+## What the burst does to a body it reaches is one `BlastHit` (Physics) handed to `take_blast` on
+## `Hittable.of(body)` (interface 3): the body takes the strike and the shove (a character through
+## its health, which also scales the flash by how it faces the burst) and says on the packet what it
+## did.
 
 const Projectile = preload("res://scenes/projectile/projectile.gd")
 ## The twin layers the shape query of the bodies near a burst tests (walls, furniture, the living).
@@ -67,7 +71,7 @@ static func frag(
 	_announce(burst, &"frag", source, spec.blast.radius)
 	Physics.spawn_explosion(world, at, &"frag")
 	var shoved := _blast(burst, world, source, spec.blast)
-	_fragments(burst, world, source, spec, shoved)
+	_fragments(burst, world, source, spec.fragments, shoved)
 
 
 ## The stun grenade goes off at `at`, `altitude` px up: its flash and its bang.
@@ -85,20 +89,19 @@ static func stun(
 	Physics.spawn_explosion(world, at, &"stun")
 	var space := TwinSpace.space_of(world)
 	for c: Node2D in _characters(world):
-		if _dead(c):
-			continue
 		var d := at.distance_to(c.global_position)
 		if d >= maxf(flash.radius, bang.radius):
 			continue
 		var seen := not _reach(space, burst, c, flash.cover_reach).is_empty()
 		var walled := _reach(space, burst, c, WALLS_ONLY).is_empty()
-		var blind := _blind_time(flash, c, at, d) if seen else 0.0
-		var deaf := (bang.max_deaf
+		var hit := _hit_on(burst, c, source)
+		hit.blind = _blind_time(flash, d) if seen else 0.0
+		hit.deaf = (bang.max_deaf
 				* clampf(1.0 - d / maxf(bang.radius, 0.01), 0.0, 1.0)
 				* (bang.wall_factor if walled else 1.0))
-		c.call("take_stun", blind, deaf)
 		if d < bang.point_blank:
-			Hittable.of(c).call("take_damage", bang.point_blank_damage)
+			hit.damage = bang.point_blank_damage
+		Hittable.of(c).call(&"take_blast", hit)
 
 
 ## Post the burst at the 3D point `burst` for whoever listens (the Audio domain, the camera, the
@@ -116,9 +119,9 @@ static func _announce(burst: Vector3, kind: StringName, source: Node, radius: fl
 # --- The frag blast and its fragments (G7, G8) ----------------------------------------------------
 
 
-## Hurt and shove everything the blast reaches: damage full out to `kill_radius`, falling linearly
-## to 0 at `radius`. `burst` is the burst point in the twin space. Returns the pieces it
-## shoved (what takes `apply_impulse`: furniture, a door, a vehicle; not the characters).
+## Strike and shove everything the blast reaches: damage and shove full out to `kill_radius`,
+## falling linearly to 0 at `radius`. `burst` is the burst point in the twin space. Returns what the
+## shove set moving (`BlastHit.shoved`: furniture, a door, a vehicle; not the characters).
 static func _blast(
 	burst: Vector3,
 	world: Node,
@@ -137,35 +140,39 @@ static func _blast(
 		if reach.is_empty():
 			continue
 		var strength := clampf((radius - d) / maxf(radius - blast.kill_radius, 0.01), 0.0, 1.0)
-		var away := (body.global_position - at).normalized() if d > 0.01 else Vector2.RIGHT
-		if not _dead(body) and Hittable.of(body).has_method("take_hit"):
-			_strike(body, reach, away, blast.damage * strength, source)
-		var shove := blast.impulse * strength
+		var hit := _hit_on(burst, body, source)
+		hit.strike = _strike(reach, hit.away, blast.damage * strength)
+		hit.impulse = blast.impulse * strength
 		# a light body is not thrown faster than the blast's top speed
-		if body.has_method("get_mass"):
-			shove = minf(shove, float(body.call("get_mass")) * blast.max_speed)
-		if body.has_method("blast_push"):
-			body.call("blast_push", at, shove)
-		elif body.has_method("apply_impulse"):
-			# at the burst's height: a free piece struck high leans and tips, low it slides
-			Knockback.push(body, away * shove, Vector2.ZERO, PlanSpace.height_of(burst))
+		hit.max_speed = blast.max_speed
+		var taker := Hittable.of(body)
+		taker.call(&"take_blast", hit)
+		if hit.struck:
+			_tell(body, taker, hit)
+		if hit.shoved:
 			shoved.append(body)
 	return shoved
 
 
-## Hand `body` a blast `HitInfo` of `damage` and post the `&"hit"` the listeners hear (outcome
-## `blast`). The hit carries no impact of its own (`speed_factor` 0): the shove of a blast is the
-## spec's `blast.impulse`, applied by the caller; and no height (-1): it strikes the whole body
-## (a character's torso armour cuts it).
-static func _strike(
-	body: Node2D,
-	reach: Dictionary,
-	away: Vector2,
-	damage: float,
-	source: Node,
-) -> void:
+## The `BlastHit` of a burst at `burst` on `body`, thrown by `source`, as yet doing nothing: where
+## it bursts, and the way from there to the body.
+static func _hit_on(burst: Vector3, body: Node2D, source: Node) -> BlastHit:
+	var hit := BlastHit.new()
+	hit.from = PlanSpace.plan_of(burst)
+	hit.height = PlanSpace.height_of(burst)
+	var out := body.global_position - hit.from
+	hit.away = out.normalized() if out.length() > 0.01 else Vector2.RIGHT
+	hit.source = source
+	return hit
+
+
+## The blast's strike on a body its line from the burst met at `reach`, dealing `damage` along
+## `away`; null when it deals none. It carries no impact of its own (`speed_factor` 0: the shove is
+## the `BlastHit`'s) and no height (-1): it strikes the whole body (a character's torso armour cuts
+## it).
+static func _strike(reach: Dictionary, away: Vector2, damage: float) -> HitInfo:
 	if damage <= 0.0:
-		return
+		return null
 	var info := HitInfo.new()
 	info.position = reach["position"]
 	info.normal = reach["normal"]
@@ -173,14 +180,17 @@ static func _strike(
 	info.damage = damage
 	info.speed_factor = 0.0
 	info.height = -1.0  # no height: the blast strikes the whole body
-	var target := Hittable.of(body)
-	target.call("take_hit", info)
-	var surface: Dictionary = (
-		target.call("get_surface") if target.has_method("get_surface") else {})
-	Projectile.post_hit(body, info, source, &"blast", surface)
+	return info
 
 
-## The grenade's fragments (`spec.fragments`): `count` bullets from the burst point `burst` over
+## Post the `&"hit"` (outcome `blast`) the listeners hear for the strike of `hit` that `body` took
+## through `taker` (`Hittable.of(body)`).
+static func _tell(body: Node2D, taker: Object, hit: BlastHit) -> void:
+	var surface: Dictionary = taker.call(&"get_surface") if taker.has_method(&"get_surface") else {}
+	Projectile.post_hit(body, hit.strike, hit.source, &"blast", surface)
+
+
+## The grenade's `fragments`: `count` bullets from the burst point `burst` over
 ## the upper hemisphere, evenly round the circle (each jittered within its share of it) and each at
 ## its own elevation: `sin(elevation) = q^flatness`, `q` a stratified draw over [0, 1) (one
 ## fragment in each share of the draws, shuffled over the azimuths), so most fly near level, as a
@@ -197,10 +207,9 @@ static func _fragments(
 	burst: Vector3,
 	world: Node,
 	source: Node,
-	spec: BlastSpec,
+	fragments: BlastSpec.Fragments,
 	shoved: Array[Node] = [],
 ) -> void:
-	var fragments := spec.fragments
 	var count := fragments.count
 	if count <= 0:
 		return
@@ -287,25 +296,15 @@ static func _shuffled(count: int, rng: RandomNumberGenerator) -> Array:
 # --- The flash (G11) ------------------------------------------------------------------------------
 
 
-## Seconds `c`, `d` px from the burst at `at`, is blinded by it with a clear line: `max_blind`
-## scaled by distance (full inside `full`, linearly less out to `radius`) and by how
-## squarely it faces the burst (x1 facing it, x0.6 side-on, x0.25 back to it, linear between).
-static func _blind_time(flash: BlastSpec.Flash, c: Node2D, at: Vector2, d: float) -> float:
+## Seconds a body `d` px from the burst, with a clear line, is blinded by it when it faces it:
+## `max_blind` scaled by distance (full inside `full`, linearly less out to `radius`). The body
+## scales it by how it faces the burst.
+static func _blind_time(flash: BlastSpec.Flash, d: float) -> float:
 	var reach := clampf((flash.radius - d) / maxf(flash.radius - flash.full, 0.01), 0.0, 1.0)
-	var facing: Vector2 = c.get("facing")
-	var dot := (facing.normalized().dot((at - c.global_position).normalized())
-			if d > 0.5 and facing.length() > 0.0
-			else 1.0)
-	var share := lerpf(0.6, 1.0, dot) if dot >= 0.0 else lerpf(0.6, 0.25, -dot)
-	return flash.max_blind * reach * share
+	return flash.max_blind * reach
 
 
 # --- Lines and who is near ------------------------------------------------------------------------
-
-
-## Whether `body` is a character that has died (a body with no `health.is_dead` is not).
-static func _dead(body: Object) -> bool:
-	return "health" in body and body.health.is_dead
 
 
 ## Every character under `world` (the group `characters`, interface 7; dead ones included), in tree
@@ -319,9 +318,9 @@ static func _characters(world: Node) -> Array:
 
 
 ## The bodies a blast of `radius` at `at` may reach: what its column (a cylinder of that radius
-## over the whole height) overlaps in the twin space (furniture, the living, a door; walls are what
-## block it, so they are left out) and the fallen, who have left the twin layers but are still
-## shoved. Each once.
+## over the whole height) overlaps in the twin space and takes a blast (furniture, the living, a
+## door, a vehicle; walls are what block it, so they are left out) and the fallen characters, who
+## have left the twin layers but are still shoved. Each once.
 static func _bodies_near(
 	space: PhysicsDirectSpaceState3D,
 	at: Vector2,
@@ -338,15 +337,14 @@ static func _bodies_near(
 	var out: Array = []
 	for found: Dictionary in TwinSpace.intersecting(space, query):
 		var body := TwinSpace.owner_of(found["collider"])
-		# a wall is a static body that takes no shove; a door is a driven one that does
-		# (`apply_impulse`)
+		# a wall is a static body that takes no blast; a door is a driven one that does
 		if body == null or body.is_in_group(TwinSpace.WALLS) \
 				or out.has(body):
 			continue
-		if Hittable.of(body).has_method("take_hit") or body.has_method("apply_impulse"):
+		if Hittable.of(body).has_method(&"take_blast"):
 			out.append(body)
 	for c: Node2D in characters:
-		if _dead(c) and not out.has(c):
+		if Hittable.is_down(c) and not out.has(c):
 			out.append(c)
 	# The shape query lists bodies in the order the engine holds them, which follows what the
 	# process allocated before: nearest first (then by place) keeps every draw of the world's
@@ -458,13 +456,14 @@ static func _reach(
 	return {}
 
 
-## The heights (px) a line from a burst reaches `body` at: a living character's body points at its
-## posture (its eye alone when `cover_reach` is a flash's: it is seen), a piece's middle, a fallen
-## body's the floor (`SightRay.target_heights`).
+## The heights (px) a line from a burst reaches `body` at: a fallen body's the floor; with a flash's
+## `cover_reach` (finite: only the characters a stun asks of have one) the eye alone, for it is
+## seen; else its body points (`SightRay.target_heights`: a character's at its posture, a piece's
+## middle).
 static func _points(body: Node2D, cover_reach: float) -> PackedFloat32Array:
-	if _dead(body):
+	if Hittable.is_down(body):
 		return PackedFloat32Array([SightRay.GROUND_POINT])
-	if cover_reach != INF and cover_reach != WALLS_ONLY and body.get("movement") != null:
+	if cover_reach != INF and cover_reach != WALLS_ONLY:
 		return PackedFloat32Array([SightRay.eye_of(body)])
 	return SightRay.target_heights(body)
 

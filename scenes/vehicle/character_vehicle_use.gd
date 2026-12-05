@@ -118,7 +118,7 @@ func abandon() -> void:
 ## How far (px) `point` is from `body`'s outline (0 inside it).
 func _gap_to(body: Node2D, point: Vector2) -> float:
 	var local: Vector2 = body.to_local(point)
-	var outline: PackedVector2Array = body.outline()
+	var outline := VehicleConfig.outline_of(body.row)
 	if Geometry2D.is_point_in_polygon(local, outline):
 		return 0.0
 	var best := INF

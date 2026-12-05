@@ -234,7 +234,7 @@ func is_down() -> bool:
 ## A round or a blast struck the leaf (hittable contract, interface 3): debris flies (the leaf
 ## itself shows no mark), the glass-panel door's panes shatter, and the hit takes its material's
 ## factor of its damage off the hit points (a blast is a hit with no speed: `speed_factor` 0 and no
-## height; its shove is the grenade's, given by the pusher). A round that fells it throws the leaf
+## height; its shove follows it, `take_blast`). A round that fells it throws the leaf
 ## by its own impulse at the height it struck. A door already down is a free body: a round throws
 ## debris and shoves it as a light piece (`Knockback.push`) at the height it struck, and costs it
 ## nothing.
@@ -254,6 +254,13 @@ func take_hit(hit: HitInfo) -> void:
 	if look.material == "glass":
 		_shatter()
 	_hurt(hit.damage, kind, hit.direction, Physics.impact_impulse(hit), hit.height)
+
+
+## A grenade's burst on the leaf (interface 3): its strike (`take_hit`: a leaf at 0 HP comes off its
+## hinges), then its shove, capped by its mass, at the burst's height (`BlastHit.strike_and_shove`:
+## it swings an ajar leaf and throws a fallen one).
+func take_blast(hit: BlastHit) -> void:
+	hit.strike_and_shove(self)
 
 
 ## A strike of `kind` (`&"punch"` or `&"kick"`, the melee strike's own name for itself) dealt

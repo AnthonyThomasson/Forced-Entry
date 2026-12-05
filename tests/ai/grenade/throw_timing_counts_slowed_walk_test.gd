@@ -34,7 +34,7 @@ func run(t: TestContext) -> void:
 		return
 	OutfitProbe.wear(plated, OutfitProbe.PLATED_KIT)
 	var stunned := t.actor(&"stunned")
-	stunned.take_stun(4.0, 0.0)
+	stunned.stun.take(4.0, 0.0)
 	var counted := {}
 	for id: StringName in LANES:
 		var c := t.actor(id)

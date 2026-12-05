@@ -50,6 +50,33 @@ func test_a_part_the_row_lacks_does_nothing() -> void:
 	assert_int(stun.fragments.count).is_equal(0)
 
 
+## A spec nobody filled does nothing, with every number its own: no radius, damage, shove, blindness
+## or deafness; a shove and a flash's cover uncapped; a wall muffling nothing; and a fragment, were
+## there any, the pistol round's speed and reach, spread evenly over the sphere.
+func test_a_new_spec_holds_every_default() -> void:
+	var spec := BlastSpec.new()
+	assert_float(spec.blast.radius).is_equal(0.0)
+	assert_float(spec.blast.kill_radius).is_equal(0.0)
+	assert_float(spec.blast.damage).is_equal(0.0)
+	assert_float(spec.blast.impulse).is_equal(0.0)
+	assert_float(spec.blast.max_speed).is_equal(INF)
+	assert_int(spec.fragments.count).is_equal(0)
+	assert_float(spec.fragments.damage).is_equal(10.0)
+	assert_float(spec.fragments.speed).is_equal(-1.0)
+	assert_float(spec.fragments.max_range).is_equal(-1.0)
+	assert_float(spec.fragments.penetration).is_equal(1.0)
+	assert_float(spec.fragments.flatness).is_equal(1.0)
+	assert_float(spec.flash.radius).is_equal(0.0)
+	assert_float(spec.flash.full).is_equal(0.0)
+	assert_float(spec.flash.max_blind).is_equal(0.0)
+	assert_float(spec.flash.cover_reach).is_equal(INF)
+	assert_float(spec.bang.radius).is_equal(0.0)
+	assert_float(spec.bang.max_deaf).is_equal(0.0)
+	assert_float(spec.bang.wall_factor).is_equal(1.0)
+	assert_float(spec.bang.point_blank).is_equal(0.0)
+	assert_float(spec.bang.point_blank_damage).is_equal(0.0)
+
+
 ## Each call is a spec of its own: changing one leaves the kind's numbers as they are.
 func test_a_spec_is_the_caller_s_own() -> void:
 	GrenadeConfig.blast_spec(&"frag").fragments.count = 0

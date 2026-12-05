@@ -72,12 +72,12 @@ static func view(c: Node) -> Dictionary:
 	return c.stun.view() if "stun" in c else {}
 
 
-## Stun `c` as a grenade's burst would (`Character.take_stun(blind, deaf)`); false while it does not
+## Stun `c` as a grenade's burst would (`Character.stun.take(blind, deaf)`); false while it does not
 ## exist.
 static func stun(c: Node, blind_s: float, deaf_s: float) -> bool:
-	if not c.has_method("take_stun"):
+	if not "stun" in c or not c.stun.has_method("take"):
 		return false
-	c.call("take_stun", blind_s, deaf_s)
+	c.stun.take(blind_s, deaf_s)
 	return true
 
 

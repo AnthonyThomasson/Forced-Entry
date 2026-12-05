@@ -13,7 +13,7 @@ const TARGET := Vector2(1100, 500)
 func describe() -> Dictionary:
 	return {
 		"name": "A stunned character is slow, cannot run and cannot aim straight",
-		"description": "take_stun(4, 4): the puppet walks at under half speed, a held run is "
+		"description": "stun.take(4, 4): the puppet walks at under half speed, a held run is "
 			+ "refused, its pistol shots (zero spread) stray up to 25 degrees; after the stun it "
 			+ "is back to normal; stun timers take the longer.",
 		"tags": ["grenade", "stun", "slow", "sway", "character"],
@@ -82,8 +82,8 @@ func _stray(t: TestContext, shots: int) -> float:
 func run(t: TestContext) -> void:
 	var walker := t.actor(&"walker")
 	if not t.require(
-			walker.has_method("take_stun") and "stun" in walker,
-			"Character.take_stun(blind, deaf) and stun.level() exist",
+			"stun" in walker and walker.stun.has_method("take"),
+			"Character.stun.take(blind, deaf) and stun.level() exist",
 	):
 		return
 	t.puppet(&"shooter").aim_at(t.actor(&"target"))

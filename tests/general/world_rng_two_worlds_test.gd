@@ -187,7 +187,7 @@ func _global_stream_untouched(t: TestContext) -> void:
 				PlanSpace.lift(Vector2(500, 100), Explosion.BURST_CENTRE),
 				world,
 				null,
-				burst,
+				burst.fragments,
 			),
 		"a stun's sway": func() -> void:
 			target.stun.take(1.0, 1.0),

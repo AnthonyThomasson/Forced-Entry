@@ -25,7 +25,7 @@ const AIM := Vector2(2000, 0)
 func describe() -> Dictionary:
 	return {
 		"name": "A blinded character covers its eyes with its free hand",
-		"description": "take_stun(4, 4): the hand that does not hold the gun eases over the face "
+		"description": "stun.take(4, 4): the hand that does not hold the gun eases over the face "
 			+ "and back as sight returns; a reload takes it away and it goes back; a deaf-only "
 			+ "stun leaves it; nothing jumps in a frame.",
 		"tags": ["grenade", "stun", "blind", "pose", "character"],
@@ -126,7 +126,7 @@ func _check_hand_to_face(t: TestContext) -> bool:
 	for id: StringName in [&"pistol", &"rifle"]:
 		if not t.require(
 				Probe.stun(t.actor(id), BLIND, BLIND),
-				"Character.take_stun(blind, deaf) exists",
+				"Character.stun.take(blind, deaf) exists",
 		):
 			return false
 	Probe.stun(t.actor(&"deaf"), 0.0, BLIND)

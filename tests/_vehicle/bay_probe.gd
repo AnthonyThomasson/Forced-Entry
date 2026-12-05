@@ -36,7 +36,7 @@ static func inside_lines(bay: Rect2) -> Rect2:
 ## Vehicle `v`'s outline in world space (its collider's outline, turned and placed as it is).
 static func hull(v: Node2D) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	for p in v.outline():
+	for p in VehicleConfig.outline_of(v.row):
 		out.append(v.global_transform * p)
 	return out
 

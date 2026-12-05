@@ -56,6 +56,11 @@ func run(t: TestContext) -> void:
 	var killed := t.actor(&"killed")
 	var chair := t.object(&"chair")
 	var car := t.vehicle(&"car")
+	t.check(
+		Hittable.is_down(corpse) and not Hittable.is_down(live)
+			and not Hittable.is_down(chair) and not Hittable.is_down(car),
+		"only the corpse is down",
+	)
 	var corpse_before: Vector2 = corpse.health.blood_origin()
 	var chair_before: Vector2 = chair.global_position
 

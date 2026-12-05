@@ -47,7 +47,7 @@ func run(t: TestContext) -> void:
 	for step in 4:
 		if step == 2:
 			# the walker's last two steps are checked staggering
-			t.actor(&"walker").take_stun(2.0, 0.0)
+			t.actor(&"walker").stun.take(2.0, 0.0)
 		await t.frames(9)
 		for id in IDS:
 			var body: Node2D = t.actor(id)

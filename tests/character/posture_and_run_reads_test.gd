@@ -46,7 +46,7 @@ func run(t: TestContext) -> void:
 	)
 	puppet.stop()
 	var free: float = c.movement.run_speed()
-	c.take_stun(2.0, 0.0)
+	c.stun.take(2.0, 0.0)
 	t.check(
 		c.movement.run_speed() < free,
 		"and slower while stunned (%.0f against %.0f)" % [c.movement.run_speed(), free],

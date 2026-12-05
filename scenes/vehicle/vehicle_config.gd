@@ -158,3 +158,15 @@ static var kinds := {
 		],
 	},
 }
+
+
+## The body's outline (local) of a vehicle of kind row `row` (one of `kinds`): its rectangle with
+## chamfered corners. The collider, and what the 3D body is built on.
+static func outline_of(row: Dictionary) -> PackedVector2Array:
+	var half: Vector2 = (row["size"] as Vector2) * 0.5
+	var c: float = row["corner"]
+	return PackedVector2Array([
+		Vector2(half.x, -half.y + c), Vector2(half.x, half.y - c), Vector2(half.x - c, half.y),
+		Vector2(-half.x + c, half.y), Vector2(-half.x, half.y - c), Vector2(-half.x, -half.y + c),
+		Vector2(-half.x + c, -half.y), Vector2(half.x - c, -half.y),
+	])

@@ -25,7 +25,7 @@ The three verbs (control, animate, draw) live in separate files wired through th
 
 | Property | File | Owns |
 |---|---|---|
-| `health` | `character_health.gd` | the hit points (`current`, `maximum`, `is_dead`), the hittable contract (`get_surface`, `get_surface_at`, `take_hit`, `take_damage`: interface 3, reached through `Hittable.of`), the zone and side a blow lands on, the armour in `take_hit`, the wound, `died`, `damage_taken()`, `blood_origin()` (see "Health and death") |
+| `health` | `character_health.gd` | the hit points (`current`, `maximum`, `is_dead`), the hittable contract (`get_surface`, `get_surface_at`, `take_hit`, `take_damage`, `take_blast`: interface 3, reached through `Hittable.of`), the zone and side a blow lands on, the armour in `take_hit`, the wound, `died`, `damage_taken()`, `blood_origin()` (see "Health and death") |
 | `movement` | `character_movement.gd` | the controller's intent, running and stamina, knockback, the push slow |
 | `posture` | `character_posture.gd` | how tall the body is: stance, the rise to fire, the headroom check, the drawn ease and fold (`movement.md`) |
 | `use` | `character_use.gd` | what occupies the body: an interaction, a vehicle ride, its doors (`use.doors`: `doors.md`), the collision exceptions both leave |
@@ -54,7 +54,7 @@ The character is a plain `Node2D` plan handle with no shape; its 3D twin (`Chara
 
 ## Health and death
 
-`character.health` (`CharacterHealth`, ADR 0020) holds `current`, `maximum`, `is_dead`, `died`, the hittable surface and strike (`take_hit`, `take_damage`, `get_surface`, `get_surface_at`: interface 3, reached through `Hittable.of`), the death and `blood_origin()`; the body keeps none of them. The whole of it, `_die` included: `health.md`.
+`character.health` (`CharacterHealth`, ADR 0020) holds `current`, `maximum`, `is_dead`, `died`, the hittable surface and strike (`take_hit`, `take_damage`, `take_blast`, `get_surface`, `get_surface_at`: interface 3, reached through `Hittable.of`), the death and `blood_origin()`; the body keeps none of them. The whole of it, `_die` included: `health.md`.
 
 ## The body's shadow
 

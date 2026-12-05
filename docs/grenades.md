@@ -196,7 +196,7 @@ Tests: `character/stun_bang_by_range`, `stun_bang_through_furniture`.
 **G13. Being stunned** (the character, for the player and an NPC alike). While disoriented a character moves at most `CharacterStunConfig.speed` **x0.45**
 of its speed, with a slow drift, cannot run, and its aim sways: a wandering offset of up to `CharacterStunConfig.sway` **25 degrees**, applied to
 where its shots go. The effect tails off over the last `recover_tail` **1.5 s** (the level falls linearly from 1 to 0 over that time),
-and then it is as before. `Character.take_stun(blind, deaf)` applies it (and posts `&"stun"`), its `stun`'s `is_blind()`, `is_deaf()` and
+and then it is as before. `Character.stun.take(blind, deaf)` applies it (and posts `&"stun"`; a burst's comes through `health.take_blast`), its `stun`'s `is_blind()`, `is_deaf()` and
 `level()` (0..1) read it, `stun.view()` gives `{ blind, blind_total, deaf, level }` (seconds left blind and deaf, the blind
 seconds at the burst, the level) to the UI, and a new stun takes the longer of the old and new timers, blind and deaf each. The four numbers live in
 `CharacterStunConfig` (they tune the body, not the item). A character also tells a controller what it needs to judge a place in time: `movement.run_speed()` (px/s standing and running, slower while stunned or weighed down by the outfit) and
@@ -519,11 +519,13 @@ were cut from: 2D build) is `docs/adr/0017-district-perf-measurement-history.md`
   typed `BlastSpec`), `GrenadeItem` (count, wind-up, `throw` stance),
   `ThrownGrenade` (flight, bounce, fuse; it takes its `BlastSpec` as it is thrown, `items/grenade_bursts_as_thrown`), the art, `ItemRegistry` (`STUN_SLOT`, `FRAG_SLOT`, `create(id, count)`), `LoadoutConfig`, and `GunConfig`'s `one_hand_spread_deg`.
 - **Character**: `inventory.item_count`, `inventory.throw_stats`, `weapon.aim_target`, `movement.run_speed` and `movement.walk_speed` (what the AI judges a place in time by), the stun state
-  (`take_stun`, and the `stun` component's `is_blind`, `is_deaf`, `level`, `view`; its numbers are `CharacterStunConfig`'s) and its effect on speed, running and aim, the stunned look
-  (the `eyes` and `one_hand` stances, the hunch and the stagger) and `weapon.one_handed()`, `blast_push` for ragdolls.
+  (the `stun` component's `take`, `is_blind`, `is_deaf`, `level`, `view`; its numbers are `CharacterStunConfig`'s) and its effect on speed, running and aim, the stunned look
+  (the `eyes` and `one_hand` stances, the hunch and the stagger), `weapon.one_handed()` and `health.take_blast` (a burst's strike, shove,
+  stun with the facing share, and point-blank damage; a dead body's ragdoll is only thrown).
+- **Objects** and **Vehicles**: a piece's, a door's and a vehicle's `take_blast` (the strike, then the shove capped by its mass).
 - **Lighting**: the stun's flash (`LightingConfig.flashes`, `WorldLighting3D`).
-- **Projectile**: `Explosion.frag` / `Explosion.stun`, which take a `BlastSpec` and read no grenade row, and the `max_range` of the `Shot`
-  `ProjectileSpawner.spawn` takes. **Physics**: the explosion FX.
+- **Projectile**: `Explosion.frag` / `Explosion.stun`, which take a `BlastSpec`, read no grenade row and hand each body they reach one
+  `BlastHit` (`take_blast`), and the `max_range` of the `Shot` `ProjectileSpawner.spawn` takes. **Physics**: `BlastHit`, the explosion FX.
   **Audio**, **General** (camera, EventBus topics `throw`, `grenade`, `explosion`, `stun`), **UI** (`StunScreen`, the setup window,
   the overlay table) and **AI** (perception of live grenades, the throw geometry, the `grenade` and `stun_entry` nodes, the `throw`
   primitive, the evade reflex, the blind-fire roll and holding fire, the bang phase of `entry.gd`, the overlay).
@@ -534,7 +536,7 @@ were cut from: 2D build) is `docs/adr/0017-district-perf-measurement-history.md`
 - **Scenario tests** run the whole pipeline with recorded Von answers (replayed, `--record-von` refreshes them), the rest of the AI on and nothing scripted. Their premises are the
   puppet thrower in the evade scenarios (an invader puppet that cannot be killed, armed with one grenade the way the match builder arms a spawn), the
   hostile puppet that cannot be killed and never shoots in the combat scenarios, the one shot of gunfire heard in the stun entry, and the
-  `take_stun` call that stands in for a grenade in the two NPC-effect scenarios (the throw itself is tested elsewhere). No behaviour switch is used in
+  `stun.take` call that stands in for a grenade in the two NPC-effect scenarios (the throw itself is tested elsewhere). No behaviour switch is used in
   a scenario test: the deaf-NPC scenario has only two household defenders, so trespass hostility has nobody to act on without being switched off. The test world keeps
   the default inventory, so each scenario arms its invaders at the start of `run` with `LoadoutConfig.apply`, as Main does.
 

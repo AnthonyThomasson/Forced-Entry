@@ -33,7 +33,7 @@ VehicleBody._integrate_forces (3D) ─▶ drive.step (VehicleDrive), contacts.re
 
 ## Body and driving (V5)
 
-- The collider is one convex polygon of `outline()`; dents (`hit_marks()`) do not rebuild it. `can_sleep` is off while the engine runs.
+- Collider: one convex polygon, `VehicleConfig.outline_of`; dents (`hit_marks()`) do not rebuild it. `can_sleep` is off while the engine runs.
 - The 3D body's `_integrate_forces` runs `drive.step`, which writes the velocities (plan space `(x, z)`, the turn about up; its vertical part is the floor's) for the next step from the `intent` (`throttle`, `steer`, `handbrake`, `brake`: from `drive_input`, driver only and engine running, or `drive.brake_input`, which holds to a stop and never reverses).
 - **Steering lock is derived, not tuned.** Slow, full lock is `steer_angle`; at speed it is the angle that asks the front axle for exactly the sideways grip it holds (`lock(row, speed)`), so full lock never plows or spins. `steer_share` eases at `steer_rate / steer_angle` per second, so full lock takes the same time at any speed.
 - **Throttle tapers to the top speed.** `_engine` falls with the cube of the speed share to exactly rolling + drag at `top_speed`, so full throttle settles there whatever the drag.
@@ -61,7 +61,7 @@ VehicleBody._integrate_forces (3D) ─▶ drive.step (VehicleDrive), contacts.re
 
 ## Hittable (interface 3) and events (interface 10)
 
-`get_surface()` is metal from the row. `take_hit` shoves, dents (its own list through `Deformation`, no chunks) and throws debris; there is no destruction, and occupants are not hit through the body (they have no collision shape while riding).
+`get_surface()` is metal from the row. `take_hit` shoves, dents (its own list through `Deformation`, no chunks) and throws debris (`take_blast` adds a burst's shove); no destruction; riding occupants (no shape) are not hit through it.
 
 Events: `&"vehicle"` (`stage`: `ignition`, `door_open`, `slide_open`, `door_close`, `slide_close`, `crash`, `bump_character`), `&"engine"` (`start` / `stop`: `drive.start_engine` / `stop_engine`), `&"skid"` (`drive.update_skid()`, hysteresis `skid_start_slip` / `skid_stop_slip`). Audio voices them and follows the loops by duck-typed `engine_state()`, `slip()` and `speed()` (`domain-audio`). The camera reads `use.vehicle().view_zoom_out()` duck-typed (`VehicleDriveConfig.zoom_out`).
 

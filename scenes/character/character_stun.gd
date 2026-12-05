@@ -1,9 +1,9 @@
 class_name CharacterStun extends RefCounted
 ## A grenade's flash and bang on a character (`character.gd`'s `stun`; docs/grenades.md G13): the
 ## seconds left blind and deaf, the blind seconds at the burst, and the clock and phases a stunned
-## character's aim sways and its walk drifts by while it lasts. The character takes a stun through
-## `take_stun` (an explosion's hook, interface 3), counts it down each physics frame (`update`) and
-## clears it on death. Tuning: CharacterStunConfig.
+## character's aim sways and its walk drifts by while it lasts. A grenade's burst stuns it through
+## `health.take_blast` (interface 3), which hands it on to `take`; the character counts it down each
+## physics frame (`update`) and clears it on death. Tuning: CharacterStunConfig.
 
 ## The character the stun is on.
 var character: Node2D
@@ -45,6 +45,21 @@ func take(blind: float, deaf: float) -> void:
 		{ "character": character, "position": character.global_position, "blind": blind,
 			"deaf": deaf },
 	)
+
+
+## The share of a flash's blindness the character takes from a burst at `from` (plan), by how
+## squarely it faces it: 1 facing it (or with it right on top), `flash_side_share` side-on,
+## `flash_back_share` with its back to it, linear between by the cosine.
+func flash_share(from: Vector2) -> float:
+	var facing: Vector2 = character.facing
+	var to: Vector2 = from - character.global_position
+	var dot := (facing.normalized().dot(to.normalized())
+			if to.length() > 0.5 and facing.length() > 0.0
+			else 1.0)
+	var side := CharacterStunConfig.flash_side_share
+	if dot >= 0.0:
+		return lerpf(side, 1.0, dot)
+	return lerpf(side, CharacterStunConfig.flash_back_share, -dot)
 
 
 ## True while flash-blinded.

@@ -13,7 +13,7 @@
 	  from 0), `order_of(id) -> int`, `before(a, b) -> bool` (spawned first), `frame_of(node) -> int` (`GameClock` frames its world
 	  has run, still while paused). `domain-general`.
     - `WeightedPick` (`general/weighted_pick.gd`, static holder): the one weighted roll, `WeightedPick.pick(rng, rows, key_index := 0, weight_index := 1, strict := false)`; `key`, `index` and the edge rule: `weighted-pick.md`.
-    - `Hittable.of(body: Object) -> Object` (`general/hittable.gd`): the body's `health` if it takes a hit, else `body`; what a striker calls (3).
+    - `Hittable.of(body: Object) -> Object` (`general/hittable.gd`): the body's `health` if it takes a hit, else `body`; what a striker calls (3). `Hittable.is_down(body) -> bool`: what `of` answers says it `is_dead` (a dead character; false for what has no such state, a knocked-down door too).
     - `MatchVerdict` (`general/match_verdict.gd`, static holder): the one rule for who has won. `MatchVerdict.decide(combatants) ->
 	  Dictionary`: `{}` while every side (faction) still has someone alive; once a side is wiped out `{ winner (the faction left standing,
 	  null for a draw: nobody, or more than one side, left), survivors (the living combatants), sides (faction -> how many it fields) }`.
