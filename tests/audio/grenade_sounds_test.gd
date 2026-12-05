@@ -128,7 +128,7 @@ func _check_tones(t: TestContext) -> void:
 ## Tinnitus and the muffle, for the focus only.
 func _check_tinnitus(t: TestContext) -> void:
 	var service: Node = Sound
-	service.set("focus", t.actor(&"human"))
+	StaticLedger.override(service, &"focus", t.actor(&"human"))
 	var human := t.actor(&"human")
 	var other := t.actor(&"other")
 	var tinnitus_before := SoundProbe.sounds(t, &"tinnitus").size()
@@ -156,4 +156,3 @@ func _check_tinnitus(t: TestContext) -> void:
 	t.check(service.muffled(), "and the game audio is muffled while it is deaf")
 	await t.seconds(2.4)
 	t.check(not service.muffled(), "the muffle lifts when its deafness ends")
-	service.set("focus", null)

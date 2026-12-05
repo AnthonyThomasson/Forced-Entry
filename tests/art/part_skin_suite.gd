@@ -10,14 +10,12 @@ func test_a_solid_art_and_material_nothing_else_holds_are_freed() -> void:
 
 
 func test_refresh_all_reaches_a_skins_material() -> void:
-	var bands := PixelPostConfig.bands
 	var skin := PartSkin.new(1)
 	var material := skin.node.material_override as ShaderMaterial
-	PixelPostConfig.bands = 4
+	StaticLedger.on_restore(ToonMaterial.refresh_all)  # runs once the bands are put back
+	StaticLedger.override(PixelPostConfig, &"bands", 4)
 	ToonMaterial.refresh_all()
 	assert_int(material.get_shader_parameter(&"count")).is_equal(4)
-	PixelPostConfig.bands = bands
-	ToonMaterial.refresh_all()
 	skin.node.free()
 
 

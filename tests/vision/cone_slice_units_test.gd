@@ -146,12 +146,10 @@ func _compare_all(at: Vector2, facing: Vector2) -> void:
 				or cone.cone != whole.cone
 				or cone.bubble != whole.bubble):
 			_failures.append("size %d at %s: not the whole rebuild's work or polygon" % [size, at])
-	var gamble := [
-		VisionSliceConfig.cost_cast, VisionSliceConfig.cost_shape, VisionSliceConfig.cost_probe,
-	]
-	VisionSliceConfig.cost_cast = PRICES[0]
-	VisionSliceConfig.cost_shape = PRICES[1]
-	VisionSliceConfig.cost_probe = PRICES[2]
+	var since := StaticLedger.mark()
+	StaticLedger.override(VisionSliceConfig, &"cost_cast", PRICES[0])
+	StaticLedger.override(VisionSliceConfig, &"cost_shape", PRICES[1])
+	StaticLedger.override(VisionSliceConfig, &"cost_probe", PRICES[2])
 	for size: int in SIZES:
 		var cone := _counting_cone()
 		_run_sliced(cone, space, at, facing, size)
@@ -160,9 +158,7 @@ func _compare_all(at: Vector2, facing: Vector2) -> void:
 			_failures.append("priced, size %d at %s: other prices changed the polygon" % [size, at])
 		if cone.work_units() <= default_work:
 			_failures.append("priced, size %d at %s: dearer work did not count more" % [size, at])
-	VisionSliceConfig.cost_cast = gamble[0]
-	VisionSliceConfig.cost_shape = gamble[1]
-	VisionSliceConfig.cost_probe = gamble[2]
+	StaticLedger.restore(since)
 	_compared += 1
 
 

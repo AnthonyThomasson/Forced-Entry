@@ -206,11 +206,12 @@ func _key_names(path: String, field: String, look: Array) -> bool:
 	var was: Variant = holder.get(field)
 	MeshCache.clear()
 	_fingerprint(look)
-	holder.set(field, _retuned(was))
+	var since := StaticLedger.mark()
+	StaticLedger.override(holder, field, _retuned(was))
 	var warm := _fingerprint(look)
 	MeshCache.clear()
 	var cold := _fingerprint(look)
-	holder.set(field, was)
+	StaticLedger.restore(since)
 	return warm == cold
 
 

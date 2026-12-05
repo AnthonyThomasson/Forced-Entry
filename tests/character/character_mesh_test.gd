@@ -488,7 +488,8 @@ func _check_hidden(t: TestContext, mirror: MeshCarrier, east: BodyMesh) -> void:
 
 ## At half the scale every length of the body halves: the unit conversion is the kit's.
 func _check_scale(t: TestContext) -> void:
-	RenderConfig.unit = 0.5
+	var since := StaticLedger.mark()
+	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var mirror := _mirror(t)
 	CharacterMeshes.register(mirror.builders)
 	mirror.carry(t.world)
@@ -501,7 +502,7 @@ func _check_scale(t: TestContext) -> void:
 			1.5,
 			"at half scale the body is half as tall",
 		)
-	RenderConfig.unit = 1.0
+	StaticLedger.restore(since)
 
 
 ## Main's 3D view registers the character's builder: a match started in 3D shows its characters by

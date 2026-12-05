@@ -29,7 +29,6 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	shooter.shoot()
 	var twice: bool = await t.until(func(): return tap.bursts.size() >= 2, 2.0)
-	tap.detach()
 	if not t.require(twice, "the shot bursts particles twice"):
 		return
 	var xs: Array = tap.bursts.map(func(b): return b["at"].x).filter(

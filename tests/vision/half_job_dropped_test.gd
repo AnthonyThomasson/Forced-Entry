@@ -103,7 +103,7 @@ func _lifted_with_a_job() -> void:
 		return
 	# The next slice would finish the job; the viewer dies in the frame it is stepped in, before
 	# the view's tick.
-	VisionSliceConfig.slice_units = 1 << 30
+	StaticLedger.override(VisionSliceConfig, &"slice_units", 1 << 30)
 	var starts := _view.starts()
 	var published := _view.rebuilds()
 	var hand := _Killer.new(_eye)

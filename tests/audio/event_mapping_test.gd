@@ -35,14 +35,15 @@ func _post(t: TestContext, topic: StringName, data: Dictionary) -> Array:
 
 ## The width of the pitch range over 40 posts of the same event, with the jitter on.
 func _spread(t: TestContext, topic: StringName, data: Dictionary) -> float:
-	SoundConfig.pitch_jitter = 0.06
+	var since := StaticLedger.mark()
+	StaticLedger.override(SoundConfig, &"pitch_jitter", 0.06)
 	var lo := 9.0
 	var hi := 0.0
 	for i in 40:
 		var p: float = _post(t, topic, data)[0]["pitch"]
 		lo = minf(lo, p)
 		hi = maxf(hi, p)
-	SoundConfig.pitch_jitter = 0.0
+	StaticLedger.restore(since)
 	return hi - lo
 
 

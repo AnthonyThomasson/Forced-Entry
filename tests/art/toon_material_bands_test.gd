@@ -28,8 +28,7 @@ func configure(s: TestSetup) -> void:
 	s.object(&"chair", "armchair", AT)
 	s.object(&"table", "table", OTHER)
 	s.set_static(RenderConfig, &"unit", 1.0)
-	s.set_static(PixelPostConfig, &"bands", 3)  # restored after the test
-	s.set_static(ArtSurfaceConfig, &"tone_light", ArtSurfaceConfig.tone_light)
+	s.set_static(PixelPostConfig, &"bands", 3)
 
 
 func run(t: TestContext) -> void:
@@ -61,18 +60,18 @@ func run(t: TestContext) -> void:
 		"two bodies have two colours (%s, %s)" % [_colour(chair[0]), _colour(table[0])],
 	)
 	# A retuned count reaches a material made after it, and `refresh` puts it into one made before.
-	PixelPostConfig.bands = 4
+	StaticLedger.override(PixelPostConfig, &"bands", 4)
 	var made := ToonMaterial.make()
 	_check_bands(t, made, 4)
-	PixelPostConfig.bands = 2
+	StaticLedger.override(PixelPostConfig, &"bands", 2)
 	ToonMaterial.refresh(made)
 	_check_bands(t, made, 2)
 	# The shader's tone table holds five entries and a band needs a step above it: a count outside
 	# 2 to 5 would read past the table (or flatten every surface to the shadow tone), so it is held
 	# to that range.
-	PixelPostConfig.bands = 9
+	StaticLedger.override(PixelPostConfig, &"bands", 9)
 	t.expect_eq(ToonMaterial.make().get_shader_parameter(&"count"), 5, "nine bands are five")
-	PixelPostConfig.bands = 1
+	StaticLedger.override(PixelPostConfig, &"bands", 1)
 	t.expect_eq(ToonMaterial.make().get_shader_parameter(&"count"), 2, "one band is two")
 
 

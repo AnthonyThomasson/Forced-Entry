@@ -93,10 +93,8 @@ func test_a_face_without_a_top_colour_is_the_main_colour_all_over() -> void:
 
 
 func test_the_kit_converts_px_to_units_in_one_place() -> void:
-	var unit := RenderConfig.unit
-	RenderConfig.unit = 0.5
+	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var mesh := MeshKit.new().box(_vol(6.0, 25.0), RED).build()
-	RenderConfig.unit = unit
 	_assert_aabb(mesh, Vector3(5, 3, 10), Vector3(20, 12.5, 15))
 
 

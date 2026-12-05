@@ -78,7 +78,7 @@ func _play(t: TestContext, recording: String, mode: String, opts := {}) -> Dicti
 	session.von.live = mode == "live"
 	var paced := { "yes": false }
 	session.world_built.connect(func(_setup): paced["yes"] = session.von.paced())
-	Fixture.asked = []
+	StaticLedger.override(Fixture, &"asked", [])
 	var entry := Catalog.describe(FIXTURE_PATH)
 	entry["recording"] = recording
 	entry["tags"] = (entry["tags"] as Array) + opts.get("tags", [])
@@ -102,13 +102,13 @@ func _picked(a: Dictionary) -> int:
 
 
 func _replay(t: TestContext) -> void:
-	Fixture.extra_ask = false
+	StaticLedger.override(Fixture, &"extra_ask", false)
 	# no stand-in answer source: a replay must need no server, nor any pacing the wait for one
 	# brings
-	var source := DecisionStub.source
-	DecisionStub.source = Callable()
+	var since := StaticLedger.mark()
+	StaticLedger.override(DecisionStub, &"source", Callable())
 	var played := await _play(t, COMMITTED, "replay")
-	DecisionStub.source = source
+	StaticLedger.restore(since)
 	var asks: Array = played["log"]
 	t.expect_eq(played["record"]["status"], "PASS", "replay passes with no server and no flag")
 	t.expect_eq(
@@ -131,9 +131,10 @@ func _replay(t: TestContext) -> void:
 
 
 func _miss(t: TestContext) -> void:
-	Fixture.extra_ask = true
+	var since := StaticLedger.mark()
+	StaticLedger.override(Fixture, &"extra_ask", true)
 	var played := await _play(t, COMMITTED, "replay")
-	Fixture.extra_ask = false
+	StaticLedger.restore(since)
 	var record: Dictionary = played["record"]
 	t.expect_eq(record["status"], "FAIL", "a question the recording lacks fails the test")
 	var said := _failures(record)
@@ -148,10 +149,11 @@ func _miss(t: TestContext) -> void:
 func _miss_own_process(t: TestContext) -> void:
 	# an own_process test's replay can miss only because this process ran other things first: its
 	# failure says so, and names the command that plays it in a process of its own
-	Fixture.extra_ask = true
+	var since := StaticLedger.mark()
+	StaticLedger.override(Fixture, &"extra_ask", true)
 	var plain := await _play(t, COMMITTED, "replay")
 	var own := await _play(t, COMMITTED, "replay", { "own_process": true })
-	Fixture.extra_ask = false
+	StaticLedger.restore(since)
 	t.check(not _failures(plain["record"]).contains("process order"),
 			"a test that shares the process is told to re-record only")
 	var said := _failures(own["record"])
@@ -187,9 +189,10 @@ func _unreadable_file(t: TestContext) -> void:
 
 func _gap_tagged(t: TestContext) -> void:
 	# a stale recording is never a "gap": the test FAILs whatever it is tagged
-	Fixture.extra_ask = true
+	var since := StaticLedger.mark()
+	StaticLedger.override(Fixture, &"extra_ask", true)
 	var missed := await _play(t, COMMITTED, "replay", { "tags": ["gap"] })
-	Fixture.extra_ask = false
+	StaticLedger.restore(since)
 	t.expect_eq(missed["record"]["status"], "FAIL", "a miss in a gap-tagged test still fails")
 	var absent := await _play(
 		t, "user://no_such_recording.von.json", "replay", { "tags": ["gap"] },
@@ -213,9 +216,10 @@ func _record(t: TestContext) -> void:
 	t.expect_eq(replayed["log"].map(_picked), played["log"].map(_picked), "the same picks")
 	# an ask Von does not answer: nothing is written over the recording
 	var stamp := FileAccess.get_modified_time(WRITTEN)
-	Fixture.extra_ask = true
+	var since := StaticLedger.mark()
+	StaticLedger.override(Fixture, &"extra_ask", true)
 	var faulty := await _play(t, WRITTEN, "record")
-	Fixture.extra_ask = false
+	StaticLedger.restore(since)
 	t.expect_eq(faulty["record"]["status"], "FAIL", "a recording run whose ask got no answer fails")
 	t.check(_failures(faulty["record"]).contains("Von gave no answer"), "saying why")
 	t.expect_eq(FileAccess.get_modified_time(WRITTEN), stamp, "and writes no file")

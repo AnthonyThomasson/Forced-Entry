@@ -31,7 +31,7 @@ func run(t: TestContext) -> void:
 	# A save lands in the scratch file, and a Debug switched off there is read back from there only.
 	Settings.set_debug(false)
 	t.check(FileAccess.file_exists(Settings.path), "a save wrote the scratch file")
-	Settings.debug = true
+	StaticLedger.override(Settings, &"debug", true)
 	Settings.load_file()
 	t.check(not Settings.debug, "load_file read the scratch file's Debug off back")
 	# Left off on purpose, as a test that assigns it plainly would: the runner must put it back for

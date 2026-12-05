@@ -256,12 +256,12 @@ func _same(a: Dictionary, b: Dictionary) -> bool:
 
 ## The lots of seed `SEED` built with tiles too big to cut one, by block: `{ lot, streets }`.
 func _uncut(t: TestContext) -> Dictionary:
-	var was := WorldGenDistrictConfig.tile_max
-	WorldGenDistrictConfig.tile_max = UNCUT
+	var since := StaticLedger.mark()
+	StaticLedger.override(WorldGenDistrictConfig, &"tile_max", UNCUT)
 	var parent := Node2D.new()
 	t.world.add_child(parent)
 	var district := WorldGen.generate_district(SEED, "", District.ENTRANCE, parent)
-	WorldGenDistrictConfig.tile_max = was
+	StaticLedger.restore(since)
 	var streets := DistrictReads.get_district_street(district)
 	var out := {}
 	for lot: Dictionary in DistrictReads.get_lots(district):

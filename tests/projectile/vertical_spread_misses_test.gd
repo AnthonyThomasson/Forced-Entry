@@ -30,7 +30,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"physics.debris", false)
 	s.set_static(BloodConfig, &"enabled", false)
 	s.set_static(BallisticsPenetrationConfig, &"min_speed", 1.0e9)
-	s.set_static(BallisticsFlightConfig, &"vertical_spread_scale", 1.0)  # restored after the test
+	s.set_static(BallisticsFlightConfig, &"vertical_spread_scale", 1.0)
 	var guns: Dictionary = GunConfig.guns.duplicate(true)
 	for gun: StringName in guns:
 		guns[gun]["spread_deg"] = SPREAD_DEG
@@ -62,7 +62,7 @@ func run(t: TestContext) -> void:
 	t.check(table + over < rounds, "and some go low into the floor (%d + %d of %d)"
 			% [table, over, rounds])
 
-	BallisticsFlightConfig.vertical_spread_scale = 0.0
+	StaticLedger.override(BallisticsFlightConfig, &"vertical_spread_scale", 0.0)
 	var before := _hits(t, t.object(&"table"))
 	var over_before := _backstop_hits(t)
 	var shot_before := _shots(t)

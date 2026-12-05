@@ -7,11 +7,9 @@ extends UnitSuite
 
 
 func test_place_puts_a_part_at_px_in_units_and_turns_it_about_up() -> void:
-	var unit := RenderConfig.unit
-	RenderConfig.unit = 0.5
+	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var node := Node3D.new()
 	MeshNodes.place(node, Vector3(10, 20, 30), 0.5)
-	RenderConfig.unit = unit
 	assert_vector(node.position).is_equal_approx(Vector3(5, 10, 15), Vector3.ONE * 0.001)
 	assert_float(node.rotation.y).is_equal_approx(0.5, 0.001)
 	node.free()
@@ -86,13 +84,11 @@ func test_a_decal_layer_lifts_it_a_step_more_along_the_normal() -> void:
 
 
 func test_a_decal_material_follows_a_retuned_band_count() -> void:
-	var bands := PixelPostConfig.bands
 	var material := ToonMaterial.decal(null)
-	PixelPostConfig.bands = 4
+	StaticLedger.on_restore(ToonMaterial.refresh_all)  # runs once the bands are put back
+	StaticLedger.override(PixelPostConfig, &"bands", 4)
 	ToonMaterial.refresh_all()
 	var got: Variant = material.get_shader_parameter(&"count")
-	PixelPostConfig.bands = bands
-	ToonMaterial.refresh_all()
 	assert_int(got).is_equal(4)
 	assert_object(ToonMaterial.decal(null)).is_same(material)  # one per texture
 
@@ -159,10 +155,8 @@ func test_a_batch_is_one_node_of_many_parts_with_no_shadow() -> void:
 
 
 func test_a_part_of_a_batch_stands_where_place_would_put_a_node() -> void:
-	var unit := RenderConfig.unit
-	RenderConfig.unit = 0.5
+	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var frame := MeshNodes.part_frame(Vector3(10, 20, 30), 0.5)
-	RenderConfig.unit = unit
 	assert_vector(frame.origin).is_equal_approx(Vector3(5, 10, 15), Vector3.ONE * 0.001)
 	assert_float(frame.basis.get_euler().y).is_equal_approx(0.5, 0.001)
 

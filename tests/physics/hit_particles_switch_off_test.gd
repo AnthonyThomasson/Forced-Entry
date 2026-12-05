@@ -39,5 +39,4 @@ func run(t: TestContext) -> void:
 	):
 		return
 	await t.seconds(0.3)
-	tap.detach()
 	t.check(tap.bursts.is_empty(), "no particle burst was made")

@@ -38,7 +38,6 @@ func configure(s: TestSetup) -> void:
 	s.set_static(PixelPostConfig, &"supersample", 1)
 	s.set_static(PixelPostConfig, &"turn_supersample", 1)
 	s.set_static(RenderConfig, &"max_lines", 720)
-	s.set_static(PixelPostConfig, &"silhouette_px", PixelPostConfig.silhouette_px)
 	s.von_script([])
 
 
@@ -66,7 +65,7 @@ func run(t: TestContext) -> void:
 		"1776x1000: 334 rows by 592 columns plus the margin",
 	)
 	_check_shown(t, odd, ODD, 3.0)
-	PixelPostConfig.supersample = 2
+	StaticLedger.override(PixelPostConfig, &"supersample", 2)
 	var fine := await _start(t, REFERENCE, 3.0)
 	if not t.require(fine != null, "a 3D match started with the supersample on"):
 		return
@@ -118,11 +117,11 @@ func _capped(t: TestContext) -> void:
 	var odd := await _start(t, ODD, 1.0)
 	t.expect_eq(odd.viewport.size, Vector2i(890, 502), "1776x1000 at 1x: 2 px a pixel, capped")
 	_check_shown(t, odd, ODD, 2.0)
-	RenderConfig.max_lines = 0
+	StaticLedger.override(RenderConfig, &"max_lines", 0)
 	var open := await _start(t, ODD, 1.0)
 	t.expect_eq(open.viewport.size, Vector2i(1778, 1002), "with no cap: the window's size")
 	_check_shown(t, open, ODD, 1.0)
-	RenderConfig.max_lines = 720
+	StaticLedger.override(RenderConfig, &"max_lines", 720)
 
 
 ## A 3D match at `zoom` in a Main whose window is `size`; the 3D view once its picture is sized, or

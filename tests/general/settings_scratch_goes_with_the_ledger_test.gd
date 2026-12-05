@@ -25,10 +25,13 @@ func run(t: TestContext) -> void:
 	t.world.get_parent().add_child(world)
 	# Far from this test's own arena: two worlds share the physics space.
 	await world.build(TestSetup.new().arena(Rect2(4000, 4000, 120, 120)))
-	t.expect_eq(Settings.path, scratch, "premise: Settings saves to the scratch file")
-	Settings.save()
-	t.check(FileAccess.file_exists(scratch), "premise: the save wrote it")
-	world.restore()
-	t.check(not FileAccess.file_exists(scratch), "the world's restore deleted it")
+	# a save on any other path would overwrite the live settings file
+	if t.expect_eq(Settings.path, scratch, "premise: Settings saves to the scratch file"):
+		Settings.save()
+		t.check(FileAccess.file_exists(scratch), "premise: the save wrote it")
+		world.restore()
+		t.check(not FileAccess.file_exists(scratch), "the world's restore deleted it")
+	else:
+		world.restore()
 	world.queue_free()
 	await t.frames(2)

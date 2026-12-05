@@ -35,14 +35,12 @@ func run(t: TestContext) -> void:
 		return
 	var nav: NavWorld = t.world.match_handle.nav
 	var job := NavSource.job(nav.site, NavBuilder.furniture_holes(district))
-	NavBands.most_at_once = 0
+	StaticLedger.override(NavBands, &"most_at_once", 0)  # the world's own bake counted
 	var together := _mesh(NavSource.bake(job, district.position))
 	t.expect_eq(NavBands.most_at_once, _threads(), "bands baked at once")
-	var helpers := NavBakeConfig.planning_band_helpers
-	NavBakeConfig.planning_band_helpers = 0
-	NavBands.most_at_once = 0
+	StaticLedger.override(NavBakeConfig, &"planning_band_helpers", 0)
+	StaticLedger.override(NavBands, &"most_at_once", 0)
 	var alone := _mesh(NavSource.bake(job, district.position))
-	NavBakeConfig.planning_band_helpers = helpers
 	t.expect_eq(NavBands.most_at_once, 1, "premise: with no helper one thread bakes them all")
 	t.check(not alone[1].is_empty(), "premise: the bake made polygons")
 	t.check(

@@ -45,15 +45,14 @@ func test_every_tuning_value_the_shape_reads_is_in_its_cache_key() -> void:
 		[&"table_leg", 9.0, Vector2(120, 70)],
 		[&"table_leg_inset", 8.0, Vector2(120, 70)],
 	]
-	var holder: Object = ObjectMeshConfig
 	for tuned: Array in cases:
 		var field: StringName = tuned[0]
 		var size: Vector2 = tuned[2]
-		var was: float = holder.get(field)
 		var plain := _mesh_of(size)
-		holder.set(field, tuned[1])
+		var since := StaticLedger.mark()
+		StaticLedger.override(ObjectMeshConfig, field, tuned[1])
 		var retuned := _mesh_of(size)
-		holder.set(field, was)
+		StaticLedger.restore(since)
 		assert_bool(retuned == plain).override_failure_message(
 			"%s is not in the table mesh's cache key" % field
 		).is_false()

@@ -94,21 +94,22 @@ func _check_unringed(t: TestContext) -> void:
 		&"head": CASES[&"head"],
 	}
 	var darken := ArtCanvasConfig.flat_outline_darken
-	var kept := PixelArt._cache.duplicate()  # what the other tests painted, put back after
+	var since := StaticLedger.mark()
+	# a cache of this check's own: what the other tests painted comes back untouched
+	StaticLedger.override(PixelArt, &"_cache", {})
 	for name: StringName in cases:
 		var spec: Array = cases[name]
-		ArtCanvasConfig.flat_outline_darken = darken
+		StaticLedger.override(ArtCanvasConfig, &"flat_outline_darken", darken)
 		PixelArt._cache.clear()  # the cache holds the render made with the other setting
 		var with := PixelArt.render_flat(spec[0], spec[1], spec[2], spec[3]).get_image()
-		ArtCanvasConfig.flat_outline_darken = 0.0
+		StaticLedger.override(ArtCanvasConfig, &"flat_outline_darken", 0.0)
 		PixelArt._cache.clear()
 		var without := PixelArt.render_flat(spec[0], spec[1], spec[2], spec[3]).get_image()
-		ArtCanvasConfig.flat_outline_darken = darken
 		t.check(
 			with.get_data() == without.get_data(),
 			"the flat %s is the same with the canvas's flat outline off: it draws no ring" % name,
 		)
-	PixelArt._cache = kept
+	StaticLedger.restore(since)
 
 
 ## `opts` of a shoe or boot part.

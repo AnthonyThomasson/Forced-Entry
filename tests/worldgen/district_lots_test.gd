@@ -371,13 +371,13 @@ func _check_data(t: TestContext, label: String, lot: Dictionary, bays: Array) ->
 ## The angle is its own draw: with every lot forced straight (`worldgen.lot_angles` off) each
 ## block's lot is the same in everything but its angle, and one drawn straight is as it was.
 func _check_draws(t: TestContext, district_seed: int, seen: Dictionary) -> void:
-	var was := WorldGenLotConfig.angles
 	for block in District.GRID * District.GRID:
-		WorldGenLotConfig.angles = true
+		var since := StaticLedger.mark()
+		StaticLedger.override(WorldGenLotConfig, &"angles", true)
 		var drawn := DistrictLots.draw(district_seed, block)
-		WorldGenLotConfig.angles = false
+		StaticLedger.override(WorldGenLotConfig, &"angles", false)
 		var straight := DistrictLots.draw(district_seed, block)
-		WorldGenLotConfig.angles = was
+		StaticLedger.restore(since)
 		var at := "seed %d, block %d" % [district_seed, block]
 		t.check(straight["angle"] == 90, "%s: forced straight is at %s" % [at, straight["angle"]])
 		for key: String in ["position", "side", "slide", "structure", "worn"]:

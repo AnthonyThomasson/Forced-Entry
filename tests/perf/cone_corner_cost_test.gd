@@ -255,18 +255,16 @@ func _ticks(
 	sight: Dictionary,
 	corners_price := 0,
 ) -> int:
-	var kept := VisionSliceConfig.cost_shape
-	var kept_hits := VisionSliceConfig.cost_hits
+	var since := StaticLedger.mark()
 	if corners_price > 0:
-		VisionSliceConfig.cost_shape = corners_price
-		VisionSliceConfig.cost_hits = 0
+		StaticLedger.override(VisionSliceConfig, &"cost_shape", corners_price)
+		StaticLedger.override(VisionSliceConfig, &"cost_hits", 0)
 	var cone := Cone.new()
 	cone.begin(space, at, facing, [], sight)
 	var ticks := 1
 	while not cone.step(VisionSliceConfig.slice_units) and ticks < 100:
 		ticks += 1
-	VisionSliceConfig.cost_shape = kept
-	VisionSliceConfig.cost_hits = kept_hits
+	StaticLedger.restore(since)
 	return ticks
 
 

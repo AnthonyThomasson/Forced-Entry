@@ -35,7 +35,6 @@ func run(t: TestContext) -> void:
 	shooter.shoot()
 	var burst_made: bool = await t.until(func(): return tap.bursts.size() > 0, 2.0)
 	await t.seconds(0.3)
-	tap.detach()
 	if not t.require(burst_made, "the shot bursts particles"):
 		return
 	# The round that stays in the chair is the only one that bursts at the chair; one that flew on

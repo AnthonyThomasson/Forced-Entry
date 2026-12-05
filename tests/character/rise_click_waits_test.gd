@@ -8,6 +8,7 @@ extends GameTest
 ## controller that fires on its own beat, is not kept. A trigger held on an automatic gun through
 ## the rise fires one round per fire interval from the end of it, and none once let go.
 
+const PlayerPointer := preload("res://tests/_character/player_pointer_probe.gd")
 const SOFA_X := 400.0
 ## 45 px short of the sofa's back (its west face at x 375): near enough that the puppet's line at
 ## its target meets the sofa, far enough that a ducked SMG's barrel does not touch it (a gun blocked
@@ -85,7 +86,7 @@ func run(t: TestContext) -> void:
 
 	await _check(t, &"you", func(): await _click(t))
 	await _check_held(t, &"you", _hold_button)
-	Pointer.release()
+	PlayerPointer.let_go()
 	await _check(t, &"bot", func(): await _pull(t))
 	await _check_held(t, &"bot", t.puppet(&"bot").hold_fire)
 	await _check_unkept(t, &"bot")

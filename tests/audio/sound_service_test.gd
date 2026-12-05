@@ -138,7 +138,7 @@ func _check_rng(t: TestContext) -> void:
 ## Range: the pure function the service asks.
 func _check_range(t: TestContext) -> void:
 	var centre := Vector2(1000, 1000)
-	SoundConfig.category_range = { &"footstep": 900.0, &"shot": 2400.0 }
+	StaticLedger.override(SoundConfig, &"category_range", { &"footstep": 900.0, &"shot": 2400.0 })
 	t.check(
 		SoundService.reach_from(&"footstep", centre + Vector2(800, 0), centre, 1.0) > 0.0,
 		"a step 800 px away is heard at zoom 1",
@@ -161,13 +161,11 @@ func _check_range(t: TestContext) -> void:
 		SoundService.reach_from(&"shot", centre + Vector2(2300, 0), centre, 1.0) > 0.0,
 		"a shot carries much farther than a step",
 	)
-	SoundConfig.range_follows_zoom = false
+	StaticLedger.override(SoundConfig, &"range_follows_zoom", false)
 	t.check(
 		SoundService.reach_from(&"footstep", centre + Vector2(1000, 0), centre, 0.5) == 0.0,
 		"with zoom-following off the range is fixed",
 	)
-	SoundConfig.range_follows_zoom = true
-	# (the statics changed here are restored by the harness, like any set_static)
 
 
 ## A fixed burst of 12 events from a reset service: the (variant, pitch) of each sound, in order.

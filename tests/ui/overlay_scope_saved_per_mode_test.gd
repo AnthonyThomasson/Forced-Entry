@@ -126,11 +126,11 @@ func _launch_play(t: TestContext) -> void:
 ## Put the statics as a new process finds them (the defaults, Main reads the file as it launches);
 ## `first` also writes the file with the vision toggle saved on.
 func _fresh_process(first: bool) -> void:
-	Settings.overlay_scopes = {}
-	Settings.overlays = {}
-	Settings.setup = {}
+	StaticLedger.override(Settings, &"overlay_scopes", {})
+	StaticLedger.override(Settings, &"overlays", {})
+	StaticLedger.override(Settings, &"setup", {})
 	if first:
-		Settings.overlays = { "show_vision": true }
+		StaticLedger.override(Settings, &"overlays", { "show_vision": true })
 		Settings.save()
 
 

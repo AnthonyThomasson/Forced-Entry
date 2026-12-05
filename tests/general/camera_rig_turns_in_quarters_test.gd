@@ -141,13 +141,13 @@ func _two_d_world_is_not_turned(t: TestContext) -> void:
 
 ## A faster turn arrives sooner: at 2000 degrees a second a quarter is done in 0.2 s.
 func _speed_is_tunable(t: TestContext) -> void:
-	CameraTurnConfig.speed_degrees = 2000.0
-	CameraTurnConfig.ease_rate = 100.0
+	var since := StaticLedger.mark()
+	StaticLedger.override(CameraTurnConfig, &"speed_degrees", 2000.0)
+	StaticLedger.override(CameraTurnConfig, &"ease_rate", 100.0)
 	_rig.set("yaw", 0.0)
 	await _press(t, "camera_turn_right", 0.2)
 	t.expect_near(_rig.get("yaw"), 90.0, 0.001, "at 2000 degrees a second a quarter takes 0.2 s")
-	CameraTurnConfig.speed_degrees = 540.0
-	CameraTurnConfig.ease_rate = 10.0
+	StaticLedger.restore(since)
 
 
 ## Turning is about the focus: it stays mid-screen at every yaw the key passes through.

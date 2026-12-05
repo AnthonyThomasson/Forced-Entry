@@ -66,7 +66,6 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"vision.enabled", true)
 	s.set_static(VisionSliceConfig, &"slice_units", SLICE)
 	s.set_static(VisionSliceConfig, &"cost_shape", SLICE)
-	s.set_static(CharacterVisionConfig, &"view_distance", CharacterVisionConfig.view_distance)
 	s.view(&"eye")
 
 
@@ -201,11 +200,14 @@ func _moving(step: float, sight: bool) -> Dictionary:
 	var seen := { "cones": 0, "live": 0, "settled_cones": 0, "longest": 0, "lag": 0.0 }
 	var gap := -1
 	var base := CharacterVisionConfig.view_distance
+	var since := StaticLedger.mark()
 	for i in MOVE_FRAMES + 1:
 		if i < MOVE_FRAMES:
 			_hand.arm(WARDROBE_AT + Vector2(0.0, step * float(i + 1)))
 		if sight:
-			CharacterVisionConfig.view_distance = base - SIGHT_FLIP * float(i % 2)
+			StaticLedger.override(
+				CharacterVisionConfig, &"view_distance", base - SIGHT_FLIP * float(i % 2)
+			)
 		var count := _view.rebuilds()
 		await _t.frames(1)
 		gap += 1
@@ -219,7 +221,7 @@ func _moving(step: float, sight: bool) -> Dictionary:
 			seen["lag"] = maxf(seen["lag"], _view.creep_lag())
 		var pose := _view.published_pose()
 		seen["live"] += int(pose["eye"] == _eye.global_position)
-	CharacterVisionConfig.view_distance = base
+	StaticLedger.restore(since)
 	return seen
 
 

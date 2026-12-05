@@ -504,7 +504,8 @@ func _check_dent_tint(t: TestContext, mirror: MeshCarrier) -> void:
 
 ## At half scale every length of every mesh halves (the one conversion is the kit's).
 func _check_half_scale(t: TestContext) -> void:
-	RenderConfig.unit = 0.5
+	var since := StaticLedger.mark()
+	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var halved := _mirror(t)
 	ObjectMeshes.register(halved.builders)
 	halved.carry(t.world)
@@ -513,7 +514,7 @@ func _check_half_scale(t: TestContext) -> void:
 		var rig := _rig_of(halved, t.object(id))
 		if t.require(rig != null, "%s is shown at half scale" % id):
 			_check_shape(t, id, rig, t.object(id), 0.5)
-	RenderConfig.unit = 1.0
+	StaticLedger.restore(since)
 
 
 ## Main's 3D view registers every kind's builder and tracks the stencils.

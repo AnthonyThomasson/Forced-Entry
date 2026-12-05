@@ -15,12 +15,10 @@ func describe() -> Dictionary:
 
 
 func run(t: TestContext) -> void:
-	var saved := RenderConfig.unit
 	for unit: float in [1.0, 0.5, 2.0]:
-		RenderConfig.unit = unit
+		StaticLedger.override(RenderConfig, &"unit", unit)
 		_round_trip(t, unit)
 		_transforms(t, unit)
-	RenderConfig.unit = saved
 
 
 func _round_trip(t: TestContext, unit: float) -> void:

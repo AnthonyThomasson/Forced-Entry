@@ -43,7 +43,6 @@ func run(t: TestContext) -> void:
 	var struck := func(d: Dictionary) -> bool: return d["victim"] == wardrobe
 	var reached: bool = await t.until(func(): return t.happened(&"hit", struck), 2.0)
 	await t.frames(2)
-	tap.detach()
 	if not t.require(reached, "the round reaches the wardrobe"):
 		return
 	var there: Array[Dictionary] = tap.bursts_near(FACE, NEAR)

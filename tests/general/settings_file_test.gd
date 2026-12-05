@@ -35,7 +35,7 @@ func run(t: TestContext) -> void:
 ## back.
 func _check_dropped_render_mode(t: TestContext) -> void:
 	_write('{ "debug": false, "render_mode": "2d" }')
-	Settings.debug = true
+	StaticLedger.override(Settings, &"debug", true)
 	Settings.load_file()
 	t.expect_eq(Settings.debug, false, "the file's other keys still load")
 	Settings.save()
@@ -70,7 +70,7 @@ func _check_saves(t: TestContext) -> bool:
 
 ## A reload (a new launch) restores both.
 func _check_reload(t: TestContext) -> void:
-	Settings.debug = true
+	StaticLedger.override(Settings, &"debug", true)
 	Keybinds.bindings.reset_all()
 	Settings.load_file()
 	t.expect_eq(Settings.debug, false, "a reload restores Debug")
@@ -85,7 +85,7 @@ func _check_setup(t: TestContext) -> void:
 		"seed": 7,
 		"defenders": { "count": 3 },
 	})
-	Settings.setup = {}
+	StaticLedger.override(Settings, &"setup", {})
 	Settings.load_file()
 	t.expect_eq(Settings.setup.get("side"), "invader", "a reload restores the setup side")
 	t.expect_eq(int(Settings.setup.get("seed")), 7, "a reload restores the setup seed")
@@ -127,7 +127,7 @@ func _check_reset(t: TestContext) -> void:
 ## A file that names only some things changes only those.
 func _check_partial(t: TestContext) -> void:
 	_write('{ "keybinds": { "move_up": { "key": %d } } }' % KEY_UP)
-	Settings.debug = true
+	StaticLedger.override(Settings, &"debug", true)
 	Settings.load_file()
 	t.expect_eq(Settings.debug, true, "a file without Debug leaves it as it was")
 	t.check(_key(KEY_UP).is_action(Keybinds.MOVE_UP), "the bindings it names are applied")

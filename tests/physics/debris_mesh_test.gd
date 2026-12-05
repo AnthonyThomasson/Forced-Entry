@@ -49,16 +49,14 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var kept := Despawner.max_scene_objects
 	var mirror := _mirror(t)
 	var layer := PhysicsMeshes.install(mirror)
 	mirror.carry(t.world)
 	t.check(layer.debris.shown() == 0, "no chip, none shown")
 	await _check_one_hit(t, layer)
-	Despawner.max_scene_objects = KEPT
+	StaticLedger.override(Despawner, &"max_scene_objects", KEPT)
 	var capped := PhysicsMeshes.install(mirror)
 	await _check_sustained_fire(t, capped)
-	Despawner.max_scene_objects = kept
 
 
 ## One hit on a wall at a height: its chips are shown as they fly and where they lie.

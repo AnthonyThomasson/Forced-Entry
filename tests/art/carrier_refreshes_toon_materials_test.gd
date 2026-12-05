@@ -20,7 +20,7 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 400, 300))
-	s.set_static(PixelPostConfig, &"bands", 3)  # restored after the test
+	s.set_static(PixelPostConfig, &"bands", 3)
 
 
 func run(t: TestContext) -> void:
@@ -41,7 +41,10 @@ func run(t: TestContext) -> void:
 	ToonMaterial.refresh_all()
 	for kind: String in materials:
 		_check(t, materials[kind], 3, "the %s material before" % kind)
-	PixelPostConfig.bands = RETUNED_BANDS
+	# the materials outlive the test: refreshed once its bands are put back, so no later one reads
+	# them (registered before the override, so it runs after the override is undone)
+	StaticLedger.on_restore(ToonMaterial.refresh_all)
+	StaticLedger.override(PixelPostConfig, &"bands", RETUNED_BANDS)
 	for kind: String in materials:
 		_check(t, materials[kind], 3, "the %s material, no new carrier yet," % kind)
 	var carrier := MeshCarrier.new()
@@ -49,8 +52,6 @@ func run(t: TestContext) -> void:
 		_check(t, materials[kind], RETUNED_BANDS, "the %s material, a new carrier," % kind)
 	carrier.free()
 	skin.node.free()  # never shown: only its material is read
-	PixelPostConfig.bands = 3
-	ToonMaterial.refresh_all()  # the materials outlive the test: no later one reads its bands
 
 
 func _check(t: TestContext, material: ShaderMaterial, bands: int, what: String) -> void:

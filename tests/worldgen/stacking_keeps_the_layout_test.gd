@@ -36,9 +36,10 @@ func run(t: TestContext) -> void:
 ## One house built with items and without.
 func _house(t: TestContext, where: String, plan_key: String, house_seed: int) -> void:
 	var with := Houses.generated(t, plan_key, house_seed)
-	WorldGenItemConfig.enabled = false
+	var since := StaticLedger.mark()
+	StaticLedger.override(WorldGenItemConfig, &"enabled", false)
 	var without := Houses.generated(t, plan_key, house_seed)
-	WorldGenItemConfig.enabled = true
+	StaticLedger.restore(since)
 	t.check(RoomItems.placed_in(without).is_empty(), "%s: no items with them off" % where)
 	var kept := _without_items(District.digest(with))
 	var bare := _without_items(District.digest(without))
@@ -53,9 +54,8 @@ func _house(t: TestContext, where: String, plan_key: String, house_seed: int) ->
 ## A district built with items and without: every node of the tree but the items' own the same.
 func _district(t: TestContext) -> void:
 	var with := WorldGen.generate_district(DISTRICT_SEED, "", District.ENTRANCE, t.world)
-	WorldGenItemConfig.enabled = false
+	StaticLedger.override(WorldGenItemConfig, &"enabled", false)
 	var without := WorldGen.generate_district(DISTRICT_SEED, "", District.ENTRANCE, t.world)
-	WorldGenItemConfig.enabled = true
 	var kept := _without_items(District.digest(with))
 	var bare := _without_items(District.digest(without))
 	t.check(bare.size() > 100, "the district has a tree (%d nodes)" % bare.size())

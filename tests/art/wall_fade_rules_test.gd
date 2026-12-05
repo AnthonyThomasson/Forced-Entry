@@ -251,8 +251,8 @@ func _spectating(t: TestContext) -> void:
 
 ## A shorter radius leaves a wall that was in reach whole; the tunable is put back.
 func _radius_is_tunable(t: TestContext) -> void:
-	var was := WallFadeConfig.radius
-	WallFadeConfig.radius = 5.0
+	var since := StaticLedger.mark()
+	StaticLedger.override(WallFadeConfig, &"radius", 5.0)
 	settle(0.6, 0.0, [Vector2.ZERO])
 	t.expect_near(
 		shown(_segment_named("near")),
@@ -260,7 +260,7 @@ func _radius_is_tunable(t: TestContext) -> void:
 		0.001,
 		"radius 5: the wall 8 px away is whole",
 	)
-	WallFadeConfig.radius = was
+	StaticLedger.restore(since)
 	settle(0.6, 0.0, [Vector2.ZERO])
 	t.expect_near(shown(_segment_named("near")), _faded_level(), 0.07, "radius back: it fades")
 

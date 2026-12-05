@@ -36,10 +36,9 @@ func run(t: TestContext) -> void:
 	var shooter := t.puppet(&"shooter")
 	shooter.aim_at(t.actor(&"target"))
 	await t.frames(5)
-	var logging := GameLog.enabled
-	GameLog.enabled = false
+	StaticLedger.override(GameLog, &"enabled", false)
 	var off := await Perf.frame_stats(t, FRAMES)
-	GameLog.enabled = true
+	StaticLedger.override(GameLog, &"enabled", true)
 	var on := await Perf.frame_stats(
 		t, FRAMES, func(i: int) -> void:
 			if i == SHOOT_AT:
@@ -47,7 +46,6 @@ func run(t: TestContext) -> void:
 			if i == KILL_AT:
 				t.actor(&"target").health.take_damage(1.0e9)
 	)
-	GameLog.enabled = logging
 	t.expect_eq(off["ran"], [], "with the log off nothing is counted")
 	t.expect_eq(off["samples"].size(), FRAMES, "every frame is still timed with the log off")
 	var ran: Array = on["ran"]
