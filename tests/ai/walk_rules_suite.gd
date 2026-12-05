@@ -76,6 +76,9 @@ func test_a_move_that_has_arrived_is_on_no_walk() -> void:
 	})
 	_expect(false, _walking, {
 		"move arrived": func(b): Probe.move(b, false, true),
+		"search done with its room": func(b):
+			Probe.covering(b)
+			b.task.resolved = true,
 	})
 
 
