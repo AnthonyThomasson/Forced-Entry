@@ -127,8 +127,9 @@ driving width alone.
 _Avoid_: road width (the built width, with the parking lanes)
 
 **Door band**:
-The strip of sidewalk past a curb bay, the bay's length by 55 px (`door_band`): a parked car's kerb-side door reaches 54 px out and
-whoever steps out stands within it. Lamps and clutter keep out of it, and a bay whose band would meet a tower's body is not laid.
+The strip of sidewalk past a curb bay or a loading zone, its length by 55 px (`door_band`): a parked vehicle's kerb-side door
+reaches 54 px out and whoever steps out stands within it. Lamps and clutter keep out of it. A bay whose band would meet a tower's
+body is not laid; a tower's podium does not stop a zone (`docs/parking.md` P30).
 _Avoid_: door zone (a tower doorway's, `StreetLamps.door_zones`)
 
 **Junction approach**:

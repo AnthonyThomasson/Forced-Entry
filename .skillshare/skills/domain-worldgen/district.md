@@ -55,7 +55,7 @@ building it. `WorldGen.generate` never turns, so a lone house keeps its south fr
   across. A road tile's direction is `along_x` (in `marks`), never its shape.
 - Every street floor goes through `FloorFactory` from `GeneralCatalog.STREET` as a lone house's ring does (no sound surface, street
   light layer), cut to `tile_max` on a side within the lighting budget. Each road tile ending at a junction carries that
-  arm's `marks.crossings` and `glyphs` (interface 2).
+  arm's `marks.crossings` and `glyphs` (interface 30).
 - **Lamps** (`DistrictStreets.lamps`): along all four sides of every block, every other one a neon `street_sign`, `lamp_corner_inset` from
   the corners. A lamp is dropped, not moved, when it meets a doorway zone of **any** tower (`StreetLamps.door_zones`, the door rule) or a
   crossing's landing. **Clutter** (`DistrictStreets.clutter`): a slot about every `clutter_every` px, its piece drawn by `CLUTTER`'s weights

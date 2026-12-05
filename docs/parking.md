@@ -4,7 +4,7 @@ Surface parking beside the towers of a district (#295): a lot is asphalt inside 
 variants, straight or angled (#296), an **aisle** and a **driveway** across the sidewalk to the street, and a **finish** (open,
 lamps or a low fence, fresh or worn paint). Along the roads, the seed picks curbside parking per road (#297: P13 to P22), and
 every block without a lot has a **loading zone** at its front door's curb (#298: P28 to P35). Parked cars come later (ambient
-cars); per-road widths (#294) are another ticket. Rules P1 to P35, each enforced by the tests named under it
+cars). Rules P1 to P35, each enforced by the tests named under it
 (`tools/run_tests.sh <id>`), following the convention of `docs/doors.md`. The code: `DistrictLots` and `DistrictLayout`
 (`.claude/skills/domain-worldgen/lots.md`), `DistrictCurbs` and `DistrictLoading` (`curbs.md`, `loading.md`); tuning `WorldGenLotConfig`,
 `WorldGenCurbConfig`. Terms: `GLOSSARY.md` (parking lot, bay, bay angle, bay variant, aisle, driveway, lot finish, parking
@@ -241,9 +241,9 @@ each floor), `objects/street_bay_marks`, `worldgen/district_lots_clear`, `_finis
 
 **P28. Which blocks.** Every block without a parking lot, the house's included, has exactly one **loading zone**; a block with a
 lot has none. Zones take no draw: a seed reproduces them, and no road's choice and no block's plan, turn, tower build or lot
-moves for them. `WorldGenCurbConfig.loading` (test switch `worldgen.loading`) is on by default; off, curbs are exactly as P13 to
-P22 build them, and with curbs off there are no zones and the district is as it was before curbside parking. Tests whose pinned
-places are those of a district without zones run with it off: `ai/civilian/civilian_keeps_to_walkways`,
+design changes for them. `WorldGenCurbConfig.loading` (test switch `worldgen.loading`) is on by default; off, curbs are exactly
+as P13 to P22 build them, and with curbs off there are no zones and the district is as it was before curbside parking. Tests
+whose pinned places are those of a district without zones run with it off: `ai/civilian/civilian_keeps_to_walkways`,
 `ai/civilian/civilian_match_start_seed_98`, `ai/entry/entry_lead_reads_the_floor`,
 `navigation/plan_ring_answers_like_the_district`, `navigation/plan_ring_follows_a_rebake`, and the draws and widths of
 `worldgen/district_curbs`.

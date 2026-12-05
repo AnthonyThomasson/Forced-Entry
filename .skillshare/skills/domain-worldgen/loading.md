@@ -16,7 +16,7 @@ Side file of `curbs.md`: the zones lie on the parked sides it describes. Rules a
 - **Zone paint.** `DistrictLoading.paint(loading, tiles)` puts `zone_paint` `{ lines, words }` on the parked asphalt floors a zone
   lies on: a line inside each end and one inside the road side (`road_line`, shared with the bays' paint), and the word `WORD`
   at the zone's centre, reading along its `facing`, on the one floor that holds most of the zone. `DistrictStreets` hands it as
-  `marks.zones` (interface 2).
+  `marks.zones` (interface 30).
 - **Sidewalk strips.** With loading on, `DistrictLayout._block_pieces` lays the sidewalk along each side with a notch
   (`_notched`) as a strip of its own (`_stripped`, the piece's `strip`), cut at `lane_tile_max` and sliced at the notches' and
   the extensions' ends (`_kerbed`), so only it is cut and no sliver is left; it stops at a lot less than `STRIP_JOIN` (16) past

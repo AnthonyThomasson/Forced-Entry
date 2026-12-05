@@ -43,7 +43,7 @@ World space, from the `bays` and `lots` metadata of the district root.
   parallelogram's centre (where a car parks), `facing` the unit vector along the painted angle toward the nose, `variant`
   `compact` / `standard` / `large`, `kind` `lot`, `block` its lot's block. The curb bays of the roads (`curbs.md`) follow the
   lots' with the same fields (`angle` 90, `corners` its rect's, the two on the curb first) and a `road` index: `kind` `curb`,
-  `block` the block whose sidewalk they border, `facing` along the curb. The loading zones (`curbs.md`) follow those, alike but
+  `block` the block whose sidewalk they border, `facing` along the curb. The loading zones (`loading.md`) follow those, alike but
   `variant` and `kind` `loading`, `block` the block each serves.
 - `DistrictReads.get_lots(district)`: `{ block, position, side, angle, street, structure, worn, rect, aisle, driveway, mouth,
   lines, slants, fence, lamp_edge, lamps }` per lot: `position` `a` / `b` / `c`, `side` -1 or 1, `angle` its bays', `street` the

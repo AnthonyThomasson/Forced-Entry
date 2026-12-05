@@ -8,7 +8,7 @@ description: Use when editing scenes/objects/ or working on furniture, walls, fl
 Owns the world's objects (furniture, walls, floors, the street round a house, the doors), their wear and decals: their field schema, how
 they are hit and pushed, how they compose Physics, what they give the lighting, and their painters. It turns a plain definition
 dict from World-Gen into a node. Interfaces: 2 (World Generation → Objects, incl. `WearFactory`, `DecalFactory`, the floor's `sound_surface` /
-`marks` / `tile_from` / `light_layer` and `DoorFactory`), 3 (hittable), 4 (→ Physics), 5 (pushable), 8 (interactable), 10 (a door's
+`marks` (30) / `tile_from` / `light_layer` and `DoorFactory`), 3 (hittable), 4 (→ Physics), 5 (pushable), 8 (interactable), 10 (a door's
 `&"door"`), 11 (`PhysicsLayers`), 12 (→ Art), 16 (`SoundSurface`), 20 (`get_lights()`), 24 (the door contract), 28 (`PieceHeights`), 29 (`ObjectTwins`: the twin 3D space).
 
 | File | Role |
@@ -95,7 +95,7 @@ On `_ready` a floor registers (and unregisters on exit):
 - with Audio's `SoundSurface` (interface 16: its rect, `floor_material`, `art_opts.pattern`) so footsteps sound like the floor,
   unless `sound_surface` is off: the street registers none, so steps out there stay `outdoor`.
 
-## Wear and the street's marks (`decals/`, interface 2)
+## Wear and the street's marks (`decals/`, interfaces 2, 30)
 
 Damage is decals placed in the world, never in a tile (a tile carries only even grain and seam dirt, so no mark repeats on its
 grid). `decal_layer.gd` is a plain holder of `[texture, rect, kind]` marks; the 3D render lays them as flat decals (`wear-meshes.md`), their textures the painters' flat art (`ObjectArt.flat_facing`).
@@ -104,13 +104,13 @@ grid). `decal_layer.gd` is a plain holder of `[texture, rect, kind]` marks; the 
   wear node decides each cluster's 1-3 floor marks by the floor's pattern (planks break along a row, tiles go missing on the grid,
   carpet wears bald, concrete cracks and takes oil; grid marks snap to the painter's own numbers, `FloorPainter.row_px` /
   `cell_px` / `parquet_strip`), and with `ObjectArtWearConfig.wall_chance` a mark on the free wall beside it. Two layers,
-  `FloorWear` and `WallWear`, built after every room's floor and walls so they draw over them; one node per room.
+  `FloorWear` and `WallWear`, built after every room's floor and walls so they draw over them.
 - **The street's marks** (`street_marks.gd`, from the definition's `marks` `{ seed, lane, edges, crossings, glyphs, along_x, bays, zones }`): sidewalk slabs,
   cracks, stains, gum, weeds and the curb along `edges`; on a road the lane dashes, cracks, patches, oil, and gutter litter and puddles,
   and at a junction's end a worn zebra and stop line (`crossings`, a kerb strip too) and a lane number and arrow (`glyphs`); a
-  lot's bay lines and loading zones' paint (`bays`, `zones`: `wear-meshes.md`; `laid(kind)`).
+  lot's bay lines (`bays`) and a parked side's loading zones (`zones`): `wear-meshes.md`; `laid(kind)` says where they went.
 - **`DecalFactory`** (`decals/decal_factory.gd`, interface 2) lays the floor `stencil` (floor text in a hazard border, painted upright on a canvas
   the size of the area so a turned building does not turn it): a plain `StencilDecal` node at the area's corner holding the flat texture,
-  with no collider; the 3D render lays it (`StencilMesh`). A tower's shadow is the sun's, cast by the 3D walls.
+  with no collider; the 3D render lays it (`StencilMesh`).
 
 Tests: `tests/objects/`.

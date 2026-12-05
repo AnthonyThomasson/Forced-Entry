@@ -73,7 +73,7 @@ The tower's and the district's pieces, in the grimy steel family, each `kind` a 
 | `podium` | a concrete band segment with pillars | `ObjectArtPodiumConfig` (`podium_*`) |
 | `shell_decor` | rebar, rubble, scaffold, cement, stain | `ObjectArtShellDecorConfig` |
 | `stencil` | the floor text in a hazard border (`DecalFactory`) | `ObjectArtStencilConfig` |
-| `crossing`, `road_glyph`, `road_text` | a junction arm's zebra and stop line; a lane number and arrow; a lane word (`street_marks.gd`) | `ObjectArtCrossingConfig`, `ObjectArtRoadGlyphConfig` |
+| `crossing`, `road_glyph`, `road_text` | a junction arm's zebra and stop line; a lane number and arrow; a lane word (`street_marks.gd`) | `ObjectArtCrossingConfig`, `ObjectArtRoadGlyphConfig`, `ObjectArtBayConfig` |
 
 `glyphs.gd` is their pixel font (5 x 7 capitals and digits, a few brush-stroke characters) for the menu board, the sign and the
 stencil; `paint_kit.gd` their shared fills, frames and paint wear. The fridge and the menu board give light (`light_kind` rows `fridge`
