@@ -17,7 +17,8 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	district = WorldGen.generate_district(3, "", Vector2(400, 700), t.world)
-	built = true
+	var generated := WorldGen.generate_district(3, "", Vector2(400, 700), t.world)
+	StaticLedger.override(get_script(), &"district", generated)
+	StaticLedger.override(get_script(), &"built", true)
 	await t.seconds(1.0)
 	t.check(district != null, "the district was built")

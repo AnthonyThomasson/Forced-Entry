@@ -8,9 +8,6 @@ extends RefCounted
 
 ## The usages of the property-list entries that only head a section.
 const HEADINGS := PROPERTY_USAGE_CATEGORY | PROPERTY_USAGE_GROUP | PROPERTY_USAGE_SUBGROUP
-## The types a value is converted between when set: numbers, and names.
-const NUMBERS: Array[int] = [TYPE_BOOL, TYPE_INT, TYPE_FLOAT]
-const NAMES: Array[int] = [TYPE_STRING, TYPE_STRING_NAME, TYPE_NODE_PATH]
 
 ## What `restore` undoes, oldest first: a reset (a `Callable`), or an override's put-back
 ## (`[target, prop, old value]`).
@@ -51,7 +48,8 @@ static func override(target: Object, prop: StringName, value: Variant) -> void:
 	if _armed:
 		_append([target, prop, was])
 	target.set(prop, value)
-	if not _same(value, was) and _same(target.get(prop), was):
+	var now: Variant = target.get(prop)
+	if _holds(now, was) and not _holds(now, value):
 		push_error(
 			"StaticLedger: %s did not take the value set for '%s': %s"
 			% [_name_of(target), prop, value]
@@ -117,16 +115,16 @@ static func _has_property(target: Object, prop: StringName) -> bool:
 	return false
 
 
-## Whether `a` and `b` are one value, as a property of either's type holds it. Values of unrelated
-## types are never one (comparing them with `==` is an engine error).
-static func _same(a: Variant, b: Variant) -> bool:
-	if typeof(a) == typeof(b):
-		return a == b
-	if typeof(a) in NUMBERS and typeof(b) in NUMBERS:
-		return float(a) == float(b)
-	if typeof(a) in NAMES and typeof(b) in NAMES:
-		return String(a) == String(b)
-	return false
+## Whether `held`, what a property holds, is `value` as its type has it: equal, or, across types,
+## what `value` converts to with nothing lost (it converts back to itself). Values are compared only
+## within a type or with null (`==` across types is an engine error).
+static func _holds(held: Variant, value: Variant) -> bool:
+	if typeof(held) == typeof(value):
+		return held == value
+	if typeof(held) == TYPE_NIL or typeof(value) == TYPE_NIL:
+		return held == null and value == null
+	var converted: Variant = type_convert(value, typeof(held))
+	return converted == held and type_convert(converted, typeof(value)) == value
 
 
 ## What the errors call `target`: its script's path (its own, for a script), else

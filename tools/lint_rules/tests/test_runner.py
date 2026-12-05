@@ -8,7 +8,8 @@ fixtures/ here) and runs them. A rule module has:
                 `paths` None = the whole tree, else the repo-relative files or folders to limit it to
   ALLOW         optional [{"path": ..., "reason": ...}]: a finding in an allowed path is shown as allowed, with its
                 reason, and does not fail; an entry with no (or a blank) reason is itself an error. An entry with a
-                "line" covers only the findings on a line of that text (indentation aside).
+                "line" covers the findings on one line of that text (indentation aside): a second such line needs a
+                second entry.
 
 The CLI these tests drive (tools/lint.sh runs the same runner after the engine pass):
   python3 tools/lint_rules/runner.py [--root=DIR] [--rules-dir=DIR] [--list-rules] [--rule=a,b] [--skip-rule=a,b]
@@ -160,6 +161,32 @@ class AllowTests(unittest.TestCase):
         self.assertEqual(beside.returncode, 1, beside.stdout + beside.stderr)
         self.assertIn("scenes/allowed.txt:1: the word BAD  (allowed:", beside.stdout)
         self.assertIn("scenes/allowed.txt:2: the word BAD\n", beside.stdout)
+
+    def test_an_allow_entry_naming_a_line_covers_one_such_line_each(self):
+        entry = '{"path": "scenes/allowed.txt", "line": "BAD but excused", "reason": "a fixture exception, kept visible"}'
+        rule = (ALLOW / "toy_allowed.py").read_text()
+        rule = rule[:rule.index("ALLOW = ")] + "ALLOW = [{}]\n" + rule[rule.index("\n\ndef check"):]
+        with TempTree() as root:
+            write(root, "scenes/allowed.txt", "BAD but excused\nfine\nBAD but excused\n")
+            write(root / "one", "toy_allowed.py", rule.replace("ALLOW = [{}]", f"ALLOW = [{entry}]"))
+            write(root / "two", "toy_allowed.py", rule.replace("ALLOW = [{}]", f"ALLOW = [{entry}, {entry}]"))
+            one = run_runner(root, rules_dir=root / "one")
+            two = run_runner(root, rules_dir=root / "two")
+        self.assertEqual(one.returncode, 1, "a new line reading the same is not excused\n" + one.stdout)
+        self.assertIn("scenes/allowed.txt:1: the word BAD  (allowed:", one.stdout)
+        self.assertIn("scenes/allowed.txt:3: the word BAD\n", one.stdout)
+        self.assertEqual(two.returncode, 0, "an entry a line\n" + two.stdout + two.stderr)
+        self.assertEqual(two.stdout.count("(allowed:"), 2, two.stdout)
+
+    def test_two_findings_on_the_one_line_an_entry_covers_are_both_excused(self):
+        rule = (ALLOW / "toy_allowed.py").read_text().replace(
+            '"path": "scenes/allowed.txt",', '"path": "scenes/allowed.txt", "line": "BAD but excused",')
+        rule = rule.replace("return [Finding", "return 2 * [Finding")
+        with TempTree() as root:
+            write(root / "rules", "toy_allowed.py", rule)
+            write(root, "scenes/allowed.txt", "BAD but excused\n")
+            ran = run_runner(root, rules_dir=root / "rules")
+        self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
 
     def test_an_allow_entry_without_a_reason_fails(self):
         with TempTree() as root:

@@ -29,7 +29,7 @@ The rules:
 |---|---|
 | `comment_ticket_refs` | no `#NN` ticket reference (`ticket #N` / `issue #N` too) in a comment under `scenes/` or `sandboxes/` (tests may name the ticket whose spec they check) |
 | `coverage_isolation` | nothing in `scenes/`, `tests/`, `addons/` or `project.godot` names the coverage tool (`tools/coverage/`) |
-| `static_assignment_in_tests` | no direct write under `tests/` to a static (through a `class_name`, a const preload or an alias of one), an autoload's property or `Engine.time_scale`, `.set("prop", v)` included: `StaticLedger.override` puts it back |
+| `static_assignment_in_tests` | no direct write under `tests/` to a static (through a `class_name`, a preload or an alias of one, or the script's own named bare), an autoload's property or `Engine.time_scale`, `.set("prop", v)` and `Engine.set_time_scale` included: `StaticLedger.override` puts it back (the rule's docstring says what it cannot see) |
 | `timing_in_perf` | `Time.get_ticks_usec()` under `tests/` only in `tests/perf/` and `tests/_perf/`: a wall-clock budget is a perf guard, which the pre-commit hook leaves out |
 | `doc_comments` | every function (lifecycle overrides exempt) and every top-level `var` / `@export` / `@onready` / `signal` under `scenes/` has a `##` doc comment: above a function, trailing a member or above its run of declarations |
 
@@ -67,8 +67,9 @@ under it) and the reason:
 ALLOW = [{"path": "scenes/general/command_server.gd", "reason": "the dev command server prints its replies by design"}]
 ```
 
-An entry with a `line` covers only the findings on a line of that text (indentation aside), wherever the line moves to:
-name the line, so a new breach in the same file still fails.
+An entry with a `line` covers the findings on one line of that text (indentation aside), wherever the line moves to:
+name the line, so a new breach in the same file still fails, one reading the same included. A second such line that is
+justified takes an entry of its own.
 
 ```python
 ALLOW = [{"path": "tests/_harness/x_test.gd", "line": "Settings.debug = false", "reason": "the plain write under test"}]

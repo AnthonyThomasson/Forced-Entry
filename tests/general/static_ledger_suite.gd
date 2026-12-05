@@ -150,20 +150,35 @@ func test_a_freed_targets_override_is_dropped() -> void:
 	assert_bool(is_instance_valid(target)).is_false()
 
 
-## A value the property does not take (`Object.set` silently ignores an untyped `Array` given to a
-## typed static) is an error naming the target and the property, never a test passing on the old
-## value. The case reads that error off the run's log itself, so the log gate does not fail on it.
+## A value the property does not take (`Object.set` silently ignores an untyped `Array` or
+## `Dictionary` given to a typed static) is an error naming the target and the property, never a
+## test passing on the old value. The case reads each error off the run's log itself, so the log
+## gate does not fail on it.
 func test_a_value_that_does_not_take_is_an_error() -> void:
-	TestBatch.poll_strays()
 	var untyped: Array = [Color.BLUE]
-	StaticLedger.override(Probe, &"tints", untyped)
-	var logged: Array = TestBatch.watch().poll(true)
+	_expect_not_taken(&"tints", untyped)
 	assert_array(Probe.tints).is_equal([Color.RED])
-	assert_int(logged.size()).override_failure_message("logged: %s" % [logged]).is_equal(1)
+	_expect_not_taken(&"weights", { &"b": 2.0 })
+	assert_dict(Probe.weights).is_equal({ &"a": 1.0 })
+	# unrelated types: no conversion of the value is the one the static holds
+	_expect_not_taken(&"count", "none")
+	_expect_not_taken(&"count", null)
+	_expect_not_taken(&"cell", Vector2(1.5, 3))
+	assert_int(Probe.count).is_equal(0)
+	assert_that(Probe.cell).is_equal(Vector2i(1, 3))
+
+
+## Override the probe's `prop` with `value` and expect the one error saying it did not take.
+func _expect_not_taken(prop: StringName, value: Variant) -> void:
+	TestBatch.poll_strays()
+	StaticLedger.override(Probe, prop, value)
+	var logged: Array = TestBatch.watch().poll(true)
+	assert_int(logged.size()).override_failure_message("%s logged: %s" % [prop, logged]) \
+		.is_equal(1)
 	if logged.size() == 1:
 		assert_str(logged[0]["message"]).contains(
 			"StaticLedger: res://tests/_general/static_ledger_probe.gd did not take the value"
-		).contains("'tints'")
+		).contains("'%s'" % prop)
 
 
 ## A value the property takes logs nothing (the log gate holds this): a typed container, one
@@ -179,6 +194,15 @@ func test_a_value_that_takes_logs_nothing() -> void:
 	StaticLedger.override(Probe, &"label", "as declared")
 	StaticLedger.override(Probe, &"label", "renamed")
 	assert_str(String(Probe.label)).is_equal("renamed")
+	# converted to what the static holds already, across types
+	StaticLedger.override(Probe, &"words", [])
+	StaticLedger.override(Probe, &"cell", Vector2(1, 3))
+	assert_int(Probe.words.size()).is_equal(0)
+	assert_that(Probe.cell).is_equal(Vector2i(1, 3))
+	StaticLedger.override(Probe, &"words", ["one"])
+	StaticLedger.override(Probe, &"cell", Vector2(4, 5))
+	assert_array(Array(Probe.words)).is_equal(["one"])
+	assert_that(Probe.cell).is_equal(Vector2i(4, 5))
 
 
 ## Pointer registers its release where a point is injected.

@@ -2,11 +2,13 @@
 changes a script static, an autoload's property or `Engine.time_scale` through `StaticLedger.override` (interface 11),
 which puts it back; a direct write leaks into the next test of the process.
 
-It fails, with the line, on a direct write under tests/ to a static var reached through a `class_name` or a const
-preload (and the aliases of those a scan can resolve), to an autoload's property or to `Engine.time_scale`, spelled as
-an assignment or as `.set("prop", v)`; it passes on reads, comparisons, instance properties, comments, strings,
-`StaticLedger.override` and the game under scenes/. Its ALLOW list keeps the harness tests that must write plainly,
-line by line. The rule is read the way the runner reads it, called on temp trees, then run through the runner's CLI.
+It fails, with the line, on a direct write under tests/ to a static var reached through a `class_name`, a const
+preload, a load in place, an alias of one of these (wrapped over lines or not), or named bare in its own script or one
+extending it; to an autoload's property; or to `Engine.time_scale`: spelled as an assignment, as `.set("prop", v)` or
+as `Engine.set_time_scale(v)`. It passes on reads, comparisons, instance properties, a name that shadows a static, a
+type annotation naming an autoload's type, comments, strings, `StaticLedger.override` and the game under scenes/. Its
+ALLOW list keeps the plain writes that are what a test proves, line by line. The rule is read the way the runner reads
+it, called on temp trees, then run through the runner's CLI.
 """
 import unittest
 
@@ -151,6 +153,27 @@ class ConstPreloadTests(unittest.TestCase):
         self.check_flagged(preload_probe, "\tProbe.Knobs.cap = 1\n", "Probe.Knobs.cap")
         self.check_flagged(preload_probe, "\tProbe.Knobs.Blood.enabled = false\n", "Probe.Knobs.Blood.enabled")
 
+    def test_a_declaration_wrapped_over_lines_is_read_whole(self):
+        knobs = "res://scenes/general/knobs.gd"
+        for head in (f'const Knobs := preload(\n\t"{knobs}"\n)',  # as gdstyle wraps a long preload
+                     f'const Knobs := preload(\n\t"{knobs}",\n)',
+                     f'const Knobs := \\\n\tpreload("{knobs}")',
+                     f'const Probe := preload(\n\t"res://tests/_general/probe.gd"\n)\nconst Knobs := \\\n\tProbe\\\n\t.Knobs'):
+            with self.subTest(head=head):
+                self.check_flagged(head, "\tKnobs.cap = 9\n", "Knobs.cap")
+
+    def test_a_wrapped_declaration_is_read_whole_wherever_it_is(self):
+        wrapped = 'const Knobs := preload(\n\t"res://scenes/general/knobs.gd"\n)\n'
+        for body, line in (('\tvar holder: Object = preload(\n\t\t"res://scenes/general/knobs.gd"\n\t)\n'
+                            "\tholder.cap = 1\n", 8),
+                           ("\tvar holder := \\\n\t\tBloodConfig\n\tholder.enabled = false\n", 7),
+                           ("\tHeld.Knobs.cap = 1\n", 5)):
+            with self.subTest(body=body), TempTree() as root:
+                self.tree(root)
+                write(root, "tests/_general/held.gd", "class_name Held\n" + wrapped)
+                write(root, "tests/general/a_test.gd", script(body))
+                self.assertEqual(found_lines(root), [("tests/general/a_test.gd", line)])
+
     def test_a_const_a_test_inherits_is_followed(self):
         with TempTree() as root:
             self.tree(root)
@@ -218,6 +241,37 @@ class AutoloadAndEngineTests(unittest.TestCase):
         self.check_found("\tEngine.time_scale = 0.5\n", "Engine.time_scale")
         self.check_found("\tEngine.time_scale *= 2.0\n", "Engine.time_scale")
 
+    def test_a_type_annotation_naming_an_autoloads_type_is_no_write(self):
+        bus = ("extends Node\n\nsignal rang\n\nenum Topic { A, B }\n\nconst Kinds := preload(\n"
+               '\t"res://scenes/general/knobs.gd"\n)\n\n\nclass Entry:\n\tvar at := 0\n')
+        head = ('extends GameTest\n'
+                "var member: EventBus.Topic = EventBus.Topic.A\n"
+                "@export var shown: EventBus.Topic = EventBus.Topic.B\n"
+                "static var shared: EventBus.Entry = null\n"
+                "const FIRST: EventBus.Topic = EventBus.Topic.A")
+        body = ("\tvar k: EventBus.Topic = EventBus.Topic.A\n"
+                "\tvar made: EventBus.Kinds = null\n"
+                "\tvar e: EventBus.Entry = EventBus.Entry.new()\n"
+                "\tvar pick := func(of: EventBus.Topic = EventBus.Topic.A): return of\n"
+                "\n\n"
+                "func one(of: EventBus.Topic = EventBus.Topic.A) -> void:\n"
+                "\tpass\n"
+                "\n\n"
+                "func wrapped(\n"
+                "\tcount: int,\n"
+                "\tof: EventBus.Topic = EventBus.Topic.A,\n"
+                ") -> void:\n"
+                "\tpass\n")
+        with TempTree() as root:
+            tree(root, **{"scenes/general/event_bus.gd": bus, "scenes/general/knobs.gd": "extends RefCounted\n"})
+            write(root, "tests/general/a_test.gd", script(body, head))
+            self.assertEqual(found_lines(root), [])
+            # the autoload's own properties are still found beside its types, after any other colon
+            write(root, "tests/general/a_test.gd",
+                  script("\tif true: EventBus.process_mode = 1\n\telse: EventBus.rang_count = 2\n"
+                         "\tmatch 1:\n\t\t1, 2: EventBus.process_mode = 3\n"))
+            self.assertEqual([line for _path, line in found_lines(root)], [5, 6, 8])
+
     def test_other_engine_properties_calls_and_nodes_named_alike_pass(self):
         body = ("\tEngine.max_fps = 30\n"
                 "\tvar scale := Engine.time_scale\n"
@@ -232,6 +286,125 @@ class AutoloadAndEngineTests(unittest.TestCase):
             tree(root)
             write(root, "tests/general/a_test.gd", script(body))
             self.assertEqual(found_lines(root), [])
+
+
+class EngineSetterAndInlineLoadTests(unittest.TestCase):
+    KNOBS_AT = '"res://scenes/general/knobs.gd"'
+
+    def check_found(self, body: str, receiver: str, lines=(5,)):
+        with TempTree() as root:
+            tree(root, **{"scenes/general/knobs.gd": KNOBS})
+            write(root, "tests/general/a_test.gd", script(body))
+            found = the_rule().check(root, None)
+            self.assertEqual([f.line for f in found], list(lines))
+            self.assertIn(receiver, found[0].message)
+
+    def test_the_engines_time_scale_setter_is_found(self):
+        self.check_found("\tEngine.set_time_scale(0.5)\n", "Engine.time_scale")
+        self.check_found('\tt.check(true, "x"); Engine.set_time_scale(\n\t\t0.5\n\t)\n', "Engine.time_scale")
+
+    def test_a_write_through_a_load_in_place_is_found(self):
+        at = self.KNOBS_AT
+        for body in (f"\tpreload({at}).cap = 9\n", f"\tload({at}).cap += 1\n", f"\tpreload({at}).Blood.enabled = false\n",
+                     f'\tpreload({at}).set("cap", 9)\n', f"\tif true: preload({at}).cap = 9\n"):
+            with self.subTest(body=body):
+                self.check_found(body, "preload(" if "preload" in body else "load(")
+
+    def test_reads_other_engine_calls_and_instances_pass(self):
+        at = self.KNOBS_AT
+        body = (f"\tvar was: int = preload({at}).cap\n"
+                f"\tpreload({at}).new().cap = 1\n"
+                f"\tpreload({at}).reset()\n"
+                "\tt.world.set_time_scale(0.5)\n"
+                "\tEngine.set_max_fps(30)\n"
+                "\tvar scale := Engine.get_time_scale()\n")
+        with TempTree() as root:
+            tree(root, **{"scenes/general/knobs.gd": KNOBS})
+            write(root, "tests/general/a_test.gd", script(body))
+            self.assertEqual(found_lines(root), [])
+
+
+OWN = """extends GameTest
+## A script with statics of its own.
+
+static var built := false
+static var seen: Array = []
+static var tally: int:
+	set(value):
+		tally = value
+var member := 0
+
+
+"""
+OWN_AT = OWN.count("\n")
+
+
+class OwnStaticTests(unittest.TestCase):
+    def check_lines(self, body: str, lines, head: str = OWN, rel: str = "tests/general/a_test.gd"):
+        with TempTree() as root:
+            tree(root, **{"scenes/general/tuned.gd": "extends RefCounted\nstatic var level := 1\n"})
+            write(root, rel, head + body)
+            self.assertEqual([f.line - head.count("\n") for f in the_rule().check(root, None)], lines)
+            return the_rule().check(root, None)
+
+    def test_a_bare_write_to_a_static_of_the_script_is_found(self):
+        found = self.check_lines("func run(t: TestContext) -> void:\n"
+                                 "\tbuilt = true\n"
+                                 "\tseen[0] = 1\n"
+                                 "\tif built: seen = []\n"
+                                 "\tself.built = false\n"
+                                 '\tself.set("built", true)\n'
+                                 "\n\n"
+                                 "static func reset() -> void:\n"
+                                 "\ttally += 1\n", [2, 3, 4, 5, 6, 10])
+        self.assertIn("built", found[0].message)
+        self.assertIn('StaticLedger.override(load("res://tests/general/a_test.gd"), &"built"', found[0].message)
+
+    def test_a_bare_write_to_an_inherited_static_is_found_naming_where_it_is_declared(self):
+        head = 'extends "res://scenes/general/tuned.gd"\n\n\n'
+        found = self.check_lines("func f() -> void:\n\tlevel = 2\n", [2], head)
+        self.assertIn('load("res://scenes/general/tuned.gd")', found[0].message)
+
+    def test_a_name_that_shadows_the_static_and_a_member_pass(self):
+        self.check_lines("func a() -> void:\n"
+                         "\tvar built := false\n"
+                         "\tbuilt = true\n"
+                         "\tmember = 2\n"
+                         "\tself.member = 3\n"
+                         "\n\n"
+                         "func b(built: bool, seen: Array = []) -> void:\n"
+                         "\tbuilt = true\n"
+                         "\tseen[0] = 1\n"
+                         "\n\n"
+                         "func c(\n"
+                         "\tcount: int,\n"
+                         "\tbuilt := false,\n"
+                         ") -> void:\n"
+                         "\tbuilt = true\n"
+                         "\n\n"
+                         "func d() -> void:\n"
+                         "\tvar f := func(built): built = 1\n"
+                         "\tfor seen in 3:\n"
+                         "\t\tseen = 2\n"
+                         "\n\n"
+                         "class Fake:\n"
+                         "\tvar built := false\n"
+                         "\n"
+                         "\tfunc f() -> void:\n"
+                         "\t\tbuilt = true\n", [])
+
+    def test_a_shadow_ends_with_its_scope(self):
+        self.check_lines("func b(built: bool) -> void:\n"
+                         "\tpass\n"
+                         "\n\n"
+                         "func c() -> void:\n"
+                         "\tbuilt = true\n"
+                         "\tif true:\n"
+                         "\t\tvar seen := 1\n"
+                         "\tseen = []\n", [6, 9])
+
+    def test_declarations_and_a_statics_own_setter_pass(self):
+        self.check_lines("", [])
 
 
 class SetSpellingTests(unittest.TestCase):
@@ -309,10 +482,18 @@ class AllowTests(unittest.TestCase):
                 self.assertEqual(ran.returncode, 1, ran.stdout + ran.stderr)
                 self.assertIn(f"{rel}:5", ran.stdout)
 
+    def test_a_new_line_reading_as_an_allowed_one_fails(self):
+        with TempTree() as root:
+            tree(root, **{"scenes/general/settings.gd": SETTINGS})
+            write(root, DEFAULT, script("\tSettings.debug = false\n\tSettings.debug = false\n"))
+            ran = run_runner(root, f"--rule={NAME}")
+        self.assertEqual(ran.returncode, 1, ran.stdout + ran.stderr)
+        self.assertEqual(ran.stdout.count("(allowed:"), 1, ran.stdout)
+
     def test_the_real_tree_passes(self):
         ran = run_runner(ROOT, f"--rule={NAME}")
         self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
-        self.assertEqual(ran.stdout.count("(allowed:"), 5, "the harness tests' plain writes and no other\n" + ran.stdout)
+        self.assertEqual(ran.stdout.count("(allowed:"), 9, "the writes under test and no other\n" + ran.stdout)
 
 
 if __name__ == "__main__":
