@@ -24,7 +24,8 @@ func _init(npc_behavior: Node) -> void:
 func step(_delta: float) -> void:
 	var task: RefCounted = behavior.task
 	var character: Node = host.character
-	var squad: Node = behavior.orders.squad
+	# Untyped: a freed squad cannot be assigned to a `Node`.
+	var squad: Variant = behavior.orders.squad
 	var spot: Vector2 = (squad.follow_spot(character)
 			if squad != null and is_instance_valid(squad)
 			else Vector2.INF)

@@ -12,6 +12,8 @@ var interaction_timer := 0.0
 var _target: Node
 ## The interaction id to run on it.
 var _id := ""
+## It has faced the object for a frame: facing settles before it acts.
+var _armed := false
 
 
 func _init(npc_behavior: Node) -> void:
@@ -49,8 +51,8 @@ func step(_delta: float) -> void:
 	character.movement.move_input = Vector2.ZERO
 	# face the object to perform the interaction
 	character.movement.aim_point = _target.global_position
-	if not task.act_armed:
-		task.act_armed = true  # Let facing settle before acting.
+	if not _armed:
+		_armed = true  # Let facing settle before acting.
 		return
 	if character.use.interact_with(_target, _id):
 		in_interaction = true

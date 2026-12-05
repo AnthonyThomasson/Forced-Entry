@@ -41,8 +41,7 @@ func _walking(behavior: FakeBehavior) -> RunningLeaf:
 	task.labels = ["SEARCH", "the yard"]
 	task.leaf_ms = 1234
 	task.point = Vector2(40, 50)
-	task.look_around = true
-	task.act_armed = true
+	task.arrived = true
 	task.commit_timer = 0.5
 	return task
 
@@ -128,6 +127,8 @@ func test_the_paused_order_comes_back_when_the_detours_entry_is_over() -> void:
 	var run: EntryRun = made[0]
 	var behavior: FakeBehavior = made[1]
 	var walk := _walking(behavior)
+	# What the walk knows of itself is its module's.
+	var module: RefCounted = walk.module(behavior)
 	run.detour(GATE)
 	run.tick(0.1, false, false)
 	# What happens while the detour runs is not lost with it.
@@ -140,8 +141,8 @@ func test_the_paused_order_comes_back_when_the_detours_entry_is_over() -> void:
 	assert_bool(run.running()).is_false()
 	assert_bool(run.order()["paused"]).is_false()
 	assert_str(walk.primitive).is_equal("move")
-	assert_bool(walk.look_around).is_true()
-	assert_bool(walk.act_armed).is_true()
+	assert_bool(walk.arrived).is_true()
+	assert_object(walk.module(behavior)).is_same(module)
 	assert_bool(walk.resolved).is_true()
 	assert_str(walk.resolve_reason).is_equal("after the bang")
 	assert_float(walk.tactic_timer).is_equal(-2.0)

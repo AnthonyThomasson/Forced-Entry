@@ -325,16 +325,13 @@ func _adopt(leaf: Dictionary) -> void:
 	task.labels = leaf.get("labels", [])
 	task.leaf_ms = GameClock.msec()
 	task.arrived = false
-	task.act_armed = false
 	task.commit_timer = host.tuning.decision.max_commit_time
-	task.look_around = false
 	# Room sample points are built on arrival, once we know which room we're in.
 	errand.coverage.reset()
 	host.watch.reset()
 	task.point = Vector2.ZERO
 	if task.params.has("point"):
 		task.point = host.loco.reachable(task.params["point"])
-	task.via = Vector2.INF
 	host.combat.throw.end()
 	fight.engage_id = 0
 	var target_id: int = task.params.get("target_id", 0)

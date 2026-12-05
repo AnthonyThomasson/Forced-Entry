@@ -3,6 +3,10 @@ extends "res://scenes/ai/behavior/primitives/primitive.gd"
 ## then fight from it. What a fight shares with a melee (the engaged contact, taking the fight up,
 ## where it is held, when it is asked again) is the fight part's (`behavior_fight.gd`).
 
+## The waypoint the walk goes by before the leaf's point (a flank's route bends round the target by
+## it), `Vector2.INF` once passed or when the leaf has none.
+var _via := Vector2.INF
+
 
 func _init(npc_behavior: Node) -> void:
 	super(npc_behavior)
@@ -14,12 +18,12 @@ func _init(npc_behavior: Node) -> void:
 
 ## Take the leaf's waypoint and take up the fight; false when the target was lost while deciding.
 func begin() -> bool:
-	behavior.task.via = behavior.task.params.get("via", Vector2.INF)
+	_via = behavior.task.params.get("via", Vector2.INF)
 	return behavior.fight.adopt_fight()
 
 
 ## Walk to the chosen spot (shooting on the way when a line opens; by its waypoint first when the
-## flank's route bends round the target, `RunningLeaf.via`), then fight from it — peek-and-cover, or
+## flank's route bends round the target, `_via`), then fight from it — peek-and-cover, or
 ## an ambush that holds the covered spot and fires the moment a line opens. Its confinement keeps
 ## where it fights (the fight part's `hold_ground` against a contact where it may not act).
 func step(delta: float) -> void:
@@ -81,12 +85,12 @@ func progress() -> String:
 func _walk_in() -> void:
 	var task: RefCounted = behavior.task
 	var loco: Node = host.loco
-	if task.via != Vector2.INF:
+	if _via != Vector2.INF:
 		# The route offered bends round the target by this waypoint: walk it, not the plain one.
-		if not loco.reached(task.via):
-			loco.move_to(task.via)
+		if not loco.reached(_via):
+			loco.move_to(_via)
 			return
-		task.via = Vector2.INF
+		_via = Vector2.INF
 	task.arrived = loco.reached(task.point)
 	if not task.arrived:
 		loco.move_to(task.point)

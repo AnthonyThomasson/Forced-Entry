@@ -1,7 +1,8 @@
 extends UnitSuite
 ## Native unit suite (pure logic): how a running leaf (`behavior/running_leaf.gd`) gets its
 ## primitive's module, over a stand-in behaviour and no world: by the primitive's name, with `hold`
-## for a name that has none; one per leaf until its primitive is written.
+## for a name that has none; one per leaf until its primitive is written. A module stepped alone
+## reaches only what the stand-in gives it.
 
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
@@ -52,7 +53,39 @@ func test_a_leaf_keeps_its_module_until_its_primitive_is_written() -> void:
 	assert_str(_file_of(task.module(behavior))).is_equal("hold")
 
 
-## The behaviour's side of a module: what its `_init` reads.
+func test_a_follower_whose_squad_is_freed_drops_to_hold() -> void:
+	var behavior := _behavior()
+	var character: FakeCharacter = auto_free(FakeCharacter.new())
+	character.movement.move_input = Vector2.RIGHT
+	behavior.host.character = character
+	var squad := Node.new()
+	behavior.orders.squad = squad
+	squad.free()
+	behavior.task.primitive = &"follow"
+	behavior.task.module(behavior).step(0.1)
+	assert_str(behavior.task.primitive).is_equal("hold")
+	assert_bool(behavior.task.resolved).is_true()
+	assert_vector(character.movement.move_input).is_equal(Vector2.ZERO)
+
+
+## The behaviour's side of a module: what its `_init` reads, and what a stepped follower reaches.
 class FakeBehavior:
 	extends Node
 	var host := BehaviorHost.new()
+	var task := RunningLeaf.new()
+	var orders := FakeOrders.new()
+
+
+class FakeOrders:
+	extends RefCounted
+	var squad: Node
+
+
+class FakeCharacter:
+	extends Node
+	var movement := FakeMovement.new()
+
+
+class FakeMovement:
+	extends RefCounted
+	var move_input := Vector2.ZERO

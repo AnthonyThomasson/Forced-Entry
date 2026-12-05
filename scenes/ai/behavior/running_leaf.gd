@@ -28,13 +28,6 @@ var leaf_ms := 0
 var point := Vector2.ZERO
 ## Whether the destination has been reached.
 var arrived := false
-## Delays an interaction one frame so facing settles first.
-var act_armed := false
-## The waypoint a flank's walk goes by before `point` (the route offered bends round the target by
-## it), `Vector2.INF` once passed or when the leaf has none.
-var via := Vector2.INF
-## A search/explore move that covers the room by sight on arrival (vs resolving at once).
-var look_around := false
 ## Seconds left on the current move/approach commitment (safety cap).
 var commit_timer := 0.0
 ## Seconds left before a fight re-asks which tactic to use.
