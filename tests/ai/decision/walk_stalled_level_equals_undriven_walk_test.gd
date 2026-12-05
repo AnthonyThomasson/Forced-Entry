@@ -12,8 +12,7 @@ extends GameTest
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
-const PrepareSteps := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd")
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
+const Groups := preload("res://tests/_ai/snapshot_groups_probe.gd")
 const I_AT := Vector2(960, 190)
 const H_JAMB := Vector2(660, 120)
 const H_OTHER := Vector2(700, 160)
@@ -99,7 +98,7 @@ func run(t: TestContext) -> void:
 ## grenade piece left out: the groups the walk reads are not built.
 func _prepared(perception: Node, brain: Node) -> Snapshot:
 	var snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
-	_search(snap)
+	Groups.search(snap)
 	return snap
 
 
@@ -129,23 +128,5 @@ func _walk(t: TestContext, planner: Object, snap: Snapshot) -> int:
 		if need.is_empty():
 			continue
 		stalls += 1
-		_run_steps(snap.steps_for(need))
+		Groups.run_steps(snap.steps_for(need))
 	return stalls
-
-
-## The root's groups and the throw search, the throws it found left out. The builder's own two runs:
-## `prepare`'s steps would begin the grenade group in the step that ends a search with a free lob.
-func _search(snap: Snapshot) -> void:
-	var demand: RefCounted = Builder.builder_of(snap)
-	_run_steps(PrepareSteps.new().only(demand.group_steps()))
-	_run_steps(PrepareSteps.new().only(demand.throw_search(1000)))
-
-
-## Run every step of `steps` (a stall's; null: none to run).
-func _run_steps(steps: RefCounted) -> void:
-	var guard := 0
-	while steps != null and guard < 500:
-		if steps.next_kind() == PrepareSteps.Kind.DONE:
-			return
-		steps.step()
-		guard += 1

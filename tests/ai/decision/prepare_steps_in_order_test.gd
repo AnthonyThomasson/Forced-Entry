@@ -13,7 +13,6 @@ const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 const I_AT := Vector2(960, 190)
 const H_JAMB := Vector2(660, 120)
 
@@ -86,7 +85,7 @@ func _from_the_root(t: TestContext, snap: Snapshot) -> void:
 	t.expect_eq(runs, ["GROUP", "THROW", "GROUP"], "the groups, the search, the throws")
 	t.check(not early, "no search is begun while the root's groups are being built")
 	t.expect_eq(
-		Builder.builder_of(snap).built,
+		snap.built(),
 		["entries", "leads", _found(snap)],
 		"what is built, in order",
 	)
@@ -99,10 +98,9 @@ func _below_the_root(t: TestContext, snap: Snapshot) -> void:
 	while steps.next_kind() != Kind.DONE and guard < 500:
 		steps.step()
 		guard += 1
-	t.expect_eq(Builder.builder_of(snap).built, [_found(snap)], "below the root, the throws alone")
+	t.expect_eq(snap.built(), [_found(snap)], "below the root, the throws alone")
 
 
 ## The grenade group at the source `snap`'s throw search found a throw at, as `built` names it.
 func _found(snap: Snapshot) -> String:
-	var demand: RefCounted = Builder.builder_of(snap)
-	return "grenade_throws:%d" % demand.throws.memo_of(demand.ctx).get("source", 0)
+	return "grenade_throws:%d" % snap.context().caches.throw_memo.get("source", 0)

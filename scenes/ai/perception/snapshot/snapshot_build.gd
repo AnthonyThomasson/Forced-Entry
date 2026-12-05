@@ -41,14 +41,14 @@ var rooms: Array
 var goal: String
 var activity: String
 ## Gathers the knowledge the build reads (the perception's `DecisionKnowledge`); called once, by
-## the START piece, which puts it with the rooms in the context's scope.
+## the START piece, which makes the context over it and the rooms.
 var gather: Callable
 ## Gives the entries the snapshot carries as they were at the start (optional); called once, by
 ## the START piece, and what it returned: `frozen`.
 var freeze: Callable
 var frozen := {}
-## The decision's context every group reads.
-var ctx := {}
+## The decision's context every group reads: this build's own, made by the START piece.
+var ctx: DecisionContext
 ## What the hostile pieces fill in: `per_target`, `per_sections`, `analyses`, `targets`, and
 ## `half`, the analysis of the hostile at `cursor` while it is under way and `next` the kind of its
 ## next piece (`AgentSnapshot._analyse_step`); the FINISH piece adds what the whole decision shares.

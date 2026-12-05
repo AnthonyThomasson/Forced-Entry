@@ -8,16 +8,16 @@ The BUILD half of perception: from what the NPC knows (contacts, memory, learned
 - `snapshot/snapshot_sources.gd` (`SnapshotSources`) — the perception modules it reads, filled once by the perception's `setup()`.
 - `snapshot/snapshot_vocab.gd` (`SnapshotVocab`) — the shared vocabulary and tuning: `COMPASS`, the band and wording helpers (`dist_band`, `recency`, `route_band`, `place`, `where`, ...), the NPC's `character` (set by `bind`). Tunables are read live off `vocab.tuning`.
 - `snapshot/snapshot_sections.gd` — the `*_text` functions behind the sections.
-- `snapshot/snapshot_options.gd` — the `*_group` option groups; `snapshot/snapshot_throws.gd` — the grenade groups; `snapshot/snapshot_orders.gd` — the ORDER group. None holds anything of a decision: rooms and knowledge come from the `ctx` a call hands them (`DecisionScope`).
-- `snapshot/snapshot.gd` (`Snapshot`), `snapshot/decision_scope.gd` (`DecisionScope`, `*_knowledge.gd`): `snapshot-object.md`.
-- `snapshot/snapshot_demand.gd` (private to `Snapshot`: what is built on demand), `snapshot/snapshot_lead_memo.gd`: `snapshot-demand.md`. `snapshot/snapshot_counts.gd`: lazy-build totals by name.
+- `snapshot/snapshot_options.gd` — the `*_group` option groups; `snapshot/snapshot_throws.gd` — the grenade groups; `snapshot/snapshot_orders.gd` — the ORDER group. None holds anything of a decision: rooms and knowledge come from the `ctx` a call hands them (`DecisionContext`).
+- `snapshot/snapshot.gd` (`Snapshot`), `snapshot/decision_context.gd` (`DecisionContext`, `decision_caches.gd`, `*_knowledge.gd`): `snapshot-object.md`.
+- `snapshot/snapshot_demand.gd` (private to `Snapshot`: builds what is read on demand), `snapshot/snapshot_lead_memo.gd`: `snapshot-demand.md`. `snapshot/snapshot_counts.gd`: lazy-build totals by name.
 - `gate_facts.gd` (`GateFacts.of`) — the entry rules' facts that need no analysis, for `quick_facts()` and the snapshot alike.
 
 ## Adding to it
 
 - A **fact**: a key in the `facts` literal of `_facts()`. A fact the tree does not gate on is vocabulary for new rules (`exposed`, `hurt`, `inside` today: the brain overlay and `debug_state().facts` read them).
 - A **section**: a `*_text` function in `snapshot_sections.gd`, a key in `_state_sections()`, and the tree level `context` that shows it (`decision.md`).
-- An **option group**: a `*_group` function in `snapshot_options.gd` and a key in `_option_groups()`; a tree node reads it by name through `options`. A group the walk rarely reads is instead named in `SnapshotDemand.GROUPS` and built in its `_build` (`snapshot-demand.md`); a fact or section likewise in `FACTS` / `SECTIONS`.
+- An **option group**: a `*_group` function in `snapshot_options.gd` and a key in `_option_groups()`; a tree node reads it by name through `options`. A group the walk rarely reads is instead named in `SnapshotDemand.GROUPS` and built in its `group()` (`snapshot-demand.md`); a fact or section likewise in `FACTS` / `SECTIONS`.
 - A **tunable**: one export on its topic node (`ai/tuning/`), read as `vocab.tuning.<topic>.x` (`agent_snapshot.gd`) or `_v.tuning.<topic>.x` (sections and groups).
 - Rewording anything Von reads: re-run `tools/von_probe.py` (`snapshot-wording.md`).
 

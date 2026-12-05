@@ -9,6 +9,7 @@ const Job := preload("res://scenes/ai/decision/decision_job.gd")
 const Cadence := preload("res://scenes/ai/npc_cadence.gd")
 const Fakes := preload("res://tests/_ai/job_fakes.gd")
 const Builds := preload("res://tests/_ai/job_build_fakes.gd")
+const Contexts := preload("res://tests/_ai/decision_context_probe.gd")
 const ThrowSpots := preload("res://scenes/ai/perception/throw_spots.gd")
 const EntryPosts := preload("res://scenes/ai/perception/entry/entry_posts.gd")
 ## The build pieces' prices (`Fakes.PIECE_PRICES`).
@@ -129,7 +130,7 @@ func test_a_throw_block_ends_at_the_same_candidate_whatever_the_process_counted_
 			GrenadeArc.work += 1
 			return false
 		var tactics := StubTactics.new()
-		var ctx := { "self_pos": Vector2.ZERO }
+		var ctx := Contexts.blank()
 		var scan: RefCounted = ThrowSpots.ThrowScan.new(tactics, ctx, aim, [])
 		var started := ThrowSpots.work()
 		spots.scan_step(tactics, scan, 48)
@@ -391,5 +392,5 @@ class StubTactics:
 	const SNAP_TOLERANCE := 4.0
 	const STRIDE := 0.0
 
-	func snap(_ctx: Dictionary, r: Vector2) -> Vector2:
+	func snap(_ctx: DecisionContext, r: Vector2) -> Vector2:
 		return r

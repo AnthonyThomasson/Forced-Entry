@@ -10,13 +10,13 @@ extends GameTest
 ## gone, shots landing (the shots' origin's throws, the shooter lead). A stun in the stack hands the
 ## leads the entries' rooms, so the entries are built first; without one the leads alone.
 ##
-## Eager reference: the same moment's groups built whole by `demand.group()` / `target_group()`.
+## Eager reference: the same moment's groups built whole by `Snapshot.group()`.
 
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
+const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 ## Where the invader stands outside the back door, and the householder in the kitchen it sees
 ## through the doorway off its axis (its lob from the hand clears no jamb: a throw spot is needed).
 const I_AT := Vector2(960, 190)
@@ -101,7 +101,7 @@ func _compare(
 	t: TestContext, brain: Node, perception: Node, label: String, stun: bool
 ) -> void:
 	var goal: String = brain.get("goal")
-	var want := _groups(Builder.builder_of(perception.sense(goal, "", 0)), false, stun)
+	var want := _groups(perception.sense(goal, "", 0), false, stun)
 	if not stun:
 		t.check(
 			(want["leads"]["options"] as Array).size() >= 2,
@@ -122,10 +122,9 @@ func _compare(
 		var tag := "%s, %d at a time" % [label, pace]
 		var snap: Snapshot = perception.sense(goal, "", 0)
 		var older: Snapshot = perception.sense(goal, "", 0)
-		var demand: RefCounted = Builder.builder_of(snap)
 		var units := _run(t, snap, pace, older, tag)
 		t.check(units >= 2, "%s: the groups took a step each (%d)" % [tag, units])
-		var got := _groups(demand, true, stun)
+		var got := _groups(snap, true, stun)
 		for name: String in want:
 			t.expect_eq(got[name], want[name], "%s: the %s group" % [tag, name])
 		t.expect_eq(
@@ -139,7 +138,6 @@ func _compare(
 ## whole while the steps have one in hand: the steps drop it, and no group is stored (or listed as
 ## built) twice.
 func _built_whole_midway(t: TestContext, snap: Snapshot, label: String) -> void:
-	var demand: RefCounted = Builder.builder_of(snap)
 	var steps: RefCounted = snap.prepare(true)
 	steps.step()
 	snap.complete()
@@ -148,7 +146,7 @@ func _built_whole_midway(t: TestContext, snap: Snapshot, label: String) -> void:
 		steps.step()
 		guard += 1
 	t.check(guard < 50, "%s: the steps end after a whole build" % label)
-	var built: Array = demand.built
+	var built: Array = snap.built()
 	var once := {}
 	for name: String in built:
 		once[name] = true
@@ -160,24 +158,36 @@ func _rise(before: Dictionary, name: String) -> int:
 	return int(SnapshotCounts.built.get(name, 0)) - int(before.get(name, 0))
 
 
-## The leads built while no stun was in the stack are forgotten when the stack says one is
-## (`Snapshot.reread`): the walk then builds the leads the entries' rooms are left out
-## of, as a snapshot that had the stun from the start does.
+## The leads built while no stun was in the stack are forgotten when a call read again says one is
+## (`Snapshot.reread`: an ally's entry claim carrying a stun): the walk then builds the leads the
+## entries' rooms are left out of, as a snapshot that heard of the stun before reading any does.
 func _stun_arrives(t: TestContext, brain: Node, perception: Node) -> void:
 	var goal: String = brain.get("goal")
-	var late_snap: Snapshot = perception.sense(goal, "", 0)
-	var late: RefCounted = Builder.builder_of(late_snap)
-	var steps: RefCounted = late_snap.prepare(true)
+	var late: Snapshot = perception.sense(goal, "", 0)
+	var steps: RefCounted = late.prepare(true)
 	while steps.next_kind() != Kind.DONE:
 		steps.step()
-	t.check(late.groups.has("leads") and not late.groups.has("entries"), "premise: leads only")
-	late.stun_stack = true
-	late.forget_leads()
-	t.check(not late.groups.has("leads"), "the leads made without the entries are forgotten")
-	t.check(not (late.built as Array).has("leads"), "and are no longer listed as built")
-	var early: RefCounted = Builder.builder_of(perception.sense(goal, "", 0))
-	early.stun_stack = true
+	t.check(
+		late.options().has("leads") and not late.options().has("entries"), "premise: leads only"
+	)
+	var calls := _with_a_stun(late)
+	late.reread(calls)
+	t.require(late.facts().get("stack_has_stun", false), "premise: the stack now has a stun")
+	t.check(
+		not late.options().has("leads"), "the leads made without the entries are forgotten"
+	)
+	t.check(not late.built().has("leads"), "and are no longer listed as built")
+	var early: Snapshot = perception.sense(goal, "", 0)
+	early.reread(_with_a_stun(early))
 	t.expect_eq(late.group("leads"), early.group("leads"), "the leads built again are the stun's")
+	t.check(late.built().has("entries"), "the leads built again read the entries")
+
+
+## The calls `snap` was built with, and an ally's entry claim saying it carries a stun.
+func _with_a_stun(snap: Snapshot) -> Array:
+	var claim := StackClaim.encode({ "entry_step": "claim", "stuns": 1 })
+	claim.merge({ "id": 0, "name": "stunner", "position": SHOOTER, "age": 0.0, "path": "" })
+	return snap.context().callouts + [claim]
 
 
 ## `snap`'s prepare steps (from the root) run `pace` at a time to their end, an older snapshot
@@ -201,26 +211,27 @@ func _run(t: TestContext, snap: Snapshot, pace: int, older: Snapshot, tag: Strin
 	return units
 
 
-## The groups of `demand` as the walk would read them: the leads, the entries (with a stun) and
-## the throws (the first hostile's, else the shots'). Built now by the one-shot, or, `held`, as
-## stored already.
-func _groups(demand: RefCounted, held: bool, stun: bool) -> Dictionary:
+## The groups of `snap` as the walk would read them: the leads, the entries (with a stun) and the
+## throws (the first hostile's, else the shots'). Built now by the one-shot, or, `held`, as stored
+## already.
+func _groups(snap: Snapshot, held: bool, stun: bool) -> Dictionary:
 	var out := {}
 	var throws := {}
 	if held:
-		out["leads"] = demand.groups["leads"]
+		var options := snap.options()
+		out["leads"] = options["leads"]
 		if stun:
-			out["entries"] = demand.groups["entries"]
-		for id in demand.targets:
-			throws = demand.groups["per_target"][id]["grenade_throws"]
-		out["throws"] = throws if not throws.is_empty() else demand.groups["grenade_throws"]
+			out["entries"] = options["entries"]
+		for id in snap.targets():
+			throws = options["per_target"][id]["grenade_throws"]
+		out["throws"] = throws if not throws.is_empty() else options["grenade_throws"]
 		return out
-	out["leads"] = demand.group("leads")
+	out["leads"] = snap.group("leads")
 	if stun:
-		out["entries"] = demand.group("entries")
-	throws = demand.group("grenade_throws")
-	for id in demand.targets:
-		throws = demand.target_group("grenade_throws", id)
+		out["entries"] = snap.group("entries")
+	throws = snap.group("grenade_throws")
+	for id in snap.targets():
+		throws = snap.group("grenade_throws", id)
 	out["throws"] = throws
 	return out
 

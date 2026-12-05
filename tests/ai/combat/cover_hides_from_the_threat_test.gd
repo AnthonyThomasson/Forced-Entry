@@ -8,6 +8,7 @@ extends GameTest
 
 const AgentTactics := preload("res://scenes/ai/perception/agent_tactics.gd")
 const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
+const Contexts := preload("res://tests/_ai/decision_context_probe.gd")
 const SOFA_X := 400.0
 ## The spot 25 px short of the sofa's west face (375): the back's, or the seat's when it faces west.
 const SPOT_X := 350.0
@@ -59,8 +60,8 @@ func run(t: TestContext) -> void:
 	await t.frames(3)
 	var tactics := AgentTactics.new()
 	tactics.vision = AgentVision.new()
-	var space := TwinSpace.space_of(t.world)
-	var ctx := { "space": space, "exclude": [] }
+	var ctx := Contexts.blank()
+	ctx.space = TwinSpace.space_of(t.world)
 	for i in LANES.size():
 		var node: Variant = t.actor(StringName("threat_%d" % i)) if LANES[i][4] else null
 		var spot := Vector2(SPOT_X, _lane_y(i))

@@ -4,6 +4,7 @@ extends GameTest
 
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Plain := preload("res://tests/_ai/throw_spot_plain_probe.gd")
+const Contexts := preload("res://tests/_ai/decision_context_probe.gd")
 const AgentTactics := preload("res://scenes/ai/perception/agent_tactics.gd")
 const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
 
@@ -29,12 +30,7 @@ func run(t: TestContext) -> void:
 	var tactics := AgentTactics.new()
 	tactics.vision = AgentVision.new()
 	tactics.throws.spot_walk = 250.0
-	var ctx := {
-		"space": TwinSpace.space_of(npc),
-		"map": NavWorld.map_of(npc),
-		"self_pos": npc.global_position,
-		"hostiles": [],
-	}
+	var ctx := Contexts.at(npc)
 	var aim := ThrowAim.new()
 	aim.spot = npc.global_position + Vector2(48.0, 0.0)
 	# The NPC's 240 ring and the aim's 0.8 × 240 ring share the point 240 px to its right.
@@ -60,10 +56,10 @@ func run(t: TestContext) -> void:
 ## The first cheap-test-passing point produced by two raw candidates, that no earlier point stands
 ## within `Plain.SPACING` of (one that did would be skipped before its first lob:
 ## `ThrowSpots._candidate`), or INF when there is none.
-func _repeated_point(tactics: RefCounted, ctx: Dictionary, aim: ThrowAim) -> Vector2:
+func _repeated_point(tactics: RefCounted, ctx: DecisionContext, aim: ThrowAim) -> Vector2:
 	var seen := {}
 	var earlier: Array = []
-	for r: Vector2 in tactics.throws.raw(ctx["self_pos"], aim):
+	for r: Vector2 in tactics.throws.raw(ctx.self_pos, aim):
 		var p: Vector2 = tactics.throws.on_navmesh(tactics, ctx, r, aim)
 		if p == Vector2.INF:
 			continue

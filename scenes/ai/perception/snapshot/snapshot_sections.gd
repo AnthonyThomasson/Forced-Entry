@@ -32,9 +32,9 @@ static func primary_id(hostiles: Array, analysed: Dictionary) -> int:
 
 ## Whether the stack of the decision of context `ctx` has a stun: the NPC carries one, or a call
 ## on the radio says an ally does.
-static func stun_stack(ctx: Dictionary) -> bool:
-	return (DecisionScope.combat_of(ctx).carried_grenades.has(&"stun")
-			or ctx["callouts"].any(func(c): return int(StackClaim.decode(c).get("stuns", 0)) > 0))
+static func stun_stack(ctx: DecisionContext) -> bool:
+	return (ctx.knowledge.combat.carried_grenades.has(&"stun")
+			or ctx.callouts.any(func(c): return int(StackClaim.decode(c).get("stuns", 0)) > 0))
 
 
 ## Capture the collaborators the sections read. Called once by `AgentSnapshot.setup()`.
@@ -205,7 +205,7 @@ func contacts_text(self_pos: Vector2, known: Array) -> String:
 ## NPC is outside of, when that is why ("X holds the kitchen, a room you are outside of.",
 ## docs/grenades.md G17).
 func exposure_text(
-	ctx: Dictionary,
+	ctx: DecisionContext,
 	t: Dictionary,
 	a: Dictionary,
 	throws: Array = [],
@@ -232,9 +232,9 @@ func exposure_text(
 				% " or ".join(throws.map(func(k): return "a %s grenade" % k)))
 	if t.get("blind", false):
 		text += " %s is blinded by a flash and cannot see you." % t["name"]
-	if t["visible"] and _v.aim_text(t, ctx["self_pos"], []) == "aiming at you":
+	if t["visible"] and _v.aim_text(t, ctx.self_pos, []) == "aiming at you":
 		text += " They are aiming at you."
-	var others: Array = _tactics.exposed_to(ctx, ctx["self_pos"], ctx["hostiles"], t["id"])
+	var others: Array = _tactics.exposed_to(ctx, ctx.self_pos, ctx.hostiles, t["id"])
 	if not others.is_empty():
 		text += " You are also exposed to the fire of %s." % ", ".join(others)
 	return text
@@ -258,10 +258,10 @@ func unseen_fire_text(throws: Array = [], held := "") -> String:
 
 ## The NPC's allies: where each perceived ally is — and which side of hostile `t` it holds, in `t`'s
 ## frame — plus what each ally last said on the radio. Empty when it knows of no ally.
-func allies_text(ctx: Dictionary, t: Dictionary, a: Dictionary) -> String:
-	var self_pos: Vector2 = ctx["self_pos"]
+func allies_text(ctx: DecisionContext, t: Dictionary, a: Dictionary) -> String:
+	var self_pos: Vector2 = ctx.self_pos
 	var lines: Array = []
-	for ally in ctx["allies"]:
+	for ally in ctx.allies:
 		var parts: Array = [
 			"%s (ally)" % ally["name"],
 			"in sight" if ally["visible"] else "last seen %s" % _v.recency(ally["age"]),
@@ -280,7 +280,7 @@ func allies_text(ctx: Dictionary, t: Dictionary, a: Dictionary) -> String:
 		if ally_wound != "":
 			parts.append(ally_wound)
 		lines.append(" — ".join(parts) + ".")
-	for c in ctx["callouts"]:
+	for c in ctx.callouts:
 		var status: String = c.get("status", "")
 		lines.append("%s (radio, %s): %s%s." % [
 			c["name"],
@@ -293,7 +293,7 @@ func allies_text(ctx: Dictionary, t: Dictionary, a: Dictionary) -> String:
 
 ## The sections re-framed around hostile `t` (geometry `a`) that need no throw: flanks and allies.
 ## Its exposure, which says what grenades it can throw, is written when it is first read.
-func target_sections(ctx: Dictionary, t: Dictionary, a: Dictionary) -> Dictionary:
+func target_sections(ctx: DecisionContext, t: Dictionary, a: Dictionary) -> Dictionary:
 	return {
 		"flanks": flanks_text(t, a),
 		"allies": allies_text(ctx, t, a),
@@ -319,8 +319,8 @@ func flanks_text(t: Dictionary, a: Dictionary) -> String:
 
 ## Being shot at or hit (and from where), and gunfire and footsteps heard nearby (only while no
 ## hostile is known — in a fight it is just the fight).
-func awareness_text(ctx: Dictionary, fighting: bool) -> String:
-	var self_pos: Vector2 = ctx["self_pos"]
+func awareness_text(ctx: DecisionContext, fighting: bool) -> String:
+	var self_pos: Vector2 = ctx.self_pos
 	var out: Array = []
 	if _memory.under_fire():
 		var uf: Dictionary = _memory.recall(&"under_fire")

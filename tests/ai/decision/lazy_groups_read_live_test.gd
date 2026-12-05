@@ -8,7 +8,6 @@ extends GameTest
 
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Walk := preload("res://tests/_ai/snapshot_walk_probe.gd")
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## Where the invader stands: the back garden, outside the kitchen's back door.
 const NPC := Vector2(900, 190)
 ## A door turned this many degrees.
@@ -51,7 +50,7 @@ func run(t: TestContext) -> void:
 	var before: Snapshot = perception.sense(goal, "", 0)
 	before.complete()
 	t.require(
-		(Builder.builder_of(lazy_snap).built as Array).is_empty(),
+		lazy_snap.built().is_empty(),
 		"premise: nothing is built before the world changes",
 	)
 	await _change_world(t, lazy_snap, door)
@@ -62,8 +61,8 @@ func run(t: TestContext) -> void:
 	if not t.require(not walked.is_empty() and not fresh.is_empty(), "both walks end"):
 		return
 	t.check(
-		(Builder.builder_of(lazy_snap).built as Array).has("leads"),
-		"the walk read the leads (%s)" % str(Builder.builder_of(lazy_snap).built),
+		lazy_snap.built().has("leads"),
+		"the walk read the leads (%s)" % str(lazy_snap.built()),
 	)
 	lazy_snap.complete()
 	var leads: Variant = lazy_snap.options().get("leads", {})
@@ -99,6 +98,6 @@ func _change_world(t: TestContext, lazy_snap: Snapshot, door: Node) -> void:
 	await t.seconds(1.0)
 	t.require(door.angle() > 0.0, "premise: the door has turned (%s)" % door.angle())
 	t.require(
-		(Builder.builder_of(lazy_snap).built as Array).is_empty(),
+		lazy_snap.built().is_empty(),
 		"premise: the walk has not read a lazy group yet",
 	)

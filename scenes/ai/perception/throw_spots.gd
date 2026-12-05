@@ -61,7 +61,7 @@ static func rank(c: Dictionary) -> int:
 ## `{ point, route_len, hidden, cover, detour }`, or {} when there is none. `points` are the
 ## candidates (`candidates`, which the snapshot's throws keep once per decision).
 func throw_spot(
-	tactics: RefCounted, ctx: Dictionary, aim: ThrowAim, ex: Array, points: Array
+	tactics: RefCounted, ctx: DecisionContext, aim: ThrowAim, ex: Array, points: Array
 ) -> Dictionary:
 	var ranked: Array = _ranked(tactics, ctx, aim, ex, points)
 	return pick(_walkable(tactics, ctx, ranked.slice(0, ROUTES), aim.route))
@@ -92,7 +92,7 @@ func scan_step(tactics: RefCounted, scan: ThrowScan, block: int) -> void:
 	match scan.kind:
 		ThrowScan.Kind.BLOCK:
 			if not scan.raw_made:
-				scan.raw = raw(scan.ctx["self_pos"], scan.aim)
+				scan.raw = raw(scan.ctx.self_pos, scan.aim)
 				scan.raw_made = true
 			var end := scan.cursor
 			var limit := mini(scan.cursor + maxi(1, block), scan.raw.size())
@@ -115,13 +115,13 @@ func scan_step(tactics: RefCounted, scan: ThrowScan, block: int) -> void:
 
 ## The candidate throw spots for `aim` (`points`), each `{ point, hidden, cover }` (hidden from the
 ## burst spot, else the cover close by against it), sorted by `rank`, then the straight distance.
-func found(tactics: RefCounted, ctx: Dictionary, aim: ThrowAim, ex: Array) -> Array:
+func found(tactics: RefCounted, ctx: DecisionContext, aim: ThrowAim, ex: Array) -> Array:
 	return _ranked(tactics, ctx, aim, ex, candidates(tactics, ctx, aim))
 
 
 ## The candidate throw spots for `aim` that pass the cheap tests (`_candidate`), in the order
 ## found: one scan step over every raw candidate.
-func candidates(tactics: RefCounted, ctx: Dictionary, aim: ThrowAim) -> Array:
+func candidates(tactics: RefCounted, ctx: DecisionContext, aim: ThrowAim) -> Array:
 	var scan := ThrowScan.new(tactics, ctx, aim, [])
 	scan.step(ThrowScan.WHOLE)
 	return scan.points
@@ -147,8 +147,8 @@ func raw(self_pos: Vector2, aim: ThrowAim) -> Array:
 ## or past the reach even once snapped (no navmesh query then), pulled more than the facade's
 ## `SNAP_TOLERANCE` by the snap, past the reach of the aim's spot, within a `STRIDE` of the NPC, or
 ## inside the room to keep out of.
-func on_navmesh(tactics: RefCounted, ctx: Dictionary, r: Vector2, aim: ThrowAim) -> Vector2:
-	var self_pos: Vector2 = ctx["self_pos"]
+func on_navmesh(tactics: RefCounted, ctx: DecisionContext, r: Vector2, aim: ThrowAim) -> Vector2:
+	var self_pos: Vector2 = ctx.self_pos
 	var tolerance: float = tactics.SNAP_TOLERANCE
 	if self_pos.distance_to(r) > spot_walk or r.distance_to(aim.spot) > aim.reach + tolerance:
 		return Vector2.INF
@@ -180,7 +180,7 @@ func _candidate(tactics: RefCounted, scan: ThrowScan, r: Vector2) -> void:
 ## `spots` annotated (`{ point, hidden, cover }`) and sorted by `rank`, then the straight
 ## distance from the NPC: the rank pass, a step of the snapshot's way to a throw spot.
 func ranked_spots(
-	tactics: RefCounted, ctx: Dictionary, aim: ThrowAim, ex: Array, spots: Array
+	tactics: RefCounted, ctx: DecisionContext, aim: ThrowAim, ex: Array, spots: Array
 ) -> Array:
 	return _ranked(tactics, ctx, aim, ex, spots)
 
@@ -188,7 +188,9 @@ func ranked_spots(
 ## The ranked candidate `c` with the walk to it (`walk_leg`: `route_len`, `detour`), or {} when the
 ## walk does not reach it, passes a known hostile or is longer than `spot_walk`: one route of the
 ## snapshot's way to a throw spot.
-func walk_one(tactics: RefCounted, ctx: Dictionary, c: Dictionary, route: Callable) -> Dictionary:
+func walk_one(
+	tactics: RefCounted, ctx: DecisionContext, c: Dictionary, route: Callable
+) -> Dictionary:
 	var leg: Dictionary = tactics.walk_leg(ctx, c["point"], route, spot_walk)
 	return {} if leg.is_empty() else c.merged(leg)
 
@@ -196,12 +198,12 @@ func walk_one(tactics: RefCounted, ctx: Dictionary, c: Dictionary, route: Callab
 ## `spots` annotated (`{ point, hidden, cover }`) and sorted by `rank`, then the straight
 ## distance from the NPC.
 func _ranked(
-	tactics: RefCounted, ctx: Dictionary, aim: ThrowAim, ex: Array, spots: Array
+	tactics: RefCounted, ctx: DecisionContext, aim: ThrowAim, ex: Array, spots: Array
 ) -> Array:
-	var self_pos: Vector2 = ctx["self_pos"]
+	var self_pos: Vector2 = ctx.self_pos
 	var out: Array = []
 	for p: Vector2 in spots:
-		var hidden: bool = tactics.blocked(ctx["space"], aim.spot, p, ex)
+		var hidden: bool = tactics.blocked(ctx.space, aim.spot, p, ex)
 		out.append({
 			"point": p,
 			"hidden": hidden,
@@ -220,7 +222,7 @@ func _ranked(
 ## most `spot_walk` long and passing no known hostile, each with its `route_len` and `detour`.
 ## The walk is `route` (`{ path, len, detour }`), else the plain route with no detour.
 func _walkable(
-	tactics: RefCounted, ctx: Dictionary, ranked: Array, route: Callable
+	tactics: RefCounted, ctx: DecisionContext, ranked: Array, route: Callable
 ) -> Array:
 	var walkable: Array = []
 	for c: Dictionary in ranked:

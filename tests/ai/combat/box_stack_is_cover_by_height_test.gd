@@ -8,6 +8,7 @@ extends GameTest
 
 const AgentTactics := preload("res://scenes/ai/perception/agent_tactics.gd")
 const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
+const Contexts := preload("res://tests/_ai/decision_context_probe.gd")
 ## The stacks, a lane each: the kinds from the floor up, and whether it is cover.
 const LANES := [
 	[["box"], false], [["box", "box"], false], [["box", "box", "box"], true],
@@ -52,7 +53,7 @@ func run(t: TestContext) -> void:
 	var tactics := AgentTactics.new()
 	tactics.vision = AgentVision.new()
 	var npc := t.actor(&"npc")
-	var ctx := { "space": TwinSpace.space_of(npc), "exclude": SightRay.exclude_of(npc) }
+	var ctx := Contexts.at(npc)
 	for i in LANES.size():
 		var kinds: Array = LANES[i][0]
 		var label := "+".join(kinds)

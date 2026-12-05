@@ -9,12 +9,11 @@ extends GameTest
 ##
 ## The Terrace house, bare: an invader with a frag and a stun outside the back door, a household
 ## puppet that is never killed and never shoots. Each fixture reads two snapshots of the same
-## moment: one answers `grenade_ready` (its demand), the other builds the full throw groups.
+## moment: one answers `grenade_ready`, the other builds the full throw groups.
 
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
 ## Where the invader stands outside the back door, and the householder in the kitchen it sees
 ## through the doorway off its axis (its lob from the hand clears no jamb: a throw spot is needed).
 const I_AT := Vector2(960, 190)
@@ -151,10 +150,10 @@ func _compare(
 ) -> Dictionary:
 	var views: RefCounted = perception.views.views
 	var cheap_snap: Snapshot = perception.sense(brain.get("goal"), "", 0)
-	var full = Builder.builder_of(perception.sense(brain.get("goal"), "", 0))
+	var full: Snapshot = perception.sense(brain.get("goal"), "", 0)
 	if not t.require(
-			full.has_method("target_group") and "targets" in full,
-			"%s: the demand builds a target's throw group on demand" % label,
+			full.built().is_empty(),
+			"%s: the throw groups are built when read" % label,
 		):
 		return { "cheap_walks": -1, "full_walks": -1 }
 	var before: int = views.walk_queries
@@ -177,11 +176,11 @@ func _compare(
 	return { "cheap_walks": cheap_walks, "full_walks": full_walks }
 
 
-## Whether the full throw groups of `demand`'s snapshot hold an option: the shots' group or a
-## target's (what `grenade_ready` was before it was cheap).
-func _full_search_found(demand: RefCounted) -> bool:
-	var found := not (demand.group("grenade_throws")["options"] as Array).is_empty()
-	for id in demand.targets:
-		var group: Dictionary = demand.target_group("grenade_throws", id)
+## Whether the full throw groups of `snap` hold an option: the shots' group or a target's
+## (the answer `grenade_ready` must match).
+func _full_search_found(snap: Snapshot) -> bool:
+	var found := not (snap.group("grenade_throws")["options"] as Array).is_empty()
+	for id in snap.targets():
+		var group: Dictionary = snap.group("grenade_throws", id)
 		found = found or not (group["options"] as Array).is_empty()
 	return found

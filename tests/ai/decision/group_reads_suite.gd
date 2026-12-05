@@ -5,6 +5,7 @@ extends UnitSuite
 ## also read the ledger's slot claims, the leads do not.
 
 const Reads := preload("res://scenes/ai/perception/snapshot/group_reads.gd")
+const Contexts := preload("res://tests/_ai/decision_context_probe.gd")
 
 var _reads: RefCounted
 var _ledger: FakeLedger
@@ -20,8 +21,10 @@ func _call(id: int, at: Vector2, age := 0.0, path := "combat/flank") -> Dictiona
 	return { "id": id, "path": path, "position": at, "target_pos": at, "age": age }
 
 
-func _ctx(calls: Array) -> Dictionary:
-	return { "callouts": calls }
+func _ctx(calls: Array) -> DecisionContext:
+	var ctx := Contexts.blank()
+	ctx.callouts = calls
+	return ctx
 
 
 func test_an_identical_call_radioed_again_moves_in_the_list_and_is_no_change() -> void:

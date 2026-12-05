@@ -10,6 +10,7 @@ extends GameTest
 const AgentTactics := preload("res://scenes/ai/perception/agent_tactics.gd")
 const AgentCover := preload("res://scenes/ai/perception/agent_cover.gd")
 const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
+const Contexts := preload("res://tests/_ai/decision_context_probe.gd")
 ## The piece of each lane and whether it is cover, in the order they stand (a lane a row, 150 px
 ## apart); the spot behind a piece is 60 px west of it and the threat 400 px east.
 const LANES := [
@@ -49,10 +50,7 @@ func run(t: TestContext) -> void:
 	var tactics := AgentTactics.new()
 	tactics.vision = AgentVision.new()
 	var npc := t.actor(&"npc")
-	var ctx := {
-		"space": TwinSpace.space_of(npc),
-		"exclude": SightRay.exclude_of(npc),
-	}
+	var ctx := Contexts.at(npc)
 	for i in LANES.size():
 		var name: StringName = LANES[i][0]
 		var piece := t.object(StringName("piece_%d" % i))

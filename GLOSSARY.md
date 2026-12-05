@@ -422,9 +422,9 @@ _Avoid_: stage, chunk
 What one decision knows, worded for Von (`Snapshot`): the facts, the state sections, the option groups, the gun's name and the frozen confinement. Read by `fact`, `group` and `section`; what a walk rarely reads is built when first read.
 _Avoid_: snapshot dict, demand (its private builder)
 
-**Decision scope**:
-The house rooms and what the NPC knew as a snapshot build started (`DecisionScope`, its knowledge split into world and combat), carried in the decision's context so that the snapshot's authors hold nothing of a decision.
-_Avoid_: know, scratch
+**Decision context**:
+What one snapshot build is built over (`DecisionContext`): where the NPC stands, the hostiles and allies it knows of, the radio's calls, the house rooms, what it knew as the build started (its knowledge, split into world and combat) and the decision's own caches (`DecisionCaches`). Each build makes its own, so the snapshot's authors hold nothing of a decision.
+_Avoid_: decision scope, know, scratch
 
 **Prepare steps**:
 What a decision job builds ahead of the walk, after the order-refusal step, as one priced stepper (`Snapshot.prepare`, `PrepareSteps`): the **group piece** (`leads`, and `entries` first while a stun can be thrown, only for a decision that starts at the root), the **throw piece** (the `grenade_ready` search, in blocks of candidates, a rank pass and routes) and the **grenade piece** (the throws at the hostile the search found one at). What it builds equals the one-shot build's.

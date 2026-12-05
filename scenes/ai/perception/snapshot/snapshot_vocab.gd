@@ -138,14 +138,14 @@ func where(c: Dictionary) -> String:
 
 ## Where a point is, in the words of `where`: "in the kitchen" inside a room (of `ctx`'s decision),
 ## "outside the house" otherwise.
-func place(ctx: Dictionary, p: Vector2) -> String:
-	var room := HouseRooms.at(p, DecisionScope.rooms_of(ctx))
+func place(ctx: DecisionContext, p: Vector2) -> String:
+	var room := HouseRooms.at(p, ctx.rooms)
 	return ("in the %s" % room_name(room["type"])) if not room.is_empty() else "outside the house"
 
 
 ## " (in the kitchen)" for a point inside a room (of `ctx`'s decision), " (outside)" otherwise.
-func room_suffix(ctx: Dictionary, p: Vector2) -> String:
-	var room := HouseRooms.at(p, DecisionScope.rooms_of(ctx))
+func room_suffix(ctx: DecisionContext, p: Vector2) -> String:
+	var room := HouseRooms.at(p, ctx.rooms)
 	return (" (in the %s)" % room_name(room["type"])) if not room.is_empty() else " (outside)"
 
 
@@ -208,5 +208,5 @@ func side_status(s: Dictionary) -> String:
 
 
 ## Whether a world point lies inside the house (within any room of `ctx`'s decision).
-func is_inside(ctx: Dictionary, p: Vector2) -> bool:
-	return not HouseRooms.at(p, DecisionScope.rooms_of(ctx)).is_empty()
+func is_inside(ctx: DecisionContext, p: Vector2) -> bool:
+	return not HouseRooms.at(p, ctx.rooms).is_empty()

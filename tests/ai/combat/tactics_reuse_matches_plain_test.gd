@@ -10,7 +10,7 @@ const AgentTactics := preload("res://scenes/ai/perception/agent_tactics.gd")
 const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
-const Builder := preload("res://tests/_ai/snapshot_builder_probe.gd")
+const Contexts := preload("res://tests/_ai/decision_context_probe.gd")
 ## Where the invader stands outside the back door, and the two householders it sees in the kitchen.
 const I_AT := Vector2(960, 190)
 const H1_AT := Vector2(660, 120)
@@ -48,16 +48,16 @@ func run(t: TestContext) -> void:
 	var plain := _two_target_snapshot(plain_tactics, plain_ctx, hostiles)
 	var fast_tactics := _tactics()
 	var fast_ctx := _context(t, hostiles)
-	fast_ctx["tactics_cache"] = {}
+	fast_ctx.caches.tactics_cache = {}
 	var fast := _two_target_snapshot(fast_tactics, fast_ctx, hostiles)
 	t.check(fast == plain, "the two-target groups, options and order equal the plain scan")
 	t.check(
-		_rings_match_combat_spots(fast_tactics, fast_ctx, hostiles)
-			and _rings_match_combat_spots(plain_tactics, plain_ctx, hostiles),
+		_rings_match_plain(fast_tactics, fast_ctx, hostiles)
+			and _rings_match_plain(plain_tactics, plain_ctx, hostiles),
 		"each self ring, cached or not, equals the unchanged `combat_spots` in content and order",
 	)
 	t.check(
-		(fast_ctx["tactics_cache"]["self_rings"] as Dictionary).size() == 2,
+		(fast_ctx.caches.tactics_cache["self_rings"] as Dictionary).size() == 2,
 		"the two self rings are cast once and shared by both targets, not once per target",
 	)
 	t.check(
@@ -92,14 +92,14 @@ func _completed_snapshots(t: TestContext) -> void:
 	var engaged: int = t.actor(&"h1").get_instance_id()  # an NPC with none analyses one hostile
 	var fast: Snapshot = perception.sense(brain.get("goal"), "", engaged)
 	var plain: Snapshot = perception.sense(brain.get("goal"), "", engaged)
-	(Builder.builder_of(plain).ctx as Dictionary).erase("tactics_cache")
+	plain.context().caches.tactics_cache = null
 	fast.complete()
 	plain.complete()
 	var per_target: Dictionary = fast.options()["per_target"]
 	t.require(per_target.size() == 2, "set-up: two hostiles are analysed (%d)" % per_target.size())
 	t.require(
-		(Builder.builder_of(fast).ctx as Dictionary).has("tactics_cache")
-			and not (Builder.builder_of(plain).ctx as Dictionary).has("tactics_cache"),
+		fast.context().caches.tactics_cache != null
+			and plain.context().caches.tactics_cache == null,
 		"set-up: one snapshot reuses geometry and the other does not",
 	)
 	t.expect_eq(fast.options(), plain.options(), "the completed options equal the plain ones")
@@ -135,16 +135,16 @@ func _order(snap: Snapshot) -> Dictionary:
 ## Whether the snapshot ring `_self_combat_spots` equals the standalone `combat_spots` (the
 ## reference that sorts nearest-first) for each hostile and both ring radii, twice over so the
 ## second read of a cached ring is covered.
-func _rings_match_combat_spots(tactics: RefCounted, ctx: Dictionary, hostiles: Array) -> bool:
+func _rings_match_plain(tactics: RefCounted, ctx: DecisionContext, hostiles: Array) -> bool:
 	for _pass in 2:
 		for target in hostiles:
 			for radius in [tactics.combat_ring_radius, tactics.combat_ring_radius * 2.0]:
-				var ex: Array = ctx["exclude"] + tactics.body_rid(target)
+				var ex: Array = ctx.exclude + tactics.body_rid(target)
 				var ring: Dictionary = tactics.fire_spots._self_combat_spots(
 					tactics, ctx, target, ex, radius
 				)
 				var plain: Dictionary = tactics.combat_spots(
-					ctx["space"], ctx["self_pos"], target, ex, radius
+					ctx.space, ctx.self_pos, target, ex, radius
 				)
 				if ring != plain:
 					return false
@@ -152,10 +152,12 @@ func _rings_match_combat_spots(tactics: RefCounted, ctx: Dictionary, hostiles: A
 
 
 ## The per-target combat groups one frozen snapshot computes for both hostiles.
-func _two_target_snapshot(tactics: RefCounted, ctx: Dictionary, hostiles: Array) -> Dictionary:
+func _two_target_snapshot(
+	tactics: RefCounted, ctx: DecisionContext, hostiles: Array
+) -> Dictionary:
 	var out := {}
 	for target in hostiles:
-		var front: float = ctx["fronts"][target["id"]]
+		var front: float = ctx.fronts[target["id"]]
 		out[target["id"]] = {
 			"fire": tactics.fire_spots.fire_positions(tactics, ctx, target),
 			"flanks": tactics.flank_sides(ctx, target, front),
@@ -165,22 +167,12 @@ func _two_target_snapshot(tactics: RefCounted, ctx: Dictionary, hostiles: Array)
 
 
 ## A district-like frozen context: two known hostiles, their fronts and the NPC's planning map.
-func _context(t: TestContext, hostiles: Array) -> Dictionary:
-	var npc := t.actor(&"npc")
-	var fronts := {}
+func _context(t: TestContext, hostiles: Array) -> DecisionContext:
+	var ctx := Contexts.at(t.actor(&"npc"))
+	ctx.hostiles = hostiles
 	for h in hostiles:
-		fronts[h["id"]] = (npc.global_position - (h["pos"] as Vector2)).angle()
-	return {
-		"space": TwinSpace.space_of(npc),
-		"map": NavWorld.map_of(npc),
-		"self_pos": npc.global_position,
-		"exclude": SightRay.exclude_of(npc),
-		"hostiles": hostiles,
-		"allies": [],
-		"callouts": [],
-		"fronts": fronts,
-		"covered_from": {},
-	}
+		ctx.fronts[h["id"]] = (ctx.self_pos - (h["pos"] as Vector2)).angle()
+	return ctx
 
 
 ## Tuning representative of a combat snapshot, shared by the cached and plain computations.
