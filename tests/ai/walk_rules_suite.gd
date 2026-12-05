@@ -212,10 +212,11 @@ func test_the_entry_guard_reads_the_walks_it_covers() -> void:
 	})
 
 
-func test_the_entry_guard_reads_no_walk_of_an_interaction_in_reach() -> void:
+func test_the_entry_guard_reads_no_walk_of_an_interaction_off_its_walk() -> void:
 	_expect(false, _guard_reads, {
 		"interact in reach": func(b): Probe.interact(b, &"in_reach"),
 		"interact using": func(b): Probe.interact(b, &"using"),
+		"interact, its object gone": func(b): Probe.interact(b, &"gone"),
 	})
 
 
