@@ -5,9 +5,12 @@ class_name DistrictLoading
 ## every crossing and landing and every lot mouth, and may reach into the junction approach. Where
 ## that side of its road parks nothing the side is parked for it, as a kerb extension the zone is
 ## notched into, and a block without the room beside its door grows along that street until a zone
-## fits. Nothing here draws.
+## fits. Its paint (`paint`: a yellow outline and the `WORD`) is data on the floors it lies on:
+## nothing here draws.
 
 const KIND := "loading"
+## The word painted in every zone.
+const WORD := "LOADING"
 ## A block without room for its zone grows its track along its front street by this much (px) at a
 ## time. Each step adds as much curb beside its door, so a zone fits after a few.
 const GROWTH := 40.0
@@ -26,12 +29,14 @@ static func sided(curbs: Dictionary, blocks: Array) -> Dictionary:
 	return out
 
 
-## The zones of the `blocks` placed in `grid` (`{ across, down, lots }`): `{ zones, bands, short }`.
-## `zones` are `{ rect, center, facing, angle, corners, variant, kind "loading", block, road }`
-## (a curb bay's record), block by block, `bands` the door band of each, and `short` the blocks
-## that have no room for theirs; all in the layout's frame.
+## The zones of the `blocks` placed in `grid` (`{ across, down, lots }`):
+## `{ zones, bands, outlines, short }`. `zones` are
+## `{ rect, center, facing, angle, corners, variant, kind "loading", block, road }`
+## (a curb bay's record), block by block, `bands` the door band of each, `outlines` the painted
+## lines of each (`_outline`) and `short` the blocks that have no room for theirs; all in the
+## layout's frame.
 static func place(grid: Dictionary, blocks: Array) -> Dictionary:
-	var out := { "zones": [], "bands": [], "short": [] }
+	var out := { "zones": [], "bands": [], "outlines": [], "short": [] }
 	var served := _served(blocks)
 	if served.is_empty():
 		return out
@@ -46,7 +51,54 @@ static func place(grid: Dictionary, blocks: Array) -> Dictionary:
 		var to: float = from + WorldGenCurbConfig.loading_length
 		out["zones"].append(_zone(side, from, to))
 		out["bands"].append(DistrictCurbs.band_rect(side, from, to))
+		out["outlines"].append(_outline(side, from, to))
 	return out
+
+
+## Put the paint of the zones `placed` (`place`) on the floors `tiles` of the layout: each floor of
+## parked asphalt a zone lies on gets `zone_paint`, `{ lines, words }`: the lines of the outlines
+## that cross it, and, on the floor that holds most of a zone and so its middle, the zone's word
+## `{ at, text, facing }`, laid whole whether or not the floor ends under it.
+static func paint(placed: Dictionary, tiles: Array) -> void:
+	for i in placed["zones"].size():
+		var zone: Dictionary = placed["zones"][i]
+		var rect: Rect2 = zone["rect"]
+		var most := {}
+		for tile: Dictionary in tiles:
+			if tile["role"] != "curb_lane" or not rect.intersects(tile["rect"]):
+				continue
+			_paint_of(tile)["lines"].append_array(
+				placed["outlines"][i].filter(
+					func(line: Rect2) -> bool: return line.intersects(tile["rect"]),
+				),
+			)
+			if most.is_empty() or _shared(rect, tile) > _shared(rect, most):
+				most = tile
+		if not most.is_empty():
+			_paint_of(most)["words"].append(
+				{ "at": zone["center"], "text": WORD, "facing": zone["facing"] },
+			)
+
+
+## The `zone_paint` of the floor `tile`, made if it has none.
+static func _paint_of(tile: Dictionary) -> Dictionary:
+	return tile.get_or_add("zone_paint", { "lines": [], "words": [] })
+
+
+## The area of `rect` on the floor `tile`.
+static func _shared(rect: Rect2, tile: Dictionary) -> float:
+	return rect.intersection(tile["rect"]).get_area()
+
+
+## The lines painted round the zone from `from` to `to` along `side`, `line_width` wide and inside
+## it: one across the lane at each end and one along its road side; none along its curb.
+static func _outline(side: Dictionary, from: float, to: float) -> Array[Rect2]:
+	var wide := WorldGenCurbConfig.line_width
+	return [
+		DistrictCurbs.lane_rect(side, from, from + wide),
+		DistrictCurbs.lane_rect(side, to - wide, to),
+		DistrictCurbs.road_line(side, from, to),
+	]
 
 
 ## Grow each of the `short` blocks of `blocks` placed in `grid` along its front street: its track

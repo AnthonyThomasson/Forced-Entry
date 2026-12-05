@@ -175,7 +175,7 @@ static func requests() -> Array:
 ## `SharedTextures`' requests for the district's streets: its decals at each width a road tile can
 ## be, with its crossing and glyph lengths: each distinct config width of `WorldGenDistrictConfig`
 ## and, with curbside parking on, the driving width of a road with parking, plus the crossing over a
-## parking lane.
+## parking lane; with loading zones on, their word besides.
 static func street_requests() -> Array:
 	var widths: Array = []
 	for width: float in (
@@ -184,12 +184,19 @@ static func street_requests() -> Array:
 		if not widths.has(width):
 			widths.append(width)
 	var lanes: Array = []
+	var words: Array = []
 	if WorldGenCurbConfig.enabled:
 		if not widths.has(WorldGenCurbConfig.driving_width):
 			widths.append(WorldGenCurbConfig.driving_width)
 		lanes.append(WorldGenCurbConfig.lane)
+		if WorldGenCurbConfig.loading:
+			words.append(DistrictLoading.WORD)
 	return SharedTextures.requests(
-		widths, WorldGenDistrictConfig.crossing_reach, WorldGenDistrictConfig.glyph_length, lanes
+		widths,
+		WorldGenDistrictConfig.crossing_reach,
+		WorldGenDistrictConfig.glyph_length,
+		lanes,
+		words,
 	)
 
 

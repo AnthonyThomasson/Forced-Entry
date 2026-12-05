@@ -3,7 +3,7 @@ class_name DistrictStreets
 ## roads between the junctions and the junctions themselves) are laid through FloorFactory from
 ## `GeneralCatalog.STREET`, as a lone house's street ring is: no sound surface, on the street light
 ## layer, one tile grid shared so slab joints meet. Each carries its marks (seeded per piece; a
-## lot's include its bay lines).
+## lot's include its bay lines, a parked side's its curb bays' and loading zones' paint).
 
 ## What a sidewalk is strewn with, `[catalogue key, weight]`.
 const CLUTTER := [
@@ -43,6 +43,8 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			definition["marks"]["bays"] = _bays(piece, layout["lots"], district_seed)
 		elif piece.has("lines"):
 			definition["marks"]["bays"] = _curb_bays(piece, district_seed)
+		if piece.has("zone_paint"):
+			definition["marks"]["zones"] = _zone_paint(piece)
 		definition["tile_from"] = origin
 		var node := FloorFactory.spawn(
 			rect,
@@ -146,6 +148,14 @@ static func _curb_bays(piece: Dictionary, district_seed: int) -> Dictionary:
 		"seed": hash([district_seed, "bays", "curb", piece["slot"]]),
 		"origin": rect.position,
 	}
+
+
+## The loading zones' paint on the floor `piece` (`marks.zones`, interface 2): its `zone_paint` and
+## the floor's corner in its frame.
+static func _zone_paint(piece: Dictionary) -> Dictionary:
+	var out: Dictionary = (piece["zone_paint"] as Dictionary).duplicate(true)
+	out["origin"] = (piece["rect"] as Rect2).position
+	return out
 
 
 ## The street lamps along the four sides of every block's sidewalk (StreetLamps, every other one a

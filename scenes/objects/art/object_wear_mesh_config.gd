@@ -19,14 +19,16 @@ static var wall_mark_height_default: float = 16.0
 static var wall_mark_at_default: float = 48.0
 ## The layers decals take (`MeshNodes.decal`'s `layer`, `MeshKitConfig.decal_layer_step` px each),
 ## the order the 2D layer draws them in: a worn slab under a chip, both under the other marks, a
-## lane glyph over those, a floor stencil over the floor's wear. Any domain's decal that lies on
-## these surfaces takes one of them (a stencil: `tier_stencil`); a wall's marks are on the face,
-## their own surface, at `tier_slab`.
+## lane glyph or a word along a lane over those, a floor stencil over the floor's wear. Any domain's
+## decal that lies on these surfaces takes one of them (a stencil: `tier_stencil`); a wall's marks
+## are on the face, their own surface, at `tier_slab`.
 static var tier_slab: float = 0.0
 static var tier_mark: float = 2.0
 static var tier_stencil: float = 4.0
 ## The tier of a street mark by its kind; a kind not named is a `tier_mark`.
-static var kind_tier: Dictionary = { &"slab": 0.0, &"chip": 1.0, &"glyph": 3.0 }
+static var kind_tier: Dictionary = {
+	&"slab": 0.0, &"chip": 1.0, &"glyph": 3.0, &"word": 3.0,
+}
 ## Marks of one tier overlap (two cracks, a stain on a patch) and the 2D layer draws them in order.
 ## Mark `i` of `n` in a surface's draw order lies `order_fraction * i / n` of a tier higher than
 ## its tier, so no two share a depth and, the fraction being under one, a tier never reaches the

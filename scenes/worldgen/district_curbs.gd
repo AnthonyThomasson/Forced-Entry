@@ -555,7 +555,7 @@ static func corners_of(rect: Rect2, toward: Vector2) -> PackedVector2Array:
 
 
 ## The paint of group `group` of `side`: a line across the lane at each end of every bay (not at the
-## ends of a `notch`, which its curbs close) and one along its road side.
+## ends of a `notch`, which its curbs close) and one along its road side (`road_line`).
 static func _lines(side: Dictionary, group: Dictionary, notch: bool) -> Array[Rect2]:
 	var wide := WorldGenCurbConfig.line_width
 	var at: float = group["from"]
@@ -567,17 +567,23 @@ static func _lines(side: Dictionary, group: Dictionary, notch: bool) -> Array[Re
 	for i in ends.size():
 		if not (notch and (i == 0 or i == ends.size() - 1)):
 			lines.append(lane_rect(side, ends[i] - wide * 0.5, ends[i] + wide * 0.5))
-	var lane := lane_rect(side, group["from"], group["to"])
+	lines.append(road_line(side, group["from"], group["to"]))
+	return lines
+
+
+## The painted line along the road side of the parked side's lane from `a` to `b` along it,
+## `line_width` wide, inside the lane.
+static func road_line(side: Dictionary, a: float, b: float) -> Rect2:
+	var wide := WorldGenCurbConfig.line_width
+	var lane := lane_rect(side, a, b)
 	var toward: Vector2 = side["toward"]
 	# The road lies at the lower coordinates of the lane when the lane lies toward DOWN or RIGHT.
 	var road_low: bool = toward.x + toward.y > 0.0
 	if side["horizontal"]:
 		var y := lane.position.y if road_low else lane.end.y - wide
-		lines.append(Rect2(lane.position.x, y, lane.size.x, wide))
-	else:
-		var x := lane.position.x if road_low else lane.end.x - wide
-		lines.append(Rect2(x, lane.position.y, wide, lane.size.y))
-	return lines
+		return Rect2(lane.position.x, y, lane.size.x, wide)
+	var x := lane.position.x if road_low else lane.end.x - wide
+	return Rect2(x, lane.position.y, wide, lane.size.y)
 
 
 ## The floors of one parked `side` (`side_of`, its `pick`, `zones` and along-`span`: `x` start, `y`

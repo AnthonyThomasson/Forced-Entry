@@ -27,6 +27,7 @@ func configure(s: TestSetup) -> void:
 		WorldGenDistrictConfig, &"road_widths_down", WorldGenDistrictConfig.road_widths_down
 	)
 	s.set_static(WorldGenCurbConfig, &"enabled", WorldGenCurbConfig.enabled)
+	s.set_static(WorldGenCurbConfig, &"loading", WorldGenCurbConfig.loading)
 
 
 func run(t: TestContext) -> void:
@@ -57,6 +58,7 @@ func run(t: TestContext) -> void:
 		)
 	_district_asks_only_warm_keys(t)
 	_every_road_width_is_warmed(t)
+	_loading_words_are_warmed(t)
 
 
 ## Paint every request synchronously, retain its pixels and remove exactly its cache key.
@@ -84,7 +86,7 @@ func _render(request: Dictionary) -> Texture2D:
 
 
 ## A district built after the warm paints none of the fixed shared art itself: its crossings, shell
-## decor, awnings and signs over a door are all keys the warm already cached.
+## decor, awnings, signs over a door and loading zones' words are all keys the warm already cached.
 func _district_asks_only_warm_keys(t: TestContext) -> void:
 	var cache: Dictionary = PixelArt._cache
 	var warm_keys := cache.keys()
@@ -96,11 +98,12 @@ func _district_asks_only_warm_keys(t: TestContext) -> void:
 	t.check(painted.is_empty(), "the district painted shared art the warm lacks: %s" % [painted])
 
 
-## Whether `key` is a texture the warm covers exactly: a crossing, a shell decoration
-## or an awning or sign hung over a door (a podium segment or a road glyph depends on the
-## seed, so only some are warm).
+## Whether `key` is a texture the warm covers exactly: a crossing, a loading zone's word, a shell
+## decoration or an awning or sign hung over a door (a podium segment or a road glyph depends on
+## the seed, so only some are warm).
 func _fixed_shared(key: String) -> bool:
 	return (key.contains("crossing_painter") or key.contains("shell_decor_painter")
+			or key.contains("road_text_painter")
 			or (key.contains("awning_painter") and key.contains("overhang")))
 
 
@@ -142,6 +145,44 @@ func _curbside_widths_are_warmed(t: TestContext) -> void:
 		glyphs == [Vector2(80, 124), Vector2(130, 124)],
 		"a lane glyph for the street and the driving lanes only: %s" % [glyphs],
 	)
+
+
+## With loading zones on, the word LOADING is warmed for every way a lane faces, in every detail
+## variant: 246 x 42 px (seven letters of the pixel font, 6 px a font pixel) reading along x, turned
+## along y. With them off, or curbside parking off, no word is.
+func _loading_words_are_warmed(t: TestContext) -> void:
+	WorldGenCurbConfig.enabled = true
+	WorldGenCurbConfig.loading = true
+	var words := DistrictPrewarm.requests().filter(
+		func(request: Dictionary) -> bool:
+			var painter: Script = request["painter"]
+			return painter.resource_path.get_file() == "road_text_painter.gd",
+	)
+	var asked := {}
+	for request: Dictionary in words:
+		t.expect_eq(request["opts"].get("text"), "LOADING", "the word warmed")
+		var way := [request["facing"], request["size"], request["opts"].get("v")]
+		asked[way] = true
+	var want := {}
+	for v in 8:
+		want[[Vector2.UP, Vector2(246, 42), v]] = true
+		want[[Vector2.DOWN, Vector2(246, 42), v]] = true
+		want[[Vector2.LEFT, Vector2(42, 246), v]] = true
+		want[[Vector2.RIGHT, Vector2(42, 246), v]] = true
+	t.check(
+		words.size() == 32 and asked.has_all(want.keys()),
+		"the word for every facing and variant: %d requests, %s" % [words.size(), asked.keys()],
+	)
+	WorldGenCurbConfig.loading = false
+	_no_word_is_warmed(t, "loading zones off")
+	WorldGenCurbConfig.loading = true
+	WorldGenCurbConfig.enabled = false
+	_no_word_is_warmed(t, "curbside parking off")
+
+
+func _no_word_is_warmed(t: TestContext, off: String) -> void:
+	var left := _counts_by_size(DistrictPrewarm.requests(), "road_text_painter")
+	t.check(left.is_empty(), "%s, yet words are warmed: %s" % [off, left])
 
 
 ## How many of `requests` the painter file `painter` paints at each size.

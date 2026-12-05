@@ -60,8 +60,9 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##            `role` `kerb`, `block` the block it borders, curbs on the sides that face asphalt, a
 ##            crossing entry at each junction end) with asphalt notches in it (`kind` `street`,
 ##            `role` `curb_lane`, `notch`, `faces` the side of its block's pavement it lies
-##            against). A floor that has curb bays carries `lines`, their paint. A road tile also
-##            carries `along_x`, whether its road runs along x: a wide road's tile may be wider
+##            against). A floor that has curb bays carries `lines`, their paint, and one a loading
+##            zone lies on `zone_paint`, `{ lines, words }` (`DistrictLoading.paint`). A road tile
+##            also carries `along_x`, whether its road runs along x: a wide road's tile may be wider
 ##            than long, so its shape does not say. `mark_key` seeds the floor's marks: its index
 ##            in the district without lots, so a lot reseeds no other floor (`_plain_keys`).
 ##   landings: the rects no lamp or clutter may stand in: each crossing and the sidewalk at both
@@ -100,6 +101,7 @@ static func compute(district_seed: int, force_plan: String) -> Dictionary:
 	var parking := DistrictCurbs.plan(district_seed, grid, blocks, loading["zones"])
 	var pieces := _streets(across, down, grid["lots"], parking["runs"])
 	var tiles := _tiles(pieces, blocks, district_seed, _plain_keys(district_seed, blocks))
+	DistrictLoading.paint(loading, tiles)
 	return {
 		"blocks": blocks,
 		"lots": grid["lots"],
