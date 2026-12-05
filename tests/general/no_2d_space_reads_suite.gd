@@ -111,7 +111,9 @@ func test_the_ai_and_the_view_hold_no_rid() -> void:
 
 func test_the_walker_is_a_3d_body() -> void:
 	var code := "\n".join(_code_lines(WALKER))
-	assert_bool(code.contains("extends CharacterBody3D")).is_true()
+	assert_bool(code.contains("extends WalkerBody")).is_true()
+	var base := "\n".join(_code_lines("res://scenes/general/walker_body.gd"))
+	assert_bool(base.contains("extends CharacterBody3D")).is_true()
 
 
 ## The dodges the scan must catch: each line is code that reads or moves a 2D body or space.

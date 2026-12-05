@@ -19,7 +19,7 @@ its chips and sparks are styled as.
   (`door_swing.gd`: the angle, the turn's sign, the eased or steady turn toward a target) and `door.push` (`door_push.gd`: the spin a
   walker's shove gives an ajar leaf). The door draws nothing: its 3D mesh (`art/door_mesh.gd`, `structure-meshes.md`) shows it, reading `door.look`, `door.angle()` and `door.leaf_pose`.
 - **A swing** (`_physics_process`) asks the twin 3D space for the angle one step on first (a shape query of the leaf `probe_inset` slimmer all
-  round, 84 px high, in the door's own twin space; the leaf is led by its `DoorBody`, an `AnimatableBody3D` that `drive(pose)` turns and that writes the 2D `Door`): anything solid that is not a character stops it where it is; a character is moved straight away from the leaf by what clears
+  round, 84 px high, in the door's own twin space; the leaf is led by its `DoorBody`, a General `DrivenBody` that `drive(pose)` turns and that writes the 2D `Door`): anything solid that is not a character stops it where it is; a character is moved straight away from the leaf by what clears
   it (`_nudged`, no faster than `nudge_speed`), and one that cannot be moved (a wall, furniture or another body behind it, or the leaf
   outrunning the nudge) stops it too. The opener is nudged like anyone (`tests/objects/door_nudges_test.gd`,
   `tests/objects/door_nudge_speed_test.gd`).

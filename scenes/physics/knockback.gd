@@ -24,6 +24,6 @@ static func push(
 ) -> void:
 	var lead := TwinSpace.leader_of(body)
 	if lead != null:
-		lead.call(&"push", impulse, at, height)
+		lead.push(impulse, at, height)
 	else:
 		body.call(&"apply_impulse", impulse, at)

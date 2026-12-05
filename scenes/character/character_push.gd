@@ -27,7 +27,7 @@ static func shove(
 	var height := contact.z
 	var lead := TwinSpace.leader_of(piece)
 	if lead != null and height >= 0.0:
-		height = minf(height, float(lead.call(&"centre_height")))
+		height = minf(height, lead.centre_height())
 	if lead != null:
 		impulse = minf(impulse, _carried(piece, lead, dir, at, speed))
 	Knockback.push(piece, dir * impulse, at, height)
@@ -37,12 +37,12 @@ static func shove(
 ## (the body `lead` leads) from being driven faster along `dir` than `speed` x
 ## `CharacterPushConfig.carry_factor`.
 static func _carried(
-	piece: Object, lead: Object, dir: Vector2, at: Vector2, speed: float,
+	piece: Object, lead: LedBody, dir: Vector2, at: Vector2, speed: float,
 ) -> float:
 	# a piece led by a free 3D body: its velocity and its turn about up, as that body has them
-	var velocity: Vector2 = lead.call(&"plan_velocity")
-	var spin: float = lead.call(&"plan_spin")
-	var inverse_inertia: float = lead.call(&"inverse_yaw_inertia")
+	var velocity := lead.plan_velocity()
+	var spin := lead.plan_spin()
+	var inverse_inertia := lead.inverse_yaw_inertia()
 	var contact_velocity: Vector2 = velocity + Vector2(-at.y, at.x) * spin
 	var gap := maxf(speed * CharacterPushConfig.carry_factor - contact_velocity.dot(dir), 0.0)
 	# How fast one unit of impulse at `at` moves that point along `dir`: the slide plus the turn it

@@ -63,7 +63,7 @@ func share_space(body: Object, shared: bool) -> void:
 ## a piece pressed against one) goes through `_strike_pile`, and a dead body is rolled over. A
 ## parked vehicle (asleep) meets nothing new.
 func read() -> void:
-	var lead := TwinSpace.leader_of(vehicle)
+	var lead := TwinSpace.leader_of(vehicle) as VehicleBody
 	if lead == null or lead.sleeping:
 		_touching = {}
 		return
@@ -92,7 +92,7 @@ func remember(state: PhysicsDirectBodyState3D) -> void:
 ## along `normal`, out of the vehicle into the body; `new` when it was not touching last step).
 ## Marks each body met in `touching` (instance id -> true). A body the vehicle has a collision
 ## exception with (a character getting in or out, a corpse) is not touched.
-func _strongest_contacts(lead: RigidBody3D, touching: Dictionary) -> Array:
+func _strongest_contacts(lead: VehicleBody, touching: Dictionary) -> Array:
 	var space := lead.get_world_3d().direct_space_state
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.collision_mask = (
@@ -123,7 +123,7 @@ func _strongest_contacts(lead: RigidBody3D, touching: Dictionary) -> Array:
 ## it) and each hit's owner (collider rid -> its instance id, or 0 for anything
 ## else).
 func _hits(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3D,
-		lead: RigidBody3D) -> Dictionary:
+		lead: VehicleBody) -> Dictionary:
 	var bodies := {}
 	var rids := {}
 	var exclude: Array[RID] = [lead.get_rid()]
@@ -201,7 +201,7 @@ func _nearer_the_vehicle(a: Node2D, b: Node2D) -> bool:
 ## Meet the body of contact `hit` (one of `_strongest_contacts`): roll over a dead body, strike a
 ## pile with a living character in it, else post a crash for a new impact. The pile's members go
 ## into `done`, so none of them is met again this step.
-func _meet(lead: RigidBody3D, hit: Dictionary, done: Dictionary) -> void:
+func _meet(lead: VehicleBody, hit: Dictionary, done: Dictionary) -> void:
 	var body: Node = hit["body"]
 	var character := _is_character(body)
 	var living: bool = character and not body.health.is_dead
@@ -242,7 +242,7 @@ func _strike_piece(hit: Dictionary) -> void:
 
 ## A dead body is rolled over: the vehicle keeps its speed along the contact `hit` and stops
 ## colliding with it.
-func _roll_over(lead: RigidBody3D, hit: Dictionary) -> void:
+func _roll_over(lead: VehicleBody, hit: Dictionary) -> void:
 	var normal: Vector2 = hit["normal"]
 	_keep_along(lead, normal, _last_velocity.dot(normal))
 	_struck.append({
@@ -257,11 +257,11 @@ func _roll_over(lead: RigidBody3D, hit: Dictionary) -> void:
 ## as it is: the physics engine's stop on a character is undone this way. Written only when it
 ## changes the velocity: a write wakes the body, and a stopped vehicle with a person against it is
 ## asked every frame.
-func _keep_along(lead: RigidBody3D, normal: Vector2, along: float) -> void:
-	var now: Vector2 = lead.call(&"plan_velocity")
+func _keep_along(lead: VehicleBody, normal: Vector2, along: float) -> void:
+	var now := lead.plan_velocity()
 	var kept := now + normal * (along - now.dot(normal))
 	if not kept.is_equal_approx(now):
-		lead.call(&"set_plan_velocity", kept)
+		lead.set_plan_velocity(kept)
 
 
 ## Post a crash at contact `hit` against `against` (its surface's material, `""` for a wall or none)
@@ -283,7 +283,7 @@ func _post_crash(hit: Dictionary, against: Node, closing: float) -> void:
 ## each member is shoved up to the pile's new speed. Pinned against a wall (or anything else not
 ## pushable), the vehicle stops as on a wall and posts a crash. Each living character newly in the
 ## pile is hurt (`_harm_pile`).
-func _strike_pile(lead: RigidBody3D, hit: Dictionary, pile: Dictionary) -> void:
+func _strike_pile(lead: VehicleBody, hit: Dictionary, pile: Dictionary) -> void:
 	var normal: Vector2 = hit["normal"]
 	var members: Array = pile["members"]
 	# How fast the pile moves along the contact: its slowest member, each at its own velocity (a
@@ -314,7 +314,7 @@ func _strike_pile(lead: RigidBody3D, hit: Dictionary, pile: Dictionary) -> void:
 ## the character's bounce `harm_bounce` on a first touch by a character, the vehicle's own `bounce`
 ## by a piece, none while it keeps pushing. The vehicle keeps what the pile does not take, and each
 ## member slower than the pile's new speed is queued a shove up to it.
-func _shove_pile(lead: RigidBody3D, hit: Dictionary, members: Array, closing: float,
+func _shove_pile(lead: VehicleBody, hit: Dictionary, members: Array, closing: float,
 		pile_speed: float) -> void:
 	var normal: Vector2 = hit["normal"]
 	var pile_mass := 0.0
@@ -383,7 +383,7 @@ static func _along(member: Dictionary, normal: Vector2) -> float:
 	if member["character"]:
 		velocity = body.movement.velocity
 	elif _is_led(body):
-		velocity = TwinSpace.leader_of(body).call(&"plan_velocity")
+		velocity = TwinSpace.leader_of(body).plan_velocity()
 	else:
 		velocity = body.linear_velocity
 	return velocity.dot(normal)
@@ -604,7 +604,7 @@ static func _velocity_of(body: Node, fresh: bool) -> Vector2:
 		return Vector2.ZERO
 	var lead := TwinSpace.leader_of(body)
 	if lead != null:
-		return lead.call(&"plan_velocity")
+		return lead.plan_velocity()
 	return Vector2.ZERO
 
 

@@ -1,5 +1,5 @@
 class_name CharacterTwin
-extends CharacterBody3D
+extends WalkerBody
 ## Character domain, the 3D body of a character in the twin space (`TwinSpace`, interface 29): an
 ## upright cylinder on `PhysicsLayers.TWIN_CHARACTER`, the radius of the body's circle and the real
 ## height of the posture it is in (`BodyHeights`: standing the stature, ducked the duck, a ducked

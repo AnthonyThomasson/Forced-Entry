@@ -76,10 +76,10 @@ func test_a_tall_led_body_reaches_the_view_by_its_height() -> void:
 	watch.detach()
 
 
-## What `TwinSpace.leader_of` takes for a free 3D body: a `RigidBody3D` with a `push`.
+## What `TwinSpace.leader_of` takes for a free 3D body: a `LedBody`.
 class LedTwin:
-	extends RigidBody3D
+	extends LedBody
 
 
-	func push(_impulse: Vector2, _at: Vector2, _height: float) -> void:
+	func push(_impulse: Vector2, _at: Vector2 = Vector2.ZERO, _height: float = -1.0) -> void:
 		pass

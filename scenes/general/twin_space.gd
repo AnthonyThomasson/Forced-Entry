@@ -4,9 +4,9 @@ extends SubViewport
 ## interface 29): the 3D physics space of the simulation (which has no 2D physics), holding a 3D
 ## twin of each solid plan handle, the sim's 2D node (walls, floors, furniture, doors, vehicles,
 ## characters), each with a real height, kept in step with its plan handle every physics frame, or
-## leading it: a free piece and a character are 3D bodies that move and write their handle (the
-## footprint); a door and a vehicle drive theirs, a wall is written once. Bullets, sight lines and
-## sweeps read the twins.
+## leading it: a free piece, a vehicle and a character are 3D bodies that move and write their
+## handle (the footprint); a standing door's leaf is driven, a wall is written once. Bullets, sight
+## lines and sweeps read the twins.
 ##
 ## **Where it lives.** The twins are children of this node, a `SubViewport` (never drawn) with a
 ## `World3D` of its own: the 3D counterpart of the `World2D` the sim's nodes stand in, so it exists
@@ -26,17 +26,19 @@ extends SubViewport
 ## body that leads) is written again when a script moves its handle: a twin is followed by what its
 ## body is, not by what the twin is, and a static body keeps Jolt's step free of one more
 ## always-active body. A house door is led from 3D (a `DoorBody` its swing turns writes the 2D
-## door); a door that falls is given a fresh twin, a free body, by `retwin`. A twin node may have
-## `twin_update(body: Node2D) -> void`, run each frame after it has followed (a character's cylinder
-## follows its posture). A body is found when it is in the tree under the root `watch` was given (a
-## member of `BODIES`, and each node of a group `track_group` names, a floor having no body), on the
-## next update after it entered, once its own `_ready` has built its collision shapes; a body that
-## leaves the tree loses its twin.
+## door); a door that falls is given a fresh twin, a free body, by `retwin`. The twin's base says
+## what it is: a `LedBody` leads, a `WalkerBody` walks, a `DrivenBody` is driven, any other is
+## placed. A `LedBody` and a `WalkerBody` have `twin_update(footprint: Node2D)`: a `LedBody`'s runs
+## when its pose is written or a script's move is adopted, a `WalkerBody`'s each frame after
+## `follow` (a character's cylinder follows its posture). A body is found when it is in the tree
+## under the root `watch` was given (a member of `BODIES`, and each node of a group `track_group`
+## names, a floor having no body), on the next update after it entered, once its own `_ready` has
+## built its collision shapes; a body that leaves the tree loses its twin.
 ##
 ## **The update rule.** Once per physics frame, before every body's own `_physics_process` (priority
-## `PRIORITY`), a body a `RigidBody3D` leads (a free piece, a fallen door, a vehicle) is written
+## `PRIORITY`), a body a `LedBody` leads (a free piece, a fallen door, a vehicle) is written
 ## from the 3D pose **only when it changed**. A character is not written here: its walk writes its
-## handle, and the update calls `CharacterTwin.follow` (which takes up a script's move), then its
+## handle, and the update calls `WalkerBody.follow` (which takes up a script's move), then its
 ## `twin_update`. A sleeping `RigidBody3D` is read once more as it falls asleep and then
 ## parked off the list until its `sleeping_state_changed` says it woke, with a slow look
 ## (`PARK_SPREAD` frames round) for the script that moves a sleeping body without waking it; a
@@ -64,13 +66,15 @@ signal twinned(body: Node2D, twin: Node3D)
 ## A body (or a member of a tracked group) was looked at and no builder gave it a twin (a rug or a
 ## mat: a non-solid piece, which never moves): what Art's `MeshCarrier` places its mesh for, once.
 signal untwinned(body: Node2D)
+## An update twinned what had joined: every twin of that batch is in the space, `bodies` the ones of
+## it that have one, in the batch's order (not said for a `retwin`). What a domain that
+## must see the whole batch standing acts on (Objects settles its pieces clear: `ObjectTwins`).
+signal batch_twinned(bodies: Array[Node2D])
 
 ## The physics priority of the update: before every body's own `_physics_process` (a vehicle's is
 ## -1), so the frame's scripts, a bullet's among them, read twins that stand where the physics step
 ## left the 2D bodies.
 const PRIORITY := -100
-## Overlaps a piece placed over a body is moved clear of, read at once (`_clear_pieces_from`).
-const CLEAR_HITS := 8
 ## The squared size of a rotation's twist about up (its `y` and `w` parts) under which a piece is
 ## taken to lie on its back, with no heading of its own to read.
 const NO_TWIST := 1.0e-4
@@ -112,9 +116,8 @@ var _home: Viewport
 ## the script a member is of (a node that is not of it is not looked at when it enters the tree).
 var _groups: Dictionary = {}
 ## Body instance id -> its row `{ id, body, twin, last, last3, lead, frozen, asleep, parked, listed,
-## wake, update }`: `lead` the twin when it is a free 3D body that leads its 2D body
-## (furniture), `last3` the pose of it last read, `last` the 2D body's transform last written (or
-## read).
+## wake }`: `lead` the twin when it is a `LedBody` or a `WalkerBody` (else null), `last3` the twin's
+## pose last read, `last` the 2D body's transform last written (or read).
 var _rows: Dictionary = {}
 ## The rows that follow a moving body, swap-removed when a body leaves.
 var _moving: Array[Dictionary] = []
@@ -309,26 +312,23 @@ static func share_space(a: Object, b: Object, shared: bool) -> void:
 		first.remove_collision_exception_with(second)
 
 
-## The free 3D body that is the truth of the 2D `body` (furniture): its twin when that
-## is a `RigidBody3D` with a `push`, else null. A pusher shoves such a piece through it
+## The free 3D body that is the truth of the 2D `body` (furniture, a vehicle, a fallen door): its
+## twin when that is a `LedBody`, else null. A pusher shoves such a body through it
 ## (`Knockback.push`).
-static func leader_of(body: Object) -> RigidBody3D:
+static func leader_of(body: Object) -> LedBody:
 	if body == null or not is_instance_valid(body) or not body.has_meta(TWIN_META):
 		return null
 	var found: Variant = body.get_meta(TWIN_META)
-	if is_instance_valid(found) and found is RigidBody3D and (found as Object).has_method(&"push"):
-		return found
-	return null
+	return found if is_instance_valid(found) and found is LedBody else null
 
 
-## The 3D body that walks the 2D character `body` (a `CharacterBody3D`): its twin
-## when that is a `CharacterBody3D` with a `walk`, else null. The character moves it, and the 2D
-## body is written from it (interface 29).
-static func walker_of(body: Object) -> CharacterBody3D:
+## The 3D body that walks the 2D character `body`: its twin when that is a `WalkerBody`, else null.
+## The character moves it, and the 2D body is written from it (interface 29).
+static func walker_of(body: Object) -> WalkerBody:
 	if body == null or not is_instance_valid(body) or not body.has_meta(TWIN_META):
 		return null
 	var found: Variant = body.get_meta(TWIN_META)
-	return found if is_instance_valid(found) and found is CharacterBody3D else null
+	return found if is_instance_valid(found) and found is WalkerBody else null
 
 
 ## The plan velocity (px/s) the character `body` really covered last frame. A character is walked
@@ -337,14 +337,14 @@ static func walker_of(body: Object) -> CharacterBody3D:
 static func real_velocity_of(body: Object) -> Vector2:
 	var lead := walker_of(body)
 	if lead != null:
-		return lead.call(&"real_velocity")
+		return lead.real_velocity()
 	return Vector2.ZERO
 
 
-## The row's 3D rigid body whose sleep it follows, or null for a row that is never asleep.
+## The row's led body whose sleep it follows, or null for a row that is never asleep.
 func _sleeper(row: Dictionary) -> Variant:
 	var lead: Variant = row["lead"]
-	return lead if lead is RigidBody3D else null
+	return lead if lead is LedBody else null
 
 
 ## The 2D body the twin `collider` (a ray or shape result's `collider`) stands for, or null for
@@ -409,38 +409,11 @@ func _twin_pending() -> void:
 	for node: Variant in batch:
 		if is_instance_valid(node) and (node as Node).is_inside_tree() and _is_candidate(node):
 			_twin(node as Node2D)
-	# a free piece that was placed overlapping a wall or another piece, or that a body spawned on,
-	# is moved clear of it, as the 2D engine moved a rigid body clear in its first step, now every
-	# twin of the batch is in the space
+	var twinned_now: Array[Node2D] = []
 	for node: Variant in batch:
-		if not is_instance_valid(node):
-			continue
-		var lead := leader_of(node as Object)
-		if lead != null and lead.has_method(&"settle_out"):
-			lead.call(&"settle_out")
-		else:
-			_clear_pieces_from(twin_for(node as Object))
-
-
-## Move every free piece that overlaps the new twin `twin` (a character's, a vehicle's) clear of it.
-func _clear_pieces_from(twin: Node3D) -> void:
-	var solid := twin as CollisionObject3D
-	var movers := PhysicsLayers.TWIN_VEHICLE | PhysicsLayers.TWIN_CHARACTER
-	if solid == null or (solid.collision_layer & movers) == 0:
-		return
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.collision_mask = PhysicsLayers.TWIN_WORLD
-	query.exclude = [solid.get_rid()]
-	for child in solid.get_children():
-		var holder := child as CollisionShape3D
-		if holder == null or holder.shape == null:
-			continue
-		query.shape = holder.shape
-		query.transform = holder.global_transform
-		for found: Dictionary in space().intersect_shape(query, CLEAR_HITS):
-			var piece := found["collider"] as Object
-			if piece is RigidBody3D and (piece as Object).has_method(&"settle_out"):
-				piece.call(&"settle_out")
+		if is_instance_valid(node) and twin_for(node) != null:
+			twinned_now.append(node)
+	batch_twinned.emit(twinned_now)
 
 
 ## The 2D bodies that have a twin now (what a late listener of `twinned` takes up).
@@ -503,32 +476,35 @@ func _twin(node: Node2D) -> void:
 	made.transform = PlanSpace.lift_transform(xf)
 	add_child(made)
 	made.force_update_transform()
-	# a 3D body that takes the 2D body over is the truth and the 2D body its footprint: a free piece
-	# (a `RigidBody3D`), a free door slab (the same) and a character (a `CharacterBody3D`, which
-	# also has `follow`); a standing door's `DoorBody` (an `AnimatableBody3D` without `follow`) is
-	# no lead: it is driven, and writes its 2D follower itself
-	var driven := made is AnimatableBody3D and not made.has_method(&"follow")
-	var lead: PhysicsBody3D = null
-	if made.has_method(&"take_over") and not driven:
-		lead = made as PhysicsBody3D
-	var row := _new_row(node, made, lead)
+	var row := _new_row(node, made)
 	_rows[id] = row
 	count += 1
 	node.tree_exiting.connect(_on_exiting.bind(node), CONNECT_ONE_SHOT)
-	if lead != null:
-		lead.take_over(node)
+	_hand_over(row, node, made)
+	twinned.emit(node, made)
+
+
+## Hand `node` to its twin `made`, by the twin's kind, and put its `row` where it is followed from:
+## a 3D body that takes the 2D body over is the truth and the 2D body its footprint (a `LedBody`:
+## a free piece, a fallen door, a vehicle; a `WalkerBody`: a character). A `DrivenBody` (a standing
+## door's leaf) is no lead: its own script turns it and writes the 2D follower in the one step, so
+## this space has nothing to follow. Any other twin is placed.
+func _hand_over(row: Dictionary, node: Node2D, made: Node3D) -> void:
+	if made is LedBody:
+		var led := made as LedBody
+		led.take_over(node)
 		row["last"] = node.global_transform
-		if lead is RigidBody3D:
-			row["wake"] = _on_sleeping.bind(row)
-			(lead as RigidBody3D).sleeping_state_changed.connect(row["wake"])
+		row["wake"] = _on_sleeping.bind(row)
+		led.sleeping_state_changed.connect(row["wake"])
 		_moving.append(row)
-	elif driven and made.has_method(&"take_over"):
-		# a kinematic leader (a standing door): its own script turns it and writes the 2D follower
-		# in the one step, so this space has nothing to follow
-		made.call(&"take_over", node)
+	elif made is WalkerBody:
+		(made as WalkerBody).take_over(node)
+		row["last"] = node.global_transform
+		_moving.append(row)
+	elif made is DrivenBody:
+		(made as DrivenBody).take_over(node)
 	else:
 		_follow_body(row, node)
-	twinned.emit(node, made)
 
 
 ## A handle that no 3D body leads or drives is written once, when twinned (a wall, a floor); a piece
@@ -542,20 +518,19 @@ func _follow_body(row: Dictionary, node: Node2D) -> void:
 		_parked.append(row)
 
 
-## The row of `node` and its twin `made` (a `lead`, when it is a free 3D body leading `node`).
-func _new_row(node: Node2D, made: Node3D, lead: PhysicsBody3D) -> Dictionary:
+## The row of `node` and its twin `made` (the row's `lead`, when it is a 3D body leading `node`).
+func _new_row(node: Node2D, made: Node3D) -> Dictionary:
 	var xf := node.global_transform
+	var lead: Node3D = made if made is LedBody or made is WalkerBody else null
 	return {
 		"id": node.get_instance_id(), "body": node, "twin": made, "last": xf,
 		"last3": made.global_transform, "lead": lead, "frozen": false, "asleep": false,
 		"parked": false, "listed": false, "wake": Callable(),
-		"update": Callable(made, &"twin_update") if made.has_method(&"twin_update") else Callable(),
 	}
 
 
-## Follow one moving row (the update rule): a changed transform is written; a rigid body that sleeps
-## is read once more as it falls asleep, then parked (false: it leaves the list). A rigid body's
-## twin has no hook, so one whose transform has not changed is done after that one comparison.
+## Follow one moving row (the update rule): a changed transform is written; a led body that sleeps
+## is read once more as it falls asleep, then parked (false: it leaves the list).
 func _follow(row: Dictionary) -> bool:
 	var body: Node2D = row["body"]
 	var rigid: Variant = _sleeper(row)
@@ -575,34 +550,26 @@ func _follow(row: Dictionary) -> bool:
 		_follow_lead(row)
 		return true
 	var xf := body.global_transform
-	var moved: bool = xf != row["last"]
-	if not moved and rigid != null:
-		return true
-	if moved:
+	if xf != row["last"]:
 		_write(row, xf)
-	var hook: Callable = row["update"]
-	if hook.is_valid():
-		hook.call(body)
 	return true
 
 
-## Follow a row whose twin is a free 3D body: the 2D body is its footprint, written from the 3D
-## pose when that changed; a 2D body a script has moved (its transform is no longer what was
-## written) sends the 3D body there instead (`_adopt`).
+## Follow a row whose twin leads its 2D body. A `LedBody`'s 2D body is its footprint, written from
+## the 3D pose when that changed; a 2D body a script has moved (its transform is no longer what was
+## written) sends the 3D body there instead (`_adopt`). A `WalkerBody` moves its own footprint (a
+## character's walk writes it): it is only told of a script's move.
 func _follow_lead(row: Dictionary) -> void:
 	var body: Node2D = row["body"]
-	if (row["lead"] as Object).has_method(&"follow"):
-		# a lead that moves its own footprint (a character's walk writes it): it only asks to be
-		# told of a script's move
-		row["lead"].call(&"follow", body)
-		var step: Callable = row["update"]
-		if step.is_valid():
-			step.call(body)
+	if row["lead"] is WalkerBody:
+		var walker := row["lead"] as WalkerBody
+		walker.follow(body)
+		walker.twin_update(body)
 		return
 	if body.global_transform != row["last"]:
 		_adopt(row)
 		return
-	var lead := row["lead"] as RigidBody3D
+	var lead := row["lead"] as LedBody
 	var pose := lead.global_transform
 	if pose == row["last3"]:
 		return
@@ -611,16 +578,14 @@ func _follow_lead(row: Dictionary) -> void:
 	# as the node reports it: a script's move is told by a change
 	row["last"] = body.global_transform
 	written += 1
-	var hook: Callable = row["update"]
-	if hook.is_valid():
-		hook.call(body)
+	lead.twin_update(body)
 
 
 ## A script moved the 2D body of a row led by a 3D body: the 3D body is put where it stands now,
 ## upright and at rest, and woken to settle.
 func _adopt(row: Dictionary) -> void:
 	var body: Node2D = row["body"]
-	var lead := row["lead"] as RigidBody3D
+	var lead := row["lead"] as LedBody
 	row["last"] = body.global_transform
 	lead.global_transform = PlanSpace.lift_transform(row["last"])
 	lead.linear_velocity = Vector3.ZERO
@@ -628,9 +593,7 @@ func _adopt(row: Dictionary) -> void:
 	lead.sleeping = false
 	lead.force_update_transform()
 	row["last3"] = lead.global_transform
-	var hook: Callable = row["update"]
-	if hook.is_valid():
-		hook.call(body)
+	lead.twin_update(body)
 
 
 ## The 2D transform under the 3D pose `pose` of a free body: its origin's plan point and its turn

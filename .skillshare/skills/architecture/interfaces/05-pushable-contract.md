@@ -23,7 +23,7 @@
      engine solves them) plus the bumper's blow through `Knockback.push` at the bumper's height (`VehicleContacts`), so a tall thin piece goes over and a low heavy one slides; a character it strikes
      through the character's `apply_impulse` (interface 19), judged by shape queries (never the engine's contact events).
    - To carry a piece at walking pace instead of launching it, a capping pusher (`CharacterPush`) caps its shove by the pushable's
-     `get_mass()` and four reads by name off its leader (`TwinSpace.leader_of`), which `PieceBody` and `VehicleBody` both expose:
+     `get_mass()` and four reads off its leader (`TwinSpace.leader_of`, a General `LedBody`, 29), typed:
      `plan_velocity() -> Vector2` (px/s), `plan_spin() -> float` (rad/s about up, clockwise on the plan positive),
      `inverse_yaw_inertia() -> float` (the inverse of its moment of inertia about up; 0 before the body is in the world) and
      `centre_height() -> float` (the centre of mass, px above the floor: the highest a carried push lands). A pushable `leader_of` returns null for
