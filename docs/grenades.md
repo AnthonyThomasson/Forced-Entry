@@ -144,10 +144,10 @@ door, a vehicle or a piece of furniture on it stops it; the body is shielded onl
 38 px back shields a ducked body (head 36 px) behind it, and a standing one far enough behind it (the line from a burst on the floor rises too slowly to clear 38 px
 before it reaches the body), while a standing body right behind it, or a burst that is high (on a desk, 31 px up), is hit over the back. A hostile that hides
 behind a piece from a thrower's bullet is therefore also in its shadow: cover that hides a ducked hostile shields the thrower from a burst there. The blast reaches
-characters (through their `health`, `Hittable.of`) and objects alike through `take_hit` (so characters bleed, a character's torso armour cutting the damage by its `blast` share: `docs/outfits.md` O9; objects deform and shed debris), and each blast hit posts `&"hit"` with
+characters (through their `health`, `Hittable.of`) and objects alike through `take_blast`, whose strike is `take_hit` (so characters bleed, a character's torso armour cutting the damage by its `blast` share: `docs/outfits.md` O9; objects deform and shed debris), and each blast hit posts `&"hit"` with
 `outcome = &"blast"`. Pushables in range are shoved away from the blast by `blast_impulse`, falling off with distance: furniture, living
 characters (as knockback) and the ragdolls of the dead. The burst posts `&"explosion"` `{ position, height, kind, attacker, radius }`.
-Tests: `projectile/frag_blast_by_distance` (80 px dead, about 200 px hurt by the fall-off, 400 px no blast, an object struck),
+Tests: `projectile/frag_blast_on_each_body` (what one blast does to a living body, one it kills, a corpse, a chair and a car), `projectile/frag_blast_by_distance` (80 px dead, about 200 px hurt by the fall-off, 400 px no blast, an object struck),
 `projectile/frag_blast_blocked_by_wall`, `projectile/frag_blast_low_cover_by_posture` (behind couches: crouched, no blast; standing close behind them, the blast),
 `projectile/frag_blast_shadow_behind_low_cover` (a standing body far behind a couch is in its shadow),
 `physics/frag_blast_pushes`. *(Amended by issue #205.)* The blast strikes the bodies it reaches **nearest first** (a tie: the leftmost, then the topmost),
@@ -183,9 +183,9 @@ furniture on the line blocks it only when the character is within `flash_cover_r
 piece that is not at its face, so a crouched character 120 px behind a couch is flashed and one against it is not) within `flash_radius`
 **400 px** is flash-blinded for up to `max_blind` **5 s**, scaled by distance (full inside 100 px, falling linearly to nothing at
 400 px) and by how much it faces the burst (the dot of its facing with the direction to the burst: facing it, x1; side-on, x0.6; back to
-it, x0.25; linear between those). So `blind = 5 * clamp((400 - d) / 300, 0, 1) * facing_factor`. No line of sight, no flash. The
+it, x0.25; linear between those; the side and back shares are `CharacterStunConfig.flash_side_share` and `flash_back_share`). So `blind = 5 * clamp((400 - d) / 300, 0, 1) * facing_factor`. No line of sight, no flash. The
 burst posts `&"explosion"` and each character stunned posts `&"stun"` `{ character, position, blind, deaf }` (G13; `position` is the character's).
-Tests: `character/stun_flash_by_sight`, `character/stun_flash_cover_reach` (a crouched victim against a couch is not flashed; one 120 px behind a couch, the couch still on the line, is).
+Tests: `projectile/stun_burst_on_each_body` (the facing shares, stun before the point-blank damage, no shove or hit, a corpse untouched), `character/stun_flash_by_sight`, `character/stun_flash_cover_reach` (a crouched victim against a couch is not flashed; one 120 px behind a couch, the couch still on the line, is).
 
 **G12. Bang (by range).** Every character within `bang_radius` **350 px** is deafened and disoriented for up to `max_deaf` **6 s**,
 scaled by distance (`deaf = 6 * (1 - d / 350)`); through a wall the effect is x0.4, but furniture muffles nothing: a character out of the flash

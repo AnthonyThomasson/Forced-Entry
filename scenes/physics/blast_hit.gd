@@ -8,7 +8,8 @@ extends RefCounted
 
 ## The blast's strike (a `HitInfo` with no speed and no height); null when the burst deals none.
 var strike: HitInfo = null
-## The shove (`apply_impulse` units) before the body's own cap; 0 shoves nobody who is not struck.
+## The shove (`apply_impulse` units) before the body's own cap. 0 shoves no character; a thing is
+## still pushed, by nothing, and counts as `shoved`.
 var impulse := 0.0
 ## The speed (px/s) the shove gives the body at most: it caps `impulse` at its mass x this.
 var max_speed := INF

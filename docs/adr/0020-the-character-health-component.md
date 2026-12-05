@@ -24,7 +24,8 @@ reaches what it strikes through it: the projectile, `Explosion`, a vehicle's con
 `health` is struck as before. A duck-typed check on an arbitrary node reads `"health" in node and node.health.is_dead`.
 
 **Consequences.** `character.gd` is a body again: its state, its step and the contracts that are about the body itself
-(`apply_impulse`, `blast_push`, `take_stun`, `get_mass`, `hit_landed`, `report_shot`, `world_root`, `sight`). Both files
+(`apply_impulse`, `blast_push`, `take_stun`, `get_mass`, `hit_landed`, `report_shot`, `world_root`, `sight`). *(Amended by #311: `take_stun` and `blast_push`
+are gone in favour of `health.take_blast` and `stun.take`.)* Both files
 stay within gdstyle's caps. A reader of "is it dead" has one place to look, and a test names `health:maximum` the way it
 names `movement:aim_point`. One more indirection per read (`c.health.is_dead` for `c.is_dead`) and one `Hittable.of` per
 strike. A character's `died` is now a signal of a `RefCounted`, so an observer connects to
