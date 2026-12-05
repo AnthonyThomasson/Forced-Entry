@@ -49,8 +49,9 @@ func sample(body: Node2D, dead: bool) -> Vector3:
 		swapped = true
 	if not node.visible:
 		return Vector3.ZERO
-	var aim: Vector2 = item.art.held_aim(body)
-	return Vector3(aim.x, aim.y, item.art.held_lift(body))
+	var user: ItemUser = body.item_user
+	var aim := item.art.held_aim(user)
+	return Vector3(aim.x, aim.y, item.art.held_lift(user))
 
 
 ## The node at `at` (the weapon hand's joint, 3D px), its muzzle along `aim` (a `sample`) and

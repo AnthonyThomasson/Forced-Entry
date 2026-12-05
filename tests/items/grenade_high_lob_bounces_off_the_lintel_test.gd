@@ -41,7 +41,7 @@ func run(t: TestContext) -> void:
 	throw.from = FROM + Vector2(16, 0)
 	throw.release = BodyHeights.release(BodyHeights.STAND)
 	throw.to = AIM
-	throw.thrower = thrower
+	throw.thrower = thrower.item_user
 	throw.apex = HIGH
 	ThrownGrenade.spawn(throw, thrower.world_root())
 	var flight := await Probe.track(t, 4.0)

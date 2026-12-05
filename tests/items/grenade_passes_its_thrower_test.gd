@@ -55,7 +55,7 @@ func run(t: TestContext) -> void:
 	throw.kind = &"stun"
 	throw.from = RELEASE
 	throw.to = AIM
-	throw.thrower = thrower
+	throw.thrower = thrower.item_user
 	ThrownGrenade.spawn(throw, thrower.world_root())
 	if not t.require(
 			await t.until(

@@ -11,7 +11,8 @@ Owns what a character holds and does with it, and what it wears. Fire-rate and a
 
 ## Files
 
-- `item.gd` (`Item`): the contract. Typed parts built once with it and handed up through `super(...)`: `strike` (`ItemStrike`), `art` (`ItemArt`, `GunArt`, `GrenadeArt`, `SpoonArt`), `ammo` (`ItemAmmo`, `GunAmmo`). **No part holds its item** (a cycle never frees, so a dropped item would leak): the user is passed on each call. Test: `tests/items/item_parts_free_suite.gd`.
+- `item.gd` (`Item`): the contract. Typed parts built once with it and handed up through `super(...)`: `strike` (`ItemStrike`), `art` (`ItemArt`, `GunArt`, `GrenadeArt`, `SpoonArt`), `ammo` (`ItemAmmo`, `GunAmmo`). **No part holds its item** (a cycle never frees, so a dropped item would leak): the user is passed on each call. A holder asks `is_gun()`, `takes_ammo()` and `is_depleted()` rather than probing a gun id or a capacity. Tests: `tests/items/item_parts_free_suite.gd`, `item_kind_answers_suite.gd`.
+- `item_user.gd` (`ItemUser`) + `item_user_magazines.gd` (`ItemUserMagazines`, its `magazines` part): the only thing an item calls on its user (ADR 0021, interface 6). A new need is a virtual here with its forward in Character's `CharacterItemUser`; it is at gdstyle's 20 public methods, so a new group of calls is another part, as `magazines` is.
 - `item_registry.gd` (`ItemRegistry`): slot ids and item construction. Slots are the number keys: 1 unarmed, 2 fists, 3 pistol, 4 key (inert: it exists so a `requires_item: 4` interaction has something to gate on), 5 SMG, 6 rifle, 7 stun, 8 frag. A gun's slot is its `GunConfig` row's `slot`.
 - `gun.gd` (`GunItem`) + `pistol.gd` / `smg.gd` / `rifle.gd` (each only names its row: `const GUN`, `super(GUN)`); `gun_config.gd` (`GunConfig`); `magazine.gd` + `magazine_config.gd`; `gun_ammo.gd`; `item_strike.gd`.
 - `fists.gd`, `unarmed.gd`, `key.gd`; `dropped_item.gd` + `dropped_item_config.gd`; `general/small_flight.gd` (General's `SmallFlight`: the 3D flight stepper, grenade and dropped item alike).
@@ -25,7 +26,7 @@ Every number a gun has comes live from its `GunConfig.guns` row, a static-var ho
 
 - **Fire rate is a cooldown**, ticked by the character for every item it carries before its controller runs (deterministic, independent of the wall clock). Firing adds `fire_interval` to the cooldown so an overshoot carries (0.07 s is not rounded to 5 frames); idle credit is capped at one frame so a gun never bursts to catch up.
 - **Zeroing.** `secondary` aims the round at the point `GunConfig.zero_range` ahead on the aim line, not parallel to `facing`, so a shouldered gun with its muzzle off the line still hits where the character points. The spread is applied around that direction.
-- **One-handed** is the character's doing (blind: weapon hand in `one_hand`, free hand over the eyes, `docs/grenades.md` G13). The gun only reads `weapon.one_handed()` to add `one_hand_spread_deg`. Test: `tests/items/one_handed_fire_test.gd`.
+- **One-handed** is the character's doing (blind: weapon hand in `one_hand`, free hand over the eyes, `docs/grenades.md` G13). The gun only reads its user's `one_handed()` to add `one_hand_spread_deg`. Test: `tests/items/one_handed_fire_test.gd`.
 - **A long gun's `primary` strikes with its butt** in both hands (`strike`: `STRIKE_TURN`, `SUPPORT_GAP`, `LONG_TEMPO`, `STRIKE_SHORT`); the hands layer shortens the hand's extension by `strike.forward()` so the blow lands about as far out as before. A pistol just jabs. Test: `tests/items/long_gun_butt_strike_test.gd`.
 - **Raised against a wall** (`raises_at_contact`, SMG and rifle): the character tests the barrel each frame (`domain-character`). While it touches, `raised_stance(hand)` is held, `weapon.shoot()` does nothing and `GunArt.held_lift` pitches the held mesh by `acos(lerp(1, RAISED_LENGTH, raise))`, so the top-down view sees the barrel foreshortened to `RAISED_LENGTH` of its length. The pistol does not raise.
 - `muzzle_ahead()` is the row's `art_size.y − grip_back`, so a long gun's muzzle is further out (`Character.weapon.muzzle_origin` uses it).
@@ -35,7 +36,7 @@ Every number a gun has comes live from its `GunConfig.guns` row, a static-var ho
 
 ## Magazines and reloading
 
-`Magazine` (an `Item` subclass; `Magazine.create(type, loaded := -1)`) fits only its own `gun`. Magazines are **carried, never held**: in no slot, nothing can switch to them, several can be carried (`ItemRegistry.create_magazines`). A gun spends one round of `ammo.magazine` per shot (empty or reloading: no casing, no recoil). `ammo.finish_reload(user)` seats the fullest compatible spare (`user.weapon.ammo.take_magazine`) and stows the old one with its rounds (`stow_magazine`), dropping it only when empty. The reload timer and R binding are the character's. Tests: `tests/items/reload_swaps_magazine_test.gd`, `gun_magazines_test.gd`.
+`Magazine` (an `Item` subclass; `Magazine.create(type, loaded := -1)`) fits only its own `gun`. Magazines are **carried, never held**: in no slot, nothing can switch to them, several can be carried (`ItemRegistry.create_magazines`). A gun spends one round of `ammo.magazine` per shot (empty or reloading: no casing, no recoil). `ammo.finish_reload(user)` seats the fullest compatible spare (`user.magazines.take_magazine`) and stows the old one with its rounds (`stow_magazine`), dropping it only when empty. The reload timer and R binding are the character's. Tests: `tests/items/reload_swaps_magazine_test.gd`, `gun_magazines_test.gd`.
 
 ## Loadouts (`LoadoutConfig`)
 

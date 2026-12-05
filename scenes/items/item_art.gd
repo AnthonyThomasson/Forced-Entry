@@ -80,11 +80,11 @@ func dropped_rect() -> Rect2:
 
 ## The flat direction the held mesh points along, as the 2D art is drawn (a unit vector): the
 ## weapon's facing, or what a blow turns it to. Read each frame.
-func held_aim(user: Object) -> Vector2:
-	return user.weapon.facing()
+func held_aim(user: ItemUser) -> Vector2:
+	return user.weapon_facing()
 
 
 ## How far the held mesh is pitched up (radians) about the hand: a long gun held up off a wall,
 ## which the 2D art shows foreshortened. Zero by default.
-func held_lift(_user: Object) -> float:
+func held_lift(_user: ItemUser) -> float:
 	return 0.0

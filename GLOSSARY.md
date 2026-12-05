@@ -208,6 +208,13 @@ the hittable surface and strike, the armour in `take_hit`, the death and `died`.
 door, a vehicle: they implement the hittable contract on themselves). ADR 0020.
 _Avoid_: `max_health`, `character.is_dead`, `character.take_hit` (the body keeps none of them)
 
+**Item user**:
+Whoever uses an item, as the item sees them: `ItemUser` (Items), the only thing an item, its parts and a throw call on
+their user. The domain holding items subclasses it; a character's is `character.item_user` (`CharacterItemUser`), which
+forwards to its components. Its `body()` is the user's node, who a shot or a thrown grenade is credited to; its spare
+magazines are its `magazines`. ADR 0021.
+_Avoid_: item owner, passing an item the character node
+
 **Duck**:
 The low posture of a character behind cover: a head top of about 0.85 m (36 px) (`BodyHeights.DUCK`), so a piece of at
 least that top hides the whole body. The crouch (C, `character.posture.set_stance(&"crouch")`) is the duck: the drawn body, the twin and sight

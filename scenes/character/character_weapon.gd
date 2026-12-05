@@ -32,7 +32,7 @@ func melee() -> void:
 	var item: Item = character.inventory.current_item()
 	if character.use.is_busy() or item == null:
 		return
-	item.primary(character)
+	item.primary(character.item_user)
 
 
 ## Shoot the held item (left-click): runs its secondary action; true when a round left the barrel.
@@ -58,13 +58,13 @@ func shoot(latch := true) -> bool:
 	# A ducked gun behind cover rises over it first (it holds its fire while it does), but only a
 	# gun that could fire now: an empty or cooling one neither rises nor renews the rise.
 	if (character.posture.stance() == &"crouch"
-			and item.gun_id() != &""
+			and item.is_gun()
 			and item.can_fire()
 			and not _rise_for(item)):
 		if latch:
 			_latched = item
 		return false
-	var fired: bool = item.secondary(character)
+	var fired: bool = item.secondary(character.item_user)
 	if fired:
 		_latched = null
 	return fired
@@ -113,10 +113,10 @@ func facing() -> Vector2:
 	return Vector2.from_angle(character.anatomy.pose.weapon_angle)
 
 
-## Recoil: throw `hand` back and twist the shoulders, as a fired weapon does (the item calls it);
-## `strength` scales it (1 = a pistol's), so a light automatic's stream of rounds does not pile up.
-## A long gun (one too long for a wall, `raises_at_contact`) fired one-handed kicks
-## `CharacterStanceConfig.one_hand_recoil` times harder.
+## Recoil: throw `hand` back and twist the shoulders, as a fired weapon does (an item calls it
+## through `item_user.recoil`); `strength` scales it (1 = a pistol's), so a light automatic's
+## stream of rounds does not pile up. A long gun (one too long for a wall, `raises_at_contact`)
+## fired one-handed kicks `CharacterStanceConfig.one_hand_recoil` times harder.
 func kick(hand: int, strength := 1.0) -> void:
 	var item: Item = character.inventory.current_item()
 	if item != null and item.raises_at_contact() and one_handed():
@@ -200,7 +200,7 @@ func aim_sway_lift() -> float:
 ## False for anything but a gun.
 func one_handed() -> bool:
 	var item: Item = character.inventory.current_item()
-	return item != null and item.gun_id() != &"" and _covers_eyes(item)
+	return item != null and item.is_gun() and _covers_eyes(item)
 
 
 ## Judge whether the held weapon's barrel touches a wall or object, and ease the raise toward it.
@@ -259,7 +259,7 @@ func stances() -> Array:
 	if _covers_eyes(item):
 		var weapon_hand := item.weapon_hand() if item != null else 0
 		out[1 - weapon_hand] = &"eyes"
-		if item != null and item.gun_id() != &"" and not _blocked:
+		if item != null and item.is_gun() and not _blocked:
 			out[weapon_hand] = &"one_hand"
 	return out
 

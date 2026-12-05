@@ -79,7 +79,7 @@ func run(t: TestContext) -> void:
 	throw.kind = &"stun"
 	throw.from = MATE_RELEASE
 	throw.to = MATE_AIM
-	throw.thrower = mate
+	throw.thrower = mate.item_user
 	ThrownGrenade.spawn(throw, mate.world_root())
 	var mine := func(d): return d.get("attacker") == inv
 	if not t.require(

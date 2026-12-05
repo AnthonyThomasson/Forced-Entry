@@ -63,11 +63,11 @@ func dropped_rect() -> Rect2:
 
 ## The direction the gun points: the weapon's facing, turned about the
 ## grip by a punch (a long gun swung butt first).
-func held_aim(user: Object) -> Vector2:
-	return strike.direction(user.weapon.facing(), user.anatomy.hands.punch_amount(strike.hand))
+func held_aim(user: ItemUser) -> Vector2:
+	return strike.direction(user.weapon_facing(), user.punch_amount(strike.hand))
 
 
 ## How far a gun held up off a wall is pitched: a barrel pointing up is seen from above shortened to
 ## `RAISED_LENGTH` at full raise, so the pitch is the angle whose cosine is that length.
-func held_lift(user: Object) -> float:
-	return acos(lerpf(1.0, RAISED_LENGTH, clampf(float(user.weapon.raise()), 0.0, 1.0)))
+func held_lift(user: ItemUser) -> float:
+	return acos(lerpf(1.0, RAISED_LENGTH, clampf(user.raise_amount(), 0.0, 1.0)))

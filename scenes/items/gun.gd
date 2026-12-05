@@ -7,7 +7,7 @@ class_name GunItem extends Item
 ## too (`art_size`, `flat_size`, `grip_back` and the stances): a subclass (`PistolItem`, `SmgItem`,
 ## `RifleItem`) only names its row (`super(GUN)`). Items reach into the Projectile System in two
 ## places: here, via ProjectileSpawner / CasingSpawner (a shot's `hit` is forwarded back to the
-## character's `report_shot` for the HUD), and ThrownGrenade, via `Explosion.frag` /
+## user's `report_shot` for the HUD), and ThrownGrenade, via `Explosion.frag` /
 ## `Explosion.stun`.
 
 ## The shortest plan run (px) a shot is aimed over: an aim point nearer than this (the cursor on the
@@ -129,8 +129,8 @@ func tick(delta: float) -> void:
 
 
 ## F: a melee jab with the weapon hand; a long gun swings round and leads with its butt.
-func primary(user: Node2D) -> void:
-	user.anatomy.hands.punch(weapon_hand())
+func primary(user: ItemUser) -> void:
+	user.punch(weapon_hand())
 
 
 ## A round is in the barrel's reach: loaded, not mid-reload and past the time between rounds.
@@ -141,61 +141,61 @@ func can_fire() -> bool:
 ## LMB: fire a bullet from the muzzle and eject a casing (both live in world space); the gun kicks
 ## the hand back. Spends a round; an empty, mid-reload or still-cycling gun does nothing. The round
 ## leaves within the gun's spread of the aim, wider by its `one_hand_spread_deg` while its user
-## holds it in one hand (`weapon.one_handed()`). True when a round left the barrel.
-func secondary(user: Node2D) -> bool:
+## holds it in one hand (`one_handed()`). True when a round left the barrel.
+func secondary(user: ItemUser) -> bool:
 	if not can_fire():
 		return false
 	_load.magazine.rounds -= 1
 	_cooldown += fire_interval()
 	var hand := weapon_hand()
-	var muzzle: Vector2 = user.weapon.muzzle_origin(hand)
+	var muzzle := user.muzzle_origin(hand)
 	# Zeroed, and wandering off the line while stunned (`shot_direction`).
-	var direction: Vector2 = user.weapon.shot_direction(hand)
+	var direction := user.shot_direction(hand)
 	var spread_deg := float(_stat("spread_deg", 0.0))
 	# Held in one hand (the other over its eyes): the gun wanders off the line.
-	if user.weapon.one_handed():
+	if user.one_handed():
 		spread_deg += float(_stat("one_hand_spread_deg", 0.0))
 	var spread := deg_to_rad(spread_deg)
 	if spread > 0.0:
-		direction = direction.rotated(WorldRng.of(user).randf_range(-spread, spread))
+		direction = direction.rotated(WorldRng.of(user.body()).randf_range(-spread, spread))
 	var power := round_power()
 	var shot := Shot.new()
-	shot.shooter = user
+	shot.shooter = user.body()
 	shot.item_damage = _damage()
 	shot.muzzle_speed = float(_stat("muzzle_speed", -1.0))
 	shot.penetration = power
-	shot.height = user.weapon.muzzle_height()
+	shot.height = user.muzzle_height()
 	shot.rise = _rise(user, muzzle, spread)
 	var proj := ProjectileSpawner.spawn(muzzle, direction, user.world_root(), shot)
 	proj.hit.connect(func(body: Node, dmg: float) -> void: user.report_shot(body, dmg))
-	CasingSpawner.spawn(
-		user.anatomy.hands.world(hand), user.facing, user.world_root(), shot.height
-	)
-	user.weapon.kick(hand, float(_stat("recoil", 1.0)))
+	CasingSpawner.spawn(user.hand_world(hand), user.body_facing(), user.world_root(), shot.height)
+	user.recoil(hand, float(_stat("recoil", 1.0)))
 	# The report of the shot, for whoever listens (the Audio domain); the round itself is already on
 	# its way.
-	EventBus.post(&"shot", { "position": muzzle, "gun": gun, "attacker": user, "power": power })
+	EventBus.post(
+		&"shot", { "position": muzzle, "gun": gun, "attacker": user.body(), "power": power }
+	)
 	return true
 
 
 ## How steeply the round climbs (px per px of plan travel) from `muzzle` to the height the user aims
-## at (`weapon.aim_height`, over the aim point), turned by a stunned aim's lift and by a random
+## at (`aim_height`, over the aim point), turned by a stunned aim's lift and by a random
 ## scatter up or down within `spread` (rad) times `BallisticsFlightConfig.vertical_spread_scale`: a
 ## wide cone misses over and under a body as it misses beside it.
-func _rise(user: Node2D, muzzle: Vector2, spread: float) -> float:
-	var run := maxf(muzzle.distance_to(user.weapon.aim_target()), AIM_MIN_RUN)
-	var angle := atan((user.weapon.aim_height() - user.weapon.muzzle_height()) / run)
-	angle += user.weapon.aim_sway_lift()
+func _rise(user: ItemUser, muzzle: Vector2, spread: float) -> float:
+	var run := maxf(muzzle.distance_to(user.aim_target()), AIM_MIN_RUN)
+	var angle := atan((user.aim_height() - user.muzzle_height()) / run)
+	angle += user.aim_sway_lift()
 	var scatter := spread * BallisticsFlightConfig.vertical_spread_scale
 	if scatter > 0.0:
-		angle += WorldRng.of(user).randf_range(-scatter, scatter)
+		angle += WorldRng.of(user.body()).randf_range(-scatter, scatter)
 	return tan(clampf(angle, -AIM_MAX_ANGLE, AIM_MAX_ANGLE))
 
 
 ## The dead hand lets go: the gun leaves from where it was drawn and skids off at `velocity`.
-func drop(user: Node2D, velocity: Vector2) -> Node2D:
-	var facing: Vector2 = user.weapon.facing()
-	var hand: Vector2 = user.anatomy.hands.world(weapon_hand())
+func drop(user: ItemUser, velocity: Vector2) -> Node2D:
+	var facing := user.weapon_facing()
+	var hand := user.hand_world(weapon_hand())
 	var at := hand + facing * (_art_size().y * 0.5 - _grip_back())
 	var dropped := DroppedItem.spawn(self, facing.angle(), velocity)
 	dropped.place(user.world_root(), at, hand)

@@ -1,9 +1,9 @@
 class_name ItemAmmo extends RefCounted
 ## Items domain: what a held item is loaded with and its reload, the item's `ammo` part, which the
-## character's `weapon.ammo` and `inventory` components call on the held item. This base is the
-## inert default every item that takes no ammo has (fists, a key, a grenade): no rounds, nothing to
-## reload. A gun hands up its own (`GunAmmo`). Built once with its item and never replaced; it holds
-## no reference to its item, and the user is passed in on each call.
+## character's `weapon.ammo` component calls. This base is the inert default every item that takes
+## no ammo has (fists, a key, a grenade): no rounds, nothing to reload. A gun hands up its own
+## (`GunAmmo`). Built once with its item and never replaced; it holds no reference to its item, and
+## the user is passed in on each call.
 
 ## True while the character is reloading this item (the character's `weapon.ammo` component sets and
 ## clears it).
@@ -27,11 +27,11 @@ func reload_time() -> float:
 
 ## Whether reloading would change anything: a carried magazine fuller than what is loaded. Default:
 ## no.
-func can_reload(_user: Node2D) -> bool:
+func can_reload(_user: ItemUser) -> bool:
 	return false
 
 
-## The reload time is up: swap the loaded magazine for a carried one (through the character's
-## `weapon.ammo.best_magazine` / `take_magazine` / `stow_magazine`). Default: nothing.
-func finish_reload(_user: Node2D) -> void:
+## The reload time is up: swap the loaded magazine for a carried one (through the user's
+## `magazines`). Default: nothing.
+func finish_reload(_user: ItemUser) -> void:
 	pass
