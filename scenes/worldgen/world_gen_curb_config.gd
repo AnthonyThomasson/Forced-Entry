@@ -19,7 +19,8 @@ static var lane: float = 145.0
 ## A parked side is cut into floors of at most this length (px), not `WorldGenDistrictConfig`'s
 ## `tile_max`: it is one lane wide, so a floor this long lies between the sidewalks' lamps of one
 ## block's side and the next, well under the budget of lights a floor may be lit by, and a block's
-## side is one floor, not two (each floor is a body of the twin space and a node to light).
+## side is one floor, not two (each floor is a body of the twin space and a node to light). So is
+## the strip of sidewalk cut apart behind a side's notches, no deeper than a lane.
 static var lane_tile_max: float = 720.0
 ## The length (px) of a curb bay of each variant along the curb: a compact (a car, tight), a
 ## standard (a car with room before and behind) and a large (a van). Each is `lane` across.

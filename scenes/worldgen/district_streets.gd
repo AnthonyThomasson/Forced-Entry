@@ -13,6 +13,8 @@ const CLUTTER := [
 	["drain_grate", 1.5],
 	["litter", 2.0],
 ]
+## Two floor sides of a layout closer than this (px) are one side.
+const SAME_SIDE := 0.01
 
 
 ## Lay the street floors of `layout` (`DistrictLayout.compute`) under `root`, shifted by `delta`
@@ -21,9 +23,10 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 	var origin: Vector2 = (layout["extent"] as Rect2).position + delta
 	var out: Array = []
 	var pieces: Array = layout["streets"]
+	var rects := _welded(pieces, delta)
 	for i in pieces.size():
 		var piece: Dictionary = pieces[i]
-		var rect := DistrictLayout.shifted(piece["rect"], delta)
+		var rect: Rect2 = rects[i]
 		var definition: Dictionary = GeneralCatalog.STREET[
 			"sidewalk" if piece["kind"] == "sidewalk" else "asphalt"
 		].duplicate(true)
@@ -54,6 +57,50 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			"node": node,
 			"block": piece["block"],
 		})
+	return out
+
+
+## The rects of the floors `pieces` of a layout moved by `delta`, each where adding the move puts
+## it, but that a floor another begins at ends exactly there. Adding a size to a position in 32
+## bits, before the move and again after it, can leave a hairline between two floors that abut,
+## which a point query falls through.
+static func _welded(pieces: Array, delta: Vector2) -> Array:
+	var across := _begins(pieces, 0, delta)
+	var down := _begins(pieces, 1, delta)
+	return pieces.map(
+		func(piece: Dictionary) -> Rect2:
+			var rect: Rect2 = piece["rect"]
+			var from := Vector2(across[rect.position.x], down[rect.position.y])
+			var size := rect.size
+			if across.has(rect.end.x):
+				size.x = across[rect.end.x] - from.x
+			if down.has(rect.end.y):
+				size.y = down[rect.end.y] - from.y
+			return Rect2(from, size),
+	)
+
+
+## `{ side: moved }` along `axis` for every side of the floors `pieces` that a floor begins at (one
+## within `SAME_SIDE` of it): where that floor begins once moved by `delta`.
+static func _begins(pieces: Array, axis: int, delta: Vector2) -> Dictionary:
+	var sides: Array = []
+	for piece: Dictionary in pieces:
+		var rect: Rect2 = piece["rect"]
+		sides.append([rect.position[axis], true])
+		sides.append([rect.end[axis], false])
+	sides.sort()
+	var out := {}
+	var group: Array = []
+	for i in sides.size():
+		group.append(sides[i])
+		if i + 1 < sides.size() and sides[i + 1][0] - group[0][0] <= SAME_SIDE:
+			continue
+		var starts := group.filter(func(side: Array) -> bool: return side[1])
+		if not starts.is_empty():
+			var at: Vector2 = Vector2(starts[0][0], starts[0][0]) + delta
+			for side: Array in group:
+				out[side[0]] = at[axis]
+		group = []
 	return out
 
 

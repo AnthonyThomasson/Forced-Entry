@@ -16,6 +16,9 @@ const HOUSE_BLOCK := 4
 ## Where the mark keys of the floors a district without lots has not start (a lot's, and those a
 ## block or road grown for one adds), past every index of its tiling.
 const ADDED_MARKS := 1_000_000
+## A lot lying less than this (px) past a strip of sidewalk cut apart for a notch is reached by
+## the strip, so no sliver of floor is left between them.
+const STRIP_JOIN := 16.0
 ## Where a plan's front faces after 0, 1, 2 and 3 quarter turns (`HouseSpawner`'s turn).
 const FACINGS := [Vector2.DOWN, Vector2.LEFT, Vector2.UP, Vector2.RIGHT]
 ## The four sides, up, down, left, right: the order a junction's glyphs seed their RNGs (by index),
@@ -42,23 +45,25 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##            (`DistrictLoading.grow`).
 ##   lots:    the parking lot of each block that has one (`DistrictLots.place`), block by block.
 ##   streets: `{ kind, role, rect, block, edges, lane, crossings, glyphs, mark_key }` per floor,
-##            none larger than `tile_max` on a side (a parked side's none longer than
-##            `WorldGenCurbConfig.lane_tile_max`, a junction's than `junction_tile_max`): a tile of
-##            a block's sidewalk (`kind` `sidewalk`, `block` its index; those wholly under the tower
-##            are left out), of its lot (`kind` and `role` `lot`) or of that lot's driveway (`kind`
-##            `sidewalk`, `role` `driveway`, no curb), of a road segment between two junctions or a
-##            junction (`kind` `street`, `role` `road` or `junction`, `block` -1). A road tile at a
-##            junction carries that arm's `crossings` and lane `glyphs` (the marks street_marks.gd
-##            lays). A road with parking has its driving lanes as its road tile and each parked side
-##            as a floor beside it (`DistrictCurbs.plan`): a parking lane (`kind` `street`, `role`
-##            `curb_lane`, the crossings of its junction ends, no glyph) or a kerb extension (`kind`
-##            `sidewalk`, `role` `kerb`, `block` the block it borders, curbs on the sides that face
-##            asphalt, a crossing entry at each junction end) with asphalt notches in it (`kind`
-##            `street`, `role` `curb_lane`, `notch`, `faces` the side of its block's pavement it
-##            lies against). A floor that has curb bays carries `lines`, their paint. A road tile
-##            also carries `along_x`, whether its road runs along x: a wide road's tile may be
-##            wider than long, so its shape does not say. `mark_key` seeds the floor's marks: its
-##            index in the district without lots, so a lot reseeds no other floor (`_plain_keys`).
+##            none larger than `tile_max` on a side (a parked side's, and a sidewalk `strip`'s,
+##            none longer than `WorldGenCurbConfig.lane_tile_max`, a junction's than
+##            `junction_tile_max`): a tile of a block's sidewalk (`kind` `sidewalk`, `block` its
+##            index; those wholly under the tower are left out; `strip` the sidewalk along a side
+##            with notches, a floor of its own so only it is cut at their ends), of its lot (`kind`
+##            and `role` `lot`) or of that lot's driveway (`kind` `sidewalk`, `role` `driveway`, no
+##            curb), of a road segment between two junctions or a junction (`kind` `street`, `role`
+##            `road` or `junction`, `block` -1). A road tile at a junction carries that arm's
+##            `crossings` and lane `glyphs` (the marks street_marks.gd lays). A road with parking
+##            has its driving lanes as its road tile and each parked side as a floor beside it
+##            (`DistrictCurbs.plan`): a parking lane (`kind` `street`, `role` `curb_lane`, the
+##            crossings of its junction ends, no glyph) or a kerb extension (`kind` `sidewalk`,
+##            `role` `kerb`, `block` the block it borders, curbs on the sides that face asphalt, a
+##            crossing entry at each junction end) with asphalt notches in it (`kind` `street`,
+##            `role` `curb_lane`, `notch`, `faces` the side of its block's pavement it lies
+##            against). A floor that has curb bays carries `lines`, their paint. A road tile also
+##            carries `along_x`, whether its road runs along x: a wide road's tile may be wider
+##            than long, so its shape does not say. `mark_key` seeds the floor's marks: its index
+##            in the district without lots, so a lot reseeds no other floor (`_plain_keys`).
 ##   landings: the rects no lamp or clutter may stand in: each crossing and the sidewalk at both
 ##            ends of it.
 ##   shells:  the rect of each of the 16 shells.
@@ -275,7 +280,8 @@ static func _streets(across: Dictionary, down: Dictionary, lots: Array, runs: Ar
 				down["lengths"][row] + side * 2.0,
 			)
 			var block := row * GRID + col
-			var pieces := _kerbed(_block_pieces(rect, block, lots), block, runs)
+			var apart := _block_pieces(rect, block, lots, _notched(block, runs))
+			var pieces := _kerbed(apart, block, runs)
 			streets.append_array(_slotted(pieces, block))
 	for j in GRID + 1:
 		for i in GRID + 1:
@@ -425,24 +431,75 @@ static func _plain_keys(district_seed: int, blocks: Array) -> Dictionary:
 	return keys
 
 
-## The pieces of block `block`'s `pavement`: its sidewalk, and where it has a lot of `lots`, the
-## sidewalk round the lot and its driveway, the driveway (sidewalk with no curb) and the lot.
-static func _block_pieces(pavement: Rect2, block: int, lots: Array) -> Array:
+## The sides of block `block`'s sidewalk a notch of `runs` is cut into, those along x first: the
+## sidewalk along each is a strip of its own, so only it is cut at the notch's ends. None with
+## loading zones off, which leaves the floors as before there were zones.
+static func _notched(block: int, runs: Array) -> Array:
+	if not WorldGenCurbConfig.loading:
+		return []
+	var notches := runs.filter(
+		func(run: Dictionary) -> bool: return run.get("notch", false) and run["beside"] == block,
+	)
+	return SIDES.filter(
+		func(side: Vector2) -> bool:
+			return notches.any(func(run: Dictionary) -> bool: return run["faces"] == side),
+	)
+
+
+## The pieces of block `block`'s `pavement`: a strip of sidewalk along each of the `apart` sides
+## and the sidewalk of the rest, and where it has a lot of `lots`, the sidewalk round the lot and
+## its driveway, the driveway (sidewalk with no curb) and the lot.
+static func _block_pieces(pavement: Rect2, block: int, lots: Array, apart: Array = []) -> Array:
 	var mine := lots.filter(func(one: Dictionary) -> bool: return one["block"] == block)
-	if mine.is_empty():
-		return [_piece("sidewalk", "block", pavement, block, SIDES)]
-	var lot: Rect2 = mine[0]["rect"]
-	var driveway: Rect2 = mine[0]["driveway"]
+	var lot: Rect2 = Rect2() if mine.is_empty() else mine[0]["rect"]
+	var rests := _stripped(pavement, apart, lot)
+	var driveway := Rect2()
+	if not mine.is_empty():
+		driveway = mine[0]["driveway"]
+		var around: Array = []
+		for part: Rect2 in rests:
+			for rest: Rect2 in _without(part, lot):
+				around.append_array(_without(rest, driveway))
+		rests = around
 	var pieces: Array = []
-	for rest: Rect2 in _without(pavement, lot):
-		for rect: Rect2 in _without(rest, driveway):
-			var curbs := SIDES.filter(
-				func(side: Vector2) -> bool: return _reaches(rect, pavement, side),
-			)
-			pieces.append(_piece("sidewalk", "block", rect, block, curbs))
-	pieces.append(_piece("sidewalk", "driveway", driveway, block, []))
-	pieces.append(_piece("lot", "lot", lot, block, []))
+	for rect: Rect2 in rests:
+		var curbs := SIDES.filter(
+			func(side: Vector2) -> bool: return _reaches(rect, pavement, side),
+		)
+		pieces.append(_piece("sidewalk", "block", rect, block, curbs))
+		if curbs.any(func(side: Vector2) -> bool: return apart.has(side)):
+			pieces[-1]["strip"] = true
+	if not mine.is_empty():
+		pieces.append(_piece("sidewalk", "driveway", driveway, block, []))
+		pieces.append(_piece("lot", "lot", lot, block, []))
 	return pieces
+
+
+## `pavement` as a strip along each of the `apart` sides, in order, and last what is left of it. A
+## strip is as deep as the sidewalk, or reaches the lot `lot` (none: no area) where that lies less
+## than `STRIP_JOIN` past it.
+static func _stripped(pavement: Rect2, apart: Array, lot: Rect2) -> Array:
+	var out: Array = []
+	var rest := pavement
+	for side: Vector2 in apart:
+		var depth := WorldGenDistrictConfig.sidewalk
+		if lot.has_area():
+			var past := pavement.end - lot.end
+			if side.x + side.y < 0.0:
+				past = lot.position - pavement.position
+			var to_lot := past.dot(side.abs())
+			if to_lot < depth + STRIP_JOIN:
+				depth = to_lot
+		var left := rest.grow_individual(
+			-depth if side == Vector2.LEFT else 0.0,
+			-depth if side == Vector2.UP else 0.0,
+			-depth if side == Vector2.RIGHT else 0.0,
+			-depth if side == Vector2.DOWN else 0.0,
+		)
+		out.append_array(_without(rest, left))
+		rest = left
+	out.append(rest)
+	return out
 
 
 ## `rect` less `hole`: up to four rects, above, below, left and right of it, none a mere sliver.
@@ -534,10 +591,11 @@ static func _tiles(pieces: Array, blocks: Array, district_seed: int, keys: Dicti
 	return tiles
 
 
-## The most a floor of `piece` may measure on a side (px): a parked side's, and with curbside
-## parking on a junction's, have a limit of their own.
+## The most a floor of `piece` may measure on a side (px): a parked side's and that of a strip of
+## sidewalk behind its notches, no deeper than a lane, and with curbside parking on a junction's,
+## have a limit of their own.
 static func _tile_limit(piece: Dictionary) -> float:
-	if piece["role"] in ["curb_lane", "kerb"]:
+	if piece["role"] in ["curb_lane", "kerb"] or piece.has("strip"):
 		return WorldGenCurbConfig.lane_tile_max
 	if piece["role"] == "junction" and WorldGenCurbConfig.enabled:
 		return WorldGenDistrictConfig.junction_tile_max

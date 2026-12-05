@@ -17,8 +17,8 @@ const INVADER_SCENE := preload("res://scenes/ai/npc_invader.tscn")
 const CIVILIAN_SCENE := preload("res://scenes/ai/civilian/civilian.tscn")
 ## Candidate points tried for one civilian (`spawn_civilians`) before no more are placed.
 const CIVILIAN_TRIES := 64
-## How far (px) off a building's body (a tower's podium band and margin, a lone house's margin) a
-## civilian's centre keeps: the character's radius.
+## How far (px) off a building's body (a tower's podium band and margin, a lone house's margin) and
+## off the sidewalk's edge a civilian's centre keeps where it starts: the character's radius.
 const CIVILIAN_BODY := 14.0
 ## Random points tried in a room, after its centre, before `clear_spot` gives up.
 const SPAWN_TRIES := 32
@@ -172,15 +172,25 @@ func spawn_civilians(
 
 ## Where a civilian may start, before the keep-clear rules: a point of the floors `ground`
 ## (`_civilian_ground`) drawn from `rng` by their area, or INF when it falls in one of the
-## buildings `bodies` (a district's sidewalk tile runs under its tower). The one choice of a
-## civilian's spawn point.
+## buildings `bodies` (a district's sidewalk tile runs under its tower) or its body would hang over
+## the sidewalk's edge (`_on_walks`). The one choice of a civilian's spawn point.
 func _civilian_candidate(ground: Array, bodies: Array, rng: RandomNumberGenerator) -> Vector2:
 	var rect: Rect2 = WeightedPick.pick(rng, ground)
 	var p := rect.position + Vector2(rng.randf(), rng.randf()) * rect.size
 	for body: Rect2 in bodies:
 		if body.has_point(p):
 			return Vector2.INF
-	return p
+	return p if _on_walks(ground, p) else Vector2.INF
+
+
+## Whether the sidewalks `ground` (`_civilian_ground`) hold a civilian centred at `p` to each of
+## its four sides: one starting half over a kerb is in the road as soon as it bends round another.
+func _on_walks(ground: Array, p: Vector2) -> bool:
+	return [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].all(
+		func(way: Vector2) -> bool:
+			var side := p + way * CIVILIAN_BODY
+			return ground.any(func(row: Array) -> bool: return (row[0] as Rect2).has_point(side)),
+	)
 
 
 ## The sidewalks civilians may start on at `site` (a district's root or a lone house), as

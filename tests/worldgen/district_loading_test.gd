@@ -17,6 +17,15 @@ const Digest := preload("res://tests/_worldgen/layout_digest.gd")
 ## The seeds whose layouts are swept, and the ones built.
 const SWEEP := 40
 const BUILT := [4, 8, 19]
+## The seeds whose floors are measured, and the thinnest a sidewalk floor may be (px): the cuts
+## along a strip of sidewalk behind notches lie at least 20 px from each other and from its ends
+## (two holes keep `MARGIN` apart; a zone comes 100 px along a strip that starts at most 80 px
+## along, a lot's bay 118 px along one that starts at most 96), and a lot less than 16 px past a
+## strip is reached by it.
+const FLOOR_SWEEP := 150
+const THINNEST := 16.0
+## A door strip reach (px) too short to cross the sidewalk to the lane.
+const SHORT_REACH := 50.0
 ## A car's kerb-side door reaches 54.06 px out; the door band over the sidewalk is a little more.
 const DOOR_BAND := 55.0
 ## A loading zone's length along the curb and depth across it (px): `loading_length` by the lane.
@@ -58,6 +67,11 @@ func configure(s: TestSetup) -> void:
 	# Registered so the switches are restored however the test ends.
 	s.set_static(WorldGenCurbConfig, &"enabled", true)
 	s.switch(&"worldgen.loading", true)
+	s.set_static(
+		WorldGenStreetConfig,
+		&"streetlight_door_strip_reach",
+		WorldGenStreetConfig.streetlight_door_strip_reach,
+	)
 
 
 func run(t: TestContext) -> void:
@@ -71,6 +85,8 @@ func run(t: TestContext) -> void:
 			"past its door", "before its door", "in the junction approach", "by a grown block"]:
 		t.check(_seen.has(want), "premise: no seed of the sweep has a zone %s" % want)
 	_check_off(t)
+	_check_floors(t)
+	_check_short_strips(t)
 	for district_seed: int in BUILT:
 		var district := WorldGen.generate_district(district_seed, "", District.ENTRANCE, t.world)
 		_check_built(t, district_seed, district)
@@ -430,6 +446,46 @@ func _check_grown(
 ## The column (`axis` 0) or row (1) of block `block`.
 func _track(block: int, axis: int) -> int:
 	return block % 3 if axis == 0 else floori(block / 3.0)
+
+
+## No sidewalk floor of a district with zones is a sliver: cutting the sidewalk behind a notch
+## cuts that strip alone.
+func _check_floors(t: TestContext) -> void:
+	var thin: Array = []
+	var floors := 0
+	for district_seed in range(1, FLOOR_SWEEP + 1):
+		for floor_: Dictionary in DistrictLayout.compute(district_seed, "")["streets"]:
+			if floor_["kind"] != "sidewalk":
+				continue
+			floors += 1
+			var rect: Rect2 = floor_["rect"]
+			if minf(rect.size.x, rect.size.y) < THINNEST - 0.01:
+				thin.append([district_seed, floor_["role"], rect])
+	t.require(floors > FLOOR_SWEEP * 100, "premise: %d sidewalk floors swept" % floors)
+	t.check(thin.is_empty(), "%d sidewalk floors thinner than %.0f px, the first: %s" % [
+		thin.size(), THINNEST, thin.slice(0, 3),
+	])
+
+
+## A front door strip tuned too short to reach its zone's lane still has the zone beside it: every
+## block gets one, `MARGIN` along the curb from the door, and the layout is done.
+func _check_short_strips(t: TestContext) -> void:
+	var reach := WorldGenStreetConfig.streetlight_door_strip_reach
+	WorldGenStreetConfig.streetlight_door_strip_reach = SHORT_REACH
+	for district_seed in range(1, 6):
+		var layout := DistrictLayout.compute(district_seed, "")
+		for zone: Dictionary in layout["zones"]:
+			var block: Dictionary = layout["blocks"][zone["block"]]
+			var along := 0 if (block["outward"] as Vector2).y != 0.0 else 1
+			var door: Vector2 = (block["corner"] as Vector2) + block["front"]
+			var rect: Rect2 = zone["rect"]
+			var clear := maxf(rect.position[along] - door[along], door[along] - rect.end[along])
+			t.check(clear >= MARGIN, "seed %d, block %d: the zone %s is before its door" % [
+				district_seed, zone["block"], rect,
+			])
+		var lots: int = layout["lots"].size()
+		t.expect_eq(layout["zones"].size(), 9 - lots, "seed %d: zones" % district_seed)
+	WorldGenStreetConfig.streetlight_door_strip_reach = reach
 
 
 ## With the switch off the layout is the one built before there were zones, curbs and all; with

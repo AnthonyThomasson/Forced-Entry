@@ -13,31 +13,12 @@ const KIND := "loading"
 const GROWTH := 40.0
 
 
-## The road side the zone of `block` lies on: `{ axis, k, toward, n, horizontal }`, road `k` of
-## `axis`, its side `toward` the block, along block track `n`; `horizontal` for a road along x.
-static func front_side(block: Dictionary) -> Dictionary:
-	var out: Vector2 = block["outward"]
-	var horizontal := out.y != 0.0
-	var col: int = block["block"] % DistrictLayout.GRID
-	var row: int = block["block"] / DistrictLayout.GRID
-	var k := row if horizontal else col
-	if out.x + out.y > 0.0:
-		k += 1
-	return {
-		"axis": DistrictCurbs.DOWN if horizontal else DistrictCurbs.ACROSS,
-		"k": k,
-		"toward": -out,
-		"n": col if horizontal else row,
-		"horizontal": horizontal,
-	}
-
-
 ## The roads' choices `curbs` (`DistrictCurbs.choose_all`) as they are built for the zones of
 ## `blocks`: the front side of every block that gets one is parked (`DistrictCurbs.with_side`).
 static func sided(curbs: Dictionary, blocks: Array) -> Dictionary:
 	var out := curbs.duplicate(true)
 	for block: Dictionary in _served(blocks):
-		var front := front_side(block)
+		var front := _front_side(block)
 		var pick: Dictionary = out[front["axis"]][front["k"]]
 		if not (pick["sides"] as Array).has(front["toward"]):
 			var before := Vector2.UP if front["horizontal"] else Vector2.LEFT
@@ -58,7 +39,7 @@ static func place(grid: Dictionary, blocks: Array) -> Dictionary:
 	for block: Dictionary in served:
 		var side := _side(grid, block)
 		var door := DistrictCurbs.range_of(side, _front_strip(block))
-		var from: Variant = _spot(side, door, _stretches(side, grid["lots"], towers))
+		var from: Variant = _spot(side, door, _stretches(side, grid["lots"], towers, door))
 		if from == null:
 			out["short"].append(block["block"])
 			continue
@@ -72,7 +53,7 @@ static func place(grid: Dictionary, blocks: Array) -> Dictionary:
 ## there is to be `GROWTH` longer (`room`).
 static func grow(blocks: Array, short: Array, grid: Dictionary) -> void:
 	for i: int in short:
-		var front := front_side(blocks[i])
+		var front := _front_side(blocks[i])
 		var along: Dictionary = grid["across" if front["horizontal"] else "down"]
 		blocks[i]["room"] = along["lengths"][front["n"]] + GROWTH
 
@@ -85,10 +66,29 @@ static func _served(blocks: Array) -> Array:
 	return blocks.filter(func(block: Dictionary) -> bool: return not block.has("lot"))
 
 
+## The road side the zone of `block` lies on: `{ axis, k, toward, n, horizontal }`, road `k` of
+## `axis`, its side `toward` the block, along block track `n`; `horizontal` for a road along x.
+static func _front_side(block: Dictionary) -> Dictionary:
+	var out: Vector2 = block["outward"]
+	var horizontal := out.y != 0.0
+	var col: int = block["block"] % DistrictLayout.GRID
+	var row: int = block["block"] / DistrictLayout.GRID
+	var k := row if horizontal else col
+	if out.x + out.y > 0.0:
+		k += 1
+	return {
+		"axis": DistrictCurbs.DOWN if horizontal else DistrictCurbs.ACROSS,
+		"k": k,
+		"toward": -out,
+		"n": col if horizontal else row,
+		"horizontal": horizontal,
+	}
+
+
 ## The parked side in `grid` the zone of `block` lies on (`DistrictCurbs.side_of`), with its `span`
 ## along the block's pavement.
 static func _side(grid: Dictionary, block: Dictionary) -> Dictionary:
-	var front := front_side(block)
+	var front := _front_side(block)
 	var horizontal: bool = front["horizontal"]
 	var along: Dictionary = grid["across" if horizontal else "down"]
 	var other: Dictionary = grid["down" if horizontal else "across"]
@@ -100,15 +100,17 @@ static func _side(grid: Dictionary, block: Dictionary) -> Dictionary:
 ## The stretches of `side`'s segment a zone may stand along, `[Vector2(from, to)]` in order, each
 ## long enough for one: the segment less its ends (a crossing's reach, or the sidewalk's depth the
 ## landing of the other road's crossing runs along it) and what comes within `margin` of its lane,
-## each grown by `margin`: the strips of every tower's door zones and the mouths of `lots`.
-static func _stretches(side: Dictionary, lots: Array, towers: Array) -> Array:
+## each grown by `margin`: the strips of every tower's door zones, the mouths of `lots` and the
+## block's front door at `door` (`Vector2(from, to)` along the curb), whether or not its strip is
+## tuned long enough to reach the lane: every stretch lies to one side of it (`_spot`).
+static func _stretches(side: Dictionary, lots: Array, towers: Array, door: Vector2) -> Array:
 	var span: Vector2 = side["span"]
 	var margin := WorldGenCurbConfig.margin
 	var cut := (
 		maxf(WorldGenDistrictConfig.crossing_reach, WorldGenDistrictConfig.sidewalk) + margin
 	)
 	var near := DistrictCurbs.lane_rect(side, span.x, span.x + span.y).grow(margin)
-	var blocked: Array = DistrictCurbs.mouths(lots, side)
+	var blocked: Array = DistrictCurbs.mouths(lots, side) + [door]
 	for tower: Dictionary in towers:
 		for strip: Rect2 in tower["strips"]:
 			if strip.intersects(near):

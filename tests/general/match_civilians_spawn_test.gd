@@ -29,6 +29,8 @@ const PLAN := "garage_home"
 const COUNT := 200
 ## Twice the match's spawn clearance (20 px), less float rounding.
 const APART := 39.9
+## Half a civilian's width (px): this much of the ground round its centre is its body's.
+const BODY := 14.0
 ## A tower's body: its wall (6 px) and the podium band (20 px) round its rooms.
 const TOWER_BODY := 26.0
 ## The crew looks the civilians borrow.
@@ -73,29 +75,42 @@ func run(t: TestContext) -> void:
 	await _check_lone_strips(t)
 
 
-## Every civilian on a sidewalk, off the towers and out of the front door's strip.
+## Every civilian on a sidewalk, the whole of its body, off the towers and out of the front door's
+## strip.
 func _check_ground(t: TestContext, handle: MatchHandle, civilians: Array) -> void:
-	var district: Node2D = handle.district
-	var streets := DistrictReads.get_district_street(district)
-	var towers := DistrictReads.get_towers(district)
+	var streets := DistrictReads.get_district_street(handle.district)
+	var towers := DistrictReads.get_towers(handle.district)
 	var fronts: Array = handle.openings.filter(func(o: Dictionary) -> bool: return o["front"])
 	var front: Dictionary = fronts[0]
 	var along := (front["outward"][0] as Vector2).orthogonal()
 	var off_walk: Array = []
+	var over_kerb: Array = []
 	var in_tower: Array = []
 	var in_strip: Array = []
 	for civilian: Node2D in civilians:
 		var at := civilian.global_position
 		if not District.covered(streets, at, "sidewalk"):
 			off_walk.append(civilian.name)
+		if not _body_covered(streets, at):
+			over_kerb.append("%s at %s" % [civilian.name, at.round()])
 		for tower: Dictionary in towers:
 			if (tower["rect"] as Rect2).grow(TOWER_BODY).has_point(at):
 				in_tower.append(civilian.name)
 		if absf((at - front["pos"]).dot(along)) <= float(front["width"]) / 2.0:
 			in_strip.append(civilian.name)
 	t.check(off_walk.is_empty(), "all start on a sidewalk (off it: %s)" % str(off_walk))
+	t.check(over_kerb.is_empty(), "no body starts over the kerb: %d, the first %s" % [
+		over_kerb.size(), str(over_kerb.slice(0, 5)),
+	])
 	t.check(in_tower.is_empty(), "none in a tower's body (%s)" % str(in_tower))
 	t.check(in_strip.is_empty(), "none in the front door's strip (%s)" % str(in_strip))
+
+
+## Whether the sidewalks of `streets` hold the four sides of the body of one standing at `at`.
+func _body_covered(streets: Array, at: Vector2) -> bool:
+	return [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].all(
+		func(way: Vector2) -> bool: return District.covered(streets, at + way * BODY, "sidewalk"),
+	)
 
 
 ## Every civilian clear of every solid piece's footprint (lamps and sidewalk clutter among them).
