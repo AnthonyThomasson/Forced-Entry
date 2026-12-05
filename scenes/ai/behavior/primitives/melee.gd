@@ -1,6 +1,8 @@
 extends "res://scenes/ai/behavior/primitives/primitive.gd"
 ## AI BEHAVIOUR sub-domain — the `melee` primitive's module: close on the target and punch. What a
-## fight shares with an engage is the fight part's (`behavior_fight.gd`).
+## fight shares with an engage is the fight part's (`behavior_fight.gd`). Its closing in is no walk
+## the entry guard covers (`docs/tactical-entry.md` E9, E18): it takes no covering guard part, so it
+## chases through a doorway with no entry and keeps out of no doorway's view.
 
 
 func _init(npc_behavior: Node) -> void:

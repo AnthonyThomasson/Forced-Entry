@@ -75,9 +75,10 @@ func wants_decision(decide_timer_elapsed: bool) -> bool:
 ## rules read. An order replaces it (`orders.stops_walk`, LD6), a sealed way re-plans it
 ## (`way_blocked`), the entry guard reads it and it keeps out of the doorway views
 ## (`behavior_entries.gd`), the leash break waits for it (`orders.walk_pending`) and it may be run
-## (`behavior_gait.gd`). Each rule keeps its own filter, and a primitive its rule leaves out says so
-## in `gait` or `guard`. Of an entry it is the approach alone: one stopped in the rest stands in the
-## doorway's funnel, and that walking is the entry's own.
+## (`behavior_gait.gd`). Each rule keeps its own filter, and a primitive opts out of one with an
+## answer in `gait` or `guard`; but the entry guard and the doorway views take in only a primitive
+## whose guard part says so (`covers`, `keeps_out`). Of an entry it is the approach alone: one
+## stopped in the rest stands in the doorway's funnel, and that walking is the entry's own.
 func walking() -> bool:
 	return false
 

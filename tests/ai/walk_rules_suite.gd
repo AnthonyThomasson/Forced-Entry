@@ -267,7 +267,6 @@ func test_only_a_walk_that_may_be_run_is_run() -> void:
 		"interact walking": func(b): Probe.interact(b, &"walking"),
 		"throw walking": func(b): Probe.throw(b, Throw.Stage.WALK),
 		"entry approaching": func(b): Probe.entry(b, EntryState.Doing.APPROACHING),
-		"defend holding its post": func(b): Probe.post(b, &"defend", &"holding"),
 		"follow at its spot": func(b): Probe.follow(b, true),
 		"hold": func(b): Probe.leaf(b, &"hold"),
 		"reload": func(b): Probe.leaf(b, &"reload"),

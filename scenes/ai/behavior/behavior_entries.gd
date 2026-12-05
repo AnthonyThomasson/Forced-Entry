@@ -126,9 +126,9 @@ func _in_entry() -> bool:
 	return leaf.runs_entry()
 
 
-## Whether the entry guard applies to `leaf` for a doorway into room `into`: a walk (move / engage /
-## interact, or a throw from a throw spot) that is not a retreat, while the NPC is not under fire,
-## or, under fire, into the room the shots came from (`fight.into_the_shots`).
+## Whether the entry guard applies to `leaf` for a doorway into room `into`: a leaf whose walk its
+## module's guard part covers (`guard.covers`) and that is not a retreat, while the NPC is not under
+## fire, or, under fire, into the room the shots came from (`fight.into_the_shots`).
 func guards(leaf: Dictionary, into: String) -> bool:
 	var params: Dictionary = leaf.get("params", {})
 	var asked: Primitive = RunningLeaf.named(leaf.get("primitive", &"hold"), behavior)

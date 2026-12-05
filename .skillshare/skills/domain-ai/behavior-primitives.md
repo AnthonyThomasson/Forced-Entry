@@ -14,7 +14,7 @@ No shared rule switches on a primitive's name: it asks the running leaf's module
 
 ## The walk
 
-**`walking()`** is the one answer, per stage, that the walk's rules read: an order stopping it (LD6), the sealed way, the entry guard (E9), keeping out of doorway views (E18), the leash break (LD23) and running (`behavior-policy.md`, `entry-guard.md`). Each rule keeps its own filter; a primitive it leaves out says so with an opt-out answer.
+**`walking()`** is the one answer, per stage, that the walk's rules read: an order stopping it (LD6), the sealed way, the entry guard (E9), keeping out of doorway views (E18), the leash break (LD23) and running (`behavior-policy.md`, `entry-guard.md`). Each rule keeps its own filter, and a primitive opts out of one with an answer; but the entry guard and the doorway views take in only a primitive whose guard part says so (`covers`, `keeps_out`; `melee` and `follow` take no such part).
 
 | Module | `walking()` | Its walk's opt-outs and own answers | Beyond the walk |
 |---|---|---|---|

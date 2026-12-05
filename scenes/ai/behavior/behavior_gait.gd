@@ -67,18 +67,16 @@ func _wanted_posture() -> StringName:
 
 
 ## Whether to sprint this tick, judged after the primitive has steered and the watch stage has
-## picked its threat: only while travelling to a destination (a move or engage approach that hasn't
-## arrived, a melee closing in; never an ambush, peek, room search, interaction, hold or tactical
-## entry — a running character cannot shoot, so an entrant walks with its gun up from the moment it
-## heads for the door), when the leaf asks for it (`params.run`) or the NPC is under fire, the
-## destination is farther than `tuning.pace.run_min_distance`, and a run can be started (stamina
+## picked its threat: only on a walk (the primitive's `walking`) that may be run (`gait.may_run`),
+## when the leaf asks for it (`params.run`) or the NPC is under fire, the destination is farther
+## than `tuning.pace.run_min_distance`, and a run can be started (stamina
 ## `tuning.pace.run_start_fraction`, or already running). It never sprints with a shot to take or an
 ## empty gun to reload (a running character can do neither), except a retreat
 ## (`params.run_through_fire`), which is about leaving the line, not trading shots. The Character
-## spends the stamina and runs
-## dry on its own. What the run asks for (whether it is asked, how far off, whether it is under way)
-## is the primitive's (`gait.asks_run`, `run_near`, `sprinting`); one that catches up (a follower)
-## keeps on (`catching_up`) through a tick with no step; the gates still drop that run.
+## spends the stamina and runs dry on its own. What the run asks for (whether it is asked, how far
+## off, whether it is under way) is the primitive's (`gait.asks_run`, `run_near`, `sprinting`); one
+## that catches up (a follower) keeps on (`catching_up`) through a tick with no step; the gates
+## still drop that run.
 func should_run() -> bool:
 	var movement: CharacterMovement = host.character.movement
 	if catching_up and movement.stamina_fraction() <= 0.0:

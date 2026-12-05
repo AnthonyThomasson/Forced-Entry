@@ -452,7 +452,7 @@ _Avoid_: interface (the cross-domain ones), traits
 A stage of a primitive on its way somewhere, its module's `walking()`: the one answer an order, a sealed way, the entry
 guard, the doorway views, the leash break and running read, each through its own filter (a fight's walk is one an order
 does not stop).
-_Avoid_: travelling, walk list (each rule's own list, gone)
+_Avoid_: travelling, walk list
 
 ### Where an NPC acts
 
