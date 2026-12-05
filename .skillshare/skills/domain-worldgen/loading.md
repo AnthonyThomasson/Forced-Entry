@@ -19,5 +19,5 @@ Side file of `curbs.md`: the zones lie on the parked sides it describes. Rules a
   `marks.zones` (interface 30).
 - **Sidewalk strips.** With loading on, `DistrictLayout._block_pieces` lays the sidewalk along each side with a notch
   (`_notched`) as a strip of its own (`_stripped`, the piece's `strip`), cut at `lane_tile_max` and sliced at the notches' and
-  the extensions' ends (`_kerbed`), so only it is cut and no sliver is left; it stops at a lot less than `STRIP_JOIN` (16) past
+  the extensions' ends (`_kerbed`), so only it is cut and, in a district of drawn plans (none forced), no sliver is left; it stops at a lot less than `STRIP_JOIN` (16) past
   it. `DistrictStreets._welded` makes built floors that meet share their side in 32 bits, with loading on or off.

@@ -294,7 +294,7 @@ Tests: `vehicle/loading_zone_fit`.
 **P35. Sidewalk behind notches.** With loading zones on, the sidewalk along a block's side with notches (a zone's or bays') is a
 **sidewalk strip**: floors of their own, so only they are cut at the notches' and kerb extensions' ends. A strip is a sidewalk
 deep, stopping at a lot that reaches into it or lies less than 16 px past it, and is cut at `lane_tile_max`. In a district of
-drawn plans (none forced) no sidewalk floor is thinner than 16 px and no curb lies between block sidewalk and more sidewalk
+drawn plans (none forced) no sidewalk floor is thinner than 16 px. No curb lies between a sidewalk strip and more sidewalk
 (P19). Street floors that meet share their side as built (one ends where the next begins, or no more than a 32-bit step past
 it), so a point on the line between them lies on a floor.
 Tests: `worldgen/district_loading` (the sidewalk floors of 150 seeds), `worldgen/district_floors_abut`.
