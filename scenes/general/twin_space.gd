@@ -28,11 +28,12 @@ extends SubViewport
 ## always-active body. A house door is led from 3D (a `DoorBody` its swing turns writes the 2D
 ## door); a door that falls is given a fresh twin, a free body, by `retwin`. The twin's base says
 ## what it is: a `LedBody` leads, a `WalkerBody` walks, a `DrivenBody` is driven, any other is
-## placed. A `LedBody` and a `WalkerBody` have `twin_update(body: Node2D)`, run each frame after
-## they have followed (a character's cylinder follows its posture). A body is found when it is in
-## the tree under the root `watch` was given (a member of `BODIES`, and each node of a group
-## `track_group` names, a floor having no body), on the next update after it entered, once its own
-## `_ready` has built its collision shapes; a body that leaves the tree loses its twin.
+## placed. A `LedBody` and a `WalkerBody` have `twin_update(footprint: Node2D)`: a `LedBody`'s runs
+## when its pose is written or a script's move is adopted, a `WalkerBody`'s each frame after
+## `follow` (a character's cylinder follows its posture). A body is found when it is in the tree
+## under the root `watch` was given (a member of `BODIES`, and each node of a group `track_group`
+## names, a floor having no body), on the next update after it entered, once its own `_ready` has
+## built its collision shapes; a body that leaves the tree loses its twin.
 ##
 ## **The update rule.** Once per physics frame, before every body's own `_physics_process` (priority
 ## `PRIORITY`), a body a `LedBody` leads (a free piece, a fallen door, a vehicle) is written

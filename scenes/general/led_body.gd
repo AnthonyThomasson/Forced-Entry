@@ -45,7 +45,7 @@ func centre_height() -> float:
 	return 0.0
 
 
-## The twin space's per-frame hook, run after the plan handle `footprint` was written from this
-## body: nothing here.
+## The twin space's hook, run when this body's pose is written to the plan handle `footprint` or
+## a script's move of that handle is adopted: nothing here.
 func twin_update(_footprint: Node2D) -> void:
 	pass
