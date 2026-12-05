@@ -12,7 +12,9 @@ extends GameTest
 ##
 ## The front door's strip takes about one draw in a hundred of a district's sidewalks, too few to
 ## show the rule there; the narrow ring round a lone house puts it in the way far more often, so
-## lone houses of several seeds, crowded with civilians, are checked for it too.
+## lone houses of several seeds, crowded with civilians, are checked for it too. So are districts
+## of seeds whose crowds draw a spot by a loading zone's inner corner, where a body can hang over
+## the road with all four of its sides on the sidewalk.
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const MainProbe := preload("res://tests/_main/main_probe.gd")
@@ -25,6 +27,8 @@ const FEW := 20
 const LONE_SEEDS := [7, 1, 2, 3]
 const CROWD := 40
 const SEED := 7
+## The seeds of the districts checked for bodies over a corner of the road.
+const CORNER_SEEDS := [1, 5]
 const PLAN := "garage_home"
 const COUNT := 200
 ## Twice the match's spawn clearance (20 px), less float rounding.
@@ -73,6 +77,7 @@ func run(t: TestContext) -> void:
 			t.check(not civilians.has(member), "%s is in no squad" % member.name)
 	await _check_pinned(t)
 	await _check_lone_strips(t)
+	await _check_corners(t)
 
 
 ## Every civilian on a sidewalk, the whole of its body, off the towers and out of the front door's
@@ -106,11 +111,32 @@ func _check_ground(t: TestContext, handle: MatchHandle, civilians: Array) -> voi
 	t.check(in_strip.is_empty(), "none in the front door's strip (%s)" % str(in_strip))
 
 
-## Whether the sidewalks of `streets` hold the four sides of the body of one standing at `at`.
+## Whether the sidewalks of `streets` hold all of the square the body of one standing at `at`
+## fills: their parts of it add up to the whole (floors do not overlap).
 func _body_covered(streets: Array, at: Vector2) -> bool:
-	return [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].all(
-		func(way: Vector2) -> bool: return District.covered(streets, at + way * BODY, "sidewalk"),
-	)
+	var body := Rect2(at, Vector2.ZERO).grow(BODY)
+	var held := 0.0
+	for piece: Dictionary in streets:
+		if piece["kind"] == "sidewalk":
+			held += body.intersection(piece["rect"]).get_area()
+	return held >= body.get_area() - 1.0
+
+
+## No civilian of the crowded districts of `CORNER_SEEDS` starts with any of its body off the
+## sidewalks.
+func _check_corners(t: TestContext) -> void:
+	for corner_seed: int in CORNER_SEEDS:
+		var handle := await _built(t, { "seed": corner_seed, "civilians": COUNT }, null)
+		var streets := DistrictReads.get_district_street(handle.district)
+		var over := handle.civilians.filter(
+			func(c: Node2D) -> bool: return not _body_covered(streets, c.global_position),
+		)
+		t.require(handle.civilians.size() == COUNT, "premise: seed %d is crowded" % corner_seed)
+		t.check(over.is_empty(), "seed %d: %d bodies start over a kerb, the first at %s" % [
+			corner_seed, over.size(), over.slice(0, 1).map(
+				func(c: Node2D) -> Vector2: return c.global_position,
+			),
+		])
 
 
 ## Every civilian clear of every solid piece's footprint (lamps and sidewalk clutter among them).
@@ -232,7 +258,7 @@ func _built(t: TestContext, overrides: Dictionary, human: Node2D) -> MatchHandle
 	var world := Node2D.new()
 	viewport.add_child(world)
 	var asked := { "seed": SEED, "plan": PLAN, "civilians": FEW }
-	asked.merge(overrides)
+	asked.merge(overrides, true)
 	return await MatchBuilder.build(MatchBuilder.spec(asked), world)
 
 

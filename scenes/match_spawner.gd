@@ -20,6 +20,17 @@ const CIVILIAN_TRIES := 64
 ## How far (px) off a building's body (a tower's podium band and margin, a lone house's margin) and
 ## off the sidewalk's edge a civilian's centre keeps where it starts: the character's radius.
 const CIVILIAN_BODY := 14.0
+## The sides and corners of the square a civilian's body fills, in `CIVILIAN_BODY`s from its centre.
+const BODY_RIM := [
+	Vector2(-1, -1),
+	Vector2.UP,
+	Vector2(1, -1),
+	Vector2.LEFT,
+	Vector2.RIGHT,
+	Vector2(-1, 1),
+	Vector2.DOWN,
+	Vector2(1, 1),
+]
 ## Random points tried in a room, after its centre, before `clear_spot` gives up.
 const SPAWN_TRIES := 32
 ## Rings round a group's point (`spawn_invader_team`) tried for a member before it gives up: six
@@ -183,13 +194,14 @@ func _civilian_candidate(ground: Array, bodies: Array, rng: RandomNumberGenerato
 	return p if _on_walks(ground, p) else Vector2.INF
 
 
-## Whether the sidewalks `ground` (`_civilian_ground`) hold a civilian centred at `p` to each of
-## its four sides: one starting half over a kerb is in the road as soon as it bends round another.
+## Whether the sidewalks `ground` (`_civilian_ground`) hold a civilian centred at `p` to each side
+## and corner of its body (`BODY_RIM`): one starting partly over a kerb is in the road as soon as
+## it bends round another.
 func _on_walks(ground: Array, p: Vector2) -> bool:
-	return [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].all(
+	return BODY_RIM.all(
 		func(way: Vector2) -> bool:
-			var side := p + way * CIVILIAN_BODY
-			return ground.any(func(row: Array) -> bool: return (row[0] as Rect2).has_point(side)),
+			var at := p + way * CIVILIAN_BODY
+			return ground.any(func(row: Array) -> bool: return (row[0] as Rect2).has_point(at)),
 	)
 
 

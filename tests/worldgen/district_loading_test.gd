@@ -449,22 +449,44 @@ func _track(block: int, axis: int) -> int:
 
 
 ## No sidewalk floor of a district with zones is a sliver: cutting the sidewalk behind a notch
-## cuts that strip alone.
+## cuts that strip alone. And no block sidewalk is curbed against more sidewalk: none behind a
+## kerb extension (P19).
 func _check_floors(t: TestContext) -> void:
 	var thin: Array = []
+	var curbed: Array = []
 	var floors := 0
 	for district_seed in range(1, FLOOR_SWEEP + 1):
-		for floor_: Dictionary in DistrictLayout.compute(district_seed, "")["streets"]:
-			if floor_["kind"] != "sidewalk":
-				continue
-			floors += 1
+		var walks := (DistrictLayout.compute(district_seed, "")["streets"] as Array).filter(
+			func(floor_: Dictionary) -> bool: return floor_["kind"] == "sidewalk",
+		)
+		floors += walks.size()
+		for floor_: Dictionary in walks:
 			var rect: Rect2 = floor_["rect"]
 			if minf(rect.size.x, rect.size.y) < THINNEST - 0.01:
 				thin.append([district_seed, floor_["role"], rect])
+			if floor_["role"] == "block":
+				for other: Dictionary in _curbed_against(floor_, walks):
+					curbed.append([district_seed, rect, other["role"], other["rect"]])
 	t.require(floors > FLOOR_SWEEP * 100, "premise: %d sidewalk floors swept" % floors)
 	t.check(thin.is_empty(), "%d sidewalk floors thinner than %.0f px, the first: %s" % [
 		thin.size(), THINNEST, thin.slice(0, 3),
 	])
+	t.check(curbed.is_empty(), "%d curbs between block sidewalk and sidewalk, the first: %s" % [
+		curbed.size(), curbed.slice(0, 3),
+	])
+
+
+## The floors of `walks` lying past a curbed side of the sidewalk floor `floor_`.
+func _curbed_against(floor_: Dictionary, walks: Array) -> Array:
+	var out: Array = []
+	for side: Vector2 in floor_["edges"]:
+		out.append_array(
+			walks.filter(
+				func(other: Dictionary) -> bool:
+					return Curbs.beside(other["rect"], floor_["rect"], side.y != 0.0) == side,
+			)
+		)
+	return out
 
 
 ## A front door strip tuned too short to reach its zone's lane still has the zone beside it: every

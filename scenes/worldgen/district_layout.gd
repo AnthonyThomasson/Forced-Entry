@@ -312,7 +312,8 @@ static func _streets(across: Dictionary, down: Dictionary, lots: Array, runs: Ar
 ## `runs` lies against along the whole of it: the extension is more sidewalk there, with its own
 ## curb. A notch of asphalt cut into an extension (`runs` with `notch`) leaves the sidewalk behind
 ## it its curb: a piece is cut at the notch's ends (`_sliced`), so the curb runs along the notch
-## alone.
+## alone. A `strip` piece is cut at the extensions' ends too: it can reach past one where no lot
+## splits it, and keeps its curb there alone.
 static func _kerbed(pieces: Array, block: int, runs: Array) -> Array:
 	var mine := runs.filter(
 		func(run: Dictionary) -> bool: return run["role"] == "kerb" and run["beside"] == block,
@@ -322,7 +323,9 @@ static func _kerbed(pieces: Array, block: int, runs: Array) -> Array:
 	var notches := runs.filter(
 		func(run: Dictionary) -> bool: return run.get("notch", false) and run["beside"] == block,
 	)
-	var cut := _sliced(pieces, notches)
+	var cut: Array = []
+	for piece: Dictionary in _sliced(pieces, notches):
+		cut.append_array(_sliced([piece], mine) if piece.has("strip") else [piece])
 	for piece: Dictionary in cut:
 		piece["edges"] = piece["edges"].filter(
 			func(side: Vector2) -> bool: return not _lined(piece["rect"], side, mine),
@@ -330,30 +333,32 @@ static func _kerbed(pieces: Array, block: int, runs: Array) -> Array:
 	return cut
 
 
-## `pieces` cut across at the ends of each of `notches` that lies against one of their sides (a
-## side they have a curb on): the slices, each with the curbs of the sides it lies on.
-static func _sliced(pieces: Array, notches: Array) -> Array:
+## `pieces` cut across at the ends of each of `runs` (notches, kerb extensions) that faces one of
+## their sides (a side they have a curb on): the slices, each with the curbs of the sides it lies
+## on.
+static func _sliced(pieces: Array, runs: Array) -> Array:
 	var out := pieces
-	for notch: Dictionary in notches:
+	for run: Dictionary in runs:
 		var next: Array = []
 		for piece: Dictionary in out:
-			next.append_array(_slice(piece, notch))
+			next.append_array(_slice(piece, run))
 		out = next
 	return out
 
 
-## `piece` cut where the notch `notch` begins and ends along its side, if it lies against it.
-static func _slice(piece: Dictionary, notch: Dictionary) -> Array:
-	var side: Vector2 = notch["faces"]
+## `piece` cut where the run `run` begins and ends along its side, if the piece has that side's
+## curb.
+static func _slice(piece: Dictionary, run: Dictionary) -> Array:
+	var side: Vector2 = run["faces"]
 	if not (piece["edges"] as Array).has(side):
 		return [piece]
 	var along_x := side.y != 0.0
 	var rect: Rect2 = piece["rect"]
 	var from := rect.position.x if along_x else rect.position.y
 	var to := rect.end.x if along_x else rect.end.y
-	var hole: Rect2 = notch["rect"]
+	var span: Rect2 = run["rect"]
 	var marks: Array[float] = [from]
-	for at: float in [hole.position.x, hole.end.x] if along_x else [hole.position.y, hole.end.y]:
+	for at: float in [span.position.x, span.end.x] if along_x else [span.position.y, span.end.y]:
 		if at > from + 0.5 and at < to - 0.5:
 			marks.append(at)
 	marks.append(to)
@@ -433,7 +438,7 @@ static func _plain_keys(district_seed: int, blocks: Array) -> Dictionary:
 
 ## The sides of block `block`'s sidewalk a notch of `runs` is cut into, those along x first: the
 ## sidewalk along each is a strip of its own, so only it is cut at the notch's ends. None with
-## loading zones off, which leaves the floors as before there were zones.
+## loading zones off: no side is split.
 static func _notched(block: int, runs: Array) -> Array:
 	if not WorldGenCurbConfig.loading:
 		return []

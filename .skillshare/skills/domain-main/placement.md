@@ -31,7 +31,7 @@ A match's civilians (the spec's `civilians`: by default 100 in a district, none 
 
 - **Where:** `_civilian_candidate` alone picks a point: a sidewalk floor drawn by area (`_civilian_ground`: the district's, or
   the lone house's street ring; a hand-built house has neither, so none is placed), off every tower's or the house's body,
-  its whole body on those floors (`_on_walks`: none starts half over a kerb); a draw in the front door's straight strip,
+  its whole body on those floors (`_on_walks`: none starts partly over a kerb); a draw in the front door's straight strip,
   or not `is_clear` of furniture, combatants, the human and the civilians before it, is drawn again (`CIVILIAN_TRIES`, then no more are placed).
 - **Looks:** the styles of `styles_of(CIVILIAN_FACTION)` (borrowed from the crews: `CharacterStyleConfig.borrowed_looks`), a
   look seed each, the plain `default_outfit`; the controller empties their hands. Spots and looks draw from `seed` XOR

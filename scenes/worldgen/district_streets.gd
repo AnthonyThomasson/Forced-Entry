@@ -61,9 +61,9 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 
 
 ## The rects of the floors `pieces` of a layout moved by `delta`, each where adding the move puts
-## it, but that a floor another begins at ends exactly there. Adding a size to a position in 32
-## bits, before the move and again after it, can leave a hairline between two floors that abut,
-## which a point query falls through.
+## it, but that a floor another begins at reaches there (`_reaching`). Adding a size to a position
+## in 32 bits, before the move and again after it, can leave a hairline between two floors that
+## abut, which a point query falls through.
 static func _welded(pieces: Array, delta: Vector2) -> Array:
 	var across := _begins(pieces, 0, delta)
 	var down := _begins(pieces, 1, delta)
@@ -73,11 +73,23 @@ static func _welded(pieces: Array, delta: Vector2) -> Array:
 			var from := Vector2(across[rect.position.x], down[rect.position.y])
 			var size := rect.size
 			if across.has(rect.end.x):
-				size.x = across[rect.end.x] - from.x
+				size.x = _reaching(from.x, across[rect.end.x])
 			if down.has(rect.end.y):
-				size.y = down[rect.end.y] - from.y
+				size.y = _reaching(from.y, down[rect.end.y])
 			return Rect2(from, size),
 	)
+
+
+## The size, as 32 bits hold it, of a floor from `from` whose far side is not short of `to`: their
+## difference, and a 32-bit step more where adding that rounds short, as it can for a floor across
+## the world origin, whose size is a coarser number than its sides.
+static func _reaching(from: float, to: float) -> float:
+	var size := PackedFloat32Array([to - from])
+	if (Vector2(from, 0.0) + Vector2(size[0], 0.0)).x < to:
+		var bits := size.to_byte_array()
+		bits.encode_u32(0, bits.decode_u32(0) + 1)
+		size = bits.to_float32_array()
+	return size[0]
 
 
 ## `{ side: moved }` along `axis` for every side of the floors `pieces` that a floor begins at (one
