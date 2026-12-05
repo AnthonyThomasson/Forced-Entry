@@ -19,7 +19,7 @@ What a walk rarely reads is built when first read: the snapshot asks its own bui
 | `reread(callouts)` | the radio read again, below |
 | `refuse(confinement)` | an order that cannot be carried out: fact `ordered` false, and `confinement` replaces the frozen copy |
 
-The planner reads through `fact`, `group`, `section`, `gun()` and `confinement()`; the job changes a built snapshot only through these methods. The views `facts()`, `sections()`, `sections_per_target()`, `analysed()`, `options()`, `gun()`, `confinement()`, `context()`, `targets()` (each analysed hostile's `{ t, a }`) and `built()` (the groups built on demand) show what is held now, for the equality tests, `ZoneList` and the debug reads. They hand out the snapshot's own objects. The others are read only; `context()` is also where a test sets a decision up (poisoned rooms, no tactics cache). Tests read a snapshot through them, never its builder.
+The planner reads through `fact`, `group`, `section`, `gun()` and `confinement()`; the job changes a built snapshot only through these methods. The views `facts()`, `sections()`, `sections_per_target()`, `analysed()`, `options()`, `gun()`, `confinement()`, `context()`, `targets()` (each analysed hostile's `{ t, a }`) and `built()` (the groups built on demand) show what is held now, for the equality tests, `ZoneList` and the debug reads. They hand out the snapshot's own objects. All are read only, except that a test also sets a decision up through `context()` (poisoned rooms, no tactics cache). Tests read a snapshot through them, never its builder.
 
 ## The stall (`arm`, `missing`)
 

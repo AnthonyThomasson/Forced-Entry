@@ -14,6 +14,7 @@ extends GameTest
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
+const Groups := preload("res://tests/_ai/snapshot_groups_probe.gd")
 const Kind := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd").Kind
 const I_AT := Vector2(960, 190)
 const H_JAMB := Vector2(660, 120)
@@ -81,7 +82,9 @@ func _found(t: TestContext, perception: Node, goal: String) -> void:
 	var memo: Dictionary = snap.context().caches.throw_memo
 	var source: int = memo["source"]
 	var passed: Array = memo["passed"]
-	t.check(_holds_throws(snap, source), "found: the throws at the source are built")
+	t.check(
+		Groups.holds(snap, "grenade_throws", source), "found: the throws at the source are built"
+	)
 	var plans := GrenadeArc.plans
 	for id in snap.targets():
 		if id in passed:
@@ -91,7 +94,7 @@ func _found(t: TestContext, perception: Node, goal: String) -> void:
 			)
 		elif id != source:
 			t.check(
-				not _holds_throws(snap, id),
+				not Groups.holds(snap, "grenade_throws", id),
 				"found: the throws at hostile %d, past the source, wait for the walk" % id,
 			)
 	t.expect_eq(
@@ -135,14 +138,6 @@ func _prepare(snap: Snapshot) -> int:
 		steps.step()
 		guard += 1
 	return units
-
-
-## Whether `snap` holds the throws at source `id` (a hostile given full analysis, or the shots'
-## origin, `Snapshot.GLOBAL`).
-func _holds_throws(snap: Snapshot, id: int) -> bool:
-	if id == Snapshot.GLOBAL:
-		return snap.options().has("grenade_throws")
-	return (snap.options()["per_target"][id] as Dictionary).has("grenade_throws")
 
 
 func _sees_two(t: TestContext, brain: Node) -> bool:

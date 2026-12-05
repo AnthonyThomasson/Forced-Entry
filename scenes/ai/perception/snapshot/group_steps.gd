@@ -64,12 +64,14 @@ func _end() -> void:
 	_build = null
 
 
-## One group of a run, as its snapshot hands it out: `held` says whether the snapshot holds the
-## group, `begin` begins its build (a `GroupBuild`) and `keep` hands the snapshot the built group.
+## One group of a run, as its snapshot hands it out.
 class Job:
 	extends RefCounted
+	## Says whether the snapshot holds the group.
 	var held: Callable
+	## Begins the group's build and returns it (a `GroupBuild`).
 	var begin: Callable
+	## Hands the snapshot the built group.
 	var keep: Callable
 
 	func _init(held_: Callable, begin_: Callable, keep_: Callable) -> void:

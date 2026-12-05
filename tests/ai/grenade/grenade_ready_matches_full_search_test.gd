@@ -176,8 +176,8 @@ func _compare(
 	return { "cheap_walks": cheap_walks, "full_walks": full_walks }
 
 
-## Whether the full throw groups of `snap` hold an option: the shots' group or a target's (what
-## `grenade_ready` was before it was cheap).
+## Whether the full throw groups of `snap` hold an option: the shots' group or a target's
+## (the answer `grenade_ready` must match).
 func _full_search_found(snap: Snapshot) -> bool:
 	var found := not (snap.group("grenade_throws")["options"] as Array).is_empty()
 	for id in snap.targets():
