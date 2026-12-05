@@ -115,9 +115,8 @@ var _home: Viewport
 ## the script a member is of (a node that is not of it is not looked at when it enters the tree).
 var _groups: Dictionary = {}
 ## Body instance id -> its row `{ id, body, twin, last, last3, lead, frozen, asleep, parked, listed,
-## wake, update }`: `lead` the twin when it is a free 3D body that leads its 2D body
-## (furniture), `last3` the pose of it last read, `last` the 2D body's transform last written (or
-## read).
+## wake }`: `lead` the twin when it is a `LedBody` or a `WalkerBody` (else null), `last3` the twin's
+## pose last read, `last` the 2D body's transform last written (or read).
 var _rows: Dictionary = {}
 ## The rows that follow a moving body, swap-removed when a body leaves.
 var _moving: Array[Dictionary] = []

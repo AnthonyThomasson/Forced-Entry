@@ -311,7 +311,7 @@ func _add_blocker(body: Node2D) -> void:
 
 ## The free 3D body that leads `body`, or null. Only a watch that hears the twin space asks: it is
 ## told when a body's twin is replaced, and so never holds one that was freed.
-func _leader(body: Node2D) -> RigidBody3D:
+func _leader(body: Node2D) -> LedBody:
 	return TwinSpace.leader_of(body) if is_instance_valid(_twins) else null
 
 
