@@ -42,7 +42,8 @@ Side file of `domain-testing` (`SKILL.md`).
   (another path too, for a second file); it never sets a Settings static only to clear it. A new `Settings` field needs no
   edit. `MainProbe.open` errors on the live path.
 - **`configure()` also runs at catalog discovery, in the live process** (the test browser's too): it only fills the `TestSetup` and
-  never assigns a static or touches a node; a test that must dirty one does it in `run()` and puts it back.
+  never assigns a static or touches a node; a test that must dirty one does it in `run()` with `StaticLedger.override`,
+  which puts it back.
 - **No `static var` in a native suite (`tests/**/*_suite.gd`):** the batch loads every suite to count the native ones, and
   on Windows a suite with a `static var` took Godot 4.4.1 down at exit (an access violation after the report was written,
   so the run read as a crash). Use an instance var; `tools/tests/test_suites_no_static_var.py` fails otherwise.

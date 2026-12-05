@@ -59,13 +59,23 @@ def allow_errors(rule) -> list[str]:
     return errors
 
 
-def allowed_reason(rule, finding: Finding) -> str | None:
-    """The reason of the ALLOW entry covering the finding's path (that path or a folder above it), else None."""
+def line_of(root: Path, finding: Finding) -> str | None:
+    """The text of the finding's line, indentation and trailing space dropped; None for a file or folder itself."""
+    if finding.line <= 0:
+        return None
+    lines = (root / finding.path).read_text(encoding="utf-8", errors="ignore").split("\n")
+    return lines[finding.line - 1].strip() if finding.line <= len(lines) else None
+
+
+def allowed_reason(rule, root: Path, finding: Finding) -> str | None:
+    """The reason of the ALLOW entry covering the finding: its path is the finding's or a folder above it, and its
+    `line`, when it has one, is the text of the finding's line. Else None."""
     for entry in getattr(rule, "ALLOW", []):
         path = str(entry.get("path", "")).strip().strip("/")
         reason = str(entry.get("reason", "")).strip()
         if path and reason and (finding.path == path or finding.path.startswith(path + "/")):
-            return reason
+            if "line" not in entry or line_of(root, finding) == str(entry["line"]).strip():
+                return reason
     return None
 
 
@@ -83,7 +93,7 @@ def run_rule(rule, root: Path, paths) -> tuple[bool, list[str]]:
         detail = traceback.format_exception_only(type(err), err)[-1].strip()
         return False, lines + [f"  the rule raised: {detail}"]
     for f in sorted(findings, key=lambda f: (f.path, f.line)):
-        reason = allowed_reason(rule, f)
+        reason = allowed_reason(rule, root, f)
         if reason is None:
             failed = True
             lines.append(f"  {where(f)}: {f.message}")

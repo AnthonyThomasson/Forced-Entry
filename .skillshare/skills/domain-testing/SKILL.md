@@ -159,7 +159,7 @@ Each file holds that topic's probes and gotchas.
 child of every actor (`controller: true` reaches the NPC's controller, a prop an indexed path `tuning:<topic>:<name>`),
 `world` props at a world path, `static` vars, or `[Script, prop, off_value]` for a non-bool knob. The file lists the
 switches; a row's `default` applies when a test names no value (`vision.enabled`: off). A test changes a static with `set_static`
-(`configure`) or `StaticLedger.override` (mid-run; `architecture` 11), never by assigning it; `TestWorld.restore` undoes both. To add a switch, add a row; when the behaviour has no knob, add a master `static var` to the
+(`configure`) or `StaticLedger.override` (mid-run; `architecture` 11), never by assigning it (lint `static_assignment_in_tests`); `TestWorld.restore` undoes both. To add a switch, add a row; when the behaviour has no knob, add a master `static var` to the
 domain's config holder, guarded at its one spawn point (as `BloodConfig.enabled` gates `BloodWound.record`).
 
 ## Aiming a human-driven player

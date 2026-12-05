@@ -7,7 +7,8 @@ fixtures/ here) and runs them. A rule module has:
   check(root, paths) -> [Finding(path, line, message)]
                 `paths` None = the whole tree, else the repo-relative files or folders to limit it to
   ALLOW         optional [{"path": ..., "reason": ...}]: a finding in an allowed path is shown as allowed, with its
-                reason, and does not fail; an entry with no (or a blank) reason is itself an error.
+                reason, and does not fail; an entry with no (or a blank) reason is itself an error. An entry with a
+                "line" covers only the findings on a line of that text (indentation aside).
 
 The CLI these tests drive (tools/lint.sh runs the same runner after the engine pass):
   python3 tools/lint_rules/runner.py [--root=DIR] [--rules-dir=DIR] [--list-rules] [--rule=a,b] [--skip-rule=a,b]
@@ -144,6 +145,21 @@ class AllowTests(unittest.TestCase):
             r = run_runner(root, rules_dir=ALLOW)
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("scenes/other.txt:1", r.stdout)
+
+    def test_an_allow_entry_naming_a_line_covers_only_lines_that_read_so_wherever_they_are(self):
+        rule = (ALLOW / "toy_allowed.py").read_text().replace(
+            '"path": "scenes/allowed.txt",', '"path": "scenes/allowed.txt", "line": "BAD but excused",')
+        with TempTree() as root:
+            write(root / "rules", "toy_allowed.py", rule)
+            write(root, "scenes/allowed.txt", "moved down\n\n\tBAD but excused\n")
+            alone = run_runner(root, rules_dir=root / "rules")
+            write(root, "scenes/allowed.txt", "BAD but excused\nBAD of another kind\n")
+            beside = run_runner(root, rules_dir=root / "rules")
+        self.assertEqual(alone.returncode, 0, alone.stdout + alone.stderr)
+        self.assertIn("scenes/allowed.txt:3: the word BAD  (allowed:", alone.stdout)
+        self.assertEqual(beside.returncode, 1, beside.stdout + beside.stderr)
+        self.assertIn("scenes/allowed.txt:1: the word BAD  (allowed:", beside.stdout)
+        self.assertIn("scenes/allowed.txt:2: the word BAD\n", beside.stdout)
 
     def test_an_allow_entry_without_a_reason_fails(self):
         with TempTree() as root:
