@@ -6,10 +6,14 @@ extends RefCounted
 ## leave behind. It records only while armed (Testing arms it), so a match grows no list: disarmed,
 ## `override` just sets the value and `on_restore` does nothing.
 
-## What `restore` undoes, oldest first.
-static var _entries: Array[Callable] = []
-## The resets in the list, as a set: each is listed once.
-static var _resets: Dictionary = {}
+## The usages of the property-list entries that only head a section.
+const HEADINGS := PROPERTY_USAGE_CATEGORY | PROPERTY_USAGE_GROUP | PROPERTY_USAGE_SUBGROUP
+
+## What `restore` undoes, oldest first: a reset (a `Callable`), or an override's put-back
+## (`[target, prop, old value]`).
+static var _entries: Array = []
+## The resets listed since the last `mark` or `restore`, as a set: each is listed once among them.
+static var _listed: Dictionary = {}
 ## Whether the ledger records (`arm`).
 static var _armed := false
 ## Guards the list: a bake's helper threads register too (`NavBands`).
@@ -31,57 +35,90 @@ static func is_armed() -> bool:
 	return _armed
 
 
-## Set `target`'s property `prop` to `value`, keeping the old value for `restore`. A name `target`
-## has no property by is an error, never a silent no-op: a renamed or moved tunable must not leave a
-## test passing on the default.
+## Set `target`'s property `prop` to `value`, keeping the old value for `restore`. A name that is
+## no property of `target` (a constant's or a method's included) is an error, never a silent no-op:
+## a renamed or moved tunable must not leave a test passing on the default.
 static func override(target: Object, prop: StringName, value: Variant) -> void:
-	if not prop in target:
-		var what: String = (
-			(target as Script).resource_path.get_file() if target is Script else target.get_class()
-		)
-		push_error("StaticLedger: %s has no property '%s'" % [what, prop])
+	if not _has_property(target, prop):
+		push_error("StaticLedger: %s has no property '%s'" % [_name_of(target), prop])
 		return
 	if _armed:
-		_append(_put_back.bind(target, prop, target.get(prop)))
+		_append([target, prop, target.get(prop)])
 	target.set(prop, value)
 
 
-## Run `reset` at the next `restore`, once however often it is registered. Name a method (a lambda
-## is another callable each time it is written).
+## Run `reset` at the next `restore` that reaches it, once a `restore` however often it is
+## registered. Name a method (a lambda is another callable each time it is written).
 static func on_restore(reset: Callable) -> void:
 	if not _armed:
 		return
 	_lock.lock()
-	if not _resets.has(reset):
-		_resets[reset] = true
+	if not _listed.has(reset):
+		_listed[reset] = true
 		_entries.append(reset)
 	_lock.unlock()
 
 
 ## A place in the list, for `restore` to undo only what comes after it (a world beside another).
+## What is registered from here is listed anew, though listed before it too.
 static func mark() -> int:
 	_lock.lock()
+	_listed.clear()
 	var at := _entries.size()
 	_lock.unlock()
 	return at
 
 
 ## Undo what was listed from `since` on (everything, unless given), newest first, overrides and
-## resets as one list, and drop it from the list.
+## resets as one list, and drop it from the list. A reset listed more than once there runs once,
+## at its first listing's place.
 static func restore(since := 0) -> void:
 	_lock.lock()
 	var from := mini(since, _entries.size())
-	var undone := _entries.slice(from)
+	var taken := _entries.slice(from)
 	_entries.resize(from)
-	for entry in undone:
-		_resets.erase(entry)
+	_listed.clear()
 	_lock.unlock()
-	for i in range(undone.size() - 1, -1, -1):
-		undone[i].call()
+	var seen := {}
+	var due: Array[Callable] = []
+	for entry: Variant in taken:
+		if not entry is Callable:
+			due.append(_put_back.bindv(entry))
+		elif not seen.has(entry):
+			seen[entry] = true
+			due.append(entry)
+	for i in range(due.size() - 1, -1, -1):
+		due[i].call()
+
+
+## Whether `prop` is a property of `target`: one the object lists (a script lists its static vars),
+## or a static var of its script, which an instance does not list.
+static func _has_property(target: Object, prop: StringName) -> bool:
+	for info in target.get_property_list():
+		if info["name"] == prop and not info["usage"] & HEADINGS:
+			return true
+	var script := target.get_script() as Script
+	if script == null:
+		return false
+	for info in script.get_property_list():
+		if info["name"] == prop and info["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			return true
+	return false
+
+
+## What the unknown-property error calls `target`: its script's path (its own, for a script), else
+## its class.
+static func _name_of(target: Object) -> String:
+	var script := target as Script
+	if script == null:
+		script = target.get_script() as Script
+	if script == null or script.resource_path.is_empty():
+		return target.get_class()
+	return script.resource_path
 
 
 ## Add `entry` to the list.
-static func _append(entry: Callable) -> void:
+static func _append(entry: Variant) -> void:
 	_lock.lock()
 	_entries.append(entry)
 	_lock.unlock()

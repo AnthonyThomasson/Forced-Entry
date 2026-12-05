@@ -53,7 +53,7 @@ func run(t: TestContext) -> void:
 	_the_real_mouse_when_nothing_is_injected(t, you)
 	await _an_injected_point_stands_in(t, you)
 	_release_reads_the_real_mouse(t, you)
-	_restore_releases(t, you)
+	await _restore_releases(t, you)
 
 
 ## The world point under the pointer is worked out by hand: the screen's middle shows the camera's
@@ -119,13 +119,19 @@ func _release_reads_the_real_mouse(t: TestContext, you: Node) -> void:
 	t.expect_eq(Pointer.world_mouse(you), _world_under(you, MOVED), "and the world point under it")
 
 
-## A harness restore releases an injected pointer, so no test leaks one into the next.
+## A harness restore releases an injected pointer, so no test leaks one into the next: here a second
+## world's, built beside this one, though this one's inject listed the release already.
 func _restore_releases(t: TestContext, you: Node) -> void:
-	Pointer.inject(FIRST)
 	var world := TestWorldScript.new()
+	world.name = "SecondWorld"
+	t.world.get_parent().add_child(world)
+	# Far from this test's own arena: two worlds share the physics space.
+	await world.build(TestSetup.new().arena(Rect2(4000, 4000, 120, 120)))
+	Pointer.inject(FIRST)
 	world.restore()
-	world.free()
 	t.expect_eq(Pointer.screen_mouse(you), MOVED, "TestWorld.restore releases an injected pointer")
+	world.queue_free()
+	await t.frames(2)
 
 
 ## A mouse-motion event at `at`, as the OS delivers one.

@@ -56,8 +56,8 @@ var actors: Dictionary = {}
 var objects: Dictionary = {}
 var vehicles: Dictionary = {}
 ## Where the `StaticLedger` stood when this world was built (a test's own second world stands above
-## the first's entries), and whether this world armed it.
-var _ledger_mark := 0
+## the first's entries; -1: never built, or restored since), and whether this world armed it.
+var _ledger_mark := -1
 var _armed_ledger := false
 ## The overlay toggles (`show_<x>` -> on), given to every actor as it spawns and changed by
 ## `set_overlay`.
@@ -216,9 +216,12 @@ func _build_squads(setup: TestSetup) -> void:
 
 ## Restore the `StaticLedger` (call after freeing the world, or before rebuilding): every override
 ## and every registered reset since this world was built, so no test leaks into the next. A world
-## built beside another leaves the first's; one never built restores the whole ledger.
+## built beside another leaves the first's; one never built, or restored already, restores nothing.
 func restore() -> void:
+	if _ledger_mark < 0:
+		return
 	StaticLedger.restore(_ledger_mark)
+	_ledger_mark = -1
 	if _armed_ledger:
 		StaticLedger.disarm()
 		_armed_ledger = false

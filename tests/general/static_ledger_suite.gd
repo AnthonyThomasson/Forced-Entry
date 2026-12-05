@@ -3,6 +3,8 @@ extends UnitSuite
 ## test changed. `UnitSuite` arms it before each case and restores it after; `override` sets any
 ## object's property, `on_restore` registers a reset and `restore` undoes both.
 
+const TestWorldScript := preload("res://scenes/testing/test_world.gd")
+
 ## What the first case of the pair found before it overrode anything.
 var _cap_was := 0
 var _blood_was := false
@@ -104,6 +106,47 @@ func test_restore_from_a_mark_keeps_what_was_listed_before_it() -> void:
 	assert_int(Despawner.max_scene_objects).is_equal(7)
 	StaticLedger.restore()
 	assert_int(Despawner.max_scene_objects).is_equal(cap_was)
+
+
+## `mark` opens a new part of the list: a reset registered again past it runs when that part is
+## restored (a test's second world releases what it injected, though the first had injected too),
+## and one restore over both parts runs it once, at its first listing's place.
+func test_a_reset_registered_again_past_a_mark_runs_with_that_part() -> void:
+	var cap_was := Despawner.max_scene_objects
+	var seen: Array = []
+	var once := func() -> void: seen.append(Despawner.max_scene_objects)
+	StaticLedger.on_restore(once)
+	StaticLedger.override(Despawner, &"max_scene_objects", 7)
+	var since := StaticLedger.mark()
+	StaticLedger.on_restore(once)
+	StaticLedger.restore(since)
+	assert_array(seen).is_equal([7])
+	StaticLedger.mark()
+	StaticLedger.on_restore(once)
+	StaticLedger.restore()
+	assert_array(seen).is_equal([7, cap_was])
+
+
+## A test world that was never built holds nothing of the ledger's: its restore leaves what is
+## listed, and the ledger armed.
+func test_an_unbuilt_worlds_restore_restores_nothing() -> void:
+	var cap_was := Despawner.max_scene_objects
+	StaticLedger.override(Despawner, &"max_scene_objects", 7)
+	var world: Node2D = auto_free(TestWorldScript.new())
+	world.restore()
+	assert_int(Despawner.max_scene_objects).is_equal(7)
+	assert_bool(StaticLedger.is_armed()).is_true()
+	StaticLedger.restore()
+	assert_int(Despawner.max_scene_objects).is_equal(cap_was)
+
+
+## An override of a target freed meanwhile has nothing to put back, and logs nothing.
+func test_a_freed_targets_override_is_dropped() -> void:
+	var target := Node.new()
+	StaticLedger.override(target, &"process_priority", 7)
+	target.free()
+	StaticLedger.restore()
+	assert_bool(is_instance_valid(target)).is_false()
 
 
 ## Pointer registers its release where a point is injected.

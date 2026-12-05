@@ -33,12 +33,13 @@ func run(t: TestContext) -> void:
 		Vector2(SIDE, 0), Vector2(2 * SIDE, 0), Vector2(2 * SIDE, SIDE), Vector2(SIDE, SIDE),
 		Vector2(SIDE, CUT_AT),
 	])
+	var since := StaticLedger.mark()
 	NavSeams.weld([flat, beside])
 	var counted := NavSeams.unsplit_total
 	holder.queue_free()
 	await t.frames(2)
 	t.check(counted > 0, "premise: the weld counted an edge it could not split (%d)" % counted)
-	StaticLedger.restore()
+	StaticLedger.restore(since)
 	t.expect_eq(NavSeams.unsplit_total, 0, "the ledger reset the count")
 
 

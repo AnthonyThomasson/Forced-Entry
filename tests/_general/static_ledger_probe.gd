@@ -2,6 +2,9 @@ extends RefCounted
 ## Statics of a test's own for the `StaticLedger` tests (not a test itself): something to dirty and
 ## a reset to register, and how often it ran.
 
+## A name that is no property, for the unknown-property error.
+const FIXED := 1
+
 ## Whether `dirty_it` has run and `reset` has not since.
 static var dirty := false
 ## How often `reset` ran since `dirty_it` last set it to 0.
