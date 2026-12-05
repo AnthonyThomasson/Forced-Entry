@@ -1,9 +1,10 @@
 extends "res://scenes/ai/debug/debug_overlay.gd"
-## AI domain, debug: where a move / interact / hold is actually going. The requested destination
-## versus the navmesh-snapped point it really steers to (red when the nav agent says the target is
+## AI domain, debug: where the running leaf is actually going. The requested destination versus the
+## navmesh-snapped point it really steers to (red when the nav agent says the target is
 ## unreachable), the room a room-entry move is waiting to enter, the object an interact walks to or
 ## uses (with the dwell countdown), the hostile a hold watches, and the leads it has already
-## checked. Reads the controller's `debug_combat()` and `debug_memory()` only.
+## checked. It draws what the read-out fills, whatever the primitive. Reads the controller's
+## `debug_combat()` and `debug_memory()` only.
 
 const REQUESTED := Color(0.8, 0.8, 0.8)
 const SNAPPED := Color(0.4, 0.9, 0.9)
@@ -29,10 +30,9 @@ func _paint() -> void:
 	if c.is_empty():
 		return
 	var me := _character.global_position
-	var prim := str(c["primitive"])
 	var req = c.get("requested_point")
 	var snapped_to = c.get("point")
-	if req != null and snapped_to != null and prim in ["move", "engage"]:
+	if req != null and snapped_to != null:
 		_paint_destination(c, me, req, snapped_to)
 	var obj = c.get("object_pos")
 	if obj != null:
@@ -47,7 +47,7 @@ func _paint() -> void:
 		_label(me, "%d leads checked" % checked.size(), Color(1, 1, 1, 0.55), Vector2(-30, 76))
 
 
-## The move or engage destination of combat state `c` as snapped onto the navmesh, from `me`:
+## The destination of combat state `c` as snapped onto the navmesh, from `me`:
 ## green when reachable, the requested point `req` and its snap when it was off the navmesh, and
 ## whether the NPC has arrived.
 func _paint_destination(c: Dictionary, me: Vector2, req: Vector2, snapped_to: Vector2) -> void:

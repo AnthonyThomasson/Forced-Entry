@@ -45,6 +45,11 @@ class FakeLoco:
 		return {}
 
 
+	## What the combat read-out asks of it: nothing to add.
+	func debug_state() -> Dictionary:
+		return {}
+
+
 class FakePerception:
 	extends Node
 	var confinement := Data.new()

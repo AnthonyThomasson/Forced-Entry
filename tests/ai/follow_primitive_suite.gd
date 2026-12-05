@@ -6,6 +6,7 @@ extends UnitSuite
 
 const Probe := preload("res://tests/_ai/walk_probe.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+const FakeCharacter := Probe.StandIns.FakeCharacter
 ## LD21's distances (px): the walk is over within `ARRIVE` of its spot, is re-aimed once the spot
 ## has moved `RETARGET`, and a follower runs from `FALLEN` behind it until within `CAUGHT_UP`.
 const ARRIVE := 10.0
@@ -16,9 +17,14 @@ const CAUGHT_UP := 20.0
 const SPOT := Vector2(400, 100)
 
 
+## A stand-in behaviour, running nothing yet.
+func _behavior() -> Probe.FakeBehavior:
+	return auto_free(Probe.behavior())
+
+
 ## A stand-in behaviour running `follow`, its squad giving `SPOT`.
 func _follower() -> Probe.FakeBehavior:
-	var behavior: Probe.FakeBehavior = auto_free(Probe.behavior())
+	var behavior := _behavior()
 	var squad: Probe.FakeSquad = auto_free(Probe.FakeSquad.new())
 	squad.spot = SPOT
 	behavior.orders.squad = squad
@@ -108,3 +114,18 @@ func test_with_its_spot_lost_it_falls_to_hold() -> void:
 	assert_str(task.primitive).is_equal("hold")
 	assert_bool(task.resolved).is_true()
 	assert_vector(behavior.host.character.movement.move_input).is_equal(Vector2.ZERO)
+
+
+func test_a_follower_whose_squad_is_freed_drops_to_hold() -> void:
+	var behavior := _behavior()
+	var character: FakeCharacter = auto_free(FakeCharacter.new())
+	character.movement.move_input = Vector2.RIGHT
+	behavior.host.character = character
+	var squad := Node.new()
+	behavior.orders.squad = squad
+	squad.free()
+	behavior.task.primitive = &"follow"
+	behavior.task.module(behavior).step(0.1)
+	assert_str(behavior.task.primitive).is_equal("hold")
+	assert_bool(behavior.task.resolved).is_true()
+	assert_vector(character.movement.move_input).is_equal(Vector2.ZERO)

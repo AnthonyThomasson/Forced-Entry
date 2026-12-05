@@ -9,7 +9,12 @@ extends RefCounted
 ## The base of the primitive modules.
 const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 ## Where the primitive modules live, one script per primitive, by its name.
-const MODULES := "res://scenes/ai/behavior/primitives/%s.gd"
+const FOLDER := "res://scenes/ai/behavior/primitives"
+## A primitive's module in `FOLDER`, by its name.
+const MODULES := FOLDER + "/%s.gd"
+
+## Whether this process has loaded the modules (`warm`).
+static var _warmed := false
 
 ## The running primitive's name. Writing it drops the module: the next question builds a new one.
 var primitive: StringName = &"hold":
@@ -56,6 +61,29 @@ func take_resolved() -> bool:
 	resolved = false
 	resolve_reason = ""
 	return r
+
+
+## Load every module script, found by listing `FOLDER`, with no registry, so none compiles
+## mid-game at its first adoption. The engine keeps a loaded script, so once a process is enough.
+static func warm() -> void:
+	if _warmed:
+		return
+	_warmed = true
+	for file in scripts_in(DirAccess.get_files_at(FOLDER)):
+		load(FOLDER.path_join(file))
+
+
+## The `.gd` scripts a folder's listing `files` names: an exported build lists a script as its
+## `.gd.remap` beside its compiled `.gdc`.
+static func scripts_in(files: PackedStringArray) -> PackedStringArray:
+	var scripts := PackedStringArray()
+	for file in files:
+		var script := file.trim_suffix(".remap")
+		if script.ends_with(".gdc"):
+			script = script.trim_suffix("c")
+		if script.ends_with(".gd") and not scripts.has(script):
+			scripts.append(script)
+	return scripts
 
 
 ## A new module of the primitive named `primitive_name` for `behavior`: the script of that name in

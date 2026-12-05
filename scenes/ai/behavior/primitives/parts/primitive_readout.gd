@@ -43,6 +43,16 @@ func entry_view() -> Dictionary:
 	return {}
 
 
+## The `combat` keys of a leaf walking to its `point` param, that point as asked for and as snapped
+## onto the navmesh; {} with none. A primitive that walks there puts them in its `combat`, and the
+## targets overlay draws them.
+func _destination() -> Dictionary:
+	var task: RefCounted = behavior.task
+	if not task.params.has("point"):
+		return {}
+	return { "requested_point": task.params["point"], "point": task.point }
+
+
 ## The module it reads for, for a read-out that forwards to it.
 func _module() -> Variant:
 	return _of.get_ref()

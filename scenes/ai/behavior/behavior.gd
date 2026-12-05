@@ -92,8 +92,9 @@ var host := BehaviorHost.new()
 
 ## Build the Locomotion child and capture the perception sub-domain and the NPC's `npc_tuning`. The
 ## controller calls this once in its _ready(); it then calls apply_config(), which hands in the
-## side's squad (here and again each decision).
+## side's squad (here and again each decision). The primitive modules are loaded here too.
 func setup(perception: Node, nav_agent: NavigationAgent3D, npc_tuning: NpcTuning) -> void:
+	RunningLeaf.warm()
 	host.perception = perception
 	host.tuning = npc_tuning
 	fight = Fight.new(self)

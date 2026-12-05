@@ -1,11 +1,12 @@
 extends UnitSuite
 ## Native unit suite (pure logic): how a running leaf (`behavior/running_leaf.gd`) gets its
 ## primitive's module, over a stand-in behaviour and no world: by the primitive's name, with `hold`
-## for a name that has none; one per leaf until its primitive is written. A module stepped alone
-## reaches only what the stand-in gives it.
+## for a name that has none; one per leaf until its primitive is written. Setting up a behaviour
+## loads every module beforehand.
 
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+const Behavior := preload("res://scenes/ai/behavior/behavior.gd")
 const DecisionTree := preload("res://scenes/ai/decision/decision_tree.gd")
 ## Where the modules are, a file per primitive of its name.
 const MODULES := "res://scenes/ai/behavior/primitives/"
@@ -34,6 +35,30 @@ func _behavior() -> FakeBehavior:
 ## The module script's file name, less its extension.
 func _file_of(module: RefCounted) -> String:
 	return (module.get_script() as Script).resource_path.get_file().get_basename()
+
+
+## First in the suite: a script once loaded stays so, and the cases below load every module. Alone
+## (`--id=ai/primitive_loader_suite::<this>`) it runs in a process that has loaded few of them.
+func test_setting_up_a_behaviour_leaves_no_module_to_compile_mid_game() -> void:
+	var behavior: Node = auto_free(Behavior.new())
+	behavior.setup(auto_free(FakePerception.new()), null, auto_free(NpcTuning.defaults()))
+	var scripts := Array(DirAccess.get_files_at(MODULES)).filter(
+		func(file: String) -> bool: return file.ends_with(".gd"),
+	)
+	assert_array(scripts).contains(PRIMITIVES.map(
+		func(primitive: StringName) -> String: return "%s.gd" % primitive))
+	var unloaded := scripts.filter(
+		func(file: String) -> bool: return not ResourceLoader.has_cached(MODULES + file),
+	)
+	assert_array(unloaded).is_empty()
+
+
+## An exported build lists a script as its `.gd.remap` beside its compiled `.gdc`.
+func test_an_exported_builds_listing_names_the_same_scripts() -> void:
+	var listed := PackedStringArray(
+		["move.gd.remap", "move.gdc", "hold.gd", "hold.gd.uid", "throw.gdc"])
+	assert_array(RunningLeaf.scripts_in(listed)).contains_exactly(
+		["move.gd", "hold.gd", "throw.gd"])
 
 
 func test_each_primitive_loads_the_module_of_its_name() -> void:
@@ -87,39 +112,15 @@ func test_a_leaf_keeps_its_module_until_its_primitive_is_written() -> void:
 	assert_str(_file_of(task.module(behavior))).is_equal("hold")
 
 
-func test_a_follower_whose_squad_is_freed_drops_to_hold() -> void:
-	var behavior := _behavior()
-	var character: FakeCharacter = auto_free(FakeCharacter.new())
-	character.movement.move_input = Vector2.RIGHT
-	behavior.host.character = character
-	var squad := Node.new()
-	behavior.orders.squad = squad
-	squad.free()
-	behavior.task.primitive = &"follow"
-	behavior.task.module(behavior).step(0.1)
-	assert_str(behavior.task.primitive).is_equal("hold")
-	assert_bool(behavior.task.resolved).is_true()
-	assert_vector(character.movement.move_input).is_equal(Vector2.ZERO)
-
-
-## The behaviour's side of a module: what its `_init` reads, and what a stepped follower reaches.
+## The behaviour's side of a module: what its `_init` reads.
 class FakeBehavior:
 	extends Node
 	var host := BehaviorHost.new()
 	var task := RunningLeaf.new()
-	var orders := FakeOrders.new()
 
 
-class FakeOrders:
-	extends RefCounted
-	var squad: Node
-
-
-class FakeCharacter:
+## What `Behavior.setup` reads of its perception.
+class FakePerception:
 	extends Node
-	var movement := FakeMovement.new()
-
-
-class FakeMovement:
-	extends RefCounted
-	var move_input := Vector2.ZERO
+	var views: RefCounted
+	var house: RefCounted

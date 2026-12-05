@@ -158,6 +158,11 @@ class Readout:
 	extends PrimitiveReadout
 
 
+	## Where it walks.
+	func combat() -> Dictionary:
+		return _destination()
+
+
 	## The move's own (`covering`).
 	func covering() -> bool:
 		return _module().covering()

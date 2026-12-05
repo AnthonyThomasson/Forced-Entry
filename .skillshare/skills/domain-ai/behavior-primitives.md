@@ -1,6 +1,6 @@
 # AI primitive modules
 
-One module per primitive, `scenes/ai/behavior/primitives/<name>.gd`: each primitive's own steps and state and its answers to the shared rules. Loaded by name (`RunningLeaf.named`; `hold`'s for a name with none), one per adopted leaf (`task.module`). Entered from `behavior.md`, whose table says what each primitive does.
+One module per primitive, `scenes/ai/behavior/primitives/<name>.gd`: each primitive's own steps and state and its answers to the shared rules. Loaded by name (`RunningLeaf.named`; `hold`'s for a name with none), one per adopted leaf (`task.module`). `Behavior.setup` has `RunningLeaf.warm()` load them all, listed from the folder (an exported build's `.gd.remap` / `.gdc` stripped, `scripts_in`), so none compiles mid-game. Entered from `behavior.md`, whose table says what each primitive does.
 
 No shared rule switches on a primitive's name: it asks the running leaf's module (`task.module(behavior)`) one of a fixed set of questions, whose base answers are a primitive that does nothing special. A new primitive is a file of its name in `primitives/` and a node in `decision_tree.gd` (`ai/primitive_loader_suite` fails on a name written with no file).
 
@@ -10,7 +10,7 @@ No shared rule switches on a primitive's name: it asks the running leaf's module
 - `parts/primitive_gait.gd` (`gait`): `posture`, the walk's `may_run`, `walk_is_fight`, `leash_waits`, and a run's `run_destination`, `asks_run`, `run_near`, `sprinting`, `catches_up`.
 - `parts/primitive_gaze.gd` (`gaze`): `own`, `resting`, `door`.
 - `parts/primitive_guard.gd` (`guard`): `covers`, `keeps_out`, `enters`, `avoid_entering`. `parts/guarded_walk.gd` is the guard part of a primitive whose every walk is covered.
-- `parts/primitive_readout.gd` (`readout`): `covering`, `reached_lead`, `combat`, `throw_plan`, `entry_debug`, `entry_view`.
+- `parts/primitive_readout.gd` (`readout`): `covering`, `reached_lead`, `combat`, `throw_plan`, `entry_debug`, `entry_view`. A primitive walking to its leaf's `point` puts `_destination()` in its `combat` (`requested_point`, `point`, otherwise null), which the targets overlay draws (`debug.md`).
 
 ## The walk
 
@@ -18,8 +18,8 @@ No shared rule switches on a primitive's name: it asks the running leaf's module
 
 | Module | `walking()` | Its walk's opt-outs and own answers | Beyond the walk |
 |---|---|---|---|
-| `move.gd` | Not arrived, or covering the room | `may_run` not a room search; `walk_is_fight` under COMBAT; guarded walk, `enters` only until arrived | `needs_target`; rests unless covering; `covering`, `reached_lead` |
-| `engage.gd` | Always (the walk in and the repositions) | `may_run` not in position; `walk_is_fight`; guarded walk | `needs_target`; crouches in position; own gaze there |
+| `move.gd` | Not arrived, or covering the room | `may_run` not a room search; `walk_is_fight` under COMBAT; guarded walk, `enters` only until arrived | `needs_target`; rests unless covering; `covering`, `reached_lead`, reads out its destination |
+| `engage.gd` | Always (the walk in and the repositions) | `may_run` not in position; `walk_is_fight`; guarded walk | `needs_target`; crouches in position; own gaze there; reads out its destination |
 | `melee.gd` | Always | `walk_is_fight`; not `leash_waits`; not covered; runs at `engage_pos` | `needs_target`, `ignored_body`; own gaze |
 | `interact.gd` | To its object: not using it, it is there, out of reach | `may_run` false; guarded walk | Own gaze; `service` (the interaction in hand) |
 | `hold.gd` | Never | | Crouches fighting in place; rests |
@@ -30,4 +30,4 @@ No shared rule switches on a primitive's name: it asks the running leaf's module
 | `ambush.gd` (extends `defend.gd`) | As `defend` | As `defend` | `primed`; crouches at the post |
 | `follow.gd` | Not at its spot | Its own `way_blocked` (stands where held); runs to the live spot, asks to, `catches_up` | `ongoing`, never on the cadence |
 
-Tests: `ai/primitive_loader_suite`, `ai/walk_rules_suite` (every rule over every primitive's stages), `ai/follow_primitive_suite`; their stand-ins are `tests/_ai/walk_probe.gd` and `walk_stand_ins.gd`.
+Tests: `ai/primitive_loader_suite`, `ai/primitive_readout_suite` (the destination read-out), `ai/walk_rules_suite` (every rule over every primitive's stages), `ai/follow_primitive_suite`; their stand-ins are `tests/_ai/walk_probe.gd` and `walk_stand_ins.gd`.

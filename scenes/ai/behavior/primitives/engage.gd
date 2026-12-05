@@ -129,13 +129,16 @@ class Readout:
 	extends PrimitiveReadout
 
 
-	## Its style, combat phase and, in position, where the peek-and-cover cycle goes.
+	## Where it walks, its style, combat phase and, in position, where the peek-and-cover cycle
+	## goes.
 	func combat() -> Dictionary:
 		var fight_combat: RefCounted = behavior.host.combat
-		return {
+		var out := {
 			"style": behavior.task.params.get("style", &"peek_cover"),
 			"combat_phase": fight_combat.phase,
 			"combat_dest": (fight_combat.dest
 					if behavior.task.arrived and fight_combat.dest != Vector2.ZERO
 					else null),
 		}
+		out.merge(_destination())
+		return out
