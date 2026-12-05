@@ -2,7 +2,8 @@ extends GameTest
 ## G11 / G12, body by body: what one stun burst does to each. The flash's blind time is scaled by
 ## how squarely the victim faces it (x1 facing, x0.6 side-on, x0.25 back to it, linear between, by
 ## the cosine); point blank, the stun lands before the 5 HP are lost; a stun shoves nobody, tells no
-## hit, and does nothing at all to a corpse (no stun, no damage, its ragdoll left asleep).
+## hit, and does nothing at all to a corpse (no stun, no damage, its ragdoll left asleep): the
+## fallen are handed no blast.
 
 const AT := Vector2(450, 450)
 const RANGE := 200.0
@@ -22,6 +23,7 @@ const DEAF_AT_RANGE := 2.571429
 const NEAR_AT := AT + Vector2(-20, 0)
 const CORPSE_AT := AT + Vector2(-90, 0)
 const POINT_BLANK_DAMAGE := 5.0
+const TALLY_AT := AT + Vector2(-150, 0)
 
 ## The near victim's health as its stun was told (-1 before).
 var _health_at_stun := -1.0
@@ -61,8 +63,16 @@ func run(t: TestContext) -> void:
 			_health_at_stun = near.health.current
 	EventBus.posted.connect(listen)
 	t.events.clear()
+	var standing := _tally(t, false)
+	var fallen := _tally(t, true)
 	Explosion.stun(AT, t.world, null, GrenadeConfig.blast_spec(&"stun"))
 	EventBus.posted.disconnect(listen)
+	var handed := [standing.blasts, fallen.blasts]
+	standing.free()
+	fallen.free()
+	if not t.require(handed[0] == 1, "premise: a body standing there is handed the blast"):
+		return
+	t.check(handed[1] == 0, "a fallen one is handed none (%d)" % handed[1])
 
 	for who: StringName in FACERS:
 		_check_facer(t, who)
@@ -112,6 +122,26 @@ func _check_facer(t: TestContext, who: StringName) -> void:
 	)
 
 
+## A bare body at `TALLY_AT` in the group `characters`, down or not as `dead` says, which only
+## counts the blasts it is handed; the caller frees it before a frame passes.
+func _tally(t: TestContext, dead: bool) -> _Tally:
+	var body := _Tally.new()
+	body.is_dead = dead
+	body.position = TALLY_AT
+	body.add_to_group(&"characters")
+	t.world.add_child(body)
+	return body
+
+
 ## The `stun` events of `c`.
 func _stuns(t: TestContext, c: Node) -> Array:
 	return t.events_of(&"stun", func(d: Dictionary) -> bool: return d.get("character") == c)
+
+
+## What a stun finds in the group `characters`: it counts the blasts it is handed.
+class _Tally:
+	extends Node2D
+	var is_dead := false
+	var blasts := 0
+	func take_blast(_hit: BlastHit) -> void:
+		blasts += 1

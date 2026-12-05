@@ -1,6 +1,7 @@
 extends UnitSuite
 ## `Hittable.of` (interface 3): a striker reaches a character through its `health` component and
-## anything else (a piece, a wall, a door, a vehicle) on itself.
+## anything else (a piece, a wall, a door, a vehicle) on itself. `Hittable.is_down` (interface 11):
+## whether what takes the blows is dead.
 
 
 func test_a_character_resolves_to_its_health_component() -> void:
@@ -41,6 +42,29 @@ func test_a_body_whose_health_is_an_object_without_take_hit_resolves_to_itself()
 func test_a_plain_node_with_no_health_resolves_to_itself() -> void:
 	var node: Node = auto_free(Node.new())
 	assert_object(Hittable.of(node)).is_same(node)
+
+
+func test_a_character_whose_health_is_dead_is_down() -> void:
+	var body: Node = auto_free(_Character.new())
+	body.health.is_dead = true
+	assert_bool(Hittable.is_down(body)).is_true()
+
+
+func test_a_living_character_is_not_down() -> void:
+	var body: Node = auto_free(_Character.new())
+	assert_bool(Hittable.is_down(body)).is_false()
+
+
+func test_a_thing_with_no_is_dead_is_not_down() -> void:
+	var piece: Node = auto_free(_Piece.new())
+	assert_bool(Hittable.is_down(piece)).is_false()
+
+
+func test_a_knocked_down_door_is_not_down() -> void:
+	var door: Door = auto_free(Door.new())
+	door.set(&"_down", true)
+	assert_bool(door.is_down()).override_failure_message("premise: the door is felled").is_true()
+	assert_bool(Hittable.is_down(door)).is_false()
 
 
 ## A body with a `health` component, as a character has.

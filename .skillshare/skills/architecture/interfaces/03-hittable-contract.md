@@ -53,7 +53,7 @@
    a punch or a kick (`take_damage`: a punch).
 
    A frag's `Explosion` reaches what its shape query finds that answers `take_blast` (never a wall) and the fallen of the group
-   `characters` (7; `Hittable.is_down`, 11); a stun hands one `BlastHit` to every character of that group in range. Of a body it
+   `characters` (7; `Hittable.is_down`, 11); a stun hands one `BlastHit` to every standing (not `is_down`) character of that group in range. Of a body it
    calls only `take_blast` and, for the `&"hit"` it posts when `struck`, `get_surface()` (both on `Hittable.of`): the sanctioned
    surface.
    Its cover rule (G7, `docs/grenades.md`) is two read-only line queries the AI's perception asks of a grenade (a live one, its own

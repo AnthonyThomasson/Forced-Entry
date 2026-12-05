@@ -89,6 +89,8 @@ static func stun(
 	Physics.spawn_explosion(world, at, &"stun")
 	var space := TwinSpace.space_of(world)
 	for c: Node2D in _characters(world):
+		if Hittable.is_down(c):
+			continue
 		var d := at.distance_to(c.global_position)
 		if d >= maxf(flash.radius, bang.radius):
 			continue
