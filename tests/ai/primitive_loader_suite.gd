@@ -37,9 +37,16 @@ func _file_of(module: RefCounted) -> String:
 	return (module.get_script() as Script).resource_path.get_file().get_basename()
 
 
-## First in the suite: a script once loaded stays so, and the cases below load every module. Alone
-## (`--id=ai/primitive_loader_suite::<this>`) it runs in a process that has loaded few of them.
+func test_each_primitive_loads_the_module_of_its_name() -> void:
+	var behavior := _behavior()
+	for primitive in PRIMITIVES:
+		assert_str(_file_of(RunningLeaf.named(primitive, behavior))).is_equal(String(primitive))
+
+
+## A loaded script stays loaded, so the cache alone would pass after any run that adopted every
+## primitive (the case above does): `warm`'s record, emptied here, shows this set-up loaded them.
 func test_setting_up_a_behaviour_leaves_no_module_to_compile_mid_game() -> void:
+	RunningLeaf.warmed = PackedStringArray()
 	var behavior: Node = auto_free(Behavior.new())
 	behavior.setup(auto_free(FakePerception.new()), null, auto_free(NpcTuning.defaults()))
 	var scripts := Array(DirAccess.get_files_at(MODULES)).filter(
@@ -47,24 +54,11 @@ func test_setting_up_a_behaviour_leaves_no_module_to_compile_mid_game() -> void:
 	)
 	assert_array(scripts).contains(PRIMITIVES.map(
 		func(primitive: StringName) -> String: return "%s.gd" % primitive))
+	assert_array(Array(RunningLeaf.warmed)).contains(scripts)
 	var unloaded := scripts.filter(
 		func(file: String) -> bool: return not ResourceLoader.has_cached(MODULES + file),
 	)
 	assert_array(unloaded).is_empty()
-
-
-## An exported build lists a script as its `.gd.remap` beside its compiled `.gdc`.
-func test_an_exported_builds_listing_names_the_same_scripts() -> void:
-	var listed := PackedStringArray(
-		["move.gd.remap", "move.gdc", "hold.gd", "hold.gd.uid", "throw.gdc"])
-	assert_array(RunningLeaf.scripts_in(listed)).contains_exactly(
-		["move.gd", "hold.gd", "throw.gd"])
-
-
-func test_each_primitive_loads_the_module_of_its_name() -> void:
-	var behavior := _behavior()
-	for primitive in PRIMITIVES:
-		assert_str(_file_of(RunningLeaf.named(primitive, behavior))).is_equal(String(primitive))
 
 
 ## The primitives the scripts under `dir` write by name.

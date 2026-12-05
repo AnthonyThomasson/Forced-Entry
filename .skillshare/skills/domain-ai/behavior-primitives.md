@@ -1,6 +1,6 @@
 # AI primitive modules
 
-One module per primitive, `scenes/ai/behavior/primitives/<name>.gd`: each primitive's own steps and state and its answers to the shared rules. Loaded by name (`RunningLeaf.named`; `hold`'s for a name with none), one per adopted leaf (`task.module`). `Behavior.setup` has `RunningLeaf.warm()` load them all, listed from the folder (an exported build's `.gd.remap` / `.gdc` stripped, `scripts_in`), so none compiles mid-game. Entered from `behavior.md`, whose table says what each primitive does.
+One module per primitive, `scenes/ai/behavior/primitives/<name>.gd`: each primitive's own steps and state and its answers to the shared rules. Loaded by name (`RunningLeaf.named`; `hold`'s for a name with none), one per adopted leaf (`task.module`). `Behavior.setup` has `RunningLeaf.warm()` load them all, listed from the folder (`ResourceLoader.list_directory`, which names them `.gd` in an exported build too) and recorded in `RunningLeaf.warmed`, so none compiles mid-game. Entered from `behavior.md`, whose table says what each primitive does.
 
 No shared rule switches on a primitive's name: it asks the running leaf's module (`task.module(behavior)`) one of a fixed set of questions, whose base answers are a primitive that does nothing special. A new primitive is a file of its name in `primitives/` and a node in `decision_tree.gd` (`ai/primitive_loader_suite` fails on a name written with no file).
 
