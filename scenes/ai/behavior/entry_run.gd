@@ -15,6 +15,8 @@ const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 const Orders := preload("res://scenes/ai/behavior/behavior_orders.gd")
 ## The entry claim's wire format (whether an entry leaf is a join).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
+## The base of the primitive modules, which say what a leaf is to the entry.
+const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 ## What its parts reach: the body, perception, locomotion, combat, watch.
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 ## The longest (s) an entry waits for the nav map its doorway's slots are laid on (`Entry.laid`),
@@ -33,7 +35,10 @@ var pending := false
 ## The order an entry detour paused (`detour`); null when the entry is the NPC's own order, or
 ## none runs.
 var paused: RunningLeaf
-## The running join's end has been said (`orders.join_over`, LD25).
+## A decision came back while the bang's thrower was committed to its throw: it is taken again once
+## the stun is away.
+var held := false
+## The running join's end has been said (`_join_over`, LD25).
 var join_done := false
 ## Why the last running entry was interrupted (&"" never): read by `debug_state()`, and nothing
 ## acts on it.
@@ -62,8 +67,14 @@ func doing() -> EntryState.Doing:
 ## The order the NPC is carrying out, `{ primitive, params, paused }`: the running leaf's, or while
 ## an entry detour holds it (`paused`) the paused order's.
 func order() -> Dictionary:
-	var leaf: RunningLeaf = behavior.task if paused == null else paused
+	var leaf := order_task()
 	return { "primitive": leaf.primitive, "params": leaf.params, "paused": paused != null }
+
+
+## The leaf of the order the NPC is carrying out: the running one, or while an entry detour holds it
+## the paused one.
+func order_task() -> RunningLeaf:
+	return behavior.task if paused == null else paused
 
 
 ## Whether the running detour's entry goes on when the order `leaf` replaces the one paused behind
@@ -87,7 +98,7 @@ func adopt(leaf: Dictionary, take: Callable) -> void:
 	join_done = false
 	take.call(leaf)
 	if not carrying:
-		pending = task.primitive == &"entry"
+		pending = _runs_entry(task)
 		return
 	_pause(detour_params)
 	pending = detour_pending
@@ -98,7 +109,7 @@ func adopt(leaf: Dictionary, take: Callable) -> void:
 ## (its stack is told) and starts afresh then. Into a room the NPC suspects (the shots' room among
 ## them), the entry is a bang one when the stack carries a stun (E17, `Entry.begin`).
 func detour(gate: Dictionary) -> void:
-	if behavior.task.primitive == &"entry":
+	if _runs_entry(behavior.task):
 		entry.end(&"abort")
 	_pause({
 		"opening": gate["opening"],
@@ -168,7 +179,7 @@ func tick(delta: float, gaze_held: bool, hostile_in_view: bool) -> void:
 	if entry.step(delta, gaze_held, hostile_in_view):
 		_finish()
 		return
-	if behavior.orders.join_over():
+	if _join_over():
 		# Its leader's stack went in and cleared the room without it (LD25, D26): it follows again
 		# now, not once its entry would have ended. One inside holds the room until its entry ends.
 		join_done = true
@@ -177,10 +188,10 @@ func tick(delta: float, gaze_held: bool, hostile_in_view: bool) -> void:
 	if entry.holding_for_go():
 		# Ready in its slot and held for the leader's go (LD13).
 		behavior.orders.say_step("in_position")
-	if task.held and not entry.throwing():
+	if held and not entry.throwing():
 		# The stun is away (or the bang given up): the decision held off for it is taken now, from
 		# where it stands.
-		task.held = false
+		held = false
 		task.resolved = true
 		task.resolve_reason = "after the bang"
 
@@ -222,9 +233,9 @@ func _begin_pending(delta: float) -> bool:
 ## where the entry left the NPC.
 func _finish() -> void:
 	var task: RunningLeaf = behavior.task
-	task.held = false
+	held = false
 	if paused == null:
-		task.primitive = &"hold"
+		task.drop_to_hold()
 		task.resolved = true
 		return
 	behavior.entries.detour_over(entry.state)
@@ -253,15 +264,29 @@ func _resume() -> void:
 	paused = null
 	leaf.resolved = detour_leaf.resolved
 	leaf.resolve_reason = detour_leaf.resolve_reason
-	leaf.held = detour_leaf.held
 	leaf.tactic_timer = detour_leaf.tactic_timer
 	# The order's cap runs from here: the entry took the time it took.
 	leaf.commit_timer = host.tuning.decision.max_commit_time
 	behavior.task = leaf
-	pending = leaf.primitive == &"entry"
-	if leaf.primitive == &"throw":
-		# The walk to the throw spot goes on from where the entry left it.
-		behavior.grenades.begin_throw_order()
+	pending = _runs_entry(leaf)
+	var resumed: Primitive = leaf.module(behavior)
+	resumed.resume()
+
+
+## Whether the running entry is a join (LD24) whose order has ended (done: the room cleared by the
+## rest of the stack) while the member is still on its way to the stack or in it, where its entry
+## would never end on its own (LD25, D26): once per leaf.
+func _join_over() -> bool:
+	return (StackClaim.is_join(behavior.task.params)
+			and not join_done
+			and not behavior.orders.live()
+			and doing() in [EntryState.Doing.APPROACHING, EntryState.Doing.STACKED])
+
+
+## Whether `leaf` is the tactical entry.
+func _runs_entry(leaf: RunningLeaf) -> bool:
+	var asked: Primitive = leaf.module(behavior)
+	return asked.runs_entry()
 
 
 ## The doorway the running detour goes through.

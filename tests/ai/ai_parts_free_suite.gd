@@ -13,10 +13,14 @@ extends UnitSuite
 ## that reads null. Each NPC is made inside `_built_then_freed`, so no temporary of the calling
 ## test still holds a piece. The doorway geometry (`AgentEntry`) and its three parts (`posts`,
 ## `slots`, `layouts`, each handed it at the call) free themselves the same way, both bare (as
-## `PlayerStack` builds one) and an NPC's.
+## `PlayerStack` builds one) and an NPC's. So does a primitive's module with its parts, once
+## dropped, and the interaction in hand (a module the errand part holds) with the NPC.
 
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
+const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
+## The primitives whose modules their own parts or a shared part reach back to.
+const MODULES: Array[StringName] = [&"interact", &"move", &"throw"]
 const NPCS := [
 	"res://scenes/ai/npc.tscn",
 	"res://scenes/ai/npc_defender.tscn",
@@ -29,7 +33,11 @@ const NPCS := [
 func _built_then_freed(path: String) -> Dictionary:
 	var npc: Node = (load(path) as PackedScene).instantiate()
 	add_child(npc)
-	var held := _held(npc.get_node("GoalController"))
+	var controller: Node = npc.get_node("GoalController")
+	var behavior: Node = controller.get("_behavior")
+	# The interaction in hand, as one started leaves it.
+	behavior.get("errand").interaction = RunningLeaf.named(&"interact", behavior)
+	var held := _held(controller)
 	npc.free()
 	return held
 
@@ -51,6 +59,7 @@ func _held(controller: Node) -> Dictionary:
 		"behavior.host": host, "behavior.watch": host.watch,
 		"behavior.fight": behavior.get("fight"), "behavior.errand": behavior.get("errand"),
 		"behavior.coverage": behavior.get("errand").coverage, "behavior.gait": behavior.get("gait"),
+		"behavior.interaction": behavior.get("errand").interaction,
 		"behavior.grenades": behavior.get("grenades"), "behavior.orders": behavior.get("orders"),
 		"behavior.entries": behavior.get("entries"),
 		"behavior.entry_run": behavior.get("entry_run"),
@@ -79,6 +88,35 @@ func _held(controller: Node) -> Dictionary:
 	var held := {}
 	for key: String in pieces:
 		held[key] = weakref(pieces[key])
+	return held
+
+
+## The module of `primitive` built for `behavior` and what it holds, by name, held by a `WeakRef`;
+## the module is dropped with the call.
+func _module_dropped(primitive: StringName, behavior: Node) -> Dictionary:
+	var module := RunningLeaf.named(primitive, behavior)
+	var pieces := {
+		"module": module, "gait": module.gait, "gaze": module.gaze, "guard": module.guard,
+		"readout": module.readout,
+	}
+	if primitive == &"move":
+		pieces["search"] = module.get("_search")
+	var held := {}
+	for key: String in pieces:
+		held["%s.%s" % [primitive, key]] = weakref(pieces[key])
+	return held
+
+
+## Each of `MODULES` built for the NPC at `path` and dropped, with the NPC still in the tree: what
+## is left of each piece.
+func _modules_dropped(path: String) -> Dictionary:
+	var npc: Node = (load(path) as PackedScene).instantiate()
+	add_child(npc)
+	var behavior: Node = npc.get_node("GoalController").get("_behavior")
+	var held := {}
+	for primitive in MODULES:
+		held.merge(_module_dropped(primitive, behavior))
+	npc.free()
 	return held
 
 
@@ -143,10 +181,20 @@ func test_a_doorway_geometry_and_its_parts_free_themselves() -> void:
 				.is_null()
 
 
+func test_a_dropped_primitive_module_and_its_parts_free_themselves() -> void:
+	var held := _modules_dropped(NPCS[0])
+	assert_int(held.size()).is_equal(16)
+	for key: String in held:
+		var ref: WeakRef = held[key]
+		assert_object(ref.get_ref()) \
+			.override_failure_message("%s is still alive" % key) \
+			.is_null()
+
+
 func test_every_npcs_ai_frees_itself_with_the_npc() -> void:
 	for path: String in NPCS:
 		var held := _built_then_freed(path)
-		assert_int(held.size()).is_equal(49)
+		assert_int(held.size()).is_equal(50)
 		for key: String in held:
 			var ref: WeakRef = held[key]
 			assert_object(ref).override_failure_message("%s: no %s" % [path, key]).is_not_null()

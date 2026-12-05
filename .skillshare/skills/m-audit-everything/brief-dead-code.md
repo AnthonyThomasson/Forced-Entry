@@ -24,6 +24,8 @@ strongest lead) and `test-only` rows.
 - **`Expression` eval:** `general/command_server.gd` evaluates GDScript from `tools/gcmd.py`; anything reachable from a verb
   is live.
 - **Scene-wired signals and exported `NodePath`s** live in the `.tscn`.
+- **Primitive modules** (`scenes/ai/behavior/primitives/<name>.gd`) are loaded by name (`RunningLeaf.named`): no file
+  names `move.gd` and the rest, and each is live while the decision data writes its name.
 - **Contract methods:** `get_surface()`, `take_hit()`, `get_interactions()`, `apply_impulse()`, `get_mass()`.
 
 Grep the `.tscn` files and `tools/` for the bare name before proposing a deletion, and name which mechanism you ruled out. A

@@ -25,8 +25,8 @@ shielded from an entry's grenade), `entry/entry_landings.gd` (where an entry's g
 ambush post is shielded by), `stack/` (`stack_layout.gd`'s `slots`, `door_stack.gd`'s `layout` and `released`), the snapshot
 (`snapshot_orders.gd` `group`, `snapshot_options.gd` `lead_group`'s `lead_pos`, `snapshot_sections.gd` `order_text`), the perception's
 `confinement` (`perception_confinement.gd`: the ordered room and the leash, frozen into the snapshot), the decision tree's `order` and
-`follow` nodes and the planner's confinement filter, the behaviour's `defend`, `ambush` and `follow` primitives (`behavior_orders.gd`;
-`behavior_fight.gd` and `combat.gd` ask the confinement)
+`follow` nodes and the planner's confinement filter, the behaviour's `defend`, `ambush` and `follow` primitives (their modules
+in `behavior/primitives/`; `behavior_fight.gd` and `combat.gd` ask the confinement)
 and its ordered stack and joins (`entry.gd`: the hold for go, the frag entry, a join run as the member's own entry; the entry guard in
 `behavior_entries.gd`, and the perception's `views.ordered` and `views._seen_empty`), and the human's `PlayerStack` (`ai/team/player_stack.gd`) in a held
 stack, as the leader a stack waits for (LD17) and as the leader's own claim (LD24). The match builder (`match_builder.gd`, `MatchBuilder`,
@@ -117,9 +117,10 @@ squad.
 
 An order stops a walk, not a fight. From the frame it takes an order until the decision made knowing it lands (`Behavior.orders.await_next`,
 set as the decision gate takes the order, `order_taken()`), a decision walk already in flight is restarted and its answer, when it comes, dropped, and a
-walk the order replaces stops where it is, as an arrived move stands (`Behavior._walking`): a move not chosen under COMBAT (a search's
-walk, an investigation's, an idle walk), an entry's approach to its slot, a defend or ambush walk to its post, a throw's walk to its throw
-spot, an interaction's walk to its object. The member never walks on with what it chose before the order. A fight goes on until the new
+walk the order replaces stops where it is, as an arrived move stands (`Behavior.orders.stops_walk`: the running primitive is on a walk,
+`walking()`, and it is no fight's): a move not chosen under COMBAT (a search's walk, an investigation's, an idle walk), an entry's
+approach to its slot, a defend or ambush walk to its post, a throw's walk to its throw spot, an interaction's walk to its object, a
+follower's walk to its spot. The member never walks on with what it chose before the order. A fight goes on until the new
 decision lands: an engage (arrived or on its way, its peek-and-cover peeking, firing and ducking), a melee, a reload, and a move chosen
 under COMBAT (an advance, a retreat, a locate: the leaf's path starts at `combat`); a member frozen there would stand in the open while
 Von answers.
@@ -493,7 +494,7 @@ side ("" for an exterior door). The member waits in that room for whoever comes 
   carve, interface 9), so the piece's face lies within the flash's 30 px of it only along lines within about 37° of the face's normal,
   and an entry's landings, spread across the room, are rarely all that close to one normal. So among the posts shielded from the frag
   the stun rank mostly picks the one the fewest flashes reach, and only a wall between makes one the flash does not reach at all.
-- **The primitive.** `ambush` (`behavior_orders.gd`), the ORDER node's option with `{ opening, room, spot, door_pos, order_id }`: `defend`'s walk
+- **The primitive.** `ambush` (`behavior/primitives/ambush.gd`), the ORDER node's option with `{ opening, room, spot, door_pos, order_id }`: `defend`'s walk
   to its post (guarded as any walk, `DEFEND_REACH`, `DEFEND_DRIFT`), then it holds there crouched (with `posture_enabled`), gun on the
   threshold (`Watch.ease_gaze` on `door_pos`); the watch stage fires the moment a line opens. It radios `moving`, then `in_position`, and
   asks for no decision while its order stands (on the way, the walk's commit cap).
@@ -687,9 +688,9 @@ leashed follower:
   on the contact when the contact is within the leash and holds where it is when it is beyond; melee closes in only on a target within
   the leash. The follow primitive faces away from the confinement's `leash_center`.
 - **The break.** A fighting follower (`in_combat`) further than `SquadFollowConfig.leash_break` (1.3) leashes from its leader, neither committed nor on its
-  way somewhere it chose (`Behavior.orders.walk_pending`: a move or an engage not there yet, a throw's walk), decides again ("off the leash"),
-  once until it has been back within that; with no COMBAT option left within the leash the decision is FOLLOW, which fires at what it sees
-  on the way.
+  way somewhere it chose (`Behavior.orders.walk_pending`: a walk not there yet, such as a move's, an engage's or a throw's to its spot; not
+  a melee closing in, nor an entry's approach), decides again ("off the leash"), once until it has been back within that; with no COMBAT
+  option left within the leash the decision is FOLLOW, which fires at what it sees on the way.
 
 Tests: `ai/combat/leash_no_chase` (recorded Von: a target the follower fights flees far down an open hall; the follower never stands more than
 the leash and 40 px from its puppet leader), `ai/combat/leash_free_chase` (its contrast: the same hall with no squad bound, and the NPC goes
@@ -793,7 +794,7 @@ LD14's tests, their squads bound.
 or it withdrew), the squad posts one `cancel` to the living members holding a join it gave at that doorway and forgets that rally, so a
 later claim of its there rallies again (D25). A member whose join ends follows again: done (the room cleared, by it or radioed by a
 teammate), cancelled, or refused (the squad drops a refused join from what the member holds, so the next rally counts it free). While its
-entry is still in its `approach` or `stack` phase, a join whose order has ended forces a decision at once (`Behavior.orders.join_over`, "join
+entry is still in its `approach` or `stack` phase, a join whose order has ended forces a decision at once (`EntryRun`, "join
 over": the entry would not end on its own there); in the later phases (the pie, the crossing, the corner, the clear, the cover, the rear) the
 entry runs to its end first, then the member follows (D26). A cancel forces a decision as any order does.
 
@@ -971,7 +972,7 @@ The cases the behaviours above cite as D1 to D38.
 | ... along the wall past the jamb | 30 to 100 px, best 50 | `DEFEND_LATERALS`, `DEFEND_LATERAL` |
 | ... inside the room's walls by | 22 px | `DEFEND_INSET` |
 | The fatal funnel: within a body of a doorway's width, nearer its wall than | 14 px, 200 px | `DEFEND_BODY`, `DEFEND_FUNNEL_DEPTH` |
-| A defender walks into its spot to within, and back to it when pushed off by more than | 8 px, 24 px | `DEFEND_REACH`, `DEFEND_DRIFT` (`behavior_orders.gd`) |
+| A defender walks into its spot to within, and back to it when pushed off by more than | 8 px, 24 px | `DEFEND_REACH`, `DEFEND_DRIFT` (`primitives/defend.gd`) |
 | An ordered stack waits for its recipients at most (from the first ordered `ready`) | 60 s | `tuning.entry.order_ready_cap` |
 | A room seen empty counts as clear for a defender's ordered walk for | 60 s | `tuning.entry_guard.pass_clear_time` |
 | The command menu picks a teammate's body within | 28 px | `CommandMenu.PICK_RADIUS` |

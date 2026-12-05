@@ -23,7 +23,9 @@
            a post whose payload is a variable is listed as "payload not scanned".
 
 Reads files only (no Godot needed). A hit is a lead: dynamic dispatch (duck-typed controllers,
-gcmd `Expression` eval, scene-wired signals) can hide a real use, so confirm by hand. The coverage tool's fixture
+gcmd `Expression` eval, scene-wired signals, the AI's primitive modules
+`scenes/ai/behavior/primitives/<name>.gd`, which `running_leaf.gd` loads by name so no file names
+them) can hide a real use, so confirm by hand. The coverage tool's fixture
 project (tools/coverage/tests/fixtures/) is not this game's code and is skipped.
 
 `dead_functions(root)` is the "Functions nothing references" list as data, for the tree at `root` (the coverage

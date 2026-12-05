@@ -2,7 +2,7 @@ extends RefCounted
 ## AI BEHAVIOUR sub-domain — the behaviour's entries, its part `entries`: the entry guard (E9, E15:
 ## a walk into a room not cleared goes in by entry first, `docs/tactical-entry.md`, as a detour that
 ## `EntryRun` pauses the order for), the doorways it leaves alone, an ordered stack's way read
-## before its claim (LD9), what the NPC sees for the entry, and the entry read-outs. The running
+## before its claim (LD9), and the entry read-outs. The running
 ## entry's lifecycle is `entry_run.gd`'s. Built once with its `Behavior`, it holds it (a node, so no
 ## reference cycle) for the running leaf, the body, the perception, the locomotion and the run.
 
@@ -10,8 +10,8 @@ extends RefCounted
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The running leaf's data (the behaviour's `task`).
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
-## The throw part, whose `Stage` the throw in hand is read by.
-const Throw := preload("res://scenes/ai/behavior/combat_throw.gd")
+## The base of the primitive modules, which say how the guard treats each one's walk.
+const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 ## The orders part (whether an entry leaf is an ordered stack's, `Orders.ordered_entry`).
 const Orders := preload("res://scenes/ai/behavior/behavior_orders.gd")
 ## What its parts reach: the body, perception, locomotion, combat, watch.
@@ -38,7 +38,7 @@ func _init(npc_behavior: Node) -> void:
 ## Whether the running entry turned from quiet to a bang since the last call (E17, a late reason):
 ## true once.
 func take_turned() -> bool:
-	return behavior.task.primitive == &"entry" and behavior.entry_run.entry.take_turned()
+	return _in_entry() and behavior.entry_run.entry.take_turned()
 
 
 ## Re-adopt the running entry order as a bang entry under `path` and `labels` (an ENTER turned STUN
@@ -53,7 +53,8 @@ func adopt_bang(path: Array, labels: Array) -> void:
 ## Read-only: the running tactical entry (doorway, slot, side, phase, what the pie saw, the corner),
 ## or {} when the NPC isn't entering. See entry.gd `debug()`.
 func debug() -> Dictionary:
-	return behavior.entry_run.entry.debug() if behavior.task.primitive == &"entry" else {}
+	var leaf: Primitive = behavior.task.module(behavior)
+	return leaf.readout.entry_debug()
 
 
 ## Read-only, for the entry debug overlays: the running entry as world-space data (entry.gd
@@ -65,12 +66,11 @@ func debug() -> Dictionary:
 ## `{ id, into, poly }`, with `round_views` true while the walk goes round them on the avoid map).
 ## Computed only when asked; nothing reads it back.
 func debug_view() -> Dictionary:
-	var task: RunningLeaf = behavior.task
 	var perception: Node = host.perception
 	var loco: Node = host.loco
 	var paused: RunningLeaf = behavior.entry_run.paused
 	var guard_view := {
-		"detour": task.primitive == &"entry" and paused != null,
+		"detour": _in_entry() and paused != null,
 		"resume_point": paused.point if paused != null else Vector2.INF,
 		"resume_label": " - ".join(paused.labels) if paused != null else "",
 		"rearm": [],
@@ -89,7 +89,7 @@ func debug_view() -> Dictionary:
 		for r in behavior.rooms:
 			if perception.entry.is_cleared(str(r["key"])):
 				guard_view["cleared_rooms"].append(r["rect"])
-		var walk: Dictionary = loco.path_ahead() if task.primitive != &"entry" else {}
+		var walk: Dictionary = loco.path_ahead() if not _in_entry() else {}
 		if not walk.is_empty():
 			var gate: Dictionary = perception.views.threshold_ahead(
 				walk["path"], walk["index"], GUARD_PREVIEW_RANGE,
@@ -99,9 +99,8 @@ func debug_view() -> Dictionary:
 				if not geo.is_empty():
 					gate["pos"] = geo["pos"]
 					guard_view["ahead"] = gate
-	var entry: Dictionary = (behavior.entry_run.entry.debug_view() if task.primitive == &"entry"
-			else {})
-	return { "entry": entry, "guard": guard_view }
+	var leaf: Primitive = behavior.task.module(behavior)
+	return { "entry": leaf.readout.entry_view(), "guard": guard_view }
 
 
 ## The entry steps to radio since the last call (claims in `StackClaim`'s fields), with the
@@ -121,39 +120,39 @@ func take_calls() -> Array:
 	return out
 
 
-## Whether the entry guard applies to `leaf` for a doorway into room `into`: a walk (move / engage /
-## interact, or a throw from a throw spot) that is not a retreat, while the NPC is not under fire,
-## or, under fire, into the room the shots came from (`fight.into_the_shots`).
+## Whether the running leaf is the tactical entry.
+func _in_entry() -> bool:
+	var leaf: Primitive = behavior.task.module(behavior)
+	return leaf.runs_entry()
+
+
+## Whether the entry guard applies to `leaf` for a doorway into room `into`: a leaf whose walk its
+## module's guard part covers (`guard.covers`) and that is not a retreat, while the NPC is not under
+## fire, or, under fire, into the room the shots came from (`fight.into_the_shots`).
 func guards(leaf: Dictionary, into: String) -> bool:
 	var params: Dictionary = leaf.get("params", {})
-	var prim: StringName = leaf.get("primitive", &"hold")
-	var walks: bool = (prim in [&"move", &"engage", &"interact", &"defend", &"ambush"]
-			or (prim == &"throw" and bool(params.get("walk", false))))
+	var asked: Primitive = RunningLeaf.named(leaf.get("primitive", &"hold"), behavior)
 	return (host.tuning.entry_guard.enabled
-			and walks
+			and asked.guard.covers(params)
 			and bool(params.get("entry_guard", true))
 			and (not host.perception.under_fire() or behavior.fight.into_the_shots(into)))
 
 
-## Whether the walk the running primitive is on keeps out of the doorway views (E18): the walks the
-## entry guard covers, so a move, an engage or an interact that is not a retreat, a throw's walk to
-## its throw spot, and an entry's approach to its stack (its other walks, the pie and the crossing,
-## are the entry's own), while the NPC is not under fire. Not an evade. An ordered stack's walk does
-## whatever `tuning.entry.enabled` says (D4).
+## Whether the walk the running primitive is on (`walking`) keeps out of the doorway views (E18):
+## one its module's guard part keeps out (`keeps_out`: the walks the entry guard covers, and an
+## entry's approach to its stack), not a retreat, while the NPC is not under fire. Not an evade. An
+## ordered stack's walk does whatever `tuning.entry.enabled` says (D4).
 func keeps_out_of_views() -> bool:
-	var task: RunningLeaf = behavior.task
-	var perception: Node = host.perception
 	if (not host.tuning.entry_guard.enabled
 			or not (host.tuning.entry.enabled or behavior.orders.ordered_stack())
 			or not behavior.grenades.evade.is_empty()
-			or perception.under_fire()):
+			or host.perception.under_fire()):
 		return false
-	if task.primitive == &"entry":
-		return behavior.entry_run.doing() == EntryState.Doing.APPROACHING
-	if task.primitive == &"throw":
-		return host.combat.throw.stage == Throw.Stage.WALK
-	return (task.primitive in [&"move", &"engage", &"interact", &"defend", &"ambush"]
-			and bool(task.params.get("entry_guard", true)))
+	var task: RunningLeaf = behavior.task
+	var leaf: Primitive = task.module(behavior)
+	return (bool(task.params.get("entry_guard", true))
+			and leaf.guard.keeps_out(task.params)
+			and leaf.walking())
 
 
 ## An ordered stack's way to its doorway (D4, LD9), read before the member's claim goes out: its
@@ -233,18 +232,6 @@ func _recipients_coming() -> bool:
 	)
 
 
-## Whether a hostile stands in view for the entry's purposes (E14): the threat holding the NPC's
-## eyes is seen now, or was a moment ago (`tuning.watch.lost_gaze` s), and there is a line of fire
-## to it from here, so it can be engaged from outside. A hostile remembered from longer ago, or one
-## seen but behind a wall or out of range (nothing to engage it with from outside), does not hold an
-## entry outside.
-func hostile_in_view() -> bool:
-	return (not host.watch.threat.is_empty()
-			and (bool(host.watch.threat["visible"])
-					or float(host.watch.threat["age"]) <= host.tuning.watch.lost_gaze)
-			and host.combat.has_line_of_fire(host.watch.threat))
-
-
 ## A detour's entry (`state`) is over: a doorway whose room is still not cleared (the entry did not
 ## get to the end) is left alone for `tuning.entry_guard.rearm` s, and one it secured in passing
 ## for longer.
@@ -272,7 +259,7 @@ func rearm(opening: String) -> void:
 ## `keep_out`, D38).
 func guard() -> void:
 	var perception: Node = host.perception
-	if behavior.task.primitive == &"entry":
+	if _in_entry():
 		_guard_running()
 		return
 	if not _walk_guarded():
@@ -317,9 +304,9 @@ func _guard_running() -> void:
 		_guard_approach()
 
 
-## Whether the running primitive (not an entry) is on a walk the entry guard covers this tick: the
-## guard on, the NPC stepping, a move, defend or ambush not yet arrived, an engage, an interaction
-## or a throw's walk to its throw spot, and not a retreat (`tuning.entry_guard.enabled: false`).
+## Whether the running primitive (not an entry) is on a walk the entry guard reads this tick: the
+## guard on, a walk its module's guard part covers (`covers`) at a stage it may turn into an entry
+## (`enters`), the NPC stepping, and not a retreat (`tuning.entry_guard.enabled: false`).
 func _walk_guarded() -> bool:
 	var task: RunningLeaf = behavior.task
 	var perception: Node = host.perception
@@ -327,19 +314,11 @@ func _walk_guarded() -> bool:
 			or perception == null
 			or not host.tuning.entry.enabled):
 		return false
-	match task.primitive:
-		&"move", &"defend", &"ambush":
-			if task.arrived:
-				return false  # Holding at the destination, or covering the room by sight.
-		&"engage", &"interact":
-			pass
-		&"throw":
-			if host.combat.throw.stage != Throw.Stage.WALK:
-				return false  # Throwing where it stands: no walk to guard.
-		_:
-			return false
-	return not ((host.character.movement.move_input as Vector2).length() < 0.1
-			or not bool(task.params.get("entry_guard", true)))
+	if (not bool(task.params.get("entry_guard", true))
+			or (host.character.movement.move_input as Vector2).length() < 0.1):
+		return false
+	var leaf: Primitive = task.module(behavior)
+	return leaf.guard.covers(task.params) and leaf.guard.enters() and leaf.walking()
 
 
 ## An ENTER order's own walk to its stack (E15): a doorway it goes past on the way (in a corridor,
