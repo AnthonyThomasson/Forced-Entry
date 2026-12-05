@@ -62,7 +62,11 @@ func test_a_thing_with_no_is_dead_is_not_down() -> void:
 
 func test_a_knocked_down_door_is_not_down() -> void:
 	var door: Door = auto_free(Door.new())
-	door.set(&"_down", true)
+	door.setup(
+		{ "pos": Vector2(20, 0), "hinge": Vector2.ZERO, "swing_into": Vector2.DOWN },
+		{ "name": "Door", "material": "hollow", "style": "plain", "color": Color.WHITE },
+	)
+	door.take_damage(100_000.0)
 	assert_bool(door.is_down()).override_failure_message("premise: the door is felled").is_true()
 	assert_bool(Hittable.is_down(door)).is_false()
 
