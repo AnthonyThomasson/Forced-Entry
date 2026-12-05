@@ -12,16 +12,23 @@ extends RefCounted
 ## again, with its body's transform, only when its body moves (a shoved piece), so a resting piece
 ## costs the 3D step nothing. All sit on `PhysicsLayers.TWIN_WORLD`. A dent reshapes a wall's twin
 ## (`WallTwin`) with the cut outlines; a piece or a door keeps the outline it was built with.
+## It also owns the settle rule: once a batch of twins is in the space (`TwinSpace.batch_twinned`),
+## a free piece spawned overlapping a wall or piece, or that a character or vehicle spawned on, is
+## moved clear.
 
 const Piece = preload("res://scenes/objects/environment_object.gd")
 const Wall = preload("res://scenes/objects/wall/wall.gd")
 const Floor = preload("res://scenes/objects/floor/floor.gd")
+## How many of the twins a shape of a mover (a character, a vehicle) overlaps are read at once.
+const CLEAR_HITS := 8
 
 
-## Add the hooks of every kind to `space` (a `TwinSpace`), and have it twin the floors.
+## Add the hooks of every kind to `space` (a `TwinSpace`), have it twin the floors, and settle what
+## each batch it twins brings.
 static func register(space: TwinSpace) -> void:
 	space.builders.append(Callable(ObjectTwins, &"build"))
 	space.track_group(&"floors", Floor)
+	space.batch_twinned.connect(Callable(ObjectTwins, &"_settle_batch"))
 
 
 ## The twin of `node` if it is a wall, a door, a floor or a solid piece of furniture, else null.
@@ -165,3 +172,37 @@ static func _floor(node: Node2D) -> Node3D:
 		roof.add_child(TwinShapes.box(slab, Transform2D.IDENTITY, walls, walls + thick))
 		twin.add_child(roof)
 	return _world(twin)
+
+
+## The settle rule, body by body in the batch's order, with every twin of the batch in the space: a
+## new free piece that overlaps a wall or another piece is moved clear of it, as the 2D engine moved
+## a rigid body clear in its first step; any other new body moves the pieces it stands on.
+static func _settle_batch(bodies: Array[Node2D]) -> void:
+	for body in bodies:
+		var twin := TwinSpace.twin_for(body)
+		if twin is PieceBody:
+			(twin as PieceBody).settle_out()
+		else:
+			_clear_pieces_from(twin as CollisionObject3D)
+
+
+## Move every free piece that overlaps the new twin `mover` (a character's, a vehicle's) clear of
+## it; a twin of any other kind (a wall's, a floor's) moves nothing.
+static func _clear_pieces_from(mover: CollisionObject3D) -> void:
+	var layers := PhysicsLayers.TWIN_VEHICLE | PhysicsLayers.TWIN_CHARACTER
+	if mover == null or (mover.collision_layer & layers) == 0:
+		return
+	var space := mover.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = PhysicsLayers.TWIN_WORLD
+	query.exclude = [mover.get_rid()]
+	for child in mover.get_children():
+		var holder := child as CollisionShape3D
+		if holder == null or holder.shape == null:
+			continue
+		query.shape = holder.shape
+		query.transform = holder.global_transform
+		for found: Dictionary in space.intersect_shape(query, CLEAR_HITS):
+			var piece := found["collider"] as Object
+			if piece is PieceBody:
+				(piece as PieceBody).settle_out()

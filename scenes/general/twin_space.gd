@@ -4,9 +4,9 @@ extends SubViewport
 ## interface 29): the 3D physics space of the simulation (which has no 2D physics), holding a 3D
 ## twin of each solid plan handle, the sim's 2D node (walls, floors, furniture, doors, vehicles,
 ## characters), each with a real height, kept in step with its plan handle every physics frame, or
-## leading it: a free piece and a character are 3D bodies that move and write their handle (the
-## footprint); a door and a vehicle drive theirs, a wall is written once. Bullets, sight lines and
-## sweeps read the twins.
+## leading it: a free piece, a vehicle and a character are 3D bodies that move and write their
+## handle (the footprint); a standing door's leaf is driven, a wall is written once. Bullets, sight
+## lines and sweeps read the twins.
 ##
 ## **Where it lives.** The twins are children of this node, a `SubViewport` (never drawn) with a
 ## `World3D` of its own: the 3D counterpart of the `World2D` the sim's nodes stand in, so it exists
@@ -65,13 +65,15 @@ signal twinned(body: Node2D, twin: Node3D)
 ## A body (or a member of a tracked group) was looked at and no builder gave it a twin (a rug or a
 ## mat: a non-solid piece, which never moves): what Art's `MeshCarrier` places its mesh for, once.
 signal untwinned(body: Node2D)
+## An update twinned what had joined: every twin of that batch is in the space, `bodies` the ones of
+## it that have one, in the batch's order (not said for a `retwin`). What a domain that
+## must see the whole batch standing acts on (Objects settles its pieces clear: `ObjectTwins`).
+signal batch_twinned(bodies: Array[Node2D])
 
 ## The physics priority of the update: before every body's own `_physics_process` (a vehicle's is
 ## -1), so the frame's scripts, a bullet's among them, read twins that stand where the physics step
 ## left the 2D bodies.
 const PRIORITY := -100
-## Overlaps a piece placed over a body is moved clear of, read at once (`_clear_pieces_from`).
-const CLEAR_HITS := 8
 ## The squared size of a rotation's twist about up (its `y` and `w` parts) under which a piece is
 ## taken to lie on its back, with no heading of its own to read.
 const NO_TWIST := 1.0e-4
@@ -407,38 +409,11 @@ func _twin_pending() -> void:
 	for node: Variant in batch:
 		if is_instance_valid(node) and (node as Node).is_inside_tree() and _is_candidate(node):
 			_twin(node as Node2D)
-	# a free piece that was placed overlapping a wall or another piece, or that a body spawned on,
-	# is moved clear of it, as the 2D engine moved a rigid body clear in its first step, now every
-	# twin of the batch is in the space
+	var twinned_now: Array[Node2D] = []
 	for node: Variant in batch:
-		if not is_instance_valid(node):
-			continue
-		var lead := leader_of(node as Object)
-		if lead != null and lead.has_method(&"settle_out"):
-			lead.call(&"settle_out")
-		else:
-			_clear_pieces_from(twin_for(node as Object))
-
-
-## Move every free piece that overlaps the new twin `twin` (a character's, a vehicle's) clear of it.
-func _clear_pieces_from(twin: Node3D) -> void:
-	var solid := twin as CollisionObject3D
-	var movers := PhysicsLayers.TWIN_VEHICLE | PhysicsLayers.TWIN_CHARACTER
-	if solid == null or (solid.collision_layer & movers) == 0:
-		return
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.collision_mask = PhysicsLayers.TWIN_WORLD
-	query.exclude = [solid.get_rid()]
-	for child in solid.get_children():
-		var holder := child as CollisionShape3D
-		if holder == null or holder.shape == null:
-			continue
-		query.shape = holder.shape
-		query.transform = holder.global_transform
-		for found: Dictionary in space().intersect_shape(query, CLEAR_HITS):
-			var piece := found["collider"] as Object
-			if piece is RigidBody3D and (piece as Object).has_method(&"settle_out"):
-				piece.call(&"settle_out")
+		if is_instance_valid(node) and twin_for(node) != null:
+			twinned_now.append(node)
+	batch_twinned.emit(twinned_now)
 
 
 ## The 2D bodies that have a twin now (what a late listener of `twinned` takes up).
