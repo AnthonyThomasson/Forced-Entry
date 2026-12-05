@@ -82,8 +82,7 @@ func run(t: TestContext) -> void:
 			"premise: it is walking when the order comes (%.0f px/s, %s)" % [pace, b.current_act()],
 	):
 		return
-	# restored after the test (von_script registered it)
-	DecisionStub.latency_frames = LATENCY_FRAMES
+	StaticLedger.override(DecisionStub, &"latency_frames", LATENCY_FRAMES)
 
 	var before := OrderBrain.decisions(b)
 	Order.gunfire_near(d)

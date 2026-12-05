@@ -188,7 +188,7 @@ func _stepped(t: TestContext, perception: Node, size: int, want: bool, label: St
 ## they began (the older snapshot's apart) and whether it ended.
 func _search_steps(snap: Snapshot, older: Snapshot, size: int) -> Dictionary:
 	var shipped := ThrowSpots.block_size
-	ThrowSpots.block_size = size
+	StaticLedger.override(ThrowSpots, &"block_size", size)
 	var steps: RefCounted = snap.prepare(false)
 	var taken := 0
 	var begun := 0
@@ -202,7 +202,8 @@ func _search_steps(snap: Snapshot, older: Snapshot, size: int) -> Dictionary:
 			break
 		taken += 1
 		older.complete()
-	ThrowSpots.block_size = shipped
+	# Back at once: what the fixture asks next is asked at the shipped block.
+	StaticLedger.override(ThrowSpots, &"block_size", shipped)
 	return { "steps": taken, "begun": begun, "ended": taken < 500 }
 
 

@@ -22,17 +22,14 @@ var _perception: Fakes.FakePerception
 var _planner: Fakes.FakePlanner
 var _cadence: Cadence
 var _job: RefCounted
-## The game's pool and prices, put back after each test.
-var _shipped := {}
 
 
 func before_test() -> void:
 	super.before_test()
-	_shipped = Fakes.prices()
 	Fakes.whole_prices()
 	_next_base += 1000
 	_frame = _next_base
-	DecisionBudget.frame_source = func() -> int: return _frame
+	StaticLedger.override(DecisionBudget, &"frame_source", func() -> int: return _frame)
 	DecisionBudget.reset()
 	_perception = Fakes.FakePerception.new()
 	_planner = Fakes.FakePlanner.new()
@@ -45,17 +42,15 @@ func before_test() -> void:
 
 
 func after_test() -> void:
-	DecisionBudget.frame_source = Callable()
 	DecisionBudget.reset()
-	Fakes.set_prices(_shipped)
 	await super.after_test()
 
 
 func test_the_throw_search_is_a_piece_between_the_refusal_and_the_walk() -> void:
-	DecisionBudget.cost_refusal = 1
-	DecisionBudget.cost_throw_block = 1
-	DecisionBudget.cost_throw_rank = 1
-	DecisionBudget.cost_throw_route = 1
+	StaticLedger.override(DecisionBudget, &"cost_refusal", 1)
+	StaticLedger.override(DecisionBudget, &"cost_throw_block", 1)
+	StaticLedger.override(DecisionBudget, &"cost_throw_rank", 1)
+	StaticLedger.override(DecisionBudget, &"cost_throw_route", 1)
 	# Two blocks of candidates, the rank pass, a route.
 	var search := _prepared([Kind.THROW_BLOCK, Kind.THROW_BLOCK, Kind.THROW_RANK, Kind.THROW_ROUTE])
 	assert_bool(_job.request(false)).is_true()
@@ -91,7 +86,7 @@ func test_a_throw_search_costing_nothing_runs_whole_before_the_walk_in_the_claim
 
 
 func test_the_walked_route_memo_is_held_only_while_pieces_run_together() -> void:
-	DecisionPrices.cost_hostile = 1
+	StaticLedger.override(DecisionPrices, &"cost_hostile", 1)
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()  # the start, and a build left half-built for a frame
 	assert_object(_job.get("_walks")).is_null()  # nothing kept to the next frame
@@ -105,7 +100,7 @@ func test_the_walked_route_memo_is_held_only_while_pieces_run_together() -> void
 
 
 func test_an_event_during_a_build_is_not_weighed_by_it_and_does_not_restart_it() -> void:
-	DecisionPrices.cost_hostile = 1
+	StaticLedger.override(DecisionPrices, &"cost_hostile", 1)
 	_perception.confinement.label = "the house"
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()
@@ -128,7 +123,8 @@ func test_an_event_during_a_build_is_not_weighed_by_it_and_does_not_restart_it()
 
 
 func test_noting_what_the_job_needs_next_does_not_run_the_throw_search_again() -> void:
-	DecisionBudget.cost_throw_block = 1  # the claim's unit is spent: the first step waits
+	# The claim's unit is spent: the first step waits.
+	StaticLedger.override(DecisionBudget, &"cost_throw_block", 1)
 	var search := _prepared([Kind.THROW_BLOCK, Kind.THROW_BLOCK])
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()
@@ -139,7 +135,7 @@ func test_noting_what_the_job_needs_next_does_not_run_the_throw_search_again() -
 
 
 func test_group_units_run_before_the_throw_block_a_unit_a_step() -> void:
-	DecisionBudget.cost_group_unit = 1
+	StaticLedger.override(DecisionBudget, &"cost_group_unit", 1)
 	# Three units of group work, the finish (free), then a block of the search (free here).
 	var steps := _prepared([
 		Kind.GROUP_UNIT, Kind.GROUP_UNIT, Kind.GROUP_UNIT, Kind.GROUP_FINISH, Kind.THROW_BLOCK,
@@ -159,7 +155,7 @@ func test_group_units_run_before_the_throw_block_a_unit_a_step() -> void:
 
 
 func test_the_claims_are_read_again_after_the_group_units_not_before_them() -> void:
-	DecisionBudget.cost_group_unit = 1
+	StaticLedger.override(DecisionBudget, &"cost_group_unit", 1)
 	var steps := _prepared([Kind.GROUP_UNIT, Kind.GROUP_UNIT])
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()
@@ -174,7 +170,7 @@ func test_the_claims_are_read_again_after_the_group_units_not_before_them() -> v
 
 
 func test_the_walk_waits_for_the_group_units_after_the_throw_block() -> void:
-	DecisionBudget.cost_group_unit = 1
+	StaticLedger.override(DecisionBudget, &"cost_group_unit", 1)
 	# A block of the search (free here), then one grenade kind's throw each.
 	var steps := _prepared([Kind.THROW_BLOCK, Kind.GROUP_UNIT, Kind.GROUP_UNIT])
 	assert_bool(_job.request(false)).is_true()
@@ -204,7 +200,8 @@ func test_only_a_decision_that_starts_at_the_root_prepares_the_roots_groups() ->
 
 
 func test_noting_what_the_job_needs_next_does_not_ask_for_a_group_unit_again() -> void:
-	DecisionBudget.cost_group_unit = 1  # the claim's unit is spent: the first step waits
+	# The claim's unit is spent: the first step waits.
+	StaticLedger.override(DecisionBudget, &"cost_group_unit", 1)
 	var steps := _prepared([Kind.GROUP_UNIT, Kind.GROUP_UNIT])
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()
@@ -217,12 +214,12 @@ func test_a_job_cancelled_in_its_group_units_asks_the_steps_no_more() -> void:
 
 
 func test_a_job_cancelled_in_its_throw_search_asks_the_steps_no_more() -> void:
-	DecisionBudget.cost_throw_block = 1
+	StaticLedger.override(DecisionBudget, &"cost_throw_block", 1)
 	_cancelled_in_prepare([Kind.THROW_BLOCK, Kind.THROW_BLOCK, Kind.GROUP_UNIT])
 
 
 func test_a_stalled_level_runs_again_once_its_groups_steps_are_paid_for() -> void:
-	DecisionBudget.cost_group_unit = 1
+	StaticLedger.override(DecisionBudget, &"cost_group_unit", 1)
 	var need := { "name": "grenade_throws", "id": 7 }
 	var steps := Builds.FakeSteps.new()
 	steps.kinds = [Kind.GROUP_UNIT, Kind.GROUP_UNIT, Kind.GROUP_FINISH]
@@ -248,7 +245,7 @@ func test_a_stalled_level_runs_again_once_its_groups_steps_are_paid_for() -> voi
 ## A job whose prepare steps (`kinds`, each unit of a group or block priced one) are cancelled after
 ## the first one ran: they are asked no more, and no walk comes of it.
 func _cancelled_in_prepare(kinds: Array) -> void:
-	DecisionBudget.cost_group_unit = 1
+	StaticLedger.override(DecisionBudget, &"cost_group_unit", 1)
 	var steps := _prepared(kinds)
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()

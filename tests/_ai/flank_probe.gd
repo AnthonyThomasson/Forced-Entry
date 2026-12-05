@@ -157,7 +157,7 @@ static func prefer_target(t: TestContext, target_id: StringName) -> void:
 		"pick": "t_%d" % t.actor(target_id).get_instance_id(),
 		"question": "Which hostile",
 	})
-	DecisionStub.rules = ordered
+	StaticLedger.override(DecisionStub, &"rules", ordered)
 
 
 ## Which side of a target at `tpos` facing `facing` (unit vector) the point `p` lies on — the test's

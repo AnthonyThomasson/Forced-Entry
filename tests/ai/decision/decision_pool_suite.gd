@@ -29,7 +29,7 @@ var _perception: Fakes.FakePerception
 var _planner: Fakes.FakePlanner
 var _cadence: Cadence
 var _job: RefCounted
-## The game's pool and prices, put back after each test.
+## The game's own pool and prices, read before the test prices them whole.
 var _shipped := {}
 
 
@@ -39,7 +39,7 @@ func before_test() -> void:
 	Fakes.whole_prices()
 	_next_base += 1000
 	_frame = _next_base
-	DecisionBudget.frame_source = func() -> int: return _frame
+	StaticLedger.override(DecisionBudget, &"frame_source", func() -> int: return _frame)
 	DecisionBudget.reset()
 	_perception = Fakes.FakePerception.new()
 	_planner = Fakes.FakePlanner.new()
@@ -52,9 +52,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
-	DecisionBudget.frame_source = Callable()
 	DecisionBudget.reset()
-	Fakes.set_prices(_shipped)
 	await super.after_test()
 
 
@@ -95,14 +93,12 @@ func test_the_shipped_pool_never_lets_one_frame_run_a_whole_decision() -> void:
 ## residue: the same match, one play later or one frame off, cut its blocks elsewhere and decided
 ## on other frames (`perf/match_npc_vision_replay`).
 func test_the_throw_works_difference_does_not_follow_what_the_process_counted_before() -> void:
-	var kept_tested := ThrowSpots.tested
 	var worked := []
 	for counted in 8:
-		ThrowSpots.tested = counted
+		StaticLedger.override(ThrowSpots, &"tested", counted)
 		var started := ThrowSpots.work()
-		ThrowSpots.tested += 6
+		StaticLedger.override(ThrowSpots, &"tested", ThrowSpots.tested + 6)
 		worked.append(ThrowSpots.work() - started)
-	ThrowSpots.tested = kept_tested
 	for one: int in worked:
 		assert_int(one).is_equal(worked[0])
 
@@ -115,21 +111,19 @@ func test_the_throw_works_difference_does_not_follow_what_the_process_counted_be
 ## second at another; a block cut on a floor of the running totals would end elsewhere in one of
 ## them.
 func test_a_throw_block_ends_at_the_same_candidate_whatever_the_process_counted_before() -> void:
-	var kept_tested := ThrowSpots.tested
-	var kept_asked := GrenadeArc.work
 	assert_int(ThrowSpots.block_work).is_equal(80)
 	var ends := []
 	var charges := []
 	for residue: Array in [[0, 0], [3, 2]]:
-		ThrowSpots.tested = 1000 + residue[0]
-		GrenadeArc.work = 5000 + residue[1]
+		StaticLedger.override(ThrowSpots, &"tested", 1000 + residue[0])
+		StaticLedger.override(GrenadeArc, &"work", 5000 + residue[1])
 		var spots := ThrowSpots.new()
 		spots.spot_walk = 1000.0
 		var aim := ThrowAim.new()
 		aim.spot = Vector2.ZERO
 		aim.reach = 1000.0
 		aim.lob = func(_from: Vector2) -> bool:
-			GrenadeArc.work += 1
+			StaticLedger.override(GrenadeArc, &"work", GrenadeArc.work + 1)
 			return false
 		var tactics := StubTactics.new()
 		var ctx := Contexts.blank()
@@ -138,8 +132,6 @@ func test_a_throw_block_ends_at_the_same_candidate_whatever_the_process_counted_
 		spots.scan_step(tactics, scan, 48)
 		ends.append(scan.cursor)
 		charges.append(ThrowSpots.work() - started)
-	ThrowSpots.tested = kept_tested
-	GrenadeArc.work = kept_asked
 	for i in 2:
 		assert_int(ends[i]).is_equal(16)
 		assert_int(charges[i]).is_equal(80)
@@ -189,7 +181,7 @@ func test_an_ambush_build_lands_in_the_frames_its_chunks_price() -> void:
 
 
 func test_at_most_one_decision_starts_in_a_frame_whatever_the_pool_holds() -> void:
-	DecisionBudget.per_frame = 10
+	StaticLedger.override(DecisionBudget, &"per_frame", 10)
 	var other := _new_job()
 	assert_bool(_job.request(false)).is_true()
 	assert_bool(other.request(false)).is_false()  # the pool has room, the frame's start is gone
@@ -198,9 +190,9 @@ func test_at_most_one_decision_starts_in_a_frame_whatever_the_pool_holds() -> vo
 
 
 func test_the_pool_is_served_oldest_claim_first_whatever_the_tree_order() -> void:
-	DecisionBudget.per_frame = 3
-	DecisionPrices.cost_hostile = 2
-	DecisionPrices.cost_finish = 2
+	StaticLedger.override(DecisionBudget, &"per_frame", 3)
+	StaticLedger.override(DecisionPrices, &"cost_hostile", 2)
+	StaticLedger.override(DecisionPrices, &"cost_finish", 2)
 	_perception.hostiles = 1
 	assert_bool(_job.request(false)).is_true()  # the oldest: start, hostile, finish
 	_job.advance()
@@ -221,7 +213,7 @@ func test_the_pool_is_served_oldest_claim_first_whatever_the_tree_order() -> voi
 	younger.advance()
 	assert_int(young.piece).is_equal(2)  # then the younger one's hostile
 	# A start waits while an older job needs the pool: nobody starves behind new claims.
-	DecisionBudget.per_frame = 2
+	StaticLedger.override(DecisionBudget, &"per_frame", 2)
 	var newest := _new_job()
 	_frame += 1
 	assert_bool(newest.request(false)).is_false()  # the younger's finish needs the 2 units
@@ -252,9 +244,9 @@ func test_the_reasons_rank_attacked_and_new_hostile_first() -> void:
 ## holds back what the younger one's needs, so under fire a decision does not queue behind the
 ## routine ones begun before it.
 func test_an_urgent_claim_is_served_before_an_older_routine_one() -> void:
-	DecisionBudget.per_frame = 3
-	DecisionPrices.cost_hostile = 2
-	DecisionPrices.cost_finish = 2
+	StaticLedger.override(DecisionBudget, &"per_frame", 3)
+	StaticLedger.override(DecisionPrices, &"cost_hostile", 2)
+	StaticLedger.override(DecisionPrices, &"cost_finish", 2)
 	_perception.hostiles = 1
 	assert_bool(_job.request(true, "way blocked")).is_true()
 	_job.advance()  # its start and hostile ran; its finish (2) waits for a fresh frame
@@ -285,9 +277,9 @@ func test_an_urgent_claim_is_served_before_an_older_routine_one() -> void:
 ## it ranks with them and is older than every one of them, so it is served first and its own build
 ## (a few frames) follows: it lands after 150 frames and within 180.
 func test_a_job_reaches_the_best_rank_after_five_ageing_steps_behind_better_ones() -> void:
-	DecisionBudget.per_frame = 3
-	DecisionPrices.cost_hostile = 2
-	DecisionPrices.cost_finish = 2
+	StaticLedger.override(DecisionBudget, &"per_frame", 3)
+	StaticLedger.override(DecisionPrices, &"cost_hostile", 2)
+	StaticLedger.override(DecisionPrices, &"cost_finish", 2)
 	_perception.hostiles = 1
 	assert_bool(_job.request(false)).is_true()  # a cadence decision: the worst rank
 	var stream: Array = []
@@ -333,8 +325,8 @@ func test_a_waiting_job_owes_the_pool_at_its_aged_rank() -> void:
 
 
 func test_a_job_that_never_runs_again_holds_no_one_up_once_released() -> void:
-	DecisionBudget.per_frame = 1
-	DecisionPrices.cost_hostile = 1
+	StaticLedger.override(DecisionBudget, &"per_frame", 1)
+	StaticLedger.override(DecisionPrices, &"cost_hostile", 1)
 	_perception.hostiles = 1
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()  # the start ran, its hostile piece waits for a frame: it needs a unit next
@@ -347,8 +339,8 @@ func test_a_job_that_never_runs_again_holds_no_one_up_once_released() -> void:
 
 
 func test_a_job_whose_npc_does_not_think_owes_the_pool_nothing() -> void:
-	DecisionBudget.per_frame = 1
-	DecisionPrices.cost_hostile = 1
+	StaticLedger.override(DecisionBudget, &"per_frame", 1)
+	StaticLedger.override(DecisionPrices, &"cost_hostile", 1)
 	_perception.hostiles = 1
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()
@@ -360,8 +352,8 @@ func test_a_job_whose_npc_does_not_think_owes_the_pool_nothing() -> void:
 
 
 func test_a_job_the_pool_had_forgotten_takes_its_place_again_when_it_runs() -> void:
-	DecisionBudget.per_frame = 2
-	DecisionPrices.cost_hostile = 2
+	StaticLedger.override(DecisionBudget, &"per_frame", 2)
+	StaticLedger.override(DecisionPrices, &"cost_hostile", 2)
 	_perception.hostiles = 2
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()
@@ -374,8 +366,8 @@ func test_a_job_the_pool_had_forgotten_takes_its_place_again_when_it_runs() -> v
 
 
 func test_a_step_that_did_more_work_than_its_price_is_charged_the_rest() -> void:
-	DecisionBudget.per_frame = 4
-	DecisionBudget.work_unit = 15
+	StaticLedger.override(DecisionBudget, &"per_frame", 4)
+	StaticLedger.override(DecisionBudget, &"work_unit", 15)
 	assert_bool(DecisionBudget.take(1)).is_true()
 	DecisionBudget.charge(60, 1)  # 60 of planner work is 4 units: 1 taken, 3 more owed
 	assert_bool(DecisionBudget.take(1)).is_false()  # the pool is spent for this frame

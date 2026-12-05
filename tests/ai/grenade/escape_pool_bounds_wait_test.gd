@@ -374,7 +374,6 @@ func _check_owner_gone(t: TestContext) -> void:
 ## looked for before the pool is given out, and would cancel a dead first one on that way.
 func _check_owner_gone_mid_frame(t: TestContext) -> void:
 	EscapePool.reset()
-	var pool := EscapePool.per_frame
 	var owner_alive := [true]
 	var kept := FakeSearch.new(WORK)
 	var gone := FakeSearch.new(WORK)
@@ -382,13 +381,12 @@ func _check_owner_gone_mid_frame(t: TestContext) -> void:
 	EscapePool.begin(kept, false, SHORT_FUSE, 10.0)
 	EscapePool.begin(gone, false, SHORT_FUSE, 400.0)
 	await t.frames(1)
-	EscapePool.per_frame = 0
+	StaticLedger.override(EscapePool, &"per_frame", 0)
 	EscapePool.ask(kept)
 	t.check(kept.left == WORK and gone.left == WORK, "premise: the order is made, nothing served")
 	owner_alive[0] = false
-	EscapePool.per_frame = WORK * 4
+	StaticLedger.override(EscapePool, &"per_frame", WORK * 4)
 	EscapePool.ask(kept)
-	EscapePool.per_frame = pool
 	t.check(kept.done, "premise: the same frame's second ask serves the pool")
 	t.check(gone.done and gone.left == WORK,
 			"a search whose owner died mid-frame is not served (left %d of %d)" % [gone.left, WORK])

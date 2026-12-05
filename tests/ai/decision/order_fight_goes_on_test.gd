@@ -103,8 +103,7 @@ func run(t: TestContext) -> void:
 	):
 		return
 	await t.seconds(1.0)
-	# restored after the test (von_script registered it)
-	DecisionStub.latency_frames = LATENCY_FRAMES
+	StaticLedger.override(DecisionStub, &"latency_frames", LATENCY_FRAMES)
 
 	var before := OrderBrain.decisions(b)
 	Order.issue(squad, { "kind": Order.DEFEND, "to": [d], "room": "hall" })

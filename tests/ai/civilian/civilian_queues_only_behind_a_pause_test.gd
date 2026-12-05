@@ -30,14 +30,10 @@ func run(t: TestContext) -> void:
 		return
 	var behind := t.actor(&"behind")
 	behind.global_position = at * Vector2(-100, 0)
-	var was := [CivilianTuning.pause_chance, CivilianTuning.pause_min, CivilianTuning.pause_max]
-	CivilianTuning.pause_chance = 1.0
-	CivilianTuning.pause_min = 20.0
-	CivilianTuning.pause_max = 20.0
+	StaticLedger.override(CivilianTuning, &"pause_chance", 1.0)
+	StaticLedger.override(CivilianTuning, &"pause_min", 20.0)
+	StaticLedger.override(CivilianTuning, &"pause_max", 20.0)
 	await _behind_one(t, at, behind)
-	CivilianTuning.pause_chance = was[0]
-	CivilianTuning.pause_min = was[1]
-	CivilianTuning.pause_max = was[2]
 
 
 func _behind_one(t: TestContext, at: Transform2D, behind: Node2D) -> void:

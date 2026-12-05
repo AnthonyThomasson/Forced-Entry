@@ -63,7 +63,7 @@ func run(t: TestContext) -> void:
 	await _compare(t, brain, "entry", [{ "pick": "search" }], 0)
 	_confinement_is_frozen(t, perception)
 	# The brain acts on the scripted answers meanwhile: the fight's.
-	DecisionStub.rules = FIGHT
+	StaticLedger.override(DecisionStub, &"rules", FIGHT)
 	var npc := t.actor(&"npc")
 	npc.facing = Vector2.LEFT
 	t.actor(&"foe").global_position = npc.global_position + Vector2.LEFT * 40.0
@@ -85,7 +85,7 @@ func run(t: TestContext) -> void:
 func _compare(
 		t: TestContext, brain: Node, label: String, rules: Array, hostiles: int,
 ) -> void:
-	DecisionStub.rules = rules
+	StaticLedger.override(DecisionStub, &"rules", rules)
 	var both := _build_both(t, brain, _engaged)
 	var whole: Snapshot = both["whole"]
 	var stepped: Snapshot = both["stepped"]

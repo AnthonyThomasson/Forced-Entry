@@ -138,7 +138,7 @@ func _compare(
 		t: TestContext, brain: Node, perception: Node, label: String, rules: Array,
 ) -> Dictionary:
 	var goal: String = brain.get("goal")
-	DecisionStub.rules = rules
+	StaticLedger.override(DecisionStub, &"rules", rules)
 	var lazy_snap: Snapshot = perception.sense(goal, "", 0)
 	var eager_snap: Snapshot = perception.sense(goal, "", 0)
 	if not t.require(

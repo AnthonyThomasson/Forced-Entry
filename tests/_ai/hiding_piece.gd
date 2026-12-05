@@ -62,7 +62,7 @@ static func duck_after_seen(t: TestContext, hostile: Variant, watcher: Variant) 
 			))
 		await t.until(hidden, 3.0)
 		await t.seconds(1.0)
-	DecisionStub.fail = false
+	StaticLedger.override(DecisionStub, &"fail", false)
 	DecisionStub.requests.clear()
 	for id: StringName in who:
 		t.actor(id).movement.speed = speeds[id]

@@ -44,7 +44,7 @@ func run(t: TestContext) -> void:
 		await t.frames(2)
 		Input.action_release(Keybinds.FIRE)
 		await t.seconds(0.5)
-	Pointer.release()
+	PlayerPointer.let_go()
 	t.check(
 		t.happened(&"shot", func(d: Dictionary) -> bool: return d["attacker"] == you),
 		"premise: the player fired",

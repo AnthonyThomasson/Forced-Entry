@@ -174,8 +174,8 @@ func _spot(id: String, p: Vector2, inside: bool) -> Dictionary:
 ## Walks `snap` from COMBAT on a fresh planner under the world, the scripted Von answering by
 ## `rules`: `{ planner, leaf }`, the leaf decided ({} when the walk failed or did not end).
 func _walk(t: TestContext, snap: Snapshot, rules: Array) -> Dictionary:
-	DecisionStub.rules = rules
-	DecisionStub.requests = []
+	StaticLedger.override(DecisionStub, &"rules", rules)
+	StaticLedger.override(DecisionStub, &"requests", [])
 	var planner: Node = DecisionPlanner.new()
 	t.world.add_child(planner)
 	planner.entry_rules = { &"hostile_known": &"combat" }

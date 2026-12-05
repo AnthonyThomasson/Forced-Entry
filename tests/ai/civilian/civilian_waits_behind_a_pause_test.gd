@@ -40,14 +40,10 @@ func run(t: TestContext) -> void:
 	)
 	# Room for one body only, right of the line.
 	ground["solids"] = [at * Rect2(-140, -60, 280, 62), at * Rect2(-140, 32, 280, 40)]
-	var was := [CivilianTuning.pause_chance, CivilianTuning.pause_min, CivilianTuning.pause_max]
-	CivilianTuning.pause_chance = 1.0
-	CivilianTuning.pause_min = PAUSE
-	CivilianTuning.pause_max = PAUSE
+	StaticLedger.override(CivilianTuning, &"pause_chance", 1.0)
+	StaticLedger.override(CivilianTuning, &"pause_min", PAUSE)
+	StaticLedger.override(CivilianTuning, &"pause_max", PAUSE)
 	await _queue(t, at, ground)
-	CivilianTuning.pause_chance = was[0]
-	CivilianTuning.pause_min = was[1]
-	CivilianTuning.pause_max = was[2]
 
 
 func _queue(t: TestContext, at: Transform2D, ground: Dictionary) -> void:
