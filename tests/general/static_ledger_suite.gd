@@ -4,6 +4,7 @@ extends UnitSuite
 ## object's property, `on_restore` registers a reset and `restore` undoes both.
 
 const TestWorldScript := preload("res://scenes/testing/test_world.gd")
+const Probe := preload("res://tests/_general/static_ledger_probe.gd")
 
 ## What the first case of the pair found before it overrode anything.
 var _cap_was := 0
@@ -147,6 +148,37 @@ func test_a_freed_targets_override_is_dropped() -> void:
 	target.free()
 	StaticLedger.restore()
 	assert_bool(is_instance_valid(target)).is_false()
+
+
+## A value the property does not take (`Object.set` silently ignores an untyped `Array` given to a
+## typed static) is an error naming the target and the property, never a test passing on the old
+## value. The case reads that error off the run's log itself, so the log gate does not fail on it.
+func test_a_value_that_does_not_take_is_an_error() -> void:
+	TestBatch.poll_strays()
+	var untyped: Array = [Color.BLUE]
+	StaticLedger.override(Probe, &"tints", untyped)
+	var logged: Array = TestBatch.watch().poll(true)
+	assert_array(Probe.tints).is_equal([Color.RED])
+	assert_int(logged.size()).override_failure_message("logged: %s" % [logged]).is_equal(1)
+	if logged.size() == 1:
+		assert_str(logged[0]["message"]).contains(
+			"StaticLedger: res://tests/_general/static_ledger_probe.gd did not take the value"
+		).contains("'tints'")
+
+
+## A value the property takes logs nothing (the log gate holds this): a typed container, one
+## converted to the static's type, and the value it holds already, converted or not.
+func test_a_value_that_takes_logs_nothing() -> void:
+	var blue: Array[Color] = [Color.BLUE]
+	StaticLedger.override(Probe, &"tints", blue)
+	assert_array(Probe.tints).is_equal([Color.BLUE])
+	StaticLedger.override(Probe, &"tints", blue)
+	StaticLedger.override(Probe, &"scale", 2)
+	StaticLedger.override(Probe, &"scale", 3)
+	assert_float(Probe.scale).is_equal(3.0)
+	StaticLedger.override(Probe, &"label", "as declared")
+	StaticLedger.override(Probe, &"label", "renamed")
+	assert_str(String(Probe.label)).is_equal("renamed")
 
 
 ## Pointer registers its release where a point is injected.

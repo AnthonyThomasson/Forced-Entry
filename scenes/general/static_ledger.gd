@@ -8,6 +8,9 @@ extends RefCounted
 
 ## The usages of the property-list entries that only head a section.
 const HEADINGS := PROPERTY_USAGE_CATEGORY | PROPERTY_USAGE_GROUP | PROPERTY_USAGE_SUBGROUP
+## The types a value is converted between when set: numbers, and names.
+const NUMBERS: Array[int] = [TYPE_BOOL, TYPE_INT, TYPE_FLOAT]
+const NAMES: Array[int] = [TYPE_STRING, TYPE_STRING_NAME, TYPE_NODE_PATH]
 
 ## What `restore` undoes, oldest first: a reset (a `Callable`), or an override's put-back
 ## (`[target, prop, old value]`).
@@ -36,15 +39,23 @@ static func is_armed() -> bool:
 
 
 ## Set `target`'s property `prop` to `value`, keeping the old value for `restore`. A name that is
-## no property of `target` (a constant's or a method's included) is an error, never a silent no-op:
-## a renamed or moved tunable must not leave a test passing on the default.
+## no property of `target` (a constant's or a method's included) is an error, and so is a value the
+## property does not take (it still holds the old one: `Object.set` silently ignores an untyped
+## `Array` given to a typed one), never a silent no-op: a renamed or retyped tunable must not leave
+## a test passing on the default.
 static func override(target: Object, prop: StringName, value: Variant) -> void:
 	if not _has_property(target, prop):
 		push_error("StaticLedger: %s has no property '%s'" % [_name_of(target), prop])
 		return
+	var was: Variant = target.get(prop)
 	if _armed:
-		_append([target, prop, target.get(prop)])
+		_append([target, prop, was])
 	target.set(prop, value)
+	if not _same(value, was) and _same(target.get(prop), was):
+		push_error(
+			"StaticLedger: %s did not take the value set for '%s': %s"
+			% [_name_of(target), prop, value]
+		)
 
 
 ## Run `reset` at the next `restore` that reaches it, once a `restore` however often it is
@@ -106,7 +117,19 @@ static func _has_property(target: Object, prop: StringName) -> bool:
 	return false
 
 
-## What the unknown-property error calls `target`: its script's path (its own, for a script), else
+## Whether `a` and `b` are one value, as a property of either's type holds it. Values of unrelated
+## types are never one (comparing them with `==` is an engine error).
+static func _same(a: Variant, b: Variant) -> bool:
+	if typeof(a) == typeof(b):
+		return a == b
+	if typeof(a) in NUMBERS and typeof(b) in NUMBERS:
+		return float(a) == float(b)
+	if typeof(a) in NAMES and typeof(b) in NAMES:
+		return String(a) == String(b)
+	return false
+
+
+## What the errors call `target`: its script's path (its own, for a script), else
 ## its class.
 static func _name_of(target: Object) -> String:
 	var script := target as Script

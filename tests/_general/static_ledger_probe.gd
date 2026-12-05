@@ -9,6 +9,11 @@ const FIXED := 1
 static var dirty := false
 ## How often `reset` ran since `dirty_it` last set it to 0.
 static var resets := 0
+## A typed container, which `Object.set` leaves alone when given an untyped `Array`.
+static var tints: Array[Color] = [Color.RED]
+## Statics whose type a set value is converted to.
+static var scale := 2.0
+static var label := &"as declared"
 
 
 ## Dirty the probe as a domain makes state: its reset is registered, twice over, with the ledger.
