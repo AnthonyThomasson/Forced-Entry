@@ -1,6 +1,7 @@
 extends RefCounted
 ## The pixel-art requests a district shares, handed to WorldGen for its boot pre-warm: the street's
-## decals, a road's worn crossings and lane glyphs (`street_marks.gd`). Each request is
+## decals, a road's worn crossings and lane glyphs and the words painted along its lanes
+## (`street_marks.gd`). Each request is
 ## `PixelArt.warm`'s flat one (`"flat": true`, with the side it faces): the exact set of arguments
 ## `ObjectArt.flat_facing` paints. The furniture and the structure are `DistrictPrewarm`'s.
 
@@ -12,15 +13,17 @@ const SIDES: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.R
 ## Every fixed shared district decal, for roads of each of `road_widths` px across (distinct), as
 ## `street_marks.gd` sizes them: a crossing the road's width by `crossing_reach`, a lane glyph one
 ## lane wide by `glyph_length`. `crossing_widths` are further widths only a crossing lies across (a
-## parking lane's: no lane glyph lies on it). The glyphs are many and a district lays a few of them:
-## they go last, so the sure ones are warm first.
+## parking lane's: no lane glyph lies on it), `words` the words painted along a lane (a loading
+## zone's), each reading every way. The glyphs are many and a district lays a few of them: they go
+## last, so the sure ones are warm first.
 static func requests(
 	road_widths: Array,
 	crossing_reach: float,
 	glyph_length: float,
 	crossing_widths: Array = [],
+	words: Array = [],
 ) -> Array:
-	var out: Array = []
+	var out := _word_requests(words)
 	var glyphs: Array = []
 	for width: float in crossing_widths:
 		for side: Vector2 in SIDES:
@@ -34,6 +37,18 @@ static func requests(
 				out.append(_request("crossing", crossing, side, { "v": v }))
 				glyphs.append_array(_glyph_requests(glyph, side, v))
 	out.append_array(glyphs)
+	return out
+
+
+## Each of `words` painted along a lane, reading every way, in every detail variant.
+static func _word_requests(words: Array) -> Array:
+	var out: Array = []
+	for word: String in words:
+		for facing: Vector2 in SIDES:
+			var foot := StreetMarks.word_foot(word, facing)
+			for v in 8:
+				var opts := { "text": word, "v": v }
+				out.append(_request("road_text", foot, StreetMarks.word_front(facing), opts))
 	return out
 
 

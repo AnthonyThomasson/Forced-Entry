@@ -32,6 +32,9 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.district(Walk.TOWER_SEED, Walk.PLAN)
+	# The sides close by a tower timed here are those of the district without loading zones, which
+	# grow blocks away from their towers.
+	s.switch(&"worldgen.loading", false)
 	s.von_down()
 	s.declared_match({
 		"defenders": { "count": 0 }, "invaders": { "count": 0 }, "civilians": COUNT,

@@ -3,7 +3,7 @@ class_name DistrictStreets
 ## roads between the junctions and the junctions themselves) are laid through FloorFactory from
 ## `GeneralCatalog.STREET`, as a lone house's street ring is: no sound surface, on the street light
 ## layer, one tile grid shared so slab joints meet. Each carries its marks (seeded per piece; a
-## lot's include its bay lines).
+## lot's include its bay lines, a parked side's its curb bays' and loading zones' paint).
 
 ## What a sidewalk is strewn with, `[catalogue key, weight]`.
 const CLUTTER := [
@@ -13,6 +13,8 @@ const CLUTTER := [
 	["drain_grate", 1.5],
 	["litter", 2.0],
 ]
+## Two floor sides of a layout closer than this (px) are one side.
+const SAME_SIDE := 0.01
 
 
 ## Lay the street floors of `layout` (`DistrictLayout.compute`) under `root`, shifted by `delta`
@@ -21,9 +23,10 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 	var origin: Vector2 = (layout["extent"] as Rect2).position + delta
 	var out: Array = []
 	var pieces: Array = layout["streets"]
+	var rects := _welded(pieces, delta)
 	for i in pieces.size():
 		var piece: Dictionary = pieces[i]
-		var rect := DistrictLayout.shifted(piece["rect"], delta)
+		var rect: Rect2 = rects[i]
 		var definition: Dictionary = GeneralCatalog.STREET[
 			"sidewalk" if piece["kind"] == "sidewalk" else "asphalt"
 		].duplicate(true)
@@ -40,6 +43,8 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			definition["marks"]["bays"] = _bays(piece, layout["lots"], district_seed)
 		elif piece.has("lines"):
 			definition["marks"]["bays"] = _curb_bays(piece, district_seed)
+		if piece.has("zone_paint"):
+			definition["marks"]["zones"] = _zone_paint(piece)
 		definition["tile_from"] = origin
 		var node := FloorFactory.spawn(
 			rect,
@@ -57,7 +62,63 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 	return out
 
 
-## The bay paint of the lot floor `piece` (`marks.bays`, interface 2): its lot's `lines` and
+## The rects of the floors `pieces` of a layout moved by `delta`, each where adding the move puts
+## it, but that a floor another begins at reaches there (`_reaching`). Adding a size to a position
+## in 32 bits, before the move and again after it, can leave a hairline between two floors that
+## abut, which a point query falls through.
+static func _welded(pieces: Array, delta: Vector2) -> Array:
+	var across := _begins(pieces, 0, delta)
+	var down := _begins(pieces, 1, delta)
+	return pieces.map(
+		func(piece: Dictionary) -> Rect2:
+			var rect: Rect2 = piece["rect"]
+			var from := Vector2(across[rect.position.x], down[rect.position.y])
+			var size := rect.size
+			if across.has(rect.end.x):
+				size.x = _reaching(from.x, across[rect.end.x])
+			if down.has(rect.end.y):
+				size.y = _reaching(from.y, down[rect.end.y])
+			return Rect2(from, size),
+	)
+
+
+## The size, as 32 bits hold it, of a floor from `from` whose far side is not short of `to`: their
+## difference, and a 32-bit step more where adding that rounds short, as it can for a floor across
+## the world origin, whose size is a coarser number than its sides.
+static func _reaching(from: float, to: float) -> float:
+	var size := PackedFloat32Array([to - from])
+	if (Vector2(from, 0.0) + Vector2(size[0], 0.0)).x < to:
+		var bits := size.to_byte_array()
+		bits.encode_u32(0, bits.decode_u32(0) + 1)
+		size = bits.to_float32_array()
+	return size[0]
+
+
+## `{ side: moved }` along `axis` for every side of the floors `pieces` that a floor begins at (one
+## within `SAME_SIDE` of it): where that floor begins once moved by `delta`.
+static func _begins(pieces: Array, axis: int, delta: Vector2) -> Dictionary:
+	var sides: Array = []
+	for piece: Dictionary in pieces:
+		var rect: Rect2 = piece["rect"]
+		sides.append([rect.position[axis], true])
+		sides.append([rect.end[axis], false])
+	sides.sort()
+	var out := {}
+	var group: Array = []
+	for i in sides.size():
+		group.append(sides[i])
+		if i + 1 < sides.size() and sides[i + 1][0] - group[0][0] <= SAME_SIDE:
+			continue
+		var starts := group.filter(func(side: Array) -> bool: return side[1])
+		if not starts.is_empty():
+			var at: Vector2 = Vector2(starts[0][0], starts[0][0]) + delta
+			for side: Array in group:
+				out[side[0]] = at[axis]
+		group = []
+	return out
+
+
+## The bay paint of the lot floor `piece` (`marks.bays`, interface 30): its lot's `lines` and
 ## `slants` (of `lots`) whole and the floor's corner in their frame (the floor lays the part on it),
 ## whether the lot is `worn` and the lot's own seed, so the lot's floors wear as one lot.
 static func _bays(piece: Dictionary, lots: Array, district_seed: int) -> Dictionary:
@@ -74,7 +135,7 @@ static func _bays(piece: Dictionary, lots: Array, district_seed: int) -> Diction
 	return { "lines": [], "slants": [], "worn": false }
 
 
-## The bay paint of the parked side's floor `piece` (`marks.bays`, interface 2): the lines of its
+## The bay paint of the parked side's floor `piece` (`marks.bays`, interface 30): the lines of its
 ## curb bays on it, fresh, and the floor's corner in their frame, each side's paint seeded by its
 ## slot.
 static func _curb_bays(piece: Dictionary, district_seed: int) -> Dictionary:
@@ -89,12 +150,21 @@ static func _curb_bays(piece: Dictionary, district_seed: int) -> Dictionary:
 	}
 
 
+## The loading zones' paint on the floor `piece` (`marks.zones`, interface 30): its `zone_paint` and
+## the floor's corner in its frame.
+static func _zone_paint(piece: Dictionary) -> Dictionary:
+	var out: Dictionary = (piece["zone_paint"] as Dictionary).duplicate(true)
+	out["origin"] = (piece["rect"] as Rect2).position
+	return out
+
+
 ## The street lamps along the four sides of every block's sidewalk (StreetLamps, every other one a
 ## neon sign), their rows kept `lamp_corner_inset` from the corners, clear of the doorway zones of
 ## every tower, of the crossings and their landings, of the lots' driveways and mouths and of the
-## curb bays and their door bands (`taken.zones`, `taken.landings`, `taken.lots`, `taken.bays`). A
-## lamp that would break a rule is dropped. Each side draws from an RNG of its own (`_sides`). Under
-## a `Street Lamps` node of `root`; returns `[{ pos, node, size }]` (`StreetLamps.place`).
+## curb bays and loading zones and their door bands (`taken.zones`, `taken.landings`, `taken.lots`,
+## `taken.bays`). A lamp that would break a rule is dropped. Each side draws from an RNG of its own
+## (`_sides`). Under a `Street Lamps` node of `root`; returns `[{ pos, node, size }]`
+## (`StreetLamps.place`).
 static func lamps(
 	pavements: Array,
 	taken: DistrictKeepouts,

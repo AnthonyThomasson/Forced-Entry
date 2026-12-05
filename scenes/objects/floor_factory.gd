@@ -4,10 +4,10 @@ class_name FloorFactory
 ## (false: registers no SoundSurface, so footsteps on it sound like the open ground: the street),
 ## `marks` (world-placed marks laid over it: the street's `{ seed, lane, edges }`, and a parking
 ## lot's `bays` `{ lines, slants, width, worn, seed, origin }`, the painted line rects and slanted
-## centre lines in the lot's frame; see street_marks.gd) and `tile_from` (a point in `parent`'s
-## space the repeating tile's grid is laid from, so neighbouring pieces share one grid; default the
-## floor's own corner)) into a runtime Floor entity. World-Gen never touches the Floor's fields
-## directly.
+## centre lines in the lot's frame, and a parked side's `zones` `{ lines, words, origin }`; see
+## street_marks.gd) and `tile_from` (a point in `parent`'s space the repeating tile's grid is laid
+## from, so neighbouring pieces share one grid; default the floor's own corner)) into a runtime
+## Floor entity. World-Gen never touches the Floor's fields directly.
 
 const FloorScript = preload("res://scenes/objects/floor/floor.gd")
 

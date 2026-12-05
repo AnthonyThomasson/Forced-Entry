@@ -19,14 +19,9 @@ static var lane: float = 145.0
 ## A parked side is cut into floors of at most this length (px), not `WorldGenDistrictConfig`'s
 ## `tile_max`: it is one lane wide, so a floor this long lies between the sidewalks' lamps of one
 ## block's side and the next, well under the budget of lights a floor may be lit by, and a block's
-## side is one floor, not two (each floor is a body of the twin space and a node to light).
+## side is one floor, not two (each floor is a body of the twin space and a node to light). So is
+## the strip of sidewalk cut apart behind a side's notches, no deeper than a lane.
 static var lane_tile_max: float = 720.0
-## A junction is cut into floors of at most this length (px) on a side, while curbside parking is
-## on: a road built with parking is up to 590 across, and its junction is one floor, not four. Past
-## 3D's cluster lights a floor has no budget of lights (`docs/lighting.md` L4-3D); each floor is a
-## body of the twin space and a node, which is what a district pays for. With parking off a
-## junction is cut at `WorldGenDistrictConfig.tile_max`, as it was.
-static var junction_tile_max: float = 720.0
 ## The length (px) of a curb bay of each variant along the curb: a compact (a car, tight), a
 ## standard (a car with room before and behind) and a large (a van). Each is `lane` across.
 static var bay_lengths := { "compact": 250.0, "standard": 280.0, "large": 320.0 }
@@ -49,3 +44,8 @@ static var margin: float = 20.0
 static var door_band: float = 55.0
 ## A bay's painted line is this wide (px), centred on the bay's end.
 static var line_width: float = 4.0
+## Loading zones at all (`DistrictLoading`): every block without a parking lot has one at the curb
+## near its tower's front door. Off, or with curbside parking off, no district has any.
+static var loading: bool = true
+## The length (px) of a loading zone along the curb: a van and room to pull in. It is `lane` across.
+static var loading_length: float = 320.0

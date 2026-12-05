@@ -89,6 +89,12 @@ static var ROWS := {
 			+ "width and has none).",
 		"static": [[WorldGenCurbConfig, &"enabled"]],
 	},
+	&"worldgen.loading": {
+		"description": "Each block of a generated district without a parking lot has a loading "
+			+ "zone at its front door's curb (off = none, and no road is parked or block grown "
+			+ "for one). Needs curbside parking.",
+		"static": [[WorldGenCurbConfig, &"loading"]],
+	},
 	&"nav.rebake": {
 		"description": "The navmesh is re-carved as furniture is shoved around.",
 		"world": { "path": "match_handle:nav:updater", "props": ["enabled"] },

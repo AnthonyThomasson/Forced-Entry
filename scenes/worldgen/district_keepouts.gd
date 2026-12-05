@@ -2,7 +2,7 @@ class_name DistrictKeepouts
 extends RefCounted
 ## World Generation domain: what a district's street furniture keeps clear of, world space: the
 ## doorway zones of every tower, the crossings and their landings, the parking lots, the curb bays
-## and their door bands, every tower's body and the lamps' posts. The lamps
+## and loading zones and their door bands, every tower's body and the lamps' posts. The lamps
 ## (`DistrictStreets.lamps`) obey the zones, the landings, the lots and the curb bays, the sidewalk
 ## clutter all six and the clutter placed before it (`DistrictStreets.clutter`).
 
@@ -12,7 +12,8 @@ var zones: Array = []
 var landings: Array[Rect2] = []
 ## Every lot (its bays and aisle), its driveway and that driveway's mouth.
 var lots: Array[Rect2] = []
-## Every curb bay and its door band (the sidewalk past it a car's kerb-side door sweeps).
+## Every curb bay and loading zone and its door band (the sidewalk past it a vehicle's kerb-side
+## door sweeps).
 var bays: Array[Rect2] = []
 ## Every tower's body: its rooms grown by the podium band and the margin.
 var bodies: Array[Rect2] = []

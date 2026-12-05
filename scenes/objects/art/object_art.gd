@@ -48,13 +48,14 @@ const PAINTERS := {
 	"shell_decor": preload("res://scenes/objects/art/shell_decor_painter.gd"),
 	"crossing": preload("res://scenes/objects/art/crossing_painter.gd"),
 	"road_glyph": preload("res://scenes/objects/art/road_glyph_painter.gd"),
+	"road_text": preload("res://scenes/objects/art/road_text_painter.gd"),
 }
 ## The painters that draw several kinds of piece (`kind` in the options): their neon share is the
 ## kind's (ObjectArtLightConfig.neon_share), not the painter's.
 const BY_KIND := ["tech", "recliner", "clinic"]
 ## The painters whose colour inputs are already the colours they draw in (the wear marks are tinted
-## from a floor's drawn tone; the street, the decor, the awning, the floor stencil, the crossing and
-## road glyph paint, the podium and the shell decor draw their ObjectArt*Config
+## from a floor's drawn tone; the street, the decor, the awning, the floor stencil, the crossing,
+## road glyph and road text paint, the podium and the shell decor draw their ObjectArt*Config
 ## holders' own): not graded again.
 const AS_GIVEN := [
 	"wear",
@@ -64,6 +65,7 @@ const AS_GIVEN := [
 	"stencil",
 	"crossing",
 	"road_glyph",
+	"road_text",
 	"podium",
 	"shell_decor",
 ]

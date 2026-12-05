@@ -5,7 +5,7 @@ description: Use before planning any change or exploring the code, and to find w
 
 # Forced-Entry architecture
 
-A top-down Godot 4.4 demo: a pixel-art character in a procedurally furnished house lit at dusk, plus AI defenders and invaders. The code is **seventeen isolated domains**, one folder each under `scenes/`. Keep a change inside its domain; cross a boundary only through an interface below, and load its `domain-<name>` skill. `GLOSSARY.md` holds the terms.
+A top-down Godot 4.4 demo. The code is **seventeen isolated domains**, one folder each under `scenes/`. Keep a change inside its domain; cross a boundary only through an interface below, and load its `domain-<name>` skill. `GLOSSARY.md` holds the terms.
 
 ## The seventeen domains
 
@@ -67,6 +67,7 @@ Everything not listed here is private to its domain. A signature lives only in i
 27. **Main → Art: `MeshCarrier`, `MeshFollower`, `CameraRig`: the 3D render.** Read for carried meshes, the hook and the camera rig: `interfaces/27-render-3d.md`
 28. **Objects ↔ World Generation: `PieceHeights`, `PieceCarries`.** Read for a piece's top, parts, carries: `interfaces/28-piece-heights.md`
 29. **Main → General, Objects, Vehicle, Character: `TwinSpace`.** Read for the twin 3D space: `interfaces/29-twin-space.md`
+30. **World Generation → Objects: street marks.** Read for a floor's `marks`: `interfaces/30-street-marks.md`
 
 ## Dependency graph
 
@@ -77,7 +78,7 @@ main ──▶ worldgen, navigation, lighting, vision, ai, items, character, aud
 main ──(3D view: main_view3d.gd)──▶ art (MeshCarrier, MeshFollower), general (CameraRig, RenderConfig), objects, vehicle, character, items, projectile, physics (the *Meshes): meshes on the twins, duck-typed (27)
 main ──(MatchBuilder.stage: twin space, 29)──▶ general (TwinSpace), objects, vehicle, character   (no 2D physics: sim roots are plan handles)
 main ──(Tests button: scene change)──▶ testing (TestBrowser)
-testing ──▶ every domain; builds its worlds through MatchBuilder (a second composition root)
+testing ──▶ every domain; builds its worlds through MatchBuilder
 Sandbox ──(recipe_for / render)──▶ SoundBank / SoundSynth (Audio)
 worldgen ──▶ objects (the six factories, RoomWalls, WearPlan, `SharedTextures`, `FurnitureArt`, `DoorConfig.open_angle`: 24, `PieceHeights`, `PieceCarries`, `ObjectArtDecorConfig.prop_colors`: 28), art (`PixelArt.warm`: 12)
 objects ──▶ physics, art, audio (SoundSurface.register), vehicle (VehicleMeshConfig)   (a door posts `&"door"`: 10; a nav bake carves a leaf at its open stop, duck-typed: 9, 24; a door's swing nudges a character clear, duck-typed: 7, 24; a bed's mesh reads `use.active_interaction()`, duck-typed: 8)
