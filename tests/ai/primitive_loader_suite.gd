@@ -46,7 +46,7 @@ func test_each_primitive_loads_the_module_of_its_name() -> void:
 ## A loaded script stays loaded, so the cache alone would pass after any run that adopted every
 ## primitive (the case above does): `warm`'s record, emptied here, shows this set-up loaded them.
 func test_setting_up_a_behaviour_leaves_no_module_to_compile_mid_game() -> void:
-	RunningLeaf.warmed = PackedStringArray()
+	StaticLedger.override(RunningLeaf, &"warmed", PackedStringArray())
 	var behavior: Node = auto_free(Behavior.new())
 	behavior.setup(auto_free(FakePerception.new()), null, auto_free(NpcTuning.defaults()))
 	var scripts := Array(DirAccess.get_files_at(MODULES)).filter(
