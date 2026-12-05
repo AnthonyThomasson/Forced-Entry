@@ -14,7 +14,7 @@
     - Grenades (`docs/grenades.md`): `&"throw"` (Items, `GrenadeItem` as it leaves the hand: `{ position, kind, attacker }`, tests),
       `&"grenade"` (Items, `ThrownGrenade`: `{ position, kind, stage }`, stage `bounce` / `rest`), `&"explosion"` (`Explosion.frag` /
       `Explosion.stun` post it first, before the burst's hits and stuns: `{ position, height (px up), kind (&"frag" / &"stun"), attacker (thrower or
-      null), radius (a frag's blast, a stun's flash) }`), `&"stun"` (Character `take_stun`: `{ character, position, blind, deaf }`).
+      null), radius (a frag's blast, a stun's flash) }`), `&"stun"` (Character `stun.take`: `{ character, position, blind, deaf }`).
       Audio voices `throw` (`throw/<kind>`), a `grenade` `bounce` (`grenade/<kind>/<floor>`, the floor from `SoundSurface.at`; `rest` is
       silent) and the `explosion`, and of the `stun` only a deafening of its `focus` (interface 18). The camera shakes on `explosion` (by
       distance, kind); the AI hears where a grenade comes down from `bounce` / `rest`; the UI's `StunScreen` freezes the flash frame

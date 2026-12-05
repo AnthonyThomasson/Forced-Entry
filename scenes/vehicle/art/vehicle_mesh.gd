@@ -57,7 +57,10 @@ static func _add_hull(rig: Rig, car: Vehicle, tuning: Dictionary) -> void:
 	var key := MeshCache.key("vehicle_hull", row["size"], Color.WHITE, tuning)
 	var skin := VehicleSkin.body(car.kind, car.color)
 	rig.hull = MeshNodes.textured(
-		MeshCache.fetch(key, func() -> Mesh: return hull(car.kind, row, look, car.outline())),
+		MeshCache.fetch(
+			key,
+			func() -> Mesh: return hull(car.kind, row, look, VehicleConfig.outline_of(row)),
+		),
 		skin["texture"],
 		skin["rect"],
 	) as MeshInstance3D
@@ -72,7 +75,10 @@ static func _add_door(rig: Rig, car: Vehicle, def: Dictionary, tuning: Dictionar
 	var key := MeshCache.key("vehicle_door:%s" % def["id"], row["size"], Color.WHITE, tuning)
 	var skin := VehicleSkin.door(car.kind, def, car.color)
 	var leaf := MeshNodes.textured(
-		MeshCache.fetch(key, func() -> Mesh: return door(car.kind, look, def, car.outline())),
+		MeshCache.fetch(
+			key,
+			func() -> Mesh: return door(car.kind, look, def, VehicleConfig.outline_of(row)),
+		),
 		skin["texture"],
 		skin["rect"],
 	) as MeshInstance3D

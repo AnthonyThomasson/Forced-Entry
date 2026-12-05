@@ -1,9 +1,14 @@
 class_name CharacterStunConfig
-## Being stunned (a grenade's flash and bang, `Character.take_stun`; `docs/grenades.md` G13): the
-## slowed pace, the aim's sway, the drift and the recovery tail, and the stunned look (hunch,
-## staggering stride, limp, wander, sway, bob). A `class_name` holder of `static var`s, read as
-## `CharacterStunConfig.<name>`; there is no instance and no autoload.
+## Being stunned (a grenade's flash and bang, `CharacterStun.take`; `docs/grenades.md` G11, G13):
+## the share of a flash a turned head takes, the slowed pace, the aim's sway, the drift and the
+## recovery tail, and the stunned look (hunch, staggering stride, limp, wander, sway, bob). A
+## `class_name` holder of `static var`s, read as `CharacterStunConfig.<name>`; there is no instance
+## and no autoload.
 
+## The share of a flash's blindness a body side-on to the burst takes, and one with its back to it
+## (one facing it takes all of it; linear between, `CharacterStun.flash_share`).
+static var flash_side_share: float = 0.6
+static var flash_back_share: float = 0.25
 ## The most a stunned character moves of its speed (x0.45 at the full level).
 static var speed: float = 0.45
 ## Furthest (degrees) the aim sways off where it points at the full level; applied to where shots

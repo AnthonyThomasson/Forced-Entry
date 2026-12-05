@@ -26,12 +26,12 @@ dict from World-Gen into a node. Interfaces: 2 (World Generation → Objects, in
 | `art/` | Painters and holders: `art.md`, `carries.md` (`PieceCarries`), `meshes.md`, `furniture-art.md`, `structure-meshes.md`. `piece_heights.gd` (`PieceHeights`: every piece's real top and parts: `heights.md`). |
 
 Layering: `environment_object.gd` / `wall.gd` / `floor/floor.gd` hold geometry (a wall: outlines; a piece: its size and parts, which its twin is built from; a floor: its rect) and look data and draw nothing:
-the 3D meshes (`art/`, `meshes.md`) read them through the carrier. A wall's outlines are built at runtime (`wall.gd._build_walls()`), a piece's twin from `PieceHeights` parts (`ObjectTwins`); a `Wall` and a piece have no 2D shape, so no editor warning.
+the 3D meshes (`art/`, `meshes.md`) read them through the carrier. A wall's outlines are built at runtime (`wall.gd._build_walls()`), a piece's twin from `PieceHeights` parts (`ObjectTwins`); a `Wall` and a piece have no 2D shape.
 
 ## The contracts
 
-- **Hittable (3):** every piece and wall implements it. The striker decides the ballistic outcome and hands over a `HitInfo`; the
-  object decides what the hit *does to it* (shove, a wall's dent or a piece's damage tint, debris). A melee punch or kick shoves through the pushable contract and does
+- **Hittable (3):** every piece and wall implements it (a piece and a door `take_blast` too). The striker decides the outcome and hands over a `HitInfo`; the
+  object decides what the hit *does to it* (shove, a wall's dent or a piece's damage tint, debris). A punch or kick shoves through the pushable contract and does
   **not** deform.
 - **Pushable (5):** furniture is a plan handle with `apply_impulse(v, at)` (a no-op) and `get_mass()`; a pusher calls `Knockback.push`, which shoves the free 3D body that leads it. A
   character's shoves pass the contact offset as `at`, so a piece pushed near one end turns about the far end (the body's own

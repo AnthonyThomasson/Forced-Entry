@@ -8,7 +8,8 @@ extends Node2D
 ## (`RigidBody3D`) that moves it, an anchored or wall-hung one a static twin, a non-solid one
 ## (a rug) has none. It exposes the two contracts the rest of the game talks to it through, and
 ## nothing else:
-##   • get_surface() / take_hit(HitInfo)  — the "hittable" contract (Projectile, melee)
+##   • get_surface() / take_hit(HitInfo) / take_blast(BlastHit)  — the "hittable" contract
+##     (Projectile, melee, a grenade's burst)
 ##   • apply_impulse(Vector2, at) / get_mass() — the "pushable" contract (blasts, a character's
 ##     push, legs, punch, kick). A pusher goes through `Knockback.push`, which shoves a piece
 ##     through its free 3D body at the push's real height; `apply_impulse` itself moves nothing
@@ -121,6 +122,12 @@ func take_hit(hit: HitInfo) -> void:
 		)
 	physics.deformable.record(hit)
 	Physics.spawn_debris(get_parent(), hit, get_surface())
+
+
+## A grenade's burst on the piece (interface 3): its strike, then its shove, capped by its mass, at
+## the burst's height (`BlastHit.strike_and_shove`; an anchored piece is struck and not moved).
+func take_blast(hit: BlastHit) -> void:
+	hit.strike_and_shove(self)
 
 
 # --- Lights (read duck-typed by the Lighting domain) -----------------------------------

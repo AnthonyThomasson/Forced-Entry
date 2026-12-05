@@ -21,7 +21,7 @@ const Grenades := preload("res://tests/_ai/grenade_probe.gd")
 ## frames with no move (a thing that has stopped skidding goes on turning for a second at most).
 const MOVED := 1.0
 const STILL_FRAMES := 90
-## An explosion's shove on the corpse: from this point, this hard (`blast_push`).
+## An explosion's shove on the corpse: from this point, this hard (`health.take_blast`).
 const BLAST_FROM := Vector2(100, 350)
 const BLAST_IMPULSE := 40_000.0
 ## At least this many frames of each kind of check must have run, or the test proves nothing.
@@ -90,7 +90,10 @@ func run(t: TestContext) -> void:
 		victim.anatomy.ragdoll.is_settled(),
 		"premise: the corpse's ragdoll has gone to sleep",
 	)
-	victim.blast_push(BLAST_FROM, BLAST_IMPULSE)
+	var blast := BlastHit.new()
+	blast.impulse = BLAST_IMPULSE
+	blast.away = (victim.global_position - BLAST_FROM).normalized()
+	victim.health.take_blast(blast)
 	await t.frames(1)
 	t.require(
 		not victim.anatomy.ragdoll.is_settled(),

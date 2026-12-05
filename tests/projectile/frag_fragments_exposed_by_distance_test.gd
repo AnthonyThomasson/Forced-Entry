@@ -6,7 +6,7 @@ extends GameTest
 ## body (not nearly all at the feet) so a vest or a helmet has fragments to stop (O9). Standing
 ## dummies stand in the open on a ring at each of four distances from a burst on the floor (six to a
 ## ring, the rings turned from one another so no dummy stands in another's line; the blast itself is
-## switched off in the row: this reads the fragments alone); the burst goes off `BURSTS` times and
+## switched off in the spec: this reads the fragments alone); the burst goes off `BURSTS` times and
 ## each band's HP lost is summed over its dummies and the bursts.
 
 const AT := Vector2(700, 500)
@@ -57,9 +57,9 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var thrower := t.actor(&"thrower")
-	var row: Dictionary = (GrenadeConfig.grenades[&"frag"] as Dictionary).duplicate()
-	row["blast_damage"] = 0.0
-	row["blast_impulse"] = 0.0
+	var spec := GrenadeConfig.blast_spec(&"frag")
+	spec.blast.damage = 0.0
+	spec.blast.impulse = 0.0
 	for _i in BURSTS:
 		# the hits shove a dummy: each burst finds it where it stood
 		for band in BANDS.size():
@@ -67,7 +67,7 @@ func run(t: TestContext) -> void:
 				var dummy := t.actor(_id(band, j))
 				dummy.global_position = _place(band, j)
 				dummy.movement.velocity = Vector2.ZERO
-		Explosion.frag(AT, t.world, thrower, row)
+		Explosion.frag(AT, t.world, thrower, spec)
 		await t.frames(14)
 	var upper_all := 0
 	var all := 0

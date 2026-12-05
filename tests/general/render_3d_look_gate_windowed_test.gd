@@ -259,9 +259,8 @@ func _firefight(t: TestContext) -> void:
 ## A frag burst (fire, smoke, flash), then a stun's flash, at five moments of the burst.
 func _grenade(t: TestContext) -> void:
 	var centre := _open_room().get_center()
-	var row := GrenadeConfig.row(&"frag")
 	var times := [0.1, 0.5, 1.2, 2.5]
-	Explosion.frag(centre, _world, null, row)
+	Explosion.frag(centre, _world, null, GrenadeConfig.blast_spec(&"frag"))
 	var passed := 0.0
 	for i in _moments.size():
 		var moment: Vector2 = _moments[i]
@@ -271,7 +270,7 @@ func _grenade(t: TestContext) -> void:
 		passed = target
 		await _shot(t, "grenade", centre, moment.x, moment.y)
 	var stun_at := centre + Vector2(60, 40)
-	Explosion.stun(stun_at, _world, null, GrenadeConfig.row(&"stun"))
+	Explosion.stun(stun_at, _world, null, GrenadeConfig.blast_spec(&"stun"))
 	await t.seconds(0.08)
 	await _shot(t, "grenade_stun", stun_at, 2.0, 0.0)
 

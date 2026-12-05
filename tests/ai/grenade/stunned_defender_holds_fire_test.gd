@@ -6,7 +6,7 @@ extends GameTest
 ## the blindness lifts it re-reads the hostile where it stands. (The chance 1 case, blind fire
 ## one-handed, is `stunned_defender_blind`.)
 ##
-## Premises as `stunned_defender_blind`: the flash is `take_stun(6, 6)` called on the defender, as a
+## Premises as `stunned_defender_blind`: the flash is `stun.take(6, 6)` called on the defender, as a
 ## grenade's flash would; the hostile is an invader *puppet* that cannot be killed and never shoots.
 ## Recorded Von; everything else is on.
 
@@ -67,7 +67,7 @@ func run(t: TestContext) -> void:
 	var seen_at: Vector2 = GrenadeAi.known_contact(brain, p).get("pos", FIRST_SPOT)
 
 	var shots := { "seen": _in_flight(t, d), "blind_rounds": 0 }  # rounds fired while blind
-	if not t.require(Probe.stun(d, BLIND, BLIND), "Character.take_stun(blind, deaf) exists"):
+	if not t.require(Probe.stun(d, BLIND, BLIND), "Character.stun.take(blind, deaf) exists"):
 		return
 	var flashed := t.time
 	t.puppet(&"p").walk_to(SECOND_SPOT)

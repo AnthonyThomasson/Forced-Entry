@@ -17,13 +17,13 @@ extends Node2D
 ## `exit(character)`, `drive_input(...)`, and the reads `speed()`, `engine_state()`, `slip()`,
 ## `wheel_angle()`, `brake_lights()`, `view_zoom_out()`.
 ## It is also hittable like furniture (`get_surface` / `take_hit`: a dent kept in its own marks
-## through Physics' `Deformation`, debris and a shove) and pushable (`apply_impulse(v, at)` /
-## `get_mass()`; `Knockback.push` is what shoves it, through the 3D body). Its contacts post
-## crashes, and a character it strikes (directly, or through a piece of furniture pressed against
-## it) is knocked back and hurt by the closing speed, the vehicle losing only the momentum the
-## character and what it is pressed against take. A piece of furniture it meets is a free 3D body
-## too: the two are solved by the physics engine. The `vehicle`, `engine` and `skid` EventBus topics
-## are posted here and by its parts (`post`).
+## through Physics' `Deformation`, debris and a shove; `take_blast` for a grenade's burst) and
+## pushable (`apply_impulse(v, at)` / `get_mass()`; `Knockback.push` is what shoves it, through the
+## 3D body). Its contacts post crashes, and a character it strikes (directly, or through a piece of
+## furniture pressed against it) is knocked back and hurt by the closing speed, the vehicle losing
+## only the momentum the character and what it is pressed against take. A piece of furniture it
+## meets is a free 3D body too: the two are solved by the physics engine. The `vehicle`, `engine`
+## and `skid` EventBus topics are posted here and by its parts (`post`).
 
 const VehicleDrive = preload("res://scenes/vehicle/vehicle_drive.gd")
 const VehicleBoarding = preload("res://scenes/vehicle/vehicle_boarding.gd")
@@ -241,24 +241,18 @@ func take_hit(hit: HitInfo) -> void:
 	Physics.spawn_debris(get_parent(), hit, get_surface())
 
 
+## A grenade's burst on the body: its strike (a dent and debris), then its shove, capped by its
+## mass, at the burst's height (`BlastHit.strike_and_shove`).
+func take_blast(hit: BlastHit) -> void:
+	hit.strike_and_shove(self)
+
+
 ## The dents (`Deformation.new_impact` impacts, local), for the 3D body.
 func hit_marks() -> Array:
 	return _marks
 
 
 # --- Vehicles-internal: what a ride and the 3D body use ----------------------------------
-
-
-## The body's outline (local): its rectangle with chamfered corners. The collider, and what the
-## 3D body is built on.
-func outline() -> PackedVector2Array:
-	var half: Vector2 = (row["size"] as Vector2) * 0.5
-	var c: float = row["corner"]
-	return PackedVector2Array([
-		Vector2(half.x, -half.y + c), Vector2(half.x, half.y - c), Vector2(half.x - c, half.y),
-		Vector2(-half.x + c, half.y), Vector2(-half.x, half.y - c), Vector2(-half.x, -half.y + c),
-		Vector2(-half.x + c, -half.y), Vector2(half.x - c, -half.y),
-	])
 
 
 # --- Helpers -----------------------------------------------------------------------------

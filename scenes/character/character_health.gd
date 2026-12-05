@@ -1,8 +1,8 @@
 class_name CharacterHealth extends RefCounted
 ## A character's health, hit handling, armour and death (`character.gd`'s `health`): its hit points,
-## the hittable contract's surface and strike (interface 3: reached through `Hittable.of`), the zone
-## and side a blow lands on, the wound, the armour worn, and the death that lets the body fall.
-## Tuning: CharacterHitConfig.
+## the hittable contract's surface, strike and burst (interface 3: reached through `Hittable.of`),
+## the zone and side a blow lands on, the wound, the armour worn, and the death that lets the body
+## fall. Tuning: CharacterHitConfig.
 
 ## Emitted once when health drops to zero.
 signal died
@@ -92,6 +92,24 @@ func take_hit(hit: HitInfo) -> void:
 	_apply_damage(damage * float(armour["blunt"]), hit.direction)
 
 
+## A grenade's burst on the character (interface 3). A dead body takes no strike, no stun and no
+## damage: a shove throws and wakes its ragdoll. A living one takes, in this order: the strike
+## (`take_hit`), the shove (a knockback, or its ragdoll thrown when the strike killed it), the stun
+## (`stun.take`, the blind seconds scaled by how it faces the burst: `stun.flash_share`) and the
+## point-blank damage.
+func take_blast(hit: BlastHit) -> void:
+	if not is_dead and hit.strike != null:
+		take_hit(hit.strike)
+		hit.struck = true
+	if hit.impulse > 0.0:
+		_shove(hit)
+	if is_dead:
+		return
+	character.stun.take(hit.blind * character.stun.flash_share(hit.from), hit.deaf)
+	if hit.damage > 0.0:
+		take_damage(hit.damage)
+
+
 ## Reduce health by `amount`; called by the punch path (projectile path goes through take_hit).
 func take_damage(amount: float) -> void:
 	_apply_damage(amount)
@@ -136,6 +154,17 @@ func _hit_side(direction: Vector2) -> StringName:
 	if off <= CharacterHitConfig.side_front_deg:
 		return &"front"
 	return &"back" if off >= CharacterHitConfig.side_back_deg else &"flank"
+
+
+## A burst's shove on the body, capped by its mass: a knockback while it lives, else its ragdoll
+## thrown (and woken, if it had come to rest).
+func _shove(hit: BlastHit) -> void:
+	var mass: float = character.get_mass()
+	var impulse := hit.shove_for(mass)
+	if is_dead:
+		character.anatomy.ragdoll.blast(impulse / mass)
+	else:
+		character.apply_impulse(impulse)
 
 
 ## A hit that wounds: the damage count, the blood debris and the bleeding (`anatomy.wound_by`), and

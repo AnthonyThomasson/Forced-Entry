@@ -2,8 +2,8 @@ extends GameTest
 ## G8 (#194 D10): a fragment that climbs past the walls' top has nothing left to strike (no body,
 ## piece or wall stands higher, and no fragment strikes a roof by design) and is spent there instead
 ## of flying its whole reach through the air: each fragment's reach ends where its line meets
-## `Explosion.FRAGMENT_CEILING`, or at the row's `fragment_range` when that comes first. Read off
-## the fragments as they leave a burst on the floor.
+## `Explosion.FRAGMENT_CEILING`, or at the frag's `fragments.max_range` when that comes first. Read
+## off the fragments as they leave a burst on the floor.
 
 const AT := Vector2(500, 300)
 
@@ -25,12 +25,12 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var row: Dictionary = GrenadeConfig.row(&"frag")
-	Explosion.frag(AT, t.world, t.actor(&"thrower"), row)
+	var spec := GrenadeConfig.blast_spec(&"frag")
+	Explosion.frag(AT, t.world, t.actor(&"thrower"), spec)
 	var group := t.world.get_children().filter(
 		func(n): return String(n.name).begins_with("Projectile") and n is Node2D,
 	)
-	if not t.require(group.size() == int(row["fragments"]), "the fragments are in the world"):
+	if not t.require(group.size() == spec.fragments.count, "the fragments are in the world"):
 		return
 	var highest := 0.0
 	var shortest := INF
@@ -46,13 +46,13 @@ func run(t: TestContext) -> void:
 			% [highest, Explosion.FRAGMENT_CEILING],
 	)
 	t.check(
-		shortest < 0.5 * float(row["fragment_range"]),
+		shortest < 0.5 * spec.fragments.max_range,
 		"a steep fragment is spent far short of the row's reach (%.0f px against %.0f)"
-			% [shortest, float(row["fragment_range"])],
+			% [shortest, spec.fragments.max_range],
 	)
 	t.expect_near(
 		longest,
-		float(row["fragment_range"]),
+		spec.fragments.max_range,
 		1.0,
 		"a level one keeps the row's reach (%.0f px)" % longest,
 	)

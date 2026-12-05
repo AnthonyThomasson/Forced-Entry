@@ -9,7 +9,7 @@ One `rng.randf()` over the total weight; each entry takes the next stretch. `str
 
 ## Hittable
 
-`Hittable.of(body)` (`hittable.gd`, interface 3, 11): a character's `health`, else `body`.
+`Hittable.of(body)` (`hittable.gd`, interface 3, 11): a character's `health`, else `body`. `Hittable.is_down(body)`: whether that says `is_dead` (a dead character).
 
 ## MatchVerdict
 

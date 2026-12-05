@@ -8,7 +8,7 @@ extends Node2D
 ## G3, G6 and G10. A world `Node2D` like `DroppedItem`; nobody picks it up or throws it back. While
 ## it lives it is in the group `live_grenades` (`kind`, `fuse_left()`, `throw_stats()`, `thrower`)
 ## for perception to query. On the fuse's end it calls the Projectile System's `Explosion.frag` /
-## `Explosion.stun` with its `GrenadeConfig` row.
+## `Explosion.stun` with the `BlastSpec` it was thrown with.
 
 ## It moved, turned or changed height (once per physics frame until it lies still): the 3D mesh
 ## that shows it (`LyingItemMesh`) follows it.
@@ -26,6 +26,8 @@ var thrower: Node
 var item: Item
 ## The `GrenadeConfig` row it was thrown with.
 var _row := {}
+## What it does when it goes off, made from that row as it was thrown (`GrenadeConfig.blast_spec`).
+var _burst: BlastSpec
 ## Its flight: where it is, how high, how fast.
 var _flight: SmallFlight
 ## Seconds left until it goes off (counted from the release).
@@ -99,6 +101,7 @@ static func spawn(throw: GrenadeThrow, parent: Node) -> ThrownGrenade:
 	node.item = ItemRegistry.create(int(row.get("slot", -1)), 1)
 	node.item.art.style = throw.style
 	node._row = row.duplicate()
+	node._burst = GrenadeConfig.blast_spec(throw.kind)
 	node._fuse = float(row.get("fuse", 3.0))
 	node._passed = GrenadeArc.passed_by(throw.thrower)
 	var course := GrenadeCourse.new()
@@ -157,6 +160,6 @@ func _detonate() -> void:
 	var source: Node = thrower if is_instance_valid(thrower) else null
 	var world := get_parent()
 	match kind:
-		&"frag": Explosion.frag(global_position, world, source, _row, altitude())
-		&"stun": Explosion.stun(global_position, world, source, _row, altitude())
+		&"frag": Explosion.frag(global_position, world, source, _burst, altitude())
+		&"stun": Explosion.stun(global_position, world, source, _burst, altitude())
 	queue_free()

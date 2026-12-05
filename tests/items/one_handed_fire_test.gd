@@ -160,7 +160,7 @@ func run(t: TestContext) -> void:
 	for gun: StringName in GUNS:
 		if not t.require(
 				Probe.stun(t.actor(gun), 8.0, 8.0),
-				"Character.take_stun(blind, deaf) exists",
+				"Character.stun.take(blind, deaf) exists",
 		):
 			return
 	Probe.stun(t.actor(&"deaf"), 0.0, 6.0)

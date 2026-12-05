@@ -9,6 +9,6 @@ A humanoid on the Physics domain's generic `Ragdoll` (3D points over the floor: 
 - A rigid trunk (chest, pelvis, belly and back, shoulders, hips); the belly and back radii reach just to the trunk's surface so it lies flat on either side. Bones go to the head, elbows, fists, knees and ankles.
 - Limits are in the trunk's frame (x toward hand 1's shoulder, y up the spine, z out of the chest): swing cones at the neck, shoulders and hips, and **one-way hinges** at the elbows (bend toward the front) and knees (toward the back), so no joint ever bends backward. Ranges: `CharacterRagdollJointConfig`.
 - It starts exactly in the rig's pose and is launched with the body's momentum; the upper body is pushed along the blow (`CharacterRagdollFallConfig.hit_topple`), the knees buckle (`knee_buckle`), each point gets a jolt (`jitter`). The legs give out, the body topples and settles (about 2 to 3 s), then sleeps.
-- Reads: `point(i)`, `torso()` (the trunk's basis), `face()`, `toes(i)` (a trunk-frame direction carried onto the bone by the shortest turn), `is_settled()`. `blast(...)` is an explosion's throw (`blast_push`).
+- Reads: `point(i)`, `torso()` (the trunk's basis), `face()`, `toes(i)` (a trunk-frame direction carried onto the bone by the shortest turn), `is_settled()`. `blast(...)` is an explosion's throw (`health.take_blast`).
 
 The fallen body is shown by the 3D body mesh, which follows the ragdoll's joints once the character is dead (`body-mesh.md`).

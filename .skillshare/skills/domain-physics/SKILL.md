@@ -17,6 +17,7 @@ Character / Vehicles → Physics; `PhysicsMeshes`), 12 and 27 (the 3D meshes), 5
 |---|---|
 | `physics.gd` (`Physics`) | The entry points `impact_impulse`, `spawn_debris`, `bleed_out`, `spawn_explosion`. |
 | `hit_info.gd` (`HitInfo`) | The one packet a striker fills in. |
+| `blast_hit.gd` (`BlastHit`) | What one grenade burst does to one body: the burst fills it, the body answers on it. |
 | `knockback.gd` (`Knockback`) | Statics only. `push(body, impulse, at, height)` is the one way a pusher shoves a pushable (5): through the `LedBody` that leads it (`TwinSpace.leader_of`, interface 29) at its real height, else `apply_impulse`. `mass_of(weight)` floors a mass at 0.5. |
 | `deformable.gd`, `deformation.gd`, `dent_limits.gd` | A body's damage count (`Deformable`); wall and vehicle dents, the footprint ring and the damage darkening (`Deformation`, `DentLimits`). |
 | `debris_spawner.gd`, `debris.gd`, `debris_layer.gd`, `mark_layer.gd` | Chips (a flying one is a plain node, a landed one a record) and the capped mark store. |
@@ -26,11 +27,14 @@ Character / Vehicles → Physics; `PhysicsMeshes`), 12 and 27 (the 3D meshes), 5
 | `mesh/` (`PhysicsMeshes`, `FxLayer`, `PhysicsFxHook`, `*_fx.gd`) | The 3D render of the chips, hit particles, blood and explosions: `meshes.md`. |
 | `physics_config.gd`, `physics_impact_config.gd`, `physics_deform_config.gd`, `physics_deform_look_config.gd`, `physics_ragdoll_config.gd`, `physics_explosion_config.gd`, `physics_debris_config.gd` | Tuning. `PhysicsConfig`: `debris_enabled`, `hit_particles_enabled`, `hit_particles_scale`, `hit_particles_max`, `twin_mask` (the twin layers the ragdoll, chips and blood's flight meet). `PhysicsImpactConfig`: a hit's shove and the furniture body's damping; `PhysicsDeformConfig`: the dents' shape and the footprint ring's resolution; `PhysicsDeformLookConfig`: the damage darkening and the flesh chips' colour; `PhysicsRagdollConfig`: the solver; `PhysicsDebrisConfig`: a chip's flight; `PhysicsExplosionConfig`: a burst's look. |
 
-## HitInfo, Knockback
+## HitInfo, BlastHit, Knockback
 
 - `HitInfo.height` is how high the striker met the object, px above the floor (a bullet's height at the contact, which picks a character's hit zone by `BodyHeights.zones`); −1 is
   none (the default, and a frag's blast: the whole body). `spray_direction()` (the normal, or back along the shot when degenerate)
   is what debris, hit particles and `BloodWound` spray along.
+- `BlastHit` (fields: interface 3) is handed to a body's `take_blast`. `shove_for(mass)` is `away` times `impulse` capped at
+  `mass * max_speed`; `strike_and_shove(body)` is a thing's whole answer (a piece, a door, a vehicle): `take_hit(strike)` if any,
+  then `Knockback.push` at the burst's `height`.
 - `Knockback` holds no state and configures no body: a free piece's 3D body sets itself up (Objects' `PieceBody`, its mass through
   `mass_of`). Off the centre that body pivots under its own torque; the engine does the sweeping and settling, and a free piece
   hands momentum to a character it slides into in 3D (`transfer_scale`).

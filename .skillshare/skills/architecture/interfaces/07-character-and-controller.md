@@ -30,10 +30,9 @@
      the whole outfit; `LoadoutConfig.apply` calls both), `look(style)` / `revision` (art's reads), `view()` (garment slot → name,
      plate slot → `{ type, name, condition }`; the detail card's). `health.get_surface_at` (3) places a round by
      height and side (O3, O4); outfit weight slows every pace.
-   - **Stun** (flashbang): `take_stun(blind, deaf)` (3) and `stun.is_blind()` / `is_deaf()` / `level()` (0..1
+   - **Stun** (flashbang): `stun.take(blind, deaf)` (a burst's: `health.take_blast`, 3), `stun.is_blind()` / `is_deaf()` / `level()` (0..1
      daze: slowed to `CharacterStunConfig.speed`, no running, aim sway) / `view()` (`{ blind, blind_total, deaf, level }`, for
-     UI); `weapon.one_handed()` (blind: wider spread); `blast_push(from, impulse)` (a blast's shove: knockback, or the
-     ragdoll thrown).
+     UI); `weapon.one_handed()` (blind: wider spread).
    - **Vehicle:** from the Space press to the last step out `use.is_busy()` is true and `inventory.current_item()` is null.
    - **Identity:** `faction` (for hostility), exported `radius` (fixed; Vehicles, Lighting, doors read it). Every character
      joins the group `characters` in `_ready`: how perception, `Explosion`, vehicles and door swings find them.

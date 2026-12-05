@@ -142,14 +142,14 @@ static func fire(
 	height: float,
 ) -> Node:
 	if gun == &"fragment":
-		var frag := GrenadeConfig.row(&"frag")
+		var frag := GrenadeConfig.blast_spec(&"frag").fragments
 		var shard := Shot.new()
-		shard.muzzle_speed = float(frag["fragment_speed"])
-		shard.penetration = float(frag["fragment_penetration"])
-		shard.max_range = float(frag["fragment_range"])
+		shard.muzzle_speed = frag.speed
+		shard.penetration = frag.penetration
+		shard.max_range = frag.max_range
 		shard.height = height
 		var fragment := ProjectileSpawner.spawn(from, dir, t.world, shard)
-		fragment.set("damage", float(frag["fragment_damage"]))
+		fragment.set("damage", frag.damage)
 		return fragment
 	var row := GunConfig.row(gun)
 	var shot := Shot.new()

@@ -43,9 +43,9 @@ func run(t: TestContext) -> void:
 	for j in DUMMIES:
 		OutfitProbe.wear(t.actor(_id("vest", j)), { "vest": &"tactical_vest" })
 	await t.seconds(0.3)
-	var row: Dictionary = (GrenadeConfig.grenades[&"frag"] as Dictionary).duplicate()
-	row["blast_damage"] = 0.0
-	row["blast_impulse"] = 0.0
+	var spec := GrenadeConfig.blast_spec(&"frag")
+	spec.blast.damage = 0.0
+	spec.blast.impulse = 0.0
 	for _i in BURSTS:
 		# the hits shove a dummy: each burst finds it where it stood
 		for j in DUMMIES:
@@ -53,8 +53,8 @@ func run(t: TestContext) -> void:
 				var dummy := t.actor(_id(pair[0], j))
 				dummy.global_position = _place(pair[1], j)
 				dummy.movement.velocity = Vector2.ZERO
-		Explosion.frag(BARE_AT, t.world, t.actor(&"thrower"), row)
-		Explosion.frag(VEST_AT, t.world, t.actor(&"thrower"), row)
+		Explosion.frag(BARE_AT, t.world, t.actor(&"thrower"), spec)
+		Explosion.frag(VEST_AT, t.world, t.actor(&"thrower"), spec)
 		await t.frames(14)
 	var bare := _tally(t, "bare")
 	var vest := _tally(t, "vest")

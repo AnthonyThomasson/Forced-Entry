@@ -144,10 +144,10 @@ door, a vehicle or a piece of furniture on it stops it; the body is shielded onl
 38 px back shields a ducked body (head 36 px) behind it, and a standing one far enough behind it (the line from a burst on the floor rises too slowly to clear 38 px
 before it reaches the body), while a standing body right behind it, or a burst that is high (on a desk, 31 px up), is hit over the back. A hostile that hides
 behind a piece from a thrower's bullet is therefore also in its shadow: cover that hides a ducked hostile shields the thrower from a burst there. The blast reaches
-characters (through their `health`, `Hittable.of`) and objects alike through `take_hit` (so characters bleed, a character's torso armour cutting the damage by its `blast` share: `docs/outfits.md` O9; objects deform and shed debris), and each blast hit posts `&"hit"` with
+characters (through their `health`, `Hittable.of`) and objects alike through `take_blast`, whose strike is `take_hit` (so characters bleed, a character's torso armour cutting the damage by its `blast` share: `docs/outfits.md` O9; objects deform and shed debris), and each blast hit posts `&"hit"` with
 `outcome = &"blast"`. Pushables in range are shoved away from the blast by `blast_impulse`, falling off with distance: furniture, living
 characters (as knockback) and the ragdolls of the dead. The burst posts `&"explosion"` `{ position, height, kind, attacker, radius }`.
-Tests: `projectile/frag_blast_by_distance` (80 px dead, about 200 px hurt by the fall-off, 400 px no blast, an object struck),
+Tests: `projectile/frag_blast_on_each_body` (what one blast does to a living body, one it kills, a corpse, a chair and a car), `projectile/frag_blast_by_distance` (80 px dead, about 200 px hurt by the fall-off, 400 px no blast, an object struck),
 `projectile/frag_blast_blocked_by_wall`, `projectile/frag_blast_low_cover_by_posture` (behind couches: crouched, no blast; standing close behind them, the blast),
 `projectile/frag_blast_shadow_behind_low_cover` (a standing body far behind a couch is in its shadow),
 `physics/frag_blast_pushes`. *(Amended by issue #205.)* The blast strikes the bodies it reaches **nearest first** (a tie: the leftmost, then the topmost),
@@ -183,9 +183,9 @@ furniture on the line blocks it only when the character is within `flash_cover_r
 piece that is not at its face, so a crouched character 120 px behind a couch is flashed and one against it is not) within `flash_radius`
 **400 px** is flash-blinded for up to `max_blind` **5 s**, scaled by distance (full inside 100 px, falling linearly to nothing at
 400 px) and by how much it faces the burst (the dot of its facing with the direction to the burst: facing it, x1; side-on, x0.6; back to
-it, x0.25; linear between those). So `blind = 5 * clamp((400 - d) / 300, 0, 1) * facing_factor`. No line of sight, no flash. The
+it, x0.25; linear between those; the side and back shares are `CharacterStunConfig.flash_side_share` and `flash_back_share`). So `blind = 5 * clamp((400 - d) / 300, 0, 1) * facing_factor`. No line of sight, no flash. The
 burst posts `&"explosion"` and each character stunned posts `&"stun"` `{ character, position, blind, deaf }` (G13; `position` is the character's).
-Tests: `character/stun_flash_by_sight`, `character/stun_flash_cover_reach` (a crouched victim against a couch is not flashed; one 120 px behind a couch, the couch still on the line, is).
+Tests: `projectile/stun_burst_on_each_body` (the facing shares, stun before the point-blank damage, no shove or hit, a corpse untouched), `character/stun_flash_by_sight`, `character/stun_flash_cover_reach` (a crouched victim against a couch is not flashed; one 120 px behind a couch, the couch still on the line, is).
 
 **G12. Bang (by range).** Every character within `bang_radius` **350 px** is deafened and disoriented for up to `max_deaf` **6 s**,
 scaled by distance (`deaf = 6 * (1 - d / 350)`); through a wall the effect is x0.4, but furniture muffles nothing: a character out of the flash
@@ -196,7 +196,7 @@ Tests: `character/stun_bang_by_range`, `stun_bang_through_furniture`.
 **G13. Being stunned** (the character, for the player and an NPC alike). While disoriented a character moves at most `CharacterStunConfig.speed` **x0.45**
 of its speed, with a slow drift, cannot run, and its aim sways: a wandering offset of up to `CharacterStunConfig.sway` **25 degrees**, applied to
 where its shots go. The effect tails off over the last `recover_tail` **1.5 s** (the level falls linearly from 1 to 0 over that time),
-and then it is as before. `Character.take_stun(blind, deaf)` applies it (and posts `&"stun"`), its `stun`'s `is_blind()`, `is_deaf()` and
+and then it is as before. `Character.stun.take(blind, deaf)` applies it (and posts `&"stun"`; a burst's comes through `health.take_blast`), its `stun`'s `is_blind()`, `is_deaf()` and
 `level()` (0..1) read it, `stun.view()` gives `{ blind, blind_total, deaf, level }` (seconds left blind and deaf, the blind
 seconds at the burst, the level) to the UI, and a new stun takes the longer of the old and new timers, blind and deaf each. The four numbers live in
 `CharacterStunConfig` (they tune the body, not the item). A character also tells a controller what it needs to judge a place in time: `movement.run_speed()` (px/s standing and running, slower while stunned or weighed down by the outfit) and
@@ -515,13 +515,17 @@ were cut from: 2D build) is `docs/adr/0017-district-perf-measurement-history.md`
 
 ## How the rules are enforced
 
-- **Items** (`scenes/items/`): `GrenadeConfig` (the numbers above, one row per kind), `GrenadeItem` (count, wind-up, `throw` stance),
-  `ThrownGrenade` (flight, bounce, fuse), the art, `ItemRegistry` (`STUN_SLOT`, `FRAG_SLOT`, `create(id, count)`), `LoadoutConfig`, and `GunConfig`'s `one_hand_spread_deg`.
+- **Items** (`scenes/items/`): `GrenadeConfig` (the numbers above, one row per kind; `blast_spec(kind)` makes a row's burst numbers the
+  typed `BlastSpec`), `GrenadeItem` (count, wind-up, `throw` stance),
+  `ThrownGrenade` (flight, bounce, fuse; it takes its `BlastSpec` as it is thrown, `items/grenade_bursts_as_thrown`), the art, `ItemRegistry` (`STUN_SLOT`, `FRAG_SLOT`, `create(id, count)`), `LoadoutConfig`, and `GunConfig`'s `one_hand_spread_deg`.
 - **Character**: `inventory.item_count`, `inventory.throw_stats`, `weapon.aim_target`, `movement.run_speed` and `movement.walk_speed` (what the AI judges a place in time by), the stun state
-  (`take_stun`, and the `stun` component's `is_blind`, `is_deaf`, `level`, `view`; its numbers are `CharacterStunConfig`'s) and its effect on speed, running and aim, the stunned look
-  (the `eyes` and `one_hand` stances, the hunch and the stagger) and `weapon.one_handed()`, `blast_push` for ragdolls.
+  (the `stun` component's `take`, `is_blind`, `is_deaf`, `level`, `view`; its numbers are `CharacterStunConfig`'s) and its effect on speed, running and aim, the stunned look
+  (the `eyes` and `one_hand` stances, the hunch and the stagger), `weapon.one_handed()` and `health.take_blast` (a burst's strike, shove,
+  stun with the facing share, and point-blank damage; a dead body's ragdoll is only thrown).
+- **Objects** and **Vehicles**: a piece's, a door's and a vehicle's `take_blast` (the strike, then the shove capped by its mass).
 - **Lighting**: the stun's flash (`LightingConfig.flashes`, `WorldLighting3D`).
-- **Projectile**: `Explosion.frag` / `Explosion.stun`, and the `max_range` of the `Shot` `ProjectileSpawner.spawn` takes. **Physics**: the explosion FX.
+- **Projectile**: `Explosion.frag` / `Explosion.stun`, which take a `BlastSpec`, read no grenade row and hand each body they reach one
+  `BlastHit` (`take_blast`), and the `max_range` of the `Shot` `ProjectileSpawner.spawn` takes. **Physics**: `BlastHit`, the explosion FX.
   **Audio**, **General** (camera, EventBus topics `throw`, `grenade`, `explosion`, `stun`), **UI** (`StunScreen`, the setup window,
   the overlay table) and **AI** (perception of live grenades, the throw geometry, the `grenade` and `stun_entry` nodes, the `throw`
   primitive, the evade reflex, the blind-fire roll and holding fire, the bang phase of `entry.gd`, the overlay).
@@ -532,7 +536,7 @@ were cut from: 2D build) is `docs/adr/0017-district-perf-measurement-history.md`
 - **Scenario tests** run the whole pipeline with recorded Von answers (replayed, `--record-von` refreshes them), the rest of the AI on and nothing scripted. Their premises are the
   puppet thrower in the evade scenarios (an invader puppet that cannot be killed, armed with one grenade the way the match builder arms a spawn), the
   hostile puppet that cannot be killed and never shoots in the combat scenarios, the one shot of gunfire heard in the stun entry, and the
-  `take_stun` call that stands in for a grenade in the two NPC-effect scenarios (the throw itself is tested elsewhere). No behaviour switch is used in
+  `stun.take` call that stands in for a grenade in the two NPC-effect scenarios (the throw itself is tested elsewhere). No behaviour switch is used in
   a scenario test: the deaf-NPC scenario has only two household defenders, so trespass hostility has nobody to act on without being switched off. The test world keeps
   the default inventory, so each scenario arms its invaders at the start of `run` with `LoadoutConfig.apply`, as Main does.
 

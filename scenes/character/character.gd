@@ -45,7 +45,7 @@ var weapon := CharacterWeapon.new(self)
 ## The character as the items it holds see it, handed to every item call that takes a user
 ## (`character_item_user.gd`, Items' `ItemUser`).
 var item_user := CharacterItemUser.new(self)
-## The stun (a grenade's flash and bang; `take_stun`; `character_stun.gd`).
+## The stun (a grenade's flash and bang; `character_stun.gd`).
 var stun := CharacterStun.new(self)
 ## What occupies the body: an object interaction, a vehicle ride, and the collision exceptions
 ## both leave behind (`character_use.gd`).
@@ -199,15 +199,6 @@ func sight() -> Dictionary:
 	}
 
 
-# --- The stun (a grenade's flash and bang; docs/grenades.md G13) -------------------------
-
-
-## An explosion's stun (interface 3): blind and deafen the character for `blind` and `deaf` seconds
-## (`stun.take`).
-func take_stun(blind: float, deaf: float) -> void:
-	stun.take(blind, deaf)
-
-
 # --- Pushable contract (interface 5: a sliding piece, a vehicle, a blast, a walk, punch, kick) ---
 
 
@@ -216,19 +207,6 @@ func take_stun(blind: float, deaf: float) -> void:
 ## central one.
 func apply_impulse(impulse: Vector2, _at := Vector2.ZERO) -> void:
 	movement.knock(impulse)
-
-
-## An explosion's shove: away from the blast point `from`, `impulse` hard (the units of
-## `apply_impulse`). A living character is knocked back like any shove; a dead one's ragdoll is
-## thrown (and woken, if it had come to rest).
-func blast_push(from: Vector2, impulse: float) -> void:
-	var away := ((global_position - from).normalized()
-			if global_position.distance_squared_to(from) > 0.01
-			else Vector2.RIGHT)
-	if health.is_dead:
-		anatomy.ragdoll.blast(away * impulse / get_mass())
-	else:
-		apply_impulse(away * impulse)
 
 
 ## The character's mass, used by pushers to scale their shove.

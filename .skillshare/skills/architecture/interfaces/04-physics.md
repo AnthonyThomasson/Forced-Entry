@@ -1,6 +1,8 @@
 4. **Objects/Character/Vehicles → Physics** (they compose it; Physics is a leaf domain but for Art's mesh kit, 3D only)
    - `Knockback` (statics, no node): `push(body, impulse, at = Vector2.ZERO, height = -1.0)`, the shove of the pushable contract (5),
 	 and `mass_of(weight) -> float`, a mass floored at 0.5 (a piece's and its `PieceBody`'s, the character's).
+   - `BlastHit` (`physics/blast_hit.gd`): a grenade burst's packet for one body, beside `HitInfo` (fields and `take_blast`: 3);
+	 `shove_for(mass) -> Vector2` (the shove, capped) and `strike_and_shove(body)` (a thing's whole answer).
    - `Deformable` (Node child of a piece or a character; neither shows a dent): `Deformable.record(hit)` adds the hit's damage
 	 to `damage_total` and emits `changed`.
    - `Deformation` (static): the dents of walls and vehicles, a piece's footprint ring and the damage darkening.
@@ -37,7 +39,7 @@
 	 origin)` (the twin 3D space, interface 29: null finds nothing solid) until `asleep`; read `point(i)` / `point_count()` / `frame_basis(f)`; `exclude` lists the 3D colliders its sweeps ignore;
 	 `height_scale` is how many real px a unit of a point's z is (the owner's drawing may be taller than the body): each point is a sphere swept at `z * height_scale` through
 	 `PhysicsConfig.twin_mask` (walls, floors, furniture, doors, vehicles: not people, not a roof), so a body slumps over what is lower than it is and rests on a top that faces up.
-	 `Ragdoll.wake()` restarts a sleeping body's clocks so an explosion's push is simulated (the character's `blast_push`). The Character
+	 `Ragdoll.wake()` restarts a sleeping body's clocks so an explosion's push is simulated (the character's `health.take_blast`). The Character
 	 domain owns the humanoid skeleton built on it.
    - `Physics.spawn_explosion(world, at, kind)` (`kind` `&"frag"` / `&"stun"`; called by `Explosion`): the look of a burst: it tells the 3D render a
 	 flash, a fireball (frag only: a stun's white flash is the Lighting domain's flash light, interface 20) and smoke (`PhysicsFxHook.blast_made`), and

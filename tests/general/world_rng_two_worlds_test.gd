@@ -170,6 +170,8 @@ func _global_stream_untouched(t: TestContext) -> void:
 	var world: Node = target.world_root()
 	shooter.aim_at(target)
 	await t.seconds(0.3)
+	var burst := BlastSpec.new()
+	burst.fragments.count = 8
 	var acts := {
 		"a spent casing": func() -> void:
 			CasingSpawner.spawn(Vector2(300, 300), Vector2.RIGHT, world),
@@ -185,7 +187,7 @@ func _global_stream_untouched(t: TestContext) -> void:
 				PlanSpace.lift(Vector2(500, 100), Explosion.BURST_CENTRE),
 				world,
 				null,
-				{ "fragments": 8 },
+				burst.fragments,
 			),
 		"a stun's sway": func() -> void:
 			target.stun.take(1.0, 1.0),

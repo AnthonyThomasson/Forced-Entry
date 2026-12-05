@@ -33,7 +33,7 @@ func run(t: TestContext) -> void:
 	screen.watch(human)
 	await _check_no_white(t, screen, human)
 
-	if not t.require(Probe.stun(human, 4.0, 4.0), "Character.take_stun exists"):
+	if not t.require(Probe.stun(human, 4.0, 4.0), "Character.stun.take exists"):
 		return
 	await t.frames(3)
 	var burst: Dictionary = screen.drawn()

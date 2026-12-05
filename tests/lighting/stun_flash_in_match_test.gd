@@ -3,7 +3,7 @@ extends GameTest
 ## and compiles no shader): a stun that goes off in a real Main match in the 3D render mode (not a
 ## test world's own lighting) shows its flash. Main's own view and lights (`View3D.lighting`, the
 ## camera's focus and zoom), the stun's own burst (`Explosion.stun` with the grenade's
-## `GrenadeConfig` row, as a thrown stun calls it, posting `&"explosion"` on the bus): a flash light
+## `BlastSpec`, as a thrown stun calls it, posting `&"explosion"` on the bus): a flash light
 ## is lit where it burst, a white-out to the toon light, whether the burst is near the camera's
 ## centre or on the far side of the view, at zoom 1 and 0.5 and with shots firing; the picture the
 ## view shows then is whiter
@@ -107,7 +107,7 @@ func _burst(
 	var windowed := DisplayServer.get_name() != "headless"
 	var before: Image = await _picture(t) if windowed else null
 	_shoot(at)
-	Explosion.stun(at, _world, null, GrenadeConfig.row(&"stun"))
+	Explosion.stun(at, _world, null, GrenadeConfig.blast_spec(&"stun"))
 	var flash: OmniLight3D = null
 	for _i in LIT_WITHIN:
 		flash = Probe.flash_at(lighting, at)

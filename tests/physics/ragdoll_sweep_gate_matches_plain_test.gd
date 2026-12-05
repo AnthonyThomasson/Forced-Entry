@@ -117,7 +117,7 @@ func _fall(
 		samples.append(points)
 		if blast and frame == BLAST_FRAME:
 			blast_counts = [scratch.get(&"broadphase_queries"), scratch.get(&"point_sweeps")]
-			character.blast_push(at - Vector2(100.0, 0.0), 500.0)
+			_blast_from(character, at - Vector2(100.0, 0.0))
 		await t.frames(1)
 		if blast and frame == BLAST_FRAME + 1:
 			blast_counts = [
@@ -133,3 +133,11 @@ func _fall(
 	}
 	character.free()
 	return result
+
+
+## A burst's shove on the fallen `character`, away from the point `from`.
+func _blast_from(character: Node2D, from: Vector2) -> void:
+	var shove := BlastHit.new()
+	shove.impulse = 500.0
+	shove.away = (character.global_position - from).normalized()
+	character.health.take_blast(shove)
