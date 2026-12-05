@@ -26,7 +26,7 @@ where it lies), tuned by `world_gen_lot_config.gd`. `DistrictLayout` lays them i
   herringbone), so the mouths sit toward the driveway. A lot's size covers every bay's corners and the line from each
   mouth along its axis to the aisle's far edge (at least a car's length: aisle / sin angle >= 220), in the lot's band.
   `bay_facing(angle, lean)` is the nose's unit vector.
-- **Ground:** the block's sidewalk piece is split round the lot: sidewalk pieces (curbs on the pavement's outer sides only), the
+- **Ground:** the block's sidewalk piece (its sidewalk strips apart: `curbs.md`) is split round the lot: sidewalk pieces (curbs on the pavement's outer sides only), the
   **driveway** (`kind` `sidewalk`, `role` `driveway`, no curb, so the walkway ring crosses it on sidewalk) and the lot (`kind` and
   `role` `lot`, asphalt, cut to `tile_max`, on the shared tile grid). A lot is not `sidewalk`, so no civilian starts in it.
 - **Keep clear:** no street lamp or clutter stands in a lot, its driveway or that driveway's mouth (`DistrictKeepouts.lots`).
@@ -43,7 +43,8 @@ World space, from the `bays` and `lots` metadata of the district root.
   parallelogram's centre (where a car parks), `facing` the unit vector along the painted angle toward the nose, `variant`
   `compact` / `standard` / `large`, `kind` `lot`, `block` its lot's block. The curb bays of the roads (`curbs.md`) follow the
   lots' with the same fields (`angle` 90, `corners` its rect's, the two on the curb first) and a `road` index: `kind` `curb`,
-  `block` the block whose sidewalk they border, `facing` along the curb.
+  `block` the block whose sidewalk they border, `facing` along the curb. The loading zones (`curbs.md`) follow those, alike but
+  `variant` and `kind` `loading`, `block` the block each serves.
 - `DistrictReads.get_lots(district)`: `{ block, position, side, angle, street, structure, worn, rect, aisle, driveway, mouth,
   lines, slants, fence, lamp_edge, lamps }` per lot: `position` `a` / `b` / `c`, `side` -1 or 1, `angle` its bays', `street` the
   unit vector to the street it borders, `structure` `open` / `lamps` / `fence`, `worn` bool; `rect`, `aisle`, `driveway` and

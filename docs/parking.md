@@ -2,12 +2,14 @@
 
 Surface parking beside the towers of a district (#295): a lot is asphalt inside a block with painted **bays** of three
 variants, straight or angled (#296), an **aisle** and a **driveway** across the sidewalk to the street, and a **finish** (open,
-lamps or a low fence, fresh or worn paint). Along the roads, the seed picks curbside parking per road (#297: P13 to P22).
-Parked cars come later (ambient cars); loading zones (#298) and per-road widths (#294) are other tickets. Rules P1 to P27,
-each enforced by the tests named under it (`tools/run_tests.sh <id>`), following the convention of `docs/doors.md`. The code:
-`DistrictLots` and `DistrictLayout` (`.claude/skills/domain-worldgen/lots.md`), `DistrictCurbs` (`curbs.md`); tuning
-`WorldGenLotConfig`, `WorldGenCurbConfig`. Terms: `GLOSSARY.md` (parking lot, bay, bay angle, bay variant, aisle, driveway,
-lot finish, parking lane, curb bay, cut-in bay, kerb extension, driving width, door band, junction approach).
+lamps or a low fence, fresh or worn paint). Along the roads, the seed picks curbside parking per road (#297: P13 to P22), and
+every block without a lot has a **loading zone** at its front door's curb (#298: P28 to P35). Parked cars come later (ambient
+cars); per-road widths (#294) are another ticket. Rules P1 to P35, each enforced by the tests named under it
+(`tools/run_tests.sh <id>`), following the convention of `docs/doors.md`. The code: `DistrictLots` and `DistrictLayout`
+(`.claude/skills/domain-worldgen/lots.md`), `DistrictCurbs` and `DistrictLoading` (`curbs.md`, `loading.md`); tuning `WorldGenLotConfig`,
+`WorldGenCurbConfig`. Terms: `GLOSSARY.md` (parking lot, bay, bay angle, bay variant, aisle, driveway, lot finish, parking
+lane, curb bay, cut-in bay, kerb extension, driving width, door band, junction approach, loading zone, forced side, sidewalk
+strip).
 
 ## Which blocks, where, how much room
 
@@ -185,7 +187,7 @@ only, the lines `StreetMarks` lays from `marks.bays`.
 
 **P21. A vehicle takes a curb bay.** A real car parked in a compact and in a standard curb bay, and a real van in a large one, lies
 inside the bay and not across into the driving lane, and boards by its kerb-side doors over the sidewalk.
-Tests: `vehicle/curb_bay_fit` (in a district built for a seed with parking).
+Tests: `vehicle/curb_bay_fit` (in a district built for seed 135, whose bays give each of its cases).
 
 **P22. Walkers and budget.** The district with parking stays within the perf budget and its civilians cross as before.
 The civilians-stress window's p95 budget is 21.5 ms (the standard's 20.0 plus 1.5: with curbs on the window covers the
@@ -234,3 +236,65 @@ broken line by line from the lot's seed as the straight lines are. Fences, lot l
 parallelogram, the aisle, the driveway and the mouth, and every angled bay is reachable from the driveway on the nav map.
 Tests: `worldgen/district_lots` (each side has its slant, none through a bay), `worldgen/district_lots_paint` (the slants reach
 each floor), `objects/street_bay_marks`, `worldgen/district_lots_clear`, `_finish`, `_reach`, `_ground`.
+
+## Loading zones
+
+**P28. Which blocks.** Every block without a parking lot, the house's included, has exactly one **loading zone**; a block with a
+lot has none. Zones take no draw: a seed reproduces them, and no road's choice and no block's plan, turn, tower build or lot
+moves for them. `WorldGenCurbConfig.loading` (test switch `worldgen.loading`) is on by default; off, curbs are exactly as P13 to
+P22 build them, and with curbs off there are no zones and the district is as it was before curbside parking. Tests whose pinned
+places are those of a district without zones run with it off: `ai/civilian/civilian_keeps_to_walkways`,
+`ai/civilian/civilian_match_start_seed_98`, `ai/entry/entry_lead_reads_the_floor`,
+`navigation/plan_ring_answers_like_the_district`, `navigation/plan_ring_follows_a_rebake`, and the draws and widths of
+`worldgen/district_curbs`.
+Tests: `worldgen/district_loading` (over a sweep of seeds a lot or one zone per block, the same twice, no other draw shifted;
+with loading off the layouts recorded before zones).
+
+**P29. Where.** A zone is on the street its block's front door faces, in that road side's parking lane or in a notch. It stands
+past the front door the way the lane's traffic drives, so a van reaches it after passing the door, as near the door's strip as
+one fits; it stands before the door only when no zone fits past it.
+Tests: `worldgen/district_loading`.
+
+**P30. Size and room.** A zone is `loading_length` (320 px) along the curb by the lane (145) across, its `facing` along the curb the
+way traffic drives. It keeps `margin` (20) off every tower's door strips (front and exits) across the lane, every crossing and
+landing and every lot mouth. Unlike a bay (P17) it may reach into the junction approach, but it starts at least 100 px from
+either end of its segment: the longer of the crossing (58) and the sidewalk's depth (80), along which the landing of the other
+road's crossing runs, and `margin`. The front door always splits the curb a zone is sought along, even when its strip is tuned
+too short to reach the lane. A block with no room on either side of its door grows its column or row along that street, 40 px
+at a time, until a zone fits. A tower's podium in a zone's door band (P18) does not stop a zone.
+Tests: `worldgen/district_loading` (clear of door strips, landings and mouths; zones in the junction approach and by a grown
+block seen; a short front door strip).
+
+**P31. A side parked for it.** Where the front door's side of the road parks nothing (the road drew no parking, or a lane or
+cut-in on the other side), that side alone is parked, as a kerb extension the zone is notched into: a **forced side**. The other
+side keeps its draw, so a road may have a lane on one side and an extension on the other; the road is built wider by the added
+lane (P14), the choices themselves are as drawn, and the extension holds its curb bays like any cut-in's (P19). A zone is
+reserved before its side's bays are laid: none comes within `margin` of it.
+Tests: `worldgen/district_loading` (sides forced on a road with none and opposite a lane and a cut-in, lanes and cut-ins drawn
+keeping their kind, the widths, no bay within `margin`).
+
+**P32. Keep clear and reads.** No street lamp or sidewalk clutter stands in a zone or its door band (`door_band` past its kerb
+side; `DistrictKeepouts.bays`). `DistrictReads.get_bays(district)` returns the zones after the curb bays, each as a curb bay's
+record (P20) with `variant` and `kind` `loading` and `block` the block it serves.
+Tests: `worldgen/district_loading` (the records of built districts; no lamp or clutter in a zone or its band).
+
+**P33. Paint.** A zone is painted yellow on its floor: a line `line_width` wide inside each of its ends, across the lane, and one
+inside its road side (none along its curb), and the word **LOADING** laid along the lane in the middle of the zone, reading along
+its `facing`, its letters' feet to the curb, worn as a lane glyph is, with no arrow (`marks.zones`). A parked side's floor is cut
+at `lane_tile_max` (720), so a zone may lie across two floors: each lays the part of a line on it, and the one holding most of
+the zone lays the word whole, over its own end. With curbs and loading zones on the word is pre-warmed reading all four ways in
+every detail variant.
+Tests: `worldgen/district_loading_paint` (the yellow lines on the floors and their mesh, one word a zone inside them, upright to
+the curb, no yellow elsewhere, none with loading off), `art/prewarm_paints_shared_textures`.
+
+**P34. A van takes it.** A real van parked at a zone's centre along its `facing`, on a forced side and on a parking lane, on
+roads running both ways, lies inside the painted lines and off the driving lane, and stays there.
+Tests: `vehicle/loading_zone_fit`.
+
+**P35. Sidewalk behind notches.** With loading zones on, the sidewalk along a block's side with notches (a zone's or bays') is a
+**sidewalk strip**: floors of their own, so only they are cut at the notches' and kerb extensions' ends. A strip is a sidewalk
+deep, stopping at a lot that reaches into it or lies less than 16 px past it, and is cut at `lane_tile_max`. No sidewalk floor
+is thinner than 16 px and no curb lies between block sidewalk and more sidewalk (P19). Street floors that meet share their side
+as built (one ends where the next begins, or no more than a 32-bit step past it), so a point on the line between them lies on a
+floor.
+Tests: `worldgen/district_loading` (the sidewalk floors of 150 seeds), `worldgen/district_floors_abut`.

@@ -18,7 +18,7 @@
 	 `get_shells(district)`: `{ rect, node, holder }`; `get_district_street(district)`: `{ kind, role, rect, node, block }` per street
 	 floor, `kind` `street` (asphalt), `sidewalk` or `lot`) and `WorldGen.get_streetlights` / `get_clutter` on the district root (sidewalk
 	 lamps and clutter).
-   - Parking reads: `DistrictReads.get_bays` (lots' then curbs') / `get_lots` / `get_lot_lamps` (the lit lots' posts, apart from `streetlights`), a record each, in world
+   - Parking reads: `DistrictReads.get_bays` (lots', curbs', zones') / `get_lots` / `get_lot_lamps` (the lit lots' posts, apart from `streetlights`), a record each, in world
 	 space, empty for no district or with the feature off. Their records (angles, corners, slants): `domain-worldgen` (`lots.md`, `curbs.md`).
    - `DistrictWalkways.of(district) -> Dictionary` — a district's walkway graph, for walking (a copy):
 	 `{ nodes, neighbours, blocks }`, `nodes` a `PackedVector2Array` of world-space waypoints, `neighbours` an `Array` parallel to it
