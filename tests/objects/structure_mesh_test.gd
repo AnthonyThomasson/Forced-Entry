@@ -427,7 +427,7 @@ func _half_scale(t: TestContext) -> void:
 		t.expect_near(
 			leaf.mesh.get_aabb().size.y, DOOR_HEIGHT * 0.5, 0.01, "a half-scale door is half high"
 		)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 
 
 ## Main's 3D view registers the structure's builders.

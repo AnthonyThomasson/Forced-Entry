@@ -39,7 +39,7 @@ func _house(t: TestContext, where: String, plan_key: String, house_seed: int) ->
 	var since := StaticLedger.mark()
 	StaticLedger.override(WorldGenItemConfig, &"enabled", false)
 	var without := Houses.generated(t, plan_key, house_seed)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	t.check(RoomItems.placed_in(without).is_empty(), "%s: no items with them off" % where)
 	var kept := _without_items(District.digest(with))
 	var bare := _without_items(District.digest(without))

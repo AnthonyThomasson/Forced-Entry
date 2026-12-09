@@ -261,7 +261,7 @@ func _uncut(t: TestContext) -> Dictionary:
 	var parent := Node2D.new()
 	t.world.add_child(parent)
 	var district := WorldGen.generate_district(SEED, "", District.ENTRANCE, parent)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	var streets := DistrictReads.get_district_street(district)
 	var out := {}
 	for lot: Dictionary in DistrictReads.get_lots(district):

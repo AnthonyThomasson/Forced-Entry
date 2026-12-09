@@ -66,7 +66,7 @@ func _check_sized_by_the_despawner(t: TestContext) -> void:
 	layer = ShotLayer.new()
 	t.check(layer.casing_capacity() >= 77, "and a cap that is set (77)")
 	layer.free()
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 
 
 ## One casing: a tiny box; it arcs off the floor on its node's path, then lies at its node's place

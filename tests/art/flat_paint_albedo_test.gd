@@ -79,11 +79,11 @@ func _one_texture_for_every_angle(t: TestContext) -> void:
 		StaticLedger.override(ArtCanvasConfig, &"light_from", light.rotated(TAU * i / steps))
 		var again := PixelArt.render_flat(Table, SIZE, COLOR, opts)
 		t.check(again == first, "step %d of the light gets the same texture" % i)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	PixelArt._cache.erase(PixelArt._flat_key(PixelArt._key(Table, SIZE, COLOR, opts)))
 	StaticLedger.override(ArtCanvasConfig, &"light_from", light.rotated(1.0))
 	var repainted := PixelArt.render_flat(Table, SIZE, COLOR, opts)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	t.check(
 		repainted.get_image().get_data() == first_data,
 		"a repaint under another world light has the same pixels",
@@ -128,7 +128,7 @@ func _light_reading_painters(t: TestContext) -> void:
 			var since := StaticLedger.mark()
 			StaticLedger.override(ArtCanvasConfig, &"light_from", light.rotated(turn))
 			var again := PixelArt.render_flat(painter, size, COLOR).get_image()
-			StaticLedger.restore(since)
+			StaticLedger.put_back(since)
 			t.check(
 				again.get_data() == image.get_data(),
 				"%s flat pixels ignore a world light turned by %s" % [name, turn],

@@ -35,7 +35,7 @@ func run(t: TestContext) -> void:
 	var walk: float = body.anatomy.pose.gait.walk_amount()
 	var ankle: Vector3 = body.anatomy.rig().point(14)
 	var delta := body.get_physics_process_delta_time()
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	t.require(delta == 0.0, "premise: the steps had no length (%f)" % delta)
 	t.check(stopped == Vector2.ZERO, "a step of no length moves it at zero (%s)" % stopped)
 	t.check(is_finite(walk), "its gait stays finite (%f)" % walk)

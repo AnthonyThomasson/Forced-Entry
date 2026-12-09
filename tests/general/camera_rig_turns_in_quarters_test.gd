@@ -147,7 +147,7 @@ func _speed_is_tunable(t: TestContext) -> void:
 	_rig.set("yaw", 0.0)
 	await _press(t, "camera_turn_right", 0.2)
 	t.expect_near(_rig.get("yaw"), 90.0, 0.001, "at 2000 degrees a second a quarter takes 0.2 s")
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 
 
 ## Turning is about the focus: it stays mid-screen at every yaw the key passes through.

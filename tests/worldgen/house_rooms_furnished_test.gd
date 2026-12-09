@@ -89,7 +89,7 @@ func run(t: TestContext) -> void:
 	var since := StaticLedger.mark()
 	StaticLedger.override(WorldGenFillConfig, &"scale", 0.0)
 	var zones_only := _survey(t, false)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	t.check(
 		filled > zones_only,
 		"the fill pass adds pieces (%d with, %d without)" % [filled, zones_only],

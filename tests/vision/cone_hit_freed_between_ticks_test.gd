@@ -47,7 +47,7 @@ func run(t: TestContext) -> void:
 	var cone := Cone.new()
 	cone.begin(space, EYE, FACING, [], _sight)
 	cone.step(VisionSliceConfig.slice_units)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	var job: Variant = cone.get("_job")
 	t.require(job.stage == Job.Stage.HITS, "premise: the query is read, its hits are not folded")
 	var twin := TwinSpace.twin_for(door)

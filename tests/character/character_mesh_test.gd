@@ -502,7 +502,7 @@ func _check_scale(t: TestContext) -> void:
 			1.5,
 			"at half scale the body is half as tall",
 		)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 
 
 ## Main's 3D view registers the character's builder: a match started in 3D shows its characters by

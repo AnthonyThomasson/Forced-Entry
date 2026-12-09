@@ -43,7 +43,7 @@ func _spread(t: TestContext, topic: StringName, data: Dictionary) -> float:
 		var p: float = _post(t, topic, data)[0]["pitch"]
 		lo = minf(lo, p)
 		hi = maxf(hi, p)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	return hi - lo
 
 

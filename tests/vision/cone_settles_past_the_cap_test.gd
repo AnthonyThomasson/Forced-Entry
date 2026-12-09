@@ -221,7 +221,7 @@ func _moving(step: float, sight: bool) -> Dictionary:
 			seen["lag"] = maxf(seen["lag"], _view.creep_lag())
 		var pose := _view.published_pose()
 		seen["live"] += int(pose["eye"] == _eye.global_position)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	return seen
 
 

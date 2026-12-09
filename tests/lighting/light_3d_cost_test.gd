@@ -153,5 +153,5 @@ func _check_no_cap(t: TestContext, lit: WorldLighting3D) -> void:
 	var since := StaticLedger.mark()
 	StaticLedger.override(LightingCostConfig, &"shadow_lights", 0)
 	lit.choose(true)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	t.expect_eq(lit.shadowed_count(), 0, "with a cap of none no light casts a shadow")

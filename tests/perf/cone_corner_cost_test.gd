@@ -264,7 +264,7 @@ func _ticks(
 	var ticks := 1
 	while not cone.step(VisionSliceConfig.slice_units) and ticks < 100:
 		ticks += 1
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	return ticks
 
 

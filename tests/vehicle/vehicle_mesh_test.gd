@@ -368,7 +368,7 @@ func _check_scale(t: TestContext, car: Node2D) -> void:
 	var rig := _rig_of(halved, car)
 	if t.require(rig != null, "a car at half scale is shown by a mesh"):
 		_check_hull(t, rig, car, CAR, 0.5)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 
 
 ## Main's 3D view registers the vehicle builder.

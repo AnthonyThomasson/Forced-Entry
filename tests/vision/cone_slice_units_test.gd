@@ -158,7 +158,7 @@ func _compare_all(at: Vector2, facing: Vector2) -> void:
 			_failures.append("priced, size %d at %s: other prices changed the polygon" % [size, at])
 		if cone.work_units() <= default_work:
 			_failures.append("priced, size %d at %s: dearer work did not count more" % [size, at])
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	_compared += 1
 
 

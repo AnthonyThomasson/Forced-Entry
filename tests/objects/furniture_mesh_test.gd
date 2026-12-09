@@ -311,7 +311,7 @@ func _check_half_scale(t: TestContext) -> void:
 		var rig := _rig_of(halved, t.object(id))
 		if t.require(rig != null, "%s is shown at half scale" % id):
 			_check_shape(t, id, rig, t.object(id), 0.5)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 
 
 ## Main's 3D view registers every kind's builder.

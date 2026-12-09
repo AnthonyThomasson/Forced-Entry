@@ -116,7 +116,7 @@ func _without_curbs(district_seed: int) -> Dictionary:
 	var since := StaticLedger.mark()
 	StaticLedger.override(WorldGenCurbConfig, &"enabled", false)
 	var layout := DistrictLayout.compute(district_seed, "")
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	return layout
 
 

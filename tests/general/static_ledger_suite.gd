@@ -109,6 +109,34 @@ func test_restore_from_a_mark_keeps_what_was_listed_before_it() -> void:
 	assert_int(Despawner.max_scene_objects).is_equal(cap_was)
 
 
+## `put_back` from a `mark` ends a temporary retune: the overrides listed after the mark are undone
+## and no reset runs, so a unit the wall fade held before it stays held (it is told on the edge
+## only, `FadeHold`: nothing would hold it again). The resets run at the `restore` that reaches
+## them.
+func test_put_back_undoes_the_overrides_and_runs_no_reset() -> void:
+	var cap_was := Despawner.max_scene_objects
+	var speed_was := Engine.time_scale
+	var runs: Array = []
+	var once := func() -> void: runs.append(1)
+	FadedTwins.hold(1, 0, Vector2.ZERO, Vector2.RIGHT, Vector2(10, 10))
+	StaticLedger.override(Despawner, &"max_scene_objects", 7)
+	var since := StaticLedger.mark()
+	StaticLedger.override(Engine, &"time_scale", speed_was + 0.5)
+	StaticLedger.on_restore(once)
+	FadedTwins.hold(2, 0, Vector2.ZERO, Vector2.RIGHT, Vector2(10, 10))
+	StaticLedger.override(Engine, &"time_scale", speed_was + 1.0)
+	StaticLedger.put_back(since)
+	assert_float(Engine.time_scale).is_equal(speed_was)
+	assert_int(Despawner.max_scene_objects).is_equal(7)
+	assert_array(runs).is_empty()
+	assert_bool(FadedTwins.holds(1, Vector2.ZERO)).is_true()
+	assert_int(FadedTwins.count()).is_equal(2)
+	StaticLedger.restore()
+	assert_int(Despawner.max_scene_objects).is_equal(cap_was)
+	assert_array(runs).is_equal([1])
+	assert_int(FadedTwins.count()).is_equal(0)
+
+
 ## `mark` opens a new part of the list: a reset registered again past it runs when that part is
 ## restored (a test's second world releases what it injected, though the first had injected too),
 ## and one restore over both parts runs it once, at its first listing's place.

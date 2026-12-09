@@ -109,7 +109,7 @@ func _check_unringed(t: TestContext) -> void:
 			with.get_data() == without.get_data(),
 			"the flat %s is the same with the canvas's flat outline off: it draws no ring" % name,
 		)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 
 
 ## `opts` of a shoe or boot part.

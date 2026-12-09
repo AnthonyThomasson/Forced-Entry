@@ -260,7 +260,7 @@ func _radius_is_tunable(t: TestContext) -> void:
 		0.001,
 		"radius 5: the wall 8 px away is whole",
 	)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	settle(0.6, 0.0, [Vector2.ZERO])
 	t.expect_near(shown(_segment_named("near")), _faded_level(), 0.07, "radius back: it fades")
 

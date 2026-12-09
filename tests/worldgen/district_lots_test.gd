@@ -377,7 +377,7 @@ func _check_draws(t: TestContext, district_seed: int, seen: Dictionary) -> void:
 		var drawn := DistrictLots.draw(district_seed, block)
 		StaticLedger.override(WorldGenLotConfig, &"angles", false)
 		var straight := DistrictLots.draw(district_seed, block)
-		StaticLedger.restore(since)
+		StaticLedger.put_back(since)
 		var at := "seed %d, block %d" % [district_seed, block]
 		t.check(straight["angle"] == 90, "%s: forced straight is at %s" % [at, straight["angle"]])
 		for key: String in ["position", "side", "slide", "structure", "worn"]:

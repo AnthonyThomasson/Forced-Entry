@@ -49,7 +49,12 @@ only (the browser also calls it to list the switches).
   has its view from `populate`, not from here (`tests-vision.md`).
 - **Behaviour:** `switch(name, on)` (`test_switches.gd`) and `set_static(Class, prop, value)`. A prop the holder has no
   static var for is an error that fails the test, never a no-op. Mid-run: `StaticLedger.override(Class, prop, value)`
-  (the same list, the same error).
+  (the same list, the same error). The ledger records only while armed (a built world, a suite's `before_test` to
+  `after_test`): an override in `configure()` or a suite-level `before()` / `after()` is never undone.
+  - To put one back before the test ends: `var since := StaticLedger.mark()`, override, `StaticLedger.put_back(since)`
+    (the overrides alone; no hand put-back to a held value). `restore(since)` also runs the resets registered since the
+    mark (`Pointer.release`, `FadedTwins.clear`, the nav counts), wiping what was made before it too: only for the end
+    of a second world.
 - **Scripted Von:** `von_script(rules, latency_frames)` replaces the server with picks (first rule whose id is offered,
   else the first offered option), so an AI test needs no server and is deterministic; `latency_frames` holds each answer
   back to test what an NPC does while a decision is in flight. `von_down()` makes every decision fail (the hold-steady

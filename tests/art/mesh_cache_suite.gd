@@ -60,7 +60,7 @@ func test_every_tone_and_the_round_solids_side_count_are_in_the_cache_key() -> v
 		else:
 			StaticLedger.override(holder, field, (was as float) + 0.05)
 		var retuned := MeshCache.key("seat", Vector2(40, 40), RED)
-		StaticLedger.restore(since)
+		StaticLedger.put_back(since)
 		assert_bool(retuned == plain).override_failure_message(
 			"%s is not part of the mesh cache key" % field
 		).is_false()

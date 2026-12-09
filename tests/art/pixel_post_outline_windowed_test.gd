@@ -151,7 +151,7 @@ func _check_creases(t: TestContext) -> void:
 	_body_shadows(true, casting)
 	if lighting != null:
 		lighting.set_process(true)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	PixelPost.refresh(_quad, _oversample)
 	_save(creased[0], "creased_zoom1")
 	_save(plain[0], "plain_zoom1")
@@ -230,7 +230,7 @@ func _round(t: TestContext, prefix: String, now: bool) -> Dictionary:
 			await _shoot(t, zoom),
 			"%scrouched_zoom%d" % [prefix, int(zoom)],
 		)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	PixelPost.refresh(_quad, _oversample)
 	return numbers
 

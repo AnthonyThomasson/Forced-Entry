@@ -108,7 +108,7 @@ func _replay(t: TestContext) -> void:
 	var since := StaticLedger.mark()
 	StaticLedger.override(DecisionStub, &"source", Callable())
 	var played := await _play(t, COMMITTED, "replay")
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	var asks: Array = played["log"]
 	t.expect_eq(played["record"]["status"], "PASS", "replay passes with no server and no flag")
 	t.expect_eq(
@@ -134,7 +134,7 @@ func _miss(t: TestContext) -> void:
 	var since := StaticLedger.mark()
 	StaticLedger.override(Fixture, &"extra_ask", true)
 	var played := await _play(t, COMMITTED, "replay")
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	var record: Dictionary = played["record"]
 	t.expect_eq(record["status"], "FAIL", "a question the recording lacks fails the test")
 	var said := _failures(record)
@@ -153,7 +153,7 @@ func _miss_own_process(t: TestContext) -> void:
 	StaticLedger.override(Fixture, &"extra_ask", true)
 	var plain := await _play(t, COMMITTED, "replay")
 	var own := await _play(t, COMMITTED, "replay", { "own_process": true })
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	t.check(not _failures(plain["record"]).contains("process order"),
 			"a test that shares the process is told to re-record only")
 	var said := _failures(own["record"])
@@ -192,7 +192,7 @@ func _gap_tagged(t: TestContext) -> void:
 	var since := StaticLedger.mark()
 	StaticLedger.override(Fixture, &"extra_ask", true)
 	var missed := await _play(t, COMMITTED, "replay", { "tags": ["gap"] })
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	t.expect_eq(missed["record"]["status"], "FAIL", "a miss in a gap-tagged test still fails")
 	var absent := await _play(
 		t, "user://no_such_recording.von.json", "replay", { "tags": ["gap"] },
@@ -219,7 +219,7 @@ func _record(t: TestContext) -> void:
 	var since := StaticLedger.mark()
 	StaticLedger.override(Fixture, &"extra_ask", true)
 	var faulty := await _play(t, WRITTEN, "record")
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	t.expect_eq(faulty["record"]["status"], "FAIL", "a recording run whose ask got no answer fails")
 	t.check(_failures(faulty["record"]).contains("Von gave no answer"), "saying why")
 	t.expect_eq(FileAccess.get_modified_time(WRITTEN), stamp, "and writes no file")

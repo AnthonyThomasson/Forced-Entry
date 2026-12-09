@@ -68,7 +68,8 @@ static func on_restore(reset: Callable) -> void:
 	_lock.unlock()
 
 
-## A place in the list, for `restore` to undo only what comes after it (a world beside another).
+## A place in the list, for `put_back` (a temporary retune) or `restore` (a world beside another)
+## to undo only what comes after it.
 ## What is registered from here is listed anew, though listed before it too.
 static func mark() -> int:
 	_lock.lock()
@@ -92,12 +93,32 @@ static func restore(since := 0) -> void:
 	var due: Array[Callable] = []
 	for entry: Variant in taken:
 		if not entry is Callable:
-			due.append(_put_back.bindv(entry))
+			due.append(_set_back.bindv(entry))
 		elif not seen.has(entry):
 			seen[entry] = true
 			due.append(entry)
 	for i in range(due.size() - 1, -1, -1):
 		due[i].call()
+
+
+## Undo the overrides listed from `since` (a `mark`) on, newest first, and drop them: the end of a
+## temporary retune. No reset runs; those listed there stay for the `restore` that reaches them, so
+## what a domain made meanwhile, or before the mark, lives on (a held `FadedTwins` unit is never
+## held again). Ending a world built beside another is `restore(since)`.
+static func put_back(since: int) -> void:
+	_lock.lock()
+	var from := mini(since, _entries.size())
+	var taken := _entries.slice(from)
+	_entries.resize(from)
+	var undone: Array = []
+	for entry: Variant in taken:
+		if entry is Callable:
+			_entries.append(entry)
+		else:
+			undone.append(entry)
+	_lock.unlock()
+	for i in range(undone.size() - 1, -1, -1):
+		_set_back.callv(undone[i])
 
 
 ## Whether `prop` is a property of `target`: one the object lists (a script lists its static vars),
@@ -146,6 +167,6 @@ static func _append(entry: Variant) -> void:
 
 
 ## Undo one `override` (a target freed meanwhile has nothing to put back).
-static func _put_back(target: Variant, prop: StringName, value: Variant) -> void:
+static func _set_back(target: Variant, prop: StringName, value: Variant) -> void:
 	if is_instance_valid(target):
 		(target as Object).set(prop, value)

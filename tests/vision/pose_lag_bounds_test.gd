@@ -185,7 +185,7 @@ func _long_job() -> void:
 		if _view.rebuilds() > published:
 			longest = maxi(longest, frame - start_frame + 1)
 			published = _view.rebuilds()
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	_t.check(
 		longest == LONG_TICKS,
 		"premise: a job takes %d ticks here (the longest was %d)" % [LONG_TICKS, longest],

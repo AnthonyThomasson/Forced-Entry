@@ -52,7 +52,7 @@ func test_every_tuning_value_the_shape_reads_is_in_its_cache_key() -> void:
 		var since := StaticLedger.mark()
 		StaticLedger.override(ObjectMeshConfig, field, tuned[1])
 		var retuned := _mesh_of(size)
-		StaticLedger.restore(since)
+		StaticLedger.put_back(since)
 		assert_bool(retuned == plain).override_failure_message(
 			"%s is not in the table mesh's cache key" % field
 		).is_false()

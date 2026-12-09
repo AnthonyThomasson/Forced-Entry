@@ -208,7 +208,7 @@ func _key_names(path: String, field: String, look: Array) -> bool:
 	var warm := _fingerprint(look)
 	MeshCache.clear()
 	var cold := _fingerprint(look)
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	return warm == cold
 
 

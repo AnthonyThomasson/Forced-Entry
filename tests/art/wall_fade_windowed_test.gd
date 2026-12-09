@@ -69,7 +69,7 @@ func run(t: TestContext) -> void:
 	# a wall "faded" to whole: the same view, no fade
 	StaticLedger.override(WallFadeConfig, &"faded_amount", 1.0)
 	var whole := await _shoot(t, "player_yaw%d_no_fade" % int(yaw))
-	StaticLedger.restore(since)
+	StaticLedger.put_back(since)
 	var changed := _share_changed(faded, whole)
 	t.check(
 		changed >= MIN_CHANGED, "the wall's fade changes the picture (%.2f%%)" % (changed * 100.0)
