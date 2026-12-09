@@ -18,13 +18,19 @@ extends "res://scenes/objects/decals/decal_layer.gd"
 ## wide (none: `ObjectArtBayConfig.slant_width`), in the frame of the lot (a parked side's: of the
 ## district's layout), this floor `origin` px into it (none: its own frame); worn paint is faded,
 ## each line broken and shortened, and the lot stained with 1-3 oil drips, all seeded by the lot's
-## `seed` (none: the marks' `seed`), so a lot's floors wear as one). Data only (the 3D render lays
-## the marks, `wear_mesh.gd`; the kerb and the bay lines are the street mesh's own), registers
-## nothing; `laid` says where the crossings, glyphs, bay lines, slanted bay lines and bay stains
+## `seed` (none: the marks' `seed`), so a lot's floors wear as one). A parked side's asphalt may
+## also carry `zones` (`{ lines, words, origin }`: the loading zones on it: the rects of their
+## yellow lines and their `words` `[{ at, text, facing }]`, each painted along its lane with its
+## middle at `at`, reading along `facing`, its letters' tops toward the left of that way; both in
+## the district layout's frame, this floor `origin` px into it; a floor holding a word lays it
+## whole, even past its own end). Data only (the 3D render lays the marks, `wear_mesh.gd`; the
+## kerb, the bay lines and the zones' lines are the street mesh's own), registers nothing; `laid`
+## says where the crossings, glyphs, bay lines, slanted bay lines, bay stains, zone lines and words
 ## went. Tuning: ObjectArtStreetConfig, ObjectArtCrossingConfig, ObjectArtRoadGlyphConfig,
 ## ObjectArtBayConfig.
 
 const ObjectArt = preload("res://scenes/objects/art/object_art.gd")
+const RoadText = preload("res://scenes/objects/art/road_text_painter.gd")
 ## Litter gathers within this many px of the curb.
 const GUTTER := 14.0
 
@@ -38,8 +44,8 @@ var _along_x := true
 var _edges: Array = []
 ## The litter laid so far, so no two pieces overlap.
 var _litter: Array[Rect2] = []
-## What `laid` answers, by kind (`crossing`, `glyph`, `bay`, `slant`, `slant_paint`, `stain`): rects
-## (a `slant`: a `[from, to]` segment) in this layer's frame.
+## What `laid` answers, by kind (`crossing`, `glyph`, `bay`, `slant`, `slant_paint`, `stain`,
+## `zone`, `word`): rects (a `slant`: a `[from, to]` segment) in this layer's frame.
 var _laid: Dictionary = {}
 
 
@@ -72,6 +78,7 @@ func setup_marks(
 		_road_wear(rng)
 		_strew(rng)
 		_bays(int(marks.get("seed", 0)), marks.get("bays", {}))
+		_zones(int(marks.get("seed", 0)), marks.get("zones", {}))
 	floor_node.add_child(self)
 	return self
 
@@ -82,11 +89,24 @@ static func lane_width(across: float) -> float:
 	return across * 0.5 - ObjectArtStreetConfig.glyph_lane_margin
 
 
-## The rects of the `kind` (`crossing`, `glyph` or `bay`: the painted bay lines, the pieces left
-## of them when worn; `slant`: the `PackedVector2Array([from, to])` centre lines of the slanted bay
-## lines, clipped to this piece, the pieces left of them when worn; `slant_paint`: the same clipped
-## to this piece grown by half the line's width, what the paint of the piece needs) marks laid on
-## this piece, in its frame.
+## The footprint (px, as it lies) of the word `text` painted reading along `facing`
+## (`SharedTextures` warms it so).
+static func word_foot(text: String, facing: Vector2) -> Vector2:
+	var size := RoadText.size_of(text)
+	return size if facing.x != 0.0 else Vector2(size.y, size.x)
+
+
+## The side the art of a word reading along `facing` faces (`ObjectArt.flat_facing`'s): where its
+## letters' feet point, to the right of the way it reads.
+static func word_front(facing: Vector2) -> Vector2:
+	return Vector2(-facing.y, facing.x)
+
+
+## The rects of the `kind` (`crossing`, `glyph`, `word`, `zone`: the lines of loading zones; or
+## `bay`: the painted bay lines, the pieces left of them when worn; `slant`: the
+## `PackedVector2Array([from, to])` centre lines of the slanted bay lines, clipped to this piece,
+## the pieces left of them when worn; `slant_paint`: the same clipped to this piece grown by half
+## the line's width, what the paint of the piece needs) marks laid on this piece, in its frame.
 func laid(kind: String) -> Array:
 	return _laid.get(kind, [])
 
@@ -257,6 +277,37 @@ func _glyphs(rng: RandomNumberGenerator, entries: Array) -> void:
 			{ "text": entry["text"], "v": rng.randi_range(0, 7) },
 		)
 		_lay("glyph", texture, rect)
+
+
+## The loading zones on a parked side's asphalt (`zones`, see the header): their yellow lines, cut
+## to this floor, which the street mesh paints (recorded as `zone`, as the bay lines are), and their
+## words, decals (`word`), each worn from its own stream of the marks' seed.
+func _zones(marks_seed: int, zones: Dictionary) -> void:
+	var corner: Vector2 = zones.get("origin", Vector2.ZERO)
+	for line: Rect2 in zones.get("lines", []):
+		var cut := line.intersection(Rect2(corner, _size))
+		if cut.size.x > 0.0 and cut.size.y > 0.0:
+			_record("zone", Rect2(cut.position - corner, cut.size))
+	var rng := RandomNumberGenerator.new()
+	var words: Array = zones.get("words", [])
+	for i in words.size():
+		rng.seed = hash([marks_seed, "word", i])
+		_word(rng, words[i], corner)
+
+
+## The word `entry` (`{ at, text, facing }`, see the header) of a floor `corner` px into the
+## layout.
+func _word(rng: RandomNumberGenerator, entry: Dictionary, corner: Vector2) -> void:
+	var facing: Vector2 = entry["facing"]
+	var foot := word_foot(entry["text"], facing)
+	var texture := ObjectArt.flat_facing(
+		"road_text",
+		foot,
+		Color.WHITE,
+		word_front(facing),
+		{ "text": entry["text"], "v": rng.randi_range(0, 7) },
+	)
+	_lay("word", texture, Rect2((entry["at"] as Vector2) - corner - foot * 0.5, foot))
 
 
 ## A parking lot's bay lines (`bays`, see the header): the street mesh paints what is recorded here,

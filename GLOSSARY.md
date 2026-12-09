@@ -111,12 +111,13 @@ _Avoid_: street bay, parallel bay (the word is "curb bay")
 
 **Cut-in bay**:
 A curb bay (a group of one to three) notched as asphalt into a **kerb extension**, with curbs on the sidewalk sides facing it:
-what a cut-in road has instead of a parking lane. Also called a **notch** in the layout.
+what a cut-in road has instead of a parking lane. Also called a **notch** in the layout, as a loading zone's cut is.
 _Avoid_: lay-by, pull-in, indent
 
 **Kerb extension**:
-Raised sidewalk added beside a cut-in road's driving lanes, one lane deep, on top of the block's own sidewalk; the cut-in bays are
-notched into it and a lot driveway's mouth crosses it as plain asphalt. Floor role `kerb`.
+Raised sidewalk added beside a road's driving lanes, one lane deep, on top of the block's own sidewalk, on a cut-in road or a
+**forced side**; cut-in bays and loading zones are notched into it and a lot driveway's mouth crosses it as plain asphalt. Floor
+role `kerb`.
 _Avoid_: bulb-out (a crossing's, out of scope), curb extension
 
 **Driving width**:
@@ -126,14 +127,30 @@ driving width alone.
 _Avoid_: road width (the built width, with the parking lanes)
 
 **Door band**:
-The strip of sidewalk past a curb bay, the bay's length by 55 px (`door_band`): a parked car's kerb-side door reaches 54 px out and
-whoever steps out stands within it. Lamps and clutter keep out of it, and a bay whose band would meet a tower's body is not laid.
+The strip of sidewalk past a curb bay or a loading zone, its length by 55 px (`door_band`): a parked vehicle's kerb-side door
+reaches 54 px out and whoever steps out stands within it. Lamps and clutter keep out of it. A bay whose band would meet a tower's
+body is not laid; a tower's podium does not stop a zone (`docs/parking.md` P30).
 _Avoid_: door zone (a tower doorway's, `StreetLamps.door_zones`)
 
 **Junction approach**:
 The stretch of a road segment at each end that no curb bay stands in: the crossing (58 px) plus `approach` (60 px) from the
-junction, so a bay never blocks a crossing or a turn.
+junction, so a bay never blocks a crossing or a turn. A loading zone may reach into it.
 _Avoid_: stop zone
+
+**Loading zone**:
+The stretch of curb in front of a tower's front door where a van can stop: 320 px along the curb, a lane across, painted with a
+yellow outline and the word LOADING. Every block without a parking lot has one. Published with the bays
+(`DistrictReads.get_bays`, `kind` `loading`).
+_Avoid_: loading bay, drop-off, stopping bay
+
+**Forced side**:
+A road's side parked only because a loading zone must lie on it, whatever the road drew: a kerb extension of its own.
+_Avoid_: override side
+
+**Sidewalk strip**:
+The band of a block's sidewalk along a side with notches, laid as floors of its own so that only they are cut at the notches'
+ends.
+_Avoid_: verge
 
 **Aisle**:
 The strip of a lot that cars drive along to reach its bays, at least a van's width and a margin: 170 straight, narrower

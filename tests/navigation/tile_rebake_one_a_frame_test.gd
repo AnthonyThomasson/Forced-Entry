@@ -16,10 +16,14 @@ const SEED := 7
 const CORNER_IN := 100.0
 ## How far (px) the stopped puppets are set along their row, and the tiles' rows apart.
 const STEP := 700.0
+## Where the first puppet spawns (world): by the corner of the streets' rect (`CORNER_IN`).
+const PARKED := Vector2(-3005, -2380)
 ## Physics frames to wait for the re-bake after the move, and to watch after the first bake (under
 ## the 45 frames of the next tick).
 const WAIT_FRAMES := 60
 const AFTER_FRAMES := 20
+## One tick of the updater (s): 45 frames.
+const TICK := 0.75
 
 var _tiles: Array[NavigationRegion3D] = []
 var _seen: Array[NavigationPolygon] = []
@@ -39,10 +43,12 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(SEED)
 	s.switch(&"nav.rebake", true)
-	s.actor(&"a", &"puppet", Vector2.ZERO)
-	s.actor(&"b", &"puppet", Vector2.ZERO)
-	s.actor(&"c", &"puppet", Vector2.ZERO)
-	s.actor(&"w", &"puppet", Vector2.ZERO)
+	# Spawned apart on the street, where `run` sets them down: four stacked on one point, the
+	# house's, are thrown across it by physics, and the stockroom crates they hit slide for seconds,
+	# re-baking tiles of their own.
+	for i in 3:
+		s.actor([&"a", &"b", &"c"][i], &"puppet", PARKED + Vector2(STEP * i, 0))
+	s.actor(&"w", &"puppet", PARKED + Vector2(150, 668))
 
 
 func run(t: TestContext) -> void:
@@ -62,7 +68,11 @@ func run(t: TestContext) -> void:
 	var walker := t.actor(&"w")
 	var centre := (walker_tile.get_meta(NavTiles.RECT_META) as Rect2).get_center()
 	walker.global_position = district.to_global(centre)
-	await t.seconds(2.0)  # the ticks that take them in
+	await t.seconds(2.0 - TICK)  # the ticks that take them in
+	var settled := NavTiles.baked_total
+	await t.seconds(TICK)
+	if not t.require(NavTiles.baked_total == settled, "premise: nothing is due before the move"):
+		return
 	_remember()
 	var prepared_before := NavTiles.baked_total
 	for puppet in stopped:

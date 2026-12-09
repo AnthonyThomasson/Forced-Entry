@@ -36,15 +36,15 @@ static func spawn(
 	root.set_meta("house", towers[HOUSE_BLOCK]["node"])
 	root.set_meta("rooms", _rooms(towers))
 	root.set_meta("walkways", DistrictWalkways.build(layout, delta))
-	_park(lot_lamps, _curb_bays(layout, delta), root)
+	_park(lot_lamps, _road_bays(layout, delta), root)
 	root.set_meta("shells", DistrictShells.build(layout["shells"], delta, root, district_seed))
 	return root
 
 
 ## Finish the lots `root` holds as `lots` (`_lots`): their lamps (`lot_lamps`) set, the fence of
-## each fenced one stood (`LotFence`), and every one of their bays, then the `curb_bays` (the parked
+## each fenced one stood (`LotFence`), and every one of their bays, then the `road_bays` (the parked
 ## sides'), set as `bays`.
-static func _park(lot_lamps: Array, curb_bays: Array, root: Node2D) -> void:
+static func _park(lot_lamps: Array, road_bays: Array, root: Node2D) -> void:
 	var planned: Array = root.get_meta("lots")
 	var lots: Array = []
 	var bays: Array = []
@@ -61,12 +61,13 @@ static func _park(lot_lamps: Array, curb_bays: Array, root: Node2D) -> void:
 		lot["lamps"] = _posts_of(lot_lamps, lot["block"])
 		lots.append(lot)
 	root.set_meta("lots", lots)
-	root.set_meta("bays", bays + curb_bays)
+	root.set_meta("bays", bays + road_bays)
 
 
-## The curb bays of `layout`, shifted by `delta`, as `DistrictReads.get_bays` lists them.
-static func _curb_bays(layout: Dictionary, delta: Vector2) -> Array:
-	return layout["bays"].map(
+## The curb bays of `layout` and then its loading zones, shifted by `delta`, as
+## `DistrictReads.get_bays` lists them.
+static func _road_bays(layout: Dictionary, delta: Vector2) -> Array:
+	return (layout["bays"] + layout["zones"]).map(
 		func(bay: Dictionary) -> Dictionary: return DistrictLots.shifted_bay(bay, delta),
 	)
 
@@ -102,9 +103,9 @@ static func _lot_lamps(lots: Array, root: Node2D, district_seed: int) -> Array:
 
 
 ## The street lamps and the sidewalk clutter of the district, kept clear of the doorways of every
-## tower, of the crossings, of the lots and of the curb bays and their door bands: set as
-## `streetlights` and `clutter` on `root`. The lamps of the lit lots stand before the clutter, whose
-## posts they join; they are set as `lot_lamps` and returned.
+## tower, of the crossings, of the lots and of the curb bays and loading zones and their door bands:
+## set as `streetlights` and `clutter` on `root`. The lamps of the lit lots stand before the
+## clutter, whose posts they join; they are set as `lot_lamps` and returned.
 static func _street_furniture(
 	layout: Dictionary,
 	delta: Vector2,
@@ -126,9 +127,9 @@ static func _street_furniture(
 		taken.bodies.append((tower["rect"] as Rect2).grow(_body()))
 	for landing: Rect2 in layout["landings"]:
 		taken.landings.append(DistrictLayout.shifted(landing, delta))
-	for rect: Rect2 in layout["bays"].map(func(bay: Dictionary) -> Rect2: return bay["rect"]):
-		taken.bays.append(DistrictLayout.shifted(rect, delta))
-	for band: Rect2 in layout["bay_bands"]:
+	for bay: Dictionary in layout["bays"] + layout["zones"]:
+		taken.bays.append(DistrictLayout.shifted(bay["rect"], delta))
+	for band: Rect2 in layout["bay_bands"] + layout["zone_bands"]:
 		taken.bays.append(DistrictLayout.shifted(band, delta))
 	var lots: Array = root.get_meta("lots")
 	for lot: Dictionary in lots:

@@ -14,7 +14,9 @@ extends GameTest
 ## `district_curbs_paint`), and a cut-in road's bays stand in asphalt notches with a curb on the
 ## sidewalk behind each and on the extension at each end; with `worldgen.curbs` off a district has
 ## none of it. Read through `DistrictCurbs`, `DistrictLayout.compute` and a built district's street
-## floors (`DistrictReads`).
+## floors (`DistrictReads`). The draws and widths are held without loading zones, which park sides
+## and grow blocks of their own (`worldgen/district_loading`); the floors, crossings, landings,
+## mouths and the built districts are held with them too.
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const Curbs := preload("res://tests/_worldgen/curb_probe.gd")
@@ -84,6 +86,7 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
 	# Curbside parking on, whatever the config's own.
 	s.set_static(WorldGenCurbConfig, &"enabled", true)
+	s.switch(&"worldgen.loading", false)
 
 
 func run(t: TestContext) -> void:
@@ -103,12 +106,26 @@ func run(t: TestContext) -> void:
 	t.check(kerbed > 0, "premise: no sidewalk lies behind a kerb extension")
 	_check_off(t)
 	_check_mouths(t)
+	StaticLedger.override(WorldGenCurbConfig, &"loading", true)
+	_check_zoned(t)
 	for district_seed: int in BUILT:
 		var district := WorldGen.generate_district(district_seed, "", District.ENTRANCE, t.world)
 		_check_marks(t, "seed %d" % district_seed, district)
 		_check_records(t, "seed %d" % district_seed, district_seed, district)
 		district.queue_free()
 		await t.frames(2)
+
+
+## With loading zones the floors keep their shape: a side parked for a zone alone, a cut-in among
+## them, is floored, curbed, crossed and landed as a drawn one is, and a driveway's mouth across it
+## is plain asphalt.
+func _check_zoned(t: TestContext) -> void:
+	for district_seed: int in LAYOUTS:
+		var layout := DistrictLayout.compute(district_seed, "")
+		_check_floors(t, district_seed, layout)
+		_check_landings(t, district_seed, layout)
+		_check_kerbed(t, "seed %d, with zones" % district_seed, layout)
+	_check_mouths(t)
 
 
 ## The layout of `district_seed` with curbside parking off.

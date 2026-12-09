@@ -13,8 +13,9 @@ func seed_of() -> int:
 
 func configure(s: TestSetup) -> void:
 	super.configure(s)
-	# SHUT is a place in the district without parking lots.
+	# SHUT is a place in the district without parking lots, nor the blocks grown for loading zones.
 	s.switch(&"worldgen.lots", false)
+	s.switch(&"worldgen.loading", false)
 
 
 func run(t: TestContext) -> void:

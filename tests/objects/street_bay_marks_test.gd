@@ -1,5 +1,5 @@
 extends GameTest
-## A parking lot's bay lines (#295, interface 2): a street floor built through `FloorFactory` whose
+## A parking lot's bay lines (#295, interface 30): a street floor built through `FloorFactory` whose
 ## `marks.bays` says where they lie: `{ lines, slants, worn, seed, origin, width }`, the `lines`
 ## rects and the `slants` segments (#296) in the lot's frame, `origin` how far the floor lies into
 ## it, `width` the slants' own, `worn` and `seed` for the wear. They are painted white and flat on

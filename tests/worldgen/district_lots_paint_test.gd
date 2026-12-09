@@ -1,5 +1,5 @@
 extends GameTest
-## The bay lines of a parking lot are painted on its asphalt (#295, interface 2): every floor of a
+## The bay lines of a parking lot are painted on its asphalt (#295, interface 30): every floor of a
 ## lot's tiles lays, in its own frame, the part of the lot's `lines` (`DistrictReads.get_lots`)
 ## that lies on it, so over the lot's tiles the lines are laid whole when the paint is fresh; a
 ## worn lot's tiles lay broken pieces of them (and stain them with oil); no other floor lays a

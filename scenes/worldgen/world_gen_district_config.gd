@@ -18,6 +18,12 @@ static var road_widths_down: Array[float] = [200.0, 200.0, 200.0, 200.0]
 ## lights an item with at most 15 point lights, so a floor the lamps of a whole block reach would
 ## drop some.
 static var tile_max: float = 360.0
+## A junction is cut into floors of at most this length (px) on a side instead, while curbside
+## parking is on (`WorldGenCurbConfig.enabled`): a road built with parking is up to 590 across, and
+## its junction is one floor, not four. Past 3D's cluster lights a floor has no budget of lights
+## (`docs/lighting.md` L4-3D); each floor is a body of the twin space and a node, which is what a
+## district pays for.
+static var junction_tile_max: float = 720.0
 ## A junction arm's crossing and stop line take this much of the road (px, from the junction's
 ## edge); its lane glyph starts `glyph_gap` px past it and is `glyph_length` long. Nothing else
 ## stands on the crossing, nor on the sidewalk at either end of it.

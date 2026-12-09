@@ -58,7 +58,7 @@ func _check_paint(t: TestContext, label: String, district_seed: int, district: N
 				rect.position,
 			],
 		)
-		var notch: bool = Curbs.pick_of(layout, bay)["option"] == "cut_in"
+		var notch := Curbs.is_cut(layout, bay)
 		for head in [-1.0, 1.0]:
 			if notch and not _flush(bay, bays, head):
 				continue

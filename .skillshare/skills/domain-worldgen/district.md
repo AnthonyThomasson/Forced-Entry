@@ -9,7 +9,7 @@ position is world space) carries the metas `WorldGen` and `DistrictReads` read (
 |---|---|
 | `district_layout.gd` (`DistrictLayout.compute(seed, force_plan)`) | Pure data from a seed, before any node: per block its plan, turn, footprint and tower corner; the lots; marked street tiles (`lots.md`); `landings` (each crossing and its end sidewalks); 16 shell rects; street `extent`; `roads` built widths and `curbs`. |
 | `district_spawner.gd` (`DistrictSpawner`) | Builds it: streets, a tower per block, lamps, clutter, the shells. Shifts the layout so the house's front door lands on the entrance. |
-| `district_curbs.gd`, `world_gen_curb_config.gd` | Curbside parking per road, bays and notches: `curbs.md`. |
+| `district_curbs.gd`, `district_loading.gd`, `world_gen_curb_config.gd` | Curbs: `curbs.md`; zones: `loading.md`. |
 | `district_keepouts.gd` (`DistrictKeepouts`) | What street furniture keeps clear of (doorway zones, landings, lots, curb bays, tower bodies, lamp posts) and `clear(rect)`, the one rule for lamps and clutter. |
 | `district_streets.gd` (`DistrictStreets`) | The street floors, the lamps along every block's sidewalks and the sidewalk clutter. |
 | `tower_dressing.gd` (`TowerDressing`) | A tower's street shadow, podium band, door awning and glyph sign. |
@@ -55,7 +55,7 @@ building it. `WorldGen.generate` never turns, so a lone house keeps its south fr
   across. A road tile's direction is `along_x` (in `marks`), never its shape.
 - Every street floor goes through `FloorFactory` from `GeneralCatalog.STREET` as a lone house's ring does (no sound surface, street
   light layer), cut to `tile_max` on a side within the lighting budget. Each road tile ending at a junction carries that
-  arm's `marks.crossings` and `glyphs` (interface 2).
+  arm's `marks.crossings` and `glyphs` (interface 30).
 - **Lamps** (`DistrictStreets.lamps`): along all four sides of every block, every other one a neon `street_sign`, `lamp_corner_inset` from
   the corners. A lamp is dropped, not moved, when it meets a doorway zone of **any** tower (`StreetLamps.door_zones`, the door rule) or a
   crossing's landing. **Clutter** (`DistrictStreets.clutter`): a slot about every `clutter_every` px, its piece drawn by `CLUTTER`'s weights
