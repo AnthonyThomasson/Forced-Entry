@@ -1,8 +1,20 @@
 2. **World Generation → Objects** (the only way world-gen makes entities)
-   - What an emptied piece carries (`PieceCarries`, the prop palette): `interfaces/28-piece-heights.md`.
-   - `SharedTextures.requests(road_widths, crossing_reach, glyph_length, crossing_widths := [], words := []) -> Array` — the PixelArt requests of the shared street decals:
-	 at each distinct `road_widths` (px), the worn crossings (width x `crossing_reach`), then the lane glyphs (one lane x `glyph_length`); `crossing_widths` get crossings alone (a lane's), `words` (the loading zones') along a lane, reading every way. `DistrictPrewarm` hands in the district's; `WorldGen.prewarm` hands them to Art. `ObjectArt.flat_request(art, size, color, opts)` and `tile_flat_request(art, color, material, opts)` are the flat (`"flat": true`, no `facing`) twins of a request, for the 3D render's textures (`flat`, `tile_flat` paint them; empty for an unknown art id).
-   - `FurnitureArt.requests(art, sizes, colors, opts, overhang := Vector2.ZERO) -> Array` and `ObjectArt.neon_variants(art, opts) -> Array` — the flat (`"flat": true`) PixelArt requests of a piece's 3D art (canonical sizes, colours, painter options, overhang size), and the neon trims a kind can take; `DistrictPrewarm.furniture_requests` walks the catalogue, podium plans, `LotFence`'s lengths and clutter through them for `WorldGen.prewarm(true)`.
+   - What an emptied piece carries (`PieceCarries`): `interfaces/28-piece-heights.md`.
+   - `ObjectPrewarm` (`objects/object_prewarm.gd`, static): the district pre-warm's flat `PixelArt.warm` requests of
+	 Objects' art. `DistrictPrewarm` says what a district needs; options, trims, finish and carried items are Objects'.
+	 - `ObjectPrewarm.pieces(rows: Array, palettes: Dictionary) -> Array`: each catalogue row with an art, either way round, in
+	   its colour and the tones `palettes` (`{ material: [Color] }`) gives its `material`, in each trim (a kind's, a street
+	   sign's, a neon tube's), with its `overhang`.
+	 - `ObjectPrewarm.segments(definition, sizes) -> Array`: one row cut to each canonical size.
+	 - `ObjectPrewarm.clutter(definition, sizes) -> Array`: a clutter row at each size in every detail variant `v`;
+	   `ObjectPrewarm.DETAIL_VARIANTS` (6) is the count `RoomDresser` draws from.
+	 - `ObjectPrewarm.carried(rows, item_of: Callable) -> Array`: what the emptied pieces among `rows` carry (`item_of(key)`
+	   the item's row), either way round, in every colour of a `palette`.
+	 - `ObjectPrewarm.structure(floors, wall: Dictionary, thicknesses) -> Array`: the `wall` row's cap at each thickness, then
+	   each floor row's tile.
+	 - `ObjectPrewarm.street(road_widths, crossing_reach, glyph_length, crossing_widths := [], words := []) -> Array`: per
+	   distinct road width the worn crossings (width x `crossing_reach`), then lane glyphs (one lane x `glyph_length`);
+	   `crossing_widths` get crossings alone, `words` (the loading zones') lie along a lane, every way.
    - `DoorFactory.spawn(opening: Dictionary, definition: Dictionary, parent: Node) -> Door` — a hinged door in a doorway (interface 24).
 	 `definition` (`DoorCatalog`, via `WorldGen.door_definition`): `name`, `material` (`hollow` / `solid` / `steel` / `glass`, a key of
 	 `DoorMaterialConfig.materials`), `style` (`flush`, `panelled`, `plank`, `riveted`, `peephole`, `panes`), `color`. `opening`: `pos` (the
