@@ -21,8 +21,7 @@
       - `stage(match_spec, world) -> MatchHandle` (coroutine) is the world stage: `world` is registered with `WorldRng` (11), the spec's
         `house` moved under it, or a district generated from its `seed`, `plan` and `entrance` (1), and the twin space (29) built. Then its
         nav: one `NavWorld.add` (9) over the district root (or house) with every tower's rooms, the house's as `focus` and
-        `WorldGen.district_bounds` (a house: none), the holes overlay set by the spec's `overlays`, and one `start(wait_nav)` (the wait and
-        the re-baker's timer phase are `NavWorld.start`'s). It lights nothing (20). Makes the handle, its world fields (`world` to `twins`
+        `WorldGen.district_bounds` (a house: none), the holes overlay set by the spec's `overlays`, and one `NavWorld.start(wait_nav)`. It lights nothing (20). Makes the handle, its world fields (`world` to `twins`
         above) set; null if `world` is freed in the wait.
       - `populate(handle, match_spec) -> MatchHandle` fills and returns the staged handle (null for a match torn down): defenders and
         the invader team placed through `match_spawner.gd` from one RNG seeded with `seed` (or at the sides' `at`); the human joined to
@@ -31,14 +30,15 @@
         stage's) started through `set_overlay` (scope `all`) by the spec's `overlays`; the human watched (`PlayerView.watch`, 25).
     - **Entering, once:** `enter(handle, character, at)` places `character` at world point `at`, binds it (`bind_npc`), then adds it
       under `handle.world`, in that order. Its `entry_point` is the front entrance for an invader (ZERO in a house with none), ZERO
-      for a defender. The spawner and Testing's actor spawn use it.
+      for a defender.
     - **The bind rule:** `bind_npc(npc, rooms, openings, entry_point := Vector2.ZERO)` hands the NPC's controller (group
       `npc_controllers`, 7) its `rooms`, `openings` and, when given, `entry_point`, **before the NPC joins the tree**.
       `bind_squad(npc, squad, stack := null, own_claims := false)` (21), `bind_player(player, rooms, openings) -> Node` (17)
       and `callout_ttl_of(members) -> float` (21) are the squad's and the human's.
     - **Civilians, once:** `MatchCivilians.populate(handle, count, match_seed, placed := [], clearance := 20.0) -> Array` stands `count`
-      new civilians outside (negative: the spec's default), records them in `handle.civilians`, dresses and
-      binds them and the `placed` ones to its walking ground (1); returns the new ones (`domain-main` (`placement.md`)).
+      new ones outside (negative: the default; none where the civilian controller's `shut_in(ground, at)` says), records them in
+      `handle.civilians`, dresses them, and hands them and the `placed` ones `walk_on(ground, seed, spots)` (`domain-ai`
+      (`civilian.md`); ground: 1). Returns the new ones (`domain-main` (`placement.md`)).
     - **Arming and squads:**
       - `arm(characters, match_spec)`: each by its faction's side loadout through `LoadoutConfig.apply` (6), the guns drawn from `seed` XOR
         `LOADOUT_SEED_SALT`.
