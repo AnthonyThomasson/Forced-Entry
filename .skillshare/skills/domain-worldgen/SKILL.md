@@ -7,13 +7,13 @@ description: Use when editing scenes/worldgen/ or working on floorplans, room ty
 
 Picks a floorplan and builds and furnishes a house, or a whole downtown district of towers, streets and shells (`district.md`). It owns the *catalogue* (which furniture, arrangements and recipes exist);
 Objects owns the field schema and turns a plain definition dict into a node, so World-Gen never touches an object's fields. A leaf
-apart from the six factories (`WallFactory`, `FloorFactory`, `ObjectFactory`, `WearFactory`, `DoorFactory`, `DecalFactory`) and `RoomWalls` / `WearPlan`.
+apart from the six factories (`WallFactory`, `FloorFactory`, `ObjectFactory`, `WearFactory`, `DoorFactory`, `DecalFactory`) and `RoomWalls` / `WearPlan` / `ObjectPrewarm`.
 Interfaces: 1 (Main → World Generation, incl. `generate_district`, `house_of`, `district_rooms`, `district_bounds`, `bounds`, `get_doors`, `get_lobbies`, `get_street` and the test reads `get_wear` / `get_clutter` /
-`get_streetlights` / `RoomItems.placed_in` / `DistrictReads` / `DistrictWalkways`), 2 (→ Objects, incl. `DoorFactory`, `DecalFactory`), 30 (the street's `marks`), 11 (`WeightedPick`, the clutter draw). Tests: `tests/worldgen/`.
+`get_streetlights` / `RoomItems.placed_in` / `DistrictReads` / `DistrictWalkways`), 2 (→ Objects, incl. `DoorFactory`, `DecalFactory`, `ObjectPrewarm`), 30 (the street's `marks`), 11 (`WeightedPick`, the clutter draw). Tests: `tests/worldgen/`.
 
 | File | Role |
 |---|---|
-| `world_gen.gd` (`WorldGen`) | `prewarm` hands Objects' shared-district art requests to PixelArt at boot (skipped headless; `prewarm(true)` adds the 3D furniture art, 3D runs only); `generate` picks one `HouseDefinitions.PLANS` floorplan and hands it to `HouseSpawner`; `bounds(rooms)` (the one copy of the rooms' bounding box); `annotate_layout` and the catalogue lookups for outside builders (Testing's arenas and placed pieces). |
+| `world_gen.gd` (`WorldGen`) | `prewarm` hands the district's art requests (`DistrictPrewarm`, built by Objects' `ObjectPrewarm`) to PixelArt at boot (skipped headless; `prewarm(true)` adds the 3D furniture art, 3D runs only); `generate` picks one `HouseDefinitions.PLANS` floorplan and hands it to `HouseSpawner`; `bounds(rooms)` (the one copy of the rooms' bounding box); `annotate_layout` and the catalogue lookups for outside builders (Testing's arenas and placed pieces). |
 | `house_definitions.gd`, `layout_rules.gd` | The 11 house floorplans; `LayoutRules`, the table of what makes a plan logical (houses and towers alike). |
 | `tower_definitions.gd`, `district_*.gd`, `tower_dressing.gd`, `street_lamps.gd`, `world_gen_{district,tower,shell,lot,curb}_config.gd` | The downtown district: six tower plans, the layout, streets, lots, curbside parking (`curbs.md`), loading zones (`loading.md`), walkways, tower dressing, shells and their tuning: `district.md`. |
 | `categories/doors.gd`, `door_rules.gd`, `house_doors.gd`, `world_gen_door_config.gd` | The doors in a house: `doors.md`. |
@@ -72,7 +72,7 @@ Interfaces: 1 (Main → World Generation, incl. `generate_district`, `house_of`,
 - Things gather by `RoomDresser.anchor`: a corner, along a wall's foot, or beside a solid piece (the footprints
   `RoomFurnisher.furnish` appends to `RoomSite.solids`), and stay within `WorldGenDressConfig.near` of a wall line or solid.
 - Per room after furnishing: **clutter** (`strew`: 0-2 walk-over non-solid `decor` pieces from the recipe's `clutter`
-  `[key, weight]` pairs, default `GeneralCatalog.CLUTTER`; no key twice; off solids and doorway boxes), and about every other room
+  `[key, weight]` pairs, default `GeneralCatalog.CLUTTER`; no key twice; off solids and doorway boxes; each with a detail variant under `ObjectPrewarm.DETAIL_VARIANTS`), and about every other room
   a **neon tube** along a wall's foot, clear of doorways. Once every room stands, its **wear**: clusters each handed with the free
   stretch of wall beside it (cut short of doorways by `WorldGenDressConfig.jamb`) to `WearFactory`, which decides and draws the
   marks after all walls, so a mark on a shared wall draws over both caps.

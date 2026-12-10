@@ -179,7 +179,7 @@ empty.
   hot ring glowing) and the pan stand on it.
 - New kinds (`LooseStockCatalog`; `item_stock_mesh.gd`, `item_stock_painter.gd`, heights in `ObjectMeshStockItemConfig`): `pallet`,
   `wrapped_box`, `book_stood`, `shoes`, `paint_tin` (the old painter's odd tin on a shelf of boxes: 30 % of the places on a board, at most 5 px a radius, 8 high), `hob`, `pan`, `pot` (the noodle bar's). An item's flat art is painted
-  by its `kind` alone (`ObjectArt._art_opts`) and `DistrictPrewarm` warms every carried item at its size.
+  by its `kind` alone (`ObjectArt._art_opts`) and the district pre-warm (`ObjectPrewarm.carried`) warms every carried item at its size.
 
 Tests: `objects/emptied_shelving_carries_its_boxes`, `objects/bookshelf_tips_and_spills_its_books` (the books stand asleep at the
 start; a tipped shelf spills them), `objects/emptied_shelves_keep_their_things` (nothing thrown out of a compartment),

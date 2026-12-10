@@ -7,7 +7,7 @@ description: Use when editing scenes/objects/ or working on furniture, walls, fl
 
 Owns the world's objects (furniture, walls, floors, the street round a house, the doors), their wear and decals: their field schema, how
 they are hit and pushed, how they compose Physics, what they give the lighting, and their painters. It turns a plain definition
-dict from World-Gen into a node. Interfaces: 2 (World Generation → Objects, incl. `WearFactory`, `DecalFactory`, the floor's `sound_surface` /
+dict from World-Gen into a node. Interfaces: 2 (World Generation → Objects, incl. `WearFactory`, `DecalFactory`, `ObjectPrewarm`, the floor's `sound_surface` /
 `marks` (30) / `tile_from` / `light_layer` and `DoorFactory`), 3 (hittable), 4 (→ Physics), 5 (pushable), 8 (interactable), 10 (a door's
 `&"door"`), 11 (`PhysicsLayers`), 12 (→ Art), 16 (`SoundSurface`), 20 (`get_lights()`), 24 (the door contract), 28 (`PieceHeights`), 29 (`ObjectTwins`: the twin 3D space).
 
@@ -16,7 +16,7 @@ dict from World-Gen into a node. Interfaces: 2 (World Generation → Objects, in
 | `environment_object.gd` (a plain `Node2D` plan handle: groups `TwinSpace.BODIES` and `PIECES`, no 2D body or shape), `object_physics.gd`, `object_look.gd`, `object_lights.gd` | A piece: control node, its physics part, its art fields (`piece.look.<field>`: `art`, `art_opts`, `facing`, `overhang`), its lights. It draws nothing: its 3D mesh (`art/`) shows it. |
 | `wall/wall.gd`, `wall/wall_twin.gd`, `room_walls.gd` | Walls: segment math (`wall_segments()`, split where a stretch another wall owns starts or ends), segment outlines (none on that stretch: a shared wall is built once, `seams`; a `Wall` is a plain `Node2D` plan handle in the groups `walls`, `TwinSpace.BODIES` and `HARD`, with no 2D shape); `WallTwin` is the 3D body; `RoomWalls` is `thickness`, `openings` (`{ side, offset, width }`), `seams`, `style`. |
 | `floor/floor.gd` | Floors. |
-| `object_factory.gd`, `wall_factory.gd`, `floor_factory.gd`, `wear_factory.gd`, `wear_plan.gd`, `door_factory.gd` | The interface-2 factories. `shared_textures.gd`: the shared flat art (pre-warm). |
+| `object_factory.gd`, `wall_factory.gd`, `floor_factory.gd`, `wear_factory.gd`, `wear_plan.gd`, `door_factory.gd` | The interface-2 factories. `object_prewarm.gd` (`ObjectPrewarm`): the pre-warm's requests. |
 | `door/` (`door.gd` and its parts, `door_footprint.gd`), `door_config.gd`, `door_fall_config.gd`, `door_push_config.gd`, `door_material_config.gd` | A hinged house door: `doors.md`. |
 | `door_body.gd` (`DoorBody`), `door_slab.gd` (`DoorSlab`) | A door's 3D driver (`DrivenBody`; the 2D `Door` follows it) and, knocked down, its free `PieceBody`: `doors.md` DR11. |
 | `object_twins.gd` (`ObjectTwins`) | The 3D twins of walls (96 px), doors (84), floors (slabs) and solid furniture (a box per `PieceHeights` part, a round piece's full footprint a cylinder) for General's twin space (29, `heights.md`). A wall, door, floor, anchored or wall-hung piece is a `StaticBody3D` written when its body moves; a free piece on the floor is a `PieceBody`. A dent reshapes a wall's twin (`WallTwin`), not the others'. On `batch_twinned` it settles overlaps with what is new (`settle_out`). A free item: `item_body.gd`, `piece_rest.gd` (`heights.md`). |

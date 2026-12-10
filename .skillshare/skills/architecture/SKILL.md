@@ -39,7 +39,7 @@ A folded sub-domain is a side file `<skill>/<name>.md`.
 Everything not listed here is private to its domain. A signature lives only in its `interfaces/` file; a domain skill names them by number.
 
 1. **Main → World Generation** (through `MatchBuilder`). Read to generate a house or district, or use the catalogue and street: `interfaces/01-main-to-world-generation.md`
-2. **World Generation → Objects.** Read to spawn a piece, wall, floor, wear or decal: `interfaces/02-world-generation-to-objects.md`
+2. **World Generation → Objects.** Read to spawn a piece, wall, floor, wear or decal, or to pre-warm Objects' art: `interfaces/02-world-generation-to-objects.md`
 3. **The "hittable" contract** (Objects, Character's `health`, Vehicles; strikers via `Hittable.of`). Read to hit something or make something hittable: `interfaces/03-hittable-contract.md`
 4. **Objects / Character / Vehicles → Physics.** Read for knockback, deformation, debris, particles, ragdoll, blood, an explosion's look: `interfaces/04-physics.md`
 5. **The "pushable" contract** (Objects, Vehicles, Character). Read to shove a body: `interfaces/05-pushable-contract.md`
@@ -65,7 +65,7 @@ Everything not listed here is private to its domain. A signature lives only in i
 25. **Main / Testing → Vision: the player's view.** Read to build or read a view: `interfaces/25-vision.md`
 26. **Any domain → General: `Pointer`.** Read to convert a screen point to a world point (and back), read the mouse's world point or the visible rect, or inject one: `interfaces/26-pointer.md`
 27. **Main → Art: `MeshCarrier`, `MeshFollower`, `CameraRig`: the 3D render.** Read for carried meshes, the hook and the camera rig: `interfaces/27-render-3d.md`
-28. **Objects ↔ World Generation: `PieceHeights`, `PieceCarries`.** Read for a piece's top, parts, carries: `interfaces/28-piece-heights.md`
+28. **`PieceHeights`; Objects ↔ World Generation: `PieceCarries`.** Read for a piece's top, parts, carries: `interfaces/28-piece-heights.md`
 29. **Main → General, Objects, Vehicle, Character: `TwinSpace`.** Read for the twin 3D space: `interfaces/29-twin-space.md`
 30. **World Generation → Objects: street marks.** Read for a floor's `marks`: `interfaces/30-street-marks.md`
 
@@ -80,7 +80,7 @@ main ──(MatchBuilder.stage: twin space, 29)──▶ general (TwinSpace), ob
 main ──(Tests button: scene change)──▶ testing (TestBrowser)
 testing ──▶ every domain; builds its worlds through MatchBuilder
 Sandbox ──(recipe_for / render)──▶ SoundBank / SoundSynth (Audio)
-worldgen ──▶ objects (the six factories, RoomWalls, WearPlan, `SharedTextures`, `FurnitureArt`, `DoorConfig.open_angle`: 24, `PieceHeights`, `PieceCarries`, `ObjectArtDecorConfig.prop_colors`: 28), art (`PixelArt.warm`: 12)
+worldgen ──▶ objects (the six factories, RoomWalls, WearPlan, `ObjectPrewarm`: 2, `DoorConfig.open_angle`: 24, `PieceCarries`: 28), art (`PixelArt.warm`: 12)
 objects ──▶ physics, art, audio (SoundSurface.register), vehicle (VehicleMeshConfig)   (a door posts `&"door"`: 10; a nav bake carves a leaf at its open stop, duck-typed: 9, 24; a door's swing nudges a character clear, duck-typed: 7, 24; a bed's mesh reads `use.active_interaction()`, duck-typed: 8)
 character ──▶ items, interaction, vehicle (CharacterVehicleUse), physics, art   (and a house door, duck-typed: 24, and `DoorConfig.step_degrees`)
 items ──▶ projectile, art    projectile ──▶ physics, art    vehicle ──▶ physics, art    physics ──▶ art (12)
