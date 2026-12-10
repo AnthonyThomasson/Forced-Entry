@@ -3,7 +3,8 @@
 The human leader's orders and their markers (`docs/leadership.md` LD11, LD12, D5), built by Main (`_build_command_menu`) under `World` only
 when the human leads ("Lead the team", `menus.md`). Each file reads the Character API (`global_position`, `name`, `health.is_dead`,
 `inventory.item_count` with `ItemRegistry.STUN_SLOT` / `FRAG_SLOT`), the squad's `view()` and, for the menu, `resolve()` (interface 21), and
-`Keybinds.COMMAND` / `MENU`. It emits plain requests and holds no AI reference or AI id. Interfaces: 6, 7, 11, 21, 22.
+`Keybinds.COMMAND` / `MENU`. It emits plain requests and holds no AI reference or AI id: a view row's `order` (the squad's typed order, or null) is read
+duck-typed by its methods (interface 21). Interfaces: 6, 7, 11, 21, 22.
 
 Tests: `tests/ui/command_menu_items_test.gd`, `command_menu_docks_right_test.gd` / `_left_test.gd`, `command_menu_clear_of_overlay_bar_test.gd` /
 `_centre_test.gd` / `_crowded_test.gd`, `command_menu_label_matches_order_test.gd`, `order_markers_draw_test.gd`; the Main wiring is
@@ -44,7 +45,7 @@ Tests: `tests/ui/command_menu_items_test.gd`, `command_menu_docks_right_test.gd`
 ## `order_markers.gd` — `OrderMarkers` (Node2D, an overlay: `ViewLayers.overlay`, flat on the ground over the 3D view, `PROCESS_MODE_ALWAYS` so the selection shows while the menu pauses the tree)
 
 `watch(view)` polls the squad's `view()` each frame; `set_selection(nodes)` is the menu's selection. For each living member with an order it draws a dashed line to
-`order.pos` (the doorway's centre for a stack, the room's for a defend), ringed and labelled once per target (`_label_of`: "Stack (<mode>)", ", hold" while it waits
+`order.pos()` (the doorway's centre for a stack, the room's for a defend), ringed and labelled once per target (`_label_of`: "Stack (<mode>)", ", hold" while it waits
 for the go, LD13; "Join stack" for a join, LD24; "Ambush"; "Defend"; plus the member's progress word; red when the member `refused`; a `done` order is not drawn),
 and a green ring round each selected teammate. `drawn()` (the test's read-out) is `[{ kind: "order"|"selected", point, node, from?, label?, refused? }]`, redrawn only on change.
 Who leads is not drawn here: the crown is the squad-leaders overlay (`overlays.md`).

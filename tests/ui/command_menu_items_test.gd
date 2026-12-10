@@ -22,6 +22,7 @@ extends GameTest
 
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Order := preload("res://tests/_ai/order_probe.gd")
+const Codec := preload("res://scenes/ai/perception/squad_order_codec.gd")
 const OrderMenu := preload("res://tests/_ai/order_menu_probe.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")
 ## In the kitchen, clear of every doorway and teammate.
@@ -29,6 +30,11 @@ const IN_KITCHEN := Vector2(640, 90)
 ## In the living room by the living room / kitchen doorway (`door_480_150`), within its width: its
 ## living room side.
 const LIVING_SIDE := Vector2(455, 150)
+## A stun stack at the back door held for the leader's go, as the squad would post it.
+const HELD_STUN := {
+	"id": "o3", "kind": "stack", "opening": "door_840_190", "into": "kitchen", "mode": "stun",
+	"bang": true, "wait_go": true, "pos": Vector2(840, 190),
+}
 
 ## The fake squad's view, as the menu's `view` callable returns it.
 var _view := {}
@@ -69,9 +75,9 @@ func run(t: TestContext) -> void:
 	_view = {
 		"leader": t.actor(&"me"),
 		"members": [
-			{ "node": t1, "order": {}, "step": "" },
-			{ "node": t2, "order": {}, "step": "" },
-			{ "node": t.actor(&"me"), "order": {}, "step": "" },
+			{ "node": t1, "order": null, "step": "" },
+			{ "node": t2, "order": null, "step": "" },
+			{ "node": t.actor(&"me"), "order": null, "step": "" },
 		],
 	}
 	var squad: Node = t.world.squad(&"invader")
@@ -226,7 +232,8 @@ func _check_select(t: TestContext, menu: Node, got: Array, t1: Node) -> void:
 
 ## A selected member (`t1`) with an order: "Cancel order".
 func _check_cancel(t: TestContext, menu: Node, got: Array, t1: Node) -> void:
-	_view["members"][0]["order"] = { "id": "o1", "kind": "defend_room", "room": "kitchen" }
+	var defending := { "id": "o1", "kind": "defend_room", "room": "kitchen" }
+	_view["members"][0]["order"] = Codec.decode(defending)
 	menu.open_at(Order.BACK_SOUTH)
 	await t.frames(1)
 	t.check(
@@ -430,17 +437,8 @@ func _check_held_stacks(
 ## `held`, at that opening), whatever the selection (only `t1` selected, `t2` holding it); the
 ## part's requests are `got` from `before` on.
 func _check_go(t: TestContext, menu: Node, got: Array, t1: Node, before: int) -> void:
-	_view["members"][0]["order"] = {}
-	_view["members"][1]["order"] = {
-		"id": "o3",
-		"kind": "stack",
-		"opening": "door_840_190",
-		"into": "kitchen",
-		"mode": "stun",
-		"bang": true,
-		"wait_go": true,
-		"pos": Vector2(840, 190),
-	}
+	_view["members"][0]["order"] = null
+	_view["members"][1]["order"] = Codec.decode(HELD_STUN)
 	_view["members"][1]["held"] = true
 	OrderMenu.tick(menu, String(t1.name), true)  # Only t1 selected; t2 holds the held stack.
 	menu.open_at(Order.BACK_SOUTH)
@@ -464,7 +462,7 @@ func _check_go(t: TestContext, menu: Node, got: Array, t1: Node, before: int) ->
 
 ## No Go for a stack that goes when ready, nor for a held stack at another doorway.
 func _check_no_go(t: TestContext, menu: Node) -> void:
-	_view["members"][1]["order"]["wait_go"] = false
+	_view["members"][1]["order"] = Codec.decode(HELD_STUN.merged({ "wait_go": false }, true))
 	_view["members"][1]["held"] = false
 	menu.open_at(Order.BACK_SOUTH)
 	await t.frames(1)
@@ -473,16 +471,17 @@ func _check_no_go(t: TestContext, menu: Node) -> void:
 		"no \"Go into\" for a stack that goes when ready (items %s)" % str(OrderMenu.labels(menu)),
 	)
 	menu.close()
-	_view["members"][1]["order"]["wait_go"] = true
 	_view["members"][1]["held"] = true
-	_view["members"][1]["order"]["opening"] = "door_690_360"
+	_view["members"][1]["order"] = Codec.decode(
+		HELD_STUN.merged({ "opening": "door_690_360" }, true),
+	)
 	menu.open_at(Order.BACK_SOUTH)
 	await t.frames(1)
 	t.check(
 		OrderMenu.item(menu, "Go into").is_empty(),
 		"nor for a held stack at another doorway (items %s)" % str(OrderMenu.labels(menu)),
 	)
-	_view["members"][1]["order"] = {}
+	_view["members"][1]["order"] = null
 	_view["members"][1]["held"] = false
 
 
@@ -539,12 +538,12 @@ func _set_hold(menu: Node, on: bool) -> void:
 ## doorway, the doorway's centre on a teammate. The part's requests are appended to `got`.
 func _rally_go(t: TestContext, menu: Node, got: Array, everyone: Array) -> void:
 	var holder: Node = everyone[1]
-	_view["members"][0]["order"] = {}
+	_view["members"][0]["order"] = null
 	_view["members"][0]["held"] = false
-	_view["members"][1]["order"] = {
+	_view["members"][1]["order"] = Codec.decode({
 		"id": "o9", "kind": "stack", "opening": "door_840_190", "into": "kitchen", "mode": "join",
 		"bang": false, "wait_go": true, "pos": Vector2(840, 190),
-	}
+	})
 	_view["members"][1]["held"] = true
 	Probe.arm(everyone[0], 1, 1)  # Holds no join: what it carries counts for nothing here.
 	Probe.arm(holder, 0, 0)
@@ -580,7 +579,7 @@ func _rally_go(t: TestContext, menu: Node, got: Array, everyone: Array) -> void:
 	if t.check(got.size() == before + 1, "choosing it emits order_requested"):
 		_expect_go(t, got[before], "stun", Order.BACK_SOUTH, "the doorway's go with stun")
 	await _rally_go_on_holder(t, menu, got, holder)
-	_view["members"][1]["order"] = {}
+	_view["members"][1]["order"] = null
 	_view["members"][1]["held"] = false
 
 

@@ -99,7 +99,7 @@ func run(t: TestContext) -> void:
 	claim.call()
 	await t.seconds(1.5)
 	var order := Order.stack_order(t.world.squad(&"invader"), [a], Order.BACK_NORTH, "quiet", true)
-	if not t.require(not order.is_empty(), "the squad posts the held stack order (issue)"):
+	if not t.require(order != null, "the squad posts the held stack order (issue)"):
 		return
 	var ready := func() -> bool:
 		claim.call()

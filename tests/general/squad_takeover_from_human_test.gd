@@ -101,7 +101,7 @@ func _give_orders(t: TestContext, squad: Node) -> bool:
 	)
 	var held := Order.stack_order(squad, [t.actor(&"stacker")], Order.BACK_NORTH, "quiet", true)
 	return t.require(
-			not defend.is_empty() and not ambush.is_empty() and not held.is_empty(),
+			defend != null and ambush != null and held != null,
 			"premise: the human's three orders are posted (issue)",
 	)
 

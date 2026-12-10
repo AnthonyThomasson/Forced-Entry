@@ -60,7 +60,7 @@ func run(t: TestContext) -> void:
 	var stack: Node = t.world.player_stack
 	if not _declared(t, squad, stack):
 		return
-	var said := { "order": {}, "step": "claim" }  # What the puppet radios, every `REPEAT` s.
+	var said := { "order": null, "step": "claim" }  # What the puppet radios, every `REPEAT` s.
 	_radio_on(t, door, said)
 	var slot := await _ready_in_slot(t, stack)
 	if slot == Vector2.INF:
@@ -72,7 +72,7 @@ func run(t: TestContext) -> void:
 	if brush.is_empty():
 		return
 	var order := await _held_order(t, squad, a, brush["call"], said)
-	if order.is_empty():
+	if order == null:
 		return
 
 	if not t.require(
@@ -136,15 +136,15 @@ func _held_order(
 		a: Node,
 		brushed: Dictionary,
 		said: Dictionary,
-) -> Dictionary:
+) -> RefCounted:
 	var order := Order.stack_order(squad, [a], Order.BACK_NORTH, "quiet", true)
-	if not t.require(not order.is_empty(), "the squad posts the held stack order (issue)"):
-		return {}
+	if not t.require(order != null, "the squad posts the held stack order (issue)"):
+		return null
 	t.check(
 		int(brushed.get("crossed_frame", -1)) >= 0
-			and int(brushed["crossed_frame"]) < int(order.get("frame", -1)),
+			and int(brushed["crossed_frame"]) < order.frame(),
 		"set-up: the brush's crossing began before the order (crossed_frame %s, order frame %s)"
-			% [brushed.get("crossed_frame"), order.get("frame")],
+			% [brushed.get("crossed_frame"), order.frame()],
 	)
 	said["order"] = order
 	said["step"] = "ready"
@@ -154,7 +154,7 @@ func _held_order(
 			"set-up: the squad says the order is held, the brush before it no go (%s)"
 				% str(Order.member_view(squad, a)),
 	):
-		return {}
+		return null
 	return order
 
 
@@ -164,13 +164,13 @@ func _check_go(
 		squad: Node,
 		a: Node,
 		opening: String,
-		order: Dictionary,
+		order: RefCounted,
 ) -> void:
 	var stepped := _last_call(t, opening, "going_in")
 	t.check(
-		int(stepped.get("crossed_frame", -1)) >= int(order["frame"]),
+		int(stepped.get("crossed_frame", -1)) >= order.frame(),
 		"its claim says the crossing began since the order (crossed_frame %s, order frame %s)"
-			% [stepped.get("crossed_frame"), order["frame"]],
+			% [stepped.get("crossed_frame"), order.frame()],
 	)
 	t.check(
 		await t.until(func(): return not _held(squad, a), READ),
@@ -191,11 +191,11 @@ func _radio_on(t: TestContext, door: Dictionary, said: Dictionary) -> void:
 			"opening": door["id"], "into": door["room_key"], "slot": 1, "side": 1,
 			"entry_step": said["step"],
 		}
-		var order: Dictionary = said["order"]
-		if not order.is_empty():
+		var order: RefCounted = said["order"]
+		if order != null:
 			msg.merge({
-				"into": order["into"], "order_id": order["id"], "order_mode": "quiet",
-				"order_hold": true, "order_go": false, "order_frame": order["frame"],
+				"into": order.into(), "order_id": order.id(), "order_mode": "quiet",
+				"order_hold": true, "order_go": false, "order_frame": order.frame(),
 			}, true)
 		EventBus.post(&"callout", msg)
 		await t.seconds(REPEAT)

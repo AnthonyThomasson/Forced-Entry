@@ -60,7 +60,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.3)
 	var order := Order.stack_order(squad, members, Order.BACK_NORTH, "quiet", true)
 	if not t.require(
-			not order.is_empty() and order.get("wait_go") == true,
+			order != null and order.wait_go() == true,
 			"the squad posts the stack order, held for go (issue)",
 	):
 		return

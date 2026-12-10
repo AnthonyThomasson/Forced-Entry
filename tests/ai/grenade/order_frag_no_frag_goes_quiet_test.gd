@@ -59,11 +59,11 @@ func run(t: TestContext) -> void:
 		"frag",
 		false,
 	)
-	if not t.require(not order.is_empty(), "the squad posts the frag stack order (issue)"):
+	if not t.require(order != null, "the squad posts the frag stack order (issue)"):
 		return
 	t.check(
-		String(order.get("mode", "")) == "frag",
-		"the order's mode is frag (%s)" % str(order.get("mode")),
+		order.mode() == "frag",
+		"the order's mode is frag (%s)" % order.mode(),
 	)
 	await t.frames(2)
 	for id in IDS:

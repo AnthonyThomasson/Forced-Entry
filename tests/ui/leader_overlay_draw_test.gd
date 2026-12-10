@@ -238,15 +238,15 @@ func _fake_views(lead: Node, next: Node, boss: Node, spot: Vector2, trail: Array
 			"leash": 320.0,
 			"trail": trail,
 			"members": [
-				{ "node": lead, "order": {}, "follow_spot": Vector2.INF },
-				{ "node": next, "order": {}, "follow_spot": spot },
+				{ "node": lead, "order": null, "follow_spot": Vector2.INF },
+				{ "node": next, "order": null, "follow_spot": spot },
 			],
 		},
 		{
 			"leader": boss,
 			"leash": 320.0,
 			"trail": [],
-			"members": [{ "node": boss, "order": {}, "follow_spot": Vector2.INF }],
+			"members": [{ "node": boss, "order": null, "follow_spot": Vector2.INF }],
 		},
 	]
 

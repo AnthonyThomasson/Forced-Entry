@@ -91,7 +91,7 @@ func _leads_with_radio(
 func _ordered_stack_ready(t: TestContext, squad: Node, stack: Node, door: String) -> bool:
 	var stackers: Array = STACKERS.map(func(id): return t.actor(id))
 	if not t.require(
-			not Order.stack_order(squad, stackers, Order.BACK_NORTH, "quiet", false).is_empty(),
+			Order.stack_order(squad, stackers, Order.BACK_NORTH, "quiet", false) != null,
 			"premise: the human orders a and b to stack at the back door (issue)",
 	):
 		return false

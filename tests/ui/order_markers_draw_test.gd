@@ -10,6 +10,7 @@ extends GameTest
 ## A fake squad view (plain data) over three puppets.
 
 const OrderMenu := preload("res://tests/_ai/order_menu_probe.gd")
+const Codec := preload("res://scenes/ai/perception/squad_order_codec.gd")
 
 ## The fake squad's view, as the markers' `view` callable returns it.
 var _view := {}
@@ -63,18 +64,18 @@ func _first_view(me: Node, t1: Node, t2: Node) -> Dictionary:
 	return {
 		"leader": me,
 		"members": [
-			{ "node": me, "order": {}, "step": "" },
+			{ "node": me, "order": null, "step": "" },
 			{
 				"node": t1,
-				"order": {
+				"order": Codec.decode({
 					"id": "o1",
 					"kind": "defend_room",
 					"room": "kitchen",
 					"pos": Vector2(700, 100),
-				},
+				}),
 				"step": "moving",
 			},
-			{ "node": t2, "order": {}, "step": "" },
+			{ "node": t2, "order": null, "step": "" },
 		],
 	}
 
@@ -103,14 +104,14 @@ func _check_part_one(t: TestContext, markers: Node, t1: Node, t2: Node) -> void:
 		"the selected teammate is highlighted where it stands (%s)" % str(selected),
 	)
 
-	_view["members"][2]["order"] = {
+	_view["members"][2]["order"] = Codec.decode({
 		"id": "o2",
 		"kind": "stack",
 		"opening": "door_840_190",
 		"into": "kitchen",
 		"mode": "quiet",
 		"pos": Vector2(870, 255),
-	}
+	})
 	await t.frames(2)
 	t.expect_eq(_of(markers, "order").size(), 2, "a second member's order adds a second target")
 
@@ -124,7 +125,7 @@ func _check_part_one(t: TestContext, markers: Node, t1: Node, t2: Node) -> void:
 ## ("Ambush · in position"). A stun stack not held for go reads "Stack (stun)", and a join (LD24)
 ## "Join stack". The words are read off `drawn()`'s `label`.
 func _part_two(t: TestContext, markers: Node, t1: Node, t2: Node) -> void:
-	_view["members"][1]["order"] = {
+	_view["members"][1]["order"] = Codec.decode({
 		"id": "o3",
 		"kind": "stack",
 		"opening": "door_840_190",
@@ -133,16 +134,16 @@ func _part_two(t: TestContext, markers: Node, t1: Node, t2: Node) -> void:
 		"bang": true,
 		"wait_go": true,
 		"pos": Vector2(870, 190),
-	}
+	})
 	_view["members"][1]["held"] = true
 	_view["members"][1]["step"] = "in_position"
-	_view["members"][2]["order"] = {
+	_view["members"][2]["order"] = Codec.decode({
 		"id": "o4",
 		"kind": "ambush",
 		"opening": "door_150_360",
 		"room": "living_room",
 		"pos": Vector2(150, 360),
-	}
+	})
 	_view["members"][2]["step"] = "in_position"
 	await t.frames(2)
 	t.expect_eq(
@@ -158,7 +159,7 @@ func _part_two(t: TestContext, markers: Node, t1: Node, t2: Node) -> void:
 ## A stun stack of `t1` held for go is named with its mode and hold, one not held with its mode
 ## alone.
 func _check_stun_labels(t: TestContext, markers: Node, t1: Node) -> void:
-	_view["members"][1]["order"] = {
+	_view["members"][1]["order"] = Codec.decode({
 		"id": "o5",
 		"kind": "stack",
 		"opening": "door_840_190",
@@ -167,7 +168,7 @@ func _check_stun_labels(t: TestContext, markers: Node, t1: Node) -> void:
 		"bang": true,
 		"wait_go": true,
 		"pos": Vector2(870, 190),
-	}
+	})
 	_view["members"][1]["step"] = "moving"
 	await t.frames(2)
 	var stun_hold := _label_for(markers, t1)
@@ -175,7 +176,7 @@ func _check_stun_labels(t: TestContext, markers: Node, t1: Node) -> void:
 		stun_hold.contains("stun") and stun_hold.contains("hold"),
 		"a held stun stack is named with its mode and hold (%s)" % stun_hold,
 	)
-	_view["members"][1]["order"] = {
+	_view["members"][1]["order"] = Codec.decode({
 		"id": "o6",
 		"kind": "stack",
 		"opening": "door_840_190",
@@ -183,7 +184,7 @@ func _check_stun_labels(t: TestContext, markers: Node, t1: Node) -> void:
 		"mode": "stun",
 		"bang": true,
 		"pos": Vector2(870, 190),
-	}
+	})
 	_view["members"][1]["held"] = false
 	await t.frames(2)
 	t.expect_eq(
@@ -196,7 +197,7 @@ func _check_stun_labels(t: TestContext, markers: Node, t1: Node) -> void:
 ## LD24: the stack a leader's own claim rallies its free followers into (a `stack` order in mode
 ## `join`) is the member (`t1`) joining the leader's stack, named "Join stack".
 func _check_join_label(t: TestContext, markers: Node, t1: Node) -> void:
-	_view["members"][1]["order"] = {
+	_view["members"][1]["order"] = Codec.decode({
 		"id": "o7",
 		"kind": "stack",
 		"opening": "door_840_190",
@@ -206,7 +207,7 @@ func _check_join_label(t: TestContext, markers: Node, t1: Node) -> void:
 		"wait_go": false,
 		"split": false,
 		"pos": Vector2(870, 190),
-	}
+	})
 	await t.frames(2)
 	t.expect_eq(
 		_label_for(markers, t1),

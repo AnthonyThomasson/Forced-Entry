@@ -64,16 +64,16 @@ static func squad(t: TestContext, faction: StringName, members: Array, leader: N
 	return built.get(faction)
 
 
-## `squad.issue(request)` (`{ kind, to, pos, room, bang }`, what the command menu emits): the order
-## it posted, or {} (also when the squad has no `issue` yet).
-static func issue(s: Node, request: Dictionary) -> Dictionary:
+## `squad.issue(request)` (`{ kind, to, pos, room, bang }`, what the command menu emits): the
+## `SquadOrder` it posted, or null (also when the squad has no `issue` yet).
+static func issue(s: Node, request: Dictionary) -> RefCounted:
 	if s == null or not s.has_method("issue"):
-		return {}
-	var out = s.issue(request)
-	return out if out is Dictionary else {}
+		return null
+	return s.issue(request) as RefCounted
 
 
-## The squad's `view()` (`{ leader, members: [{ node, order, step }] }`), or {}.
+## The squad's `view()` (`{ leader, members: [{ node, order, step }] }`, `order` a `SquadOrder` or
+## null), or {}.
 static func view(s: Node) -> Dictionary:
 	return s.view() if s != null and s.has_method("view") else {}
 
@@ -215,14 +215,14 @@ static func back_side(p: Vector2) -> String:
 
 ## Order a stack at the back door through `squad.issue` the way the command menu asks for it (LD16):
 ## `{ kind: "stack", to, pos, bang, mode, wait_go }`, `bang` being mode != quiet (part 1's key). The
-## order posted, or {}.
+## order posted, or null.
 static func stack_order(
 	s: Node,
 	to: Array,
 	pos: Vector2,
 	mode: String,
 	wait_go: bool,
-) -> Dictionary:
+) -> RefCounted:
 	return issue(
 		s,
 		{
@@ -237,8 +237,8 @@ static func stack_order(
 
 
 ## The leader's Go for the held stack at the doorway nearest `pos` (LD13):
-## `squad.issue({ kind: "go", pos })`. The order posted, or {}.
-static func go(s: Node, pos: Vector2) -> Dictionary:
+## `squad.issue({ kind: "go", pos })`. The order posted, or null.
+static func go(s: Node, pos: Vector2) -> RefCounted:
 	return issue(s, { "kind": GO, "pos": pos })
 
 

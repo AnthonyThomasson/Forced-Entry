@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 	var room := String(t.rooms[0]["key"])
 	var order := Order.issue(squad, { "kind": Order.DEFEND, "to": [t1, t2], "room": room })
 	if not t.require(
-			not order.is_empty(),
+			order != null,
 			"set-up: the squad posted a defend order to both teammates",
 	):
 		return
@@ -74,7 +74,7 @@ func run(t: TestContext) -> void:
 
 ## `t1` radios done on `order` and `t2` refused: the done one holds no order in `squad`'s view, the
 ## refused one still does.
-func _check_progress(t: TestContext, squad: Node, order: Dictionary) -> void:
+func _check_progress(t: TestContext, squad: Node, order: RefCounted) -> void:
 	var t1 := t.actor(&"t1")
 	var t2 := t.actor(&"t2")
 	_radio(t1, order, "done")
@@ -82,13 +82,14 @@ func _check_progress(t: TestContext, squad: Node, order: Dictionary) -> void:
 	await t.frames(1)
 	var done := Order.member_view(squad, t1)
 	t.check(
-		(done.get("order", {}) as Dictionary).is_empty(),
+		done.get("order") == null,
 		"the member that radioed done holds no order in the view (%s)" % str(done.get("order")),
 	)
 	t.expect_eq(String(done.get("step", "")), "done", "and its step stays done")
 	var refused := Order.member_view(squad, t2)
+	var kept: RefCounted = refused.get("order")
 	t.check(
-		str((refused.get("order", {}) as Dictionary).get("id", "")) == str(order["id"]),
+		kept != null and kept.id() == order.id(),
 		"the member that refused still holds the order (%s)" % str(refused.get("order")),
 	)
 	t.expect_eq(String(refused.get("step", "")), "refused", "with its step refused")
@@ -110,12 +111,12 @@ func _check_refused_dies(t: TestContext, menu: Node) -> void:
 
 
 ## Radio `member`'s progress on `order` the way an NPC does (LD7).
-func _radio(member: Node, order: Dictionary, step: String) -> void:
+func _radio(member: Node, order: RefCounted, step: String) -> void:
 	EventBus.post(
 		&"callout",
 		{
 			"speaker": member, "faction": member.get("faction"),
-			"position": (member as Node2D).global_position, "order_id": order["id"],
+			"position": (member as Node2D).global_position, "order_id": order.id(),
 			"order_step": step,
 		},
 	)

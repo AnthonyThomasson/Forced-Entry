@@ -186,15 +186,15 @@ static func _order_stack(
 		rec["start"][id] = t.actor(id).global_position
 	var order := Order.stack_order(squad, members, click(f, side), "quiet", true)
 	if not t.require(
-			not order.is_empty(),
+			order != null,
 			"the squad posts the stack order on %s (issue)" % f["id"],
 	):
 		return false
 	return t.require(
-		String(order.get("opening", "")) == String(f["id"])
-			and String(order.get("into", "")) == String(f["room_key"]),
+		order.opening() == String(f["id"])
+			and order.into() == String(f["room_key"]),
 		"set-up: the order names %s into the %s (it named %s into %s)"
-			% [f["id"], f["room_key"], order.get("opening"), order.get("into")],
+			% [f["id"], f["room_key"], order.opening(), order.into()],
 	)
 
 

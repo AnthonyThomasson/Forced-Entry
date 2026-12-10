@@ -75,7 +75,7 @@ func run(t: TestContext) -> void:
 			+ "guard kept back at two (%s)" % _describe(third),
 	)
 	t.expect_eq(
-		str(Order.member_view(squad, d1).get("order", {}).get("id", "")),
+		_held_id(squad, d1),
 		str(second.get("id", "")),
 		"d1, holding an order, is skipped and keeps it",
 	)
@@ -99,7 +99,7 @@ func _first_order(t: TestContext, squad: Node) -> Dictionary:
 	t.expect_eq(String(first.get("room", "")), "living_room", "from the leader's room")
 	t.expect_eq(Order.names(first.get("to", [])), ["d1", "d2"], "to the leader and d2")
 	t.check(
-		Order.member_view(squad, t.actor(&"d3")).get("order", {}).is_empty()
+		Order.member_view(squad, t.actor(&"d3")).get("order") == null
 			and squad.follows(t.actor(&"d3")),
 		"d3, the last spawned of three, is the rear guard: no order, it follows",
 	)
@@ -158,7 +158,7 @@ func _new_leader(t: TestContext, squad: Node, third: Dictionary) -> Dictionary:
 	)
 	for m in [d2, d3]:
 		t.expect_eq(
-			str(Order.member_view(squad, m).get("order", {}).get("id", "")),
+			_held_id(squad, m),
 			str(third.get("id", "")),
 			"%s still holds the ambush the dead leader gave" % m.name,
 		)
@@ -221,6 +221,12 @@ func _is_ambush(order: Dictionary, opening: String) -> bool:
 		String(order.get("kind", "")) == Order.AMBUSH
 			and String(order.get("opening", "")) == opening
 	)
+
+
+## The id of the order `squad`'s view shows `member` holding ("" with none).
+func _held_id(squad: Node, member: Node) -> String:
+	var held: RefCounted = Order.member_view(squad, member).get("order")
+	return held.id() if held != null else ""
 
 
 ## `order` in words for a check's message.

@@ -61,18 +61,18 @@ func _stack_on_side(t: TestContext, squad: Node, side: String) -> void:
 		{ "kind": Order.STACK, "to": [t.actor(&"a")], "pos": click, "bang": false },
 	)
 	if not t.check(
-			not order.is_empty(),
+			order != null,
 			"the squad posts the order for a click %s of the opening (issue)" % side,
 	):
 		return
 	t.expect_eq(
-		String(order.get("opening", "")),
+		order.opening(),
 		Entry.BACK["id"],
 		"a click %s of the opening is on the back door" % side,
 	)
-	t.expect_eq(String(order.get("into", "")), "kitchen", "and goes into the kitchen")
+	t.expect_eq(order.into(), "kitchen", "and goes into the kitchen")
 	t.check(
-		not bool(order.get("split", false)),
+		not order.split(),
 		"a click beside the opening is not a split stack",
 	)
 	var stood := await t.until(
@@ -108,7 +108,7 @@ func _check_clicks(t: TestContext, squad: Node) -> void:
 		},
 	)
 	t.expect_eq(
-		String(inside.get("into", "")),
+		inside.into(),
 		"kitchen",
 		"a click inside the kitchen at the exterior back door still goes into the kitchen",
 	)
@@ -117,12 +117,12 @@ func _check_clicks(t: TestContext, squad: Node) -> void:
 		{ "kind": Order.STACK, "to": [t.actor(&"a")], "pos": KITCHEN_SIDE, "bang": false },
 	)
 	t.expect_eq(
-		String(from_kitchen.get("opening", "")),
+		from_kitchen.opening(),
 		Entry.KITCHEN_LIVING["id"],
 		"a click beside the kitchen–living doorway is on it",
 	)
 	t.expect_eq(
-		String(from_kitchen.get("into", "")),
+		from_kitchen.into(),
 		"living_room",
 		"clicked on the kitchen side, the stack goes into the living room",
 	)
@@ -131,7 +131,7 @@ func _check_clicks(t: TestContext, squad: Node) -> void:
 		{ "kind": Order.STACK, "to": [t.actor(&"a")], "pos": LIVING_SIDE, "bang": false },
 	)
 	t.expect_eq(
-		String(from_living.get("into", "")),
+		from_living.into(),
 		"kitchen",
 		"clicked on the living room side, the stack goes into the kitchen",
 	)
@@ -140,7 +140,7 @@ func _check_clicks(t: TestContext, squad: Node) -> void:
 		{ "kind": Order.STACK, "to": [t.actor(&"a")], "pos": Order.BACK_ON, "bang": false },
 	)
 	t.check(
-		bool(split.get("split", false)),
+		split.split(),
 		"a click on the opening is a split stack (%s)" % str(split),
 	)
-	t.expect_eq(String(split.get("into", "")), "kitchen", "into the kitchen")
+	t.expect_eq(split.into(), "kitchen", "into the kitchen")

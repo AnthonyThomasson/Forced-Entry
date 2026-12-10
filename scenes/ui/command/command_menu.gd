@@ -58,9 +58,6 @@ const CommandPanel := preload("res://scenes/ui/command/command_panel.gd")
 ## The modes a stack or a go request names, as interface 21's request dicts word them (the squad's
 ## `MODES`): in quietly, with a stun first, with a frag first.
 const MODES := ["quiet", "stun", "frag"]
-## The mode of the squad's rally stack in its `view()` (interface 21's `join`): a held join's go
-## names one of `MODES`.
-const JOIN := "join"
 ## The inventory slot of the grenade each grenade mode of `MODES` throws in first (quiet throws
 ## none).
 const GRENADE_SLOTS := { "stun": ItemRegistry.STUN_SLOT, "frag": ItemRegistry.FRAG_SLOT }
@@ -243,8 +240,8 @@ func _teammate_items(mate: Node) -> Dictionary:
 		),
 	]
 	var held := _held_order_of(mate)
-	if not held.is_empty():
-		offered.append_array(_go_items(held, held["pos"]))
+	if held != null:
+		offered.append_array(_go_items(held, held.pos()))
 	return { "title": String(mate.name), "items": offered }
 
 
@@ -255,7 +252,7 @@ func _doorway_items(door: Dictionary) -> Dictionary:
 	var into := _room_name(_room_by_key(String(door.get("into", ""))))
 	var offered: Array = []
 	var held := _held_at(String(door.get("opening", "")))
-	if not held.is_empty():
+	if held != null:
 		offered.append_array(_go_items(held, _click))
 	offered.append(_item("Stack into the %s (quiet)" % into, false, _stack.bind("quiet")))
 	offered.append(_item(
@@ -323,23 +320,23 @@ func _ambush_from(at: Vector2) -> String:
 
 
 ## The stack order a member of the squad's view holds at doorway `opening` that waits for the
-## leader's go and has not had it (its row's `held`, LD13), or {}.
-func _held_at(opening: String) -> Dictionary:
+## leader's go and has not had it (its row's `held`, LD13), or null.
+func _held_at(opening: String) -> RefCounted:
 	for row: Dictionary in _rows():
-		if bool(row.get("held", false)) and String(row["order"].get("opening", "")) == opening:
+		if bool(row.get("held", false)) and row["order"].opening() == opening:
 			return row["order"]
-	return {}
+	return null
 
 
 ## The go items for the held stack order `held` (`_held_at`, `_held_order_of`), each going to the
 ## doorway at `at`: "Go into the <room>" for a stack the leader ordered (LD13); for its rally (a
 ## join, mode `join`, D38) one per mode, "Go into the <room> (quiet)", "... with stun" and "... with
 ## frag", stun and frag greyed while no member holding that join carries one (D1, D15).
-func _go_items(held: Dictionary, at: Vector2) -> Array:
-	var into := _room_name(_room_by_key(String(held.get("into", ""))))
-	if String(held.get("mode", "")) != JOIN:
+func _go_items(held: RefCounted, at: Vector2) -> Array:
+	var into := _room_name(_room_by_key(held.into()))
+	if not held.is_join():
 		return [_item("Go into the %s" % into, false, _go.bind(at))]
-	var holders := _holders(String(held.get("id", "")))
+	var holders := _holders(held.id())
 	var out: Array = []
 	for mode: String in MODES:
 		var slot := int(GRENADE_SLOTS.get(mode, -1))
@@ -357,20 +354,21 @@ func _go_items(held: Dictionary, at: Vector2) -> Array:
 func _holders(id: String) -> Array:
 	var out: Array = []
 	for row: Dictionary in _rows():
-		if String(row.get("order", {}).get("id", "")) == id and _alive(row.get("node")):
+		var order: RefCounted = row.get("order")
+		if order != null and order.id() == id and _alive(row.get("node")):
 			out.append(row["node"])
 	return out
 
 
 ## The held stack order `mate` holds in the squad's view (its row's `held`) with its doorway's
-## centre (`pos`), or {}.
-func _held_order_of(mate: Node) -> Dictionary:
+## centre (`pos`), or null.
+func _held_order_of(mate: Node) -> RefCounted:
 	for row: Dictionary in _rows():
 		if (row.get("node") == mate
 				and bool(row.get("held", false))
-				and row["order"].get("pos") is Vector2):
+				and row["order"].pos() != Vector2.INF):
 			return row["order"]
-	return {}
+	return null
 
 
 ## The room whose rect holds world point `at`, or {}.
@@ -429,7 +427,7 @@ func _rows() -> Array:
 func _ordered_recipients() -> Array:
 	var held: Array = []
 	for row: Dictionary in _rows():
-		if not (row.get("order", {}) as Dictionary).is_empty():
+		if row.get("order") != null:
 			held.append(row.get("node"))
 	return _recipients_now().filter(func(n): return held.has(n))
 

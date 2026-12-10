@@ -56,7 +56,7 @@ func run(t: TestContext) -> void:
 		"quiet",
 		true,
 	)
-	if not t.require(not order.is_empty(), "the squad posts the held stack order (issue)"):
+	if not t.require(order != null, "the squad posts the held stack order (issue)"):
 		return
 	await t.seconds(0.5)
 	if not t.require(
@@ -66,14 +66,14 @@ func run(t: TestContext) -> void:
 		return
 	var go := Order.go(squad, Order.BACK_NORTH)
 	if not t.require(
-			not go.is_empty(),
+			go != null,
 			"the leader's go is posted while they walk (issue of kind go returned %s)" % str(go),
 	):
 		return
 	t.check(
-		(go.get("to", []) as Array).size() == 2,
+		go.to().size() == 2,
 		"the go names both holders of the held stack (%s)"
-			% str((go.get("to", []) as Array).map(func(n): return n.name)),
+			% str(go.to().map(func(n): return n.name)),
 	)
 	var gos_before := Order.orders(t).filter(
 		func(o): return String(o.get("kind", "")) == Order.GO,

@@ -78,7 +78,7 @@ func run(t: TestContext) -> void:
 			)
 	var stats := await Perf.frame_stats(t, MEASURE_FRAMES, post)
 	if not t.require(
-			not posted_orders.is_empty() and not (posted_orders[0] as Dictionary).is_empty(),
+			not posted_orders.is_empty() and posted_orders[0] != null,
 			"premise: the ambush order was posted (%s)" % [posted_orders],
 	):
 		return

@@ -13,6 +13,7 @@ const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Stack := preload("res://tests/_ai/stack_probe.gd")
 const Entry := preload("res://tests/_ai/entry_probe.gd")
 const Grenades := preload("res://tests/_ai/grenade_probe.gd")
+const Order := preload("res://tests/_ai/order_probe.gd")
 ## The two NPC teammates.
 const IDS := [&"m1", &"m2"]
 ## How long (s) the NPCs have, once the human has stepped up, to stand ready in the stack.
@@ -69,16 +70,22 @@ static func rallied(t: TestContext, w: Dictionary) -> bool:
 
 
 ## The command menu's go at the back door in `mode` (`Squad.issue({ kind: "go", pos, mode })`):
-## the go posted, or {} after a failed `require` (none posted, or not to both NPCs in that mode).
-static func menu_go(t: TestContext, mode: String) -> Dictionary:
+## the go posted, or null after a failed `require` (none posted, or not to both NPCs in that mode).
+static func menu_go(t: TestContext, mode: String) -> RefCounted:
 	var squad: Node = t.world.squad(&"invader")
-	var go: Dictionary = squad.issue({ "kind": "go", "pos": Entry.BACK["pos"], "mode": mode })
-	var to: Array = go.get("to", [])
+	var go: RefCounted = squad.issue({ "kind": "go", "pos": Entry.BACK["pos"], "mode": mode })
+	var to: Array = go.to() if go != null else []
 	if not t.require(
-			String(go.get("mode", "")) == mode and members(t).all(func(m): return to.has(m)),
+			go != null and go.mode() == mode and members(t).all(func(m): return to.has(m)),
 			"the squad posts the go, %s, to both joiners holding the rally (go %s)" % [mode, go],
 	):
-		return {}
+		return null
+	t.check(
+		members(t).all(func(m):
+			var shown: RefCounted = Order.member_view(squad, m).get("order")
+			return shown != null and shown.go() and shown.go_mode() == mode),
+		"the squad's view shows each joiner's held join released, in %s" % mode,
+	)
 	return go
 
 

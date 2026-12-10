@@ -75,7 +75,7 @@ func run(t: TestContext) -> void:
 	t.expect_eq(Order.names(order.get("to", [])), ["d1", "d2"], "to the leader and the next member")
 	var d3 := t.actor(&"d3")
 	t.check(
-		Order.member_view(squad, d3).get("order", {}).is_empty() and squad.follows(d3),
+		Order.member_view(squad, d3).get("order") == null and squad.follows(d3),
 		"d3, the last spawned of three, is the rear guard: no order, it follows",
 	)
 	var spotter: Node = at["spotter"]

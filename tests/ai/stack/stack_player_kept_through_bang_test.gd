@@ -63,7 +63,7 @@ func run(t: TestContext) -> void:
 
 func _reserved_in_stun_stack(t: TestContext, squad: Node, stack: Node) -> bool:
 	var order := Order.stack_order(squad, [t.actor(&"a")], Order.BACK_NORTH, "stun", false)
-	if not t.require(not order.is_empty(), "the squad posts the stun stack order (issue)"):
+	if not t.require(order != null, "the squad posts the stun stack order (issue)"):
 		return false
 	var settled := [0, 0]  # The human's slot last frame, and the frames it has held it.
 	var reserved := func():

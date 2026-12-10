@@ -59,7 +59,7 @@ func run(t: TestContext) -> void:
 	var start: Vector2 = member.global_position
 	var order := Order.stack_order(squad, [member], Reach.click(f, -1), "quiet", true)
 	if not t.require(
-			not order.is_empty(),
+			order != null,
 			"the squad posts the stack order on %s (issue)" % f["id"],
 	):
 		return

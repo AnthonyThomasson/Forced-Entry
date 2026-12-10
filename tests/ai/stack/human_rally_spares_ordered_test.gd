@@ -55,7 +55,7 @@ func run(t: TestContext) -> void:
 	if not Stack.require_human_leads(t, squad, me):
 		return
 	var defend := _order_defend(t, squad, defender)
-	if defend.is_empty():
+	if defend == null:
 		return
 	var nodes: Array = [me, defender] + free
 	var w := FollowWatch.new_watch()
@@ -81,17 +81,18 @@ func run(t: TestContext) -> void:
 		)
 
 
-func _order_defend(t: TestContext, squad: Node, defender: Node) -> Dictionary:
+func _order_defend(t: TestContext, squad: Node, defender: Node) -> RefCounted:
 	var defend := Order.issue(
 		squad,
 		{ "kind": Order.DEFEND, "to": [defender], "room": DEFEND_ROOM },
 	)
 	if not t.require(
-			String(defend.get("kind", "")) == Order.DEFEND
-				and String(defend.get("room", "")) == DEFEND_ROOM,
+			defend != null
+				and defend.kind() == Order.DEFEND
+				and defend.room() == DEFEND_ROOM,
 			"premise: the human ordered the defender to defend the living room (%s)" % str(defend),
 	):
-		return {}
+		return null
 	return defend
 
 
@@ -133,13 +134,14 @@ func _check_order_kept(
 		t: TestContext,
 		squad: Node,
 		defender: Node,
-		defend: Dictionary,
+		defend: RefCounted,
 		door: String,
 ) -> void:
-	var held: Dictionary = Order.member_view(squad, defender).get("order", {})
+	var held: RefCounted = Order.member_view(squad, defender).get("order")
 	t.check(
-		String(held.get("kind", "")) == Order.DEFEND
-			and str(held.get("id", "")) == str(defend.get("id", "")),
+		held != null
+			and held.kind() == Order.DEFEND
+			and held.id() == defend.id(),
 		"the defender still holds its defend order (%s)" % str(held),
 	)
 	t.check(

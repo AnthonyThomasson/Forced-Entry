@@ -51,7 +51,7 @@ func run(t: TestContext) -> void:
 		},
 	)
 	if not t.require(
-			bool(order.get("split", false)),
+			order != null and order.split(),
 			"the click on the opening is a split stack (premise; %s)" % str(order),
 	):
 		return

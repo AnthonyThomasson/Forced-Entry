@@ -61,9 +61,9 @@ func run(t: TestContext) -> void:
 	var back := Order.stack_order(squad, [t1, t2], Order.BACK_NORTH, "quiet", true)
 	var hall := Order.stack_order(squad, [t3], IN_LIVING, "quiet", true)
 	if not t.require(
-			not back.is_empty()
-				and not hall.is_empty()
-				and String(back["opening"]) != String(hall["opening"]),
+			back != null
+				and hall != null
+				and back.opening() != hall.opening(),
 			"set-up: two held stacks are ordered, at two doorways",
 	):
 		return
@@ -83,7 +83,7 @@ func run(t: TestContext) -> void:
 
 ## The `back` door's claims say the go came, once, and the `hall`'s member crosses then is done:
 ## each order is no longer held, and stays so once the claims stop saying the go came.
-func _check_latched(t: TestContext, squad: Node, back: Dictionary, hall: Dictionary) -> void:
+func _check_latched(t: TestContext, squad: Node, back: RefCounted, hall: RefCounted) -> void:
 	var t1 := t.actor(&"t1")
 	var t2 := t.actor(&"t2")
 	var t3 := t.actor(&"t3")
@@ -122,18 +122,18 @@ func _held(squad: Node, m: Node) -> bool:
 
 ## Radio actor `who` (a puppet member) at entry step `step` on slot `slot` of held stack order
 ## `order`, the claim an ordered NPC's entry radios in the wire format's field names (interface 10).
-func _radio(t: TestContext, who: StringName, order: Dictionary, slot: int, step: String) -> void:
+func _radio(t: TestContext, who: StringName, order: RefCounted, slot: int, step: String) -> void:
 	EventBus.post(&"callout", _claim(t.actor(who), order, slot, step, false))
 
 
 ## The claim puppet `c` radios at entry step `step` on slot `slot` of held stack order `order`;
 ## `go` its `order_go`.
-func _claim(c: Node, order: Dictionary, slot: int, step: String, go: bool) -> Dictionary:
+func _claim(c: Node, order: RefCounted, slot: int, step: String, go: bool) -> Dictionary:
 	return {
 		"speaker": c, "faction": c.faction, "position": c.global_position, "status": "",
 		"path": "", "label": "", "target_id": 0, "point": c.global_position,
-		"opening": order["opening"], "into": order["into"], "slot": slot, "side": 1,
-		"entry_step": step, "order_id": order["id"], "order_mode": "quiet", "order_hold": true,
+		"opening": order.opening(), "into": order.into(), "slot": slot, "side": 1,
+		"entry_step": step, "order_id": order.id(), "order_mode": "quiet", "order_hold": true,
 		"order_go": go,
 	}
 

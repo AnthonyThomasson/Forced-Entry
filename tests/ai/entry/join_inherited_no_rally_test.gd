@@ -99,7 +99,7 @@ func _lead_leads(t: TestContext, lead: Node, squad: Node, trooper: Node) -> bool
 		{ "kind": Order.DEFEND, "to": [trooper], "room": "living_room" },
 	)
 	return t.require(
-		String(defend.get("kind", "")) == Order.DEFEND,
+		defend != null and defend.kind() == Order.DEFEND,
 		"premise: the trooper holds a defend of the living room (%s)" % str(defend),
 	)
 
@@ -148,7 +148,7 @@ func _sergeant_takes_over(t: TestContext, squad: Node, sergeant: Node, trooper: 
 		return false
 	var cancel := Order.issue(squad, { "kind": Order.CANCEL, "to": [trooper] })
 	return t.require(
-		String(cancel.get("kind", "")) == Order.CANCEL,
+		cancel != null and cancel.kind() == Order.CANCEL,
 		"premise: the trooper's defend is cancelled: it holds no order (%s)" % str(cancel),
 	)
 
