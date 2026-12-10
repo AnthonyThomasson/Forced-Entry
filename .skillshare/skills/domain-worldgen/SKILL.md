@@ -7,7 +7,7 @@ description: Use when editing scenes/worldgen/ or working on floorplans, room ty
 
 Picks a floorplan and builds and furnishes a house, or a whole downtown district of towers, streets and shells (`district.md`). It owns the *catalogue* (which furniture, arrangements and recipes exist);
 Objects owns the field schema and turns a plain definition dict into a node, so World-Gen never touches an object's fields. A leaf
-apart from Objects' `BuildingWalls` and factories (`WallFactory`, `FloorFactory`, `ObjectFactory`, `DoorFactory`, `DecalFactory`).
+apart from Objects' `BuildingWalls`, `WallFactory.openings_for` (which walls a doorway cuts) and factories (`FloorFactory`, `ObjectFactory`, `DoorFactory`, `DecalFactory`).
 Interfaces: 1 (Main → World Generation, incl. `generate_district`, `house_of`, `district_rooms`, `district_bounds`, `bounds`, `get_doors`, `get_lobbies`, `get_street` and the test reads `get_wear` / `get_clutter` /
 `get_streetlights` / `RoomItems.placed_in` / `DistrictReads` / `DistrictWalkways`), 2 (→ Objects, incl. `DoorFactory`, `DecalFactory`), 30 (the street's `marks`), 11 (`WeightedPick`, the clutter draw). Tests: `tests/worldgen/`.
 

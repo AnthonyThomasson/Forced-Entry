@@ -2,10 +2,10 @@ class_name BuildingWalls extends RefCounted
 ## One building's walls, floors and wear (Objects domain, interface 2). Make one per building, with
 ## the node it stands under, how thick its walls are and their cap's style (`art` (a tiling painter
 ## id), `color`, `art_opts`; empty = a flat gray line), then `add_room` and `add_floor` each room
-## and, once every room stands, `add_wear` it. It holds the rooms itself, so what one room's walls
-## and wear owe another's is its business alone: a stretch two rooms share is one wall, built once
-## by the room added first, and a mark of wear on it lies on that wall. Buildings know nothing of
-## one another.
+## and, once every room and floor stands, `add_wear` it. It holds the rooms itself, so what one
+## room's walls and wear owe another's is its business alone: a stretch two rooms share is one wall,
+## built once by the room added first, and a mark of wear on it lies on that wall. Buildings know
+## nothing of one another.
 
 const WallScript = preload("res://scenes/objects/wall/wall.gd")
 const RoomWear = preload("res://scenes/objects/decals/room_wear.gd")
@@ -70,10 +70,10 @@ func add_floor(
 ## Build the wear of the room `rect`, which `add_room` must have added: its `clusters`, `{ pos,
 ## wall, seed }` each (the cluster's centre; the free stretch of wall it is by as `[a, b]`, its
 ## centre line between two points, or `[]`; the seed of its marks), all in the parent's space. The
-## marks follow the room's floor (an empty definition's with no floor). Add it once every room
-## stands, so it draws over them all. The room's wall and floor get it as their `wear`; a mark on a
-## stretch another room's wall owns lies on that wall (its `neighbour_wear`), for the 3D render to
-## lay. Returns the room's wear node (`RoomWear`).
+## marks follow the room's floor (an empty definition's with no floor). Add it once every room and
+## floor stands, so it draws over them all (a floor added after it gets no wear). The room's wall
+## and floor get it as their `wear`; a mark on a stretch another room's wall owns lies on that wall
+## (its `neighbour_wear`), for the 3D render to lay. Returns the room's wear node (`RoomWear`).
 func add_wear(rect: Rect2, clusters: Array, wear_name: String) -> Node2D:
 	assert(
 		_rooms.any(func(room: Dictionary) -> bool: return room["rect"] == rect),

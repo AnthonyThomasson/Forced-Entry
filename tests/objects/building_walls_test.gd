@@ -96,7 +96,8 @@ func _floors_and_wear(t: TestContext, holder: Node2D) -> void:
 	if not t.require(not built.has(null), "the wear is built"):
 		return
 	if not t.require(
-		site["wear_b"].wall_marks().size() == 2
+		site["wear_a"].wall_marks().size() == 1
+		and site["wear_b"].wall_marks().size() == 2
 		and site["wear_c"].wall_marks().size() == 1
 		and site["wear_d"].wall_marks().size() == 1,
 		"premise: each cluster by a wall marked it",
@@ -129,11 +130,14 @@ func _build_row(holder: Node2D) -> Dictionary:
 	return site
 
 
-## Wear for each room of `site`: `a`'s and `c`'s floors take clusters; `b` has two by its left wall,
-## which `a` owns; `c` one by its left wall, which `b` owns; `d` one by the wall it meets `a` at.
+## Wear for each room of `site`: `a`'s and `c`'s floors take clusters; `a` also has one by its right
+## wall, which it owns and `b` only keeps as a segment; `b` two by its left wall, which `a` owns;
+## `c` one by its left wall, which `b` owns; `d` one by the wall it meets `a` at.
 func _lay_wear(site: Dictionary) -> void:
 	var building: BuildingWalls = site["building"]
-	site["wear_a"] = building.add_wear(site["a_rect"], _inner_clusters(site["a_rect"]), "A Wear")
+	var a_clusters := _inner_clusters(site["a_rect"])
+	a_clusters.append(_by_wall(Vector2(270, 200), Vector2(300, 0), Vector2(300, 400), 6))
+	site["wear_a"] = building.add_wear(site["a_rect"], a_clusters, "A Wear")
 	var by_a: Array = [
 		_by_wall(Vector2(330, 100), Vector2(300, 0), Vector2(300, 400), 2),
 		_by_wall(Vector2(330, 300), Vector2(300, 0), Vector2(300, 400), 3),
@@ -165,6 +169,11 @@ func _check_wear(t: TestContext, holder: Node2D, site: Dictionary) -> void:
 	t.expect_eq(a.neighbour_wear, [wear_b], "marks on a shared stretch lie on its owner, once")
 	t.expect_eq(b.neighbour_wear, [wear_c], "so do the next room's")
 	t.expect_eq(c.neighbour_wear + d.neighbour_wear, [], "none lie on a wall that owns no stretch")
+	t.expect_eq(
+		[_wall_mark_width(wear_b), _wall_mark_width(site["wear_d"])],
+		[THIN, THICK],
+		"a wall mark is as wide as its building's walls are thick",
+	)
 	_expect_kinds(t, wear_a, TILE_ONLY, PLANK_ONLY, "a tiled floor")
 	_expect_kinds(t, wear_c, PLANK_ONLY, TILE_ONLY, "no floor")
 	t.check(holder.get_meta_list().is_empty(), "nothing is left on the parent")
@@ -182,6 +191,12 @@ func _inner_clusters(rect: Rect2) -> Array:
 ## A cluster at `at` by the stretch of wall from `from` to `to`.
 func _by_wall(at: Vector2, from: Vector2, to: Vector2, seed_value: int) -> Dictionary:
 	return { "pos": at, "wall": [from, to], "seed": seed_value }
+
+
+## How far across the wall `wear`'s first wall mark lies, its wall running along y.
+func _wall_mark_width(wear: Node2D) -> float:
+	var marks: Array = wear.get_node(^"WallWear").decals()
+	return (marks[0][1] as Rect2).size.x
 
 
 ## `wear`'s floor marks have some of the kinds `wanted` and none of `unwanted`.

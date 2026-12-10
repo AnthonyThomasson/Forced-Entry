@@ -27,8 +27,8 @@
 	   (doorways stay cut) with no collider, 2D or 3D, and no lintel over a doorway there (`Wall.has_segment`).
 	 - `BuildingWalls.add_floor(rect: Rect2, definition: Dictionary, name, roofed := false) -> Node` — a room's floor (`FloorFactory.spawn`, below), before
 	   or after `add_room`, or with no walls at all.
-	 - `BuildingWalls.add_wear(rect: Rect2, clusters: Array, name) -> Node2D` — a room's wear (one node per room), added once every room stands; a `rect`
-	   no `add_room` added asserts. `clusters`: `{ pos, wall, seed }` each (centre, the free stretch of wall `[a, b]` it is by or `[]`, the
+	 - `BuildingWalls.add_wear(rect: Rect2, clusters: Array, name) -> Node2D` — a room's wear (one node per room), added once every room and floor stands
+	   (a floor added after it gets no wear); a `rect` no `add_room` added asserts. `clusters`: `{ pos, wall, seed }` each (centre, the free stretch of wall `[a, b]` it is by or `[]`, the
 	   seed of its marks, in `parent`'s space). World-Gen places the clusters; Objects decides each one's marks from the room's floor
 	   definition and draws them.
 	   In the 3D render (27) the same marks are decals on the room's surfaces: the room's `Floor` and `Wall` get the node as their `wear`
