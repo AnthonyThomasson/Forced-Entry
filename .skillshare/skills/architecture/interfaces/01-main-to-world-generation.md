@@ -50,7 +50,7 @@
 	 `WorldGenItemConfig.enabled` (the test switch `worldgen.items`). `RoomItems.carry(base, definition, parent, room) -> Array` (SI13, SI14): sets the items a piece's `carries` rows name on it (`PieceCarries`; schema: `domain-objects` (`carries.md`)), `{ room, key, node, on, carried }` each; Testing calls it on a bare piece.
    - Read-only catalogue lookups (Testing places single pieces with them): `WorldGen.object_definition(key)` (for
 	 `ObjectFactory.spawn`), `WorldGen.floor_definition(key)` (for `FloorFactory.spawn`), `WorldGen.door_definition(material, style)` (for `DoorFactory.spawn`),
-	 `WorldGen.wall_style()` (the house wall `style` for `WallFactory.spawn`).
+	 `WorldGen.wall_style()` (the house wall `style` for `BuildingWalls`).
    - `WorldGen.annotate_layout(root, rooms, doors = [])` — for Testing's hand-built arenas: stores the same `rooms` / `openings`
 	 metadata a generated house carries (a doorway declaring a `door` reports `door` true; a door on one room's wall only is the front entrance), so `get_rooms`, `get_openings` and
 	 `NavBuilder` read them unchanged. No other caller writes those keys.

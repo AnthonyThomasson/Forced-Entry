@@ -7,7 +7,7 @@ description: Use when editing scenes/worldgen/ or working on floorplans, room ty
 
 Picks a floorplan and builds and furnishes a house, or a whole downtown district of towers, streets and shells (`district.md`). It owns the *catalogue* (which furniture, arrangements and recipes exist);
 Objects owns the field schema and turns a plain definition dict into a node, so World-Gen never touches an object's fields. A leaf
-apart from the six factories (`WallFactory`, `FloorFactory`, `ObjectFactory`, `WearFactory`, `DoorFactory`, `DecalFactory`) and `RoomWalls` / `WearPlan`.
+apart from Objects' `BuildingWalls` and factories (`WallFactory`, `FloorFactory`, `ObjectFactory`, `DoorFactory`, `DecalFactory`).
 Interfaces: 1 (Main → World Generation, incl. `generate_district`, `house_of`, `district_rooms`, `district_bounds`, `bounds`, `get_doors`, `get_lobbies`, `get_street` and the test reads `get_wear` / `get_clutter` /
 `get_streetlights` / `RoomItems.placed_in` / `DistrictReads` / `DistrictWalkways`), 2 (→ Objects, incl. `DoorFactory`, `DecalFactory`), 30 (the street's `marks`), 11 (`WeightedPick`, the clutter draw). Tests: `tests/worldgen/`.
 
@@ -18,7 +18,7 @@ Interfaces: 1 (Main → World Generation, incl. `generate_district`, `house_of`,
 | `tower_definitions.gd`, `district_*.gd`, `tower_dressing.gd`, `street_lamps.gd`, `world_gen_{district,tower,shell,lot,curb}_config.gd` | The downtown district: six tower plans, the layout, streets, lots, curbside parking (`curbs.md`), loading zones (`loading.md`), walkways, tower dressing, shells and their tuning: `district.md`. |
 | `categories/doors.gd`, `door_rules.gd`, `house_doors.gd`, `world_gen_door_config.gd` | The doors in a house: `doors.md`. |
 | `house_spawner.gd` | Walls, furnishing, floors, a turn (0 to 3 quarter turns), the elevator lobby's stencil, the street ring and lamps (a switch); `_validate` warns with `LayoutRules.check`. |
-| `room_furnisher.gd`, `room_site.gd`, `room_dresser.gd` | Placement of arrangements; `RoomSite` is what each room hands them (the plan's `room`, `wall_thickness`, the doorway boxes `blocked`, `solids` so far, its `furniture` node, `run_seed`); clutter, neon and wear placement. |
+| `room_furnisher.gd`, `room_site.gd`, `room_dresser.gd` | Placement of arrangements; `RoomSite` is what each room hands them (the plan's `room`, the house's `building` (`BuildingWalls`), `wall_thickness`, the doorway boxes `blocked`, `solids` so far, its `furniture` node, `run_seed`); clutter, neon and wear placement. |
 | `categories/*.gd`, `object_definitions.gd`, `arrangement_definitions.gd` | One `<Name>Catalog` per room type holding `OBJECTS`, `ARRANGEMENTS`, `RECIPES`; the two definitions files merge them behind `get_definition` / `get_arrangement` / `get_recipe`. `general.gd` (`GeneralCatalog`) holds shared entries, the `WOOD` / `FABRIC` palettes, `FLOORS`, `WALL`, `CLUTTER`, `STREET`, the `streetlight` / `street_sign` rows, and the pieces two or more categories use. |
 | `room_items.gd`, `world_gen_item_config.gd`, `categories/items.gd`, `categories/home_items.gd` | The small items: `RoomItems` sets a few on the flat tops of a room's furniture (`ItemsCatalog.TOPS` / `TOPS_BY_ART`) and boxes and crates stacked 2-3 high on the floor of a storage room, garage or office (`FLOOR`), through `ObjectFactory.spawn_on`, from its own RNG stream after the furniture and dressing, under a `<Room> Items` node; `WorldGenItemConfig` (`enabled`, `top_chance`, `top_max`, ...). `docs/stacked-items.md` SI9. `RoomItems.carry` sets what an emptied piece carries (`PieceCarries`: shelves' books, boxes and shoes, a crate stack's crates, a pallet and its wrapped boxes, a hotplate's plate and pan: `LooseStockCatalog`, `StockroomCatalog`, `KitchenetteCatalog` `carries` rows), SI13; the stockroom has no `FLOOR` stacks. A home top (desk, counter, workbench: the old props) carries `on_top` rows of the same schema (`HomeItemsCatalog`), SI14. |
 | `world_gen_fill_config.gd`, `world_gen_dress_config.gd`, `world_gen_street_config.gd` | Tuning: fill (`enabled`, `scale`, `attempts`, `max_pieces`), dressing (`near`, `jamb`, clutter and neon and wear chances), the street and its lamps. |
@@ -74,7 +74,7 @@ Interfaces: 1 (Main → World Generation, incl. `generate_district`, `house_of`,
 - Per room after furnishing: **clutter** (`strew`: 0-2 walk-over non-solid `decor` pieces from the recipe's `clutter`
   `[key, weight]` pairs, default `GeneralCatalog.CLUTTER`; no key twice; off solids and doorway boxes), and about every other room
   a **neon tube** along a wall's foot, clear of doorways. Once every room stands, its **wear**: clusters each handed with the free
-  stretch of wall beside it (cut short of doorways by `WorldGenDressConfig.jamb`) to `WearFactory`, which decides and draws the
+  stretch of wall beside it (cut short of doorways by `WorldGenDressConfig.jamb`) to `BuildingWalls.add_wear`, which decides and draws the
   marks after all walls, so a mark on a shared wall draws over both caps.
 - Every room draws from RNGs of its own, `hash([run seed, room key, ...])`, never the shared RNG, so the dressing never shifts a
   seed's furniture layout (`tests/worldgen/seed_reproducible_test.gd`).

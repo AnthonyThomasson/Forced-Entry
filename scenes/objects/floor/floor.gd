@@ -38,7 +38,8 @@ const StreetMarks = preload("res://scenes/objects/decals/street_marks.gd")
 ## and a roofless shell have none.
 @export var roofed: bool = false
 
-## The room's wear node (`WearFactory.spawn` sets it: the room's `RoomWear`, in this floor's frame),
+## The room's wear node (`BuildingWalls.add_wear` sets it: the room's `RoomWear`, in this floor's
+## frame),
 ## whose floor marks the 3D mesh lays on the slab; null for a floor with none.
 var wear: Node2D = null
 ## BloodSurface registration of this floor.

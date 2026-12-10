@@ -1,6 +1,6 @@
 13. **Testing → every domain** (a second composition root, like `main.gd`; the domain is `domain-testing`)
     `scenes/testing/` builds a test's world and drives it through the other interfaces only. Nothing depends on Testing.
-    - **World:** WorldGen (1), or an arena / hand-laid layout from the three factories (2, with `WallFactory.openings_for`), staged by the
+    - **World:** WorldGen (1), or an arena / hand-laid layout from `BuildingWalls` and the object and door factories (2), staged by the
       match builder (23): `MatchBuilder.stage` bakes the world's nav and waits until it is `settled` (9), before any actor enters. Each enters by `MatchBuilder.enter` (bound before the tree).
       `t.world.match_handle` is the staged `MatchHandle` (23) in every world, and the world's `house`, `district`, `rooms`,
       `openings`, `squads` and `player_stack` are read-only getters over it. `TestSetup.declared_match` runs `MatchBuilder.populate`

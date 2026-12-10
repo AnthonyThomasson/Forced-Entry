@@ -82,10 +82,8 @@ func run(t: TestContext) -> void:
 		)
 		floor_node.free()
 
-	var walls := RoomWalls.new()
-	walls.thickness = 12.0
-	walls.style = WorldGen.wall_style()
-	var wall := WallFactory.spawn(Rect2(FAR, Vector2(200, 200)), walls, "Probe wall", t.world)
+	var building := BuildingWalls.new(t.world, 12.0, WorldGen.wall_style())
+	var wall := building.add_room(Rect2(FAR, Vector2(200, 200)), [], "Probe wall")
 	t.expect_eq(
 		wall.get_surface()["material"],
 		"",

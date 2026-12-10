@@ -1,14 +1,15 @@
 extends Node2D
-## One room's wear (Objects domain), built by WearFactory: the damage of a run-down room placed in
-## the world, never in its repeating floor or wall tile, so no mark shows up twice. World-Gen says
-## where wear gathers (a few clusters, each by a wall, a corner or a piece of furniture, seeded);
-## this node decides what each cluster is: 1-3 floor marks round its centre that follow the room's
-## floor (planks break along a plank row, tiles go missing on the tile grid, carpet wears bald,
-## concrete cracks and takes oil) and, for a cluster by a wall, often a mark on that wall's free
-## stretch (peeling plaster, a water stain, a hairline crack, a run of stapled cable). Drawn by two
-## decal layers (decal_layer.gd): the floor marks on the floor's rung (`FloorWear`), the wall marks
-## on the walls' (`WallWear`); built after the house's floors and walls, so each draws over them.
-## One per room, so it is lit like that room's floor. Draw-only. Tuning: ObjectArtWearConfig.
+## One room's wear (Objects domain), built by `BuildingWalls.add_wear`: the damage of a run-down
+## room placed in the world, never in its repeating floor or wall tile, so no mark shows up twice.
+## World-Gen says where wear gathers (a few clusters, each by a wall, a corner or a piece of
+## furniture, seeded); this node decides what each cluster is: 1-3 floor marks round its centre that
+## follow the room's floor (planks break along a plank row, tiles go missing on the tile grid,
+## carpet wears bald, concrete cracks and takes oil) and, for a cluster by a wall, often a mark on
+## that wall's free stretch (peeling plaster, a water stain, a hairline crack, a run of stapled
+## cable). Drawn by two decal layers (decal_layer.gd): the floor marks on the floor's rung
+## (`FloorWear`), the wall marks on the walls' (`WallWear`); built after the house's floors and
+## walls, so each draws over them. One per room, so it is lit like that room's floor. Draw-only.
+## Tuning: ObjectArtWearConfig.
 ##
 ## The 3D render lays the same marks as decals (`wear_mesh.gd`, `wall_wear_mesh.gd`): `floor_marks`
 ## and `wall_marks` say what was decided, in this node's frame (the room's corner, the frame of the
