@@ -109,13 +109,13 @@ func run(t: TestContext) -> void:
 func _back_stack_ready(t: TestContext, squad: Node, stack: Node) -> bool:
 	var back: Dictionary = Entry.BACK
 	if not t.require(
-			not Order.stack_order(
+			Order.stack_order(
 				squad,
 				_actors(t, BACK_IDS),
 				Order.BACK_NORTH,
 				"quiet",
 				false,
-			).is_empty(),
+			) != null,
 			"the squad posts the stack order on the back door (issue)",
 	):
 		return false
@@ -205,13 +205,13 @@ func _step_into_slot(t: TestContext, stack: Node) -> void:
 ## False when one of these never happens.
 func _front_stack_ready(t: TestContext, squad: Node, stack: Node, front_id: String) -> bool:
 	if not t.require(
-			not Order.stack_order(
+			Order.stack_order(
 				squad,
 				_actors(t, FRONT_IDS),
 				FRONT_NORTH,
 				"quiet",
 				false,
-			).is_empty(),
+			) != null,
 			"the squad posts the stack order on the front door (issue)",
 	):
 		return false

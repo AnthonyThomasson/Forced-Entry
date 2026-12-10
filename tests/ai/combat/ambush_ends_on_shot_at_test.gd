@@ -86,7 +86,7 @@ func _take_post(t: TestContext, a: Node) -> Node:
 	await t.seconds(0.5)
 	var order := Order.issue(squad, { "kind": Order.AMBUSH, "to": [a], "pos": CLICK })
 	if not t.require(
-			not order.is_empty(),
+			order != null,
 			"the squad posts the ambush order (issue of kind ambush returned %s)" % str(order),
 	):
 		return null

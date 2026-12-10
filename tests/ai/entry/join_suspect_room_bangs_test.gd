@@ -87,14 +87,14 @@ func _wait_all_in(t: TestContext, w: Dictionary, nodes: Array, squad: Node, door
 ## Checks the lead's claim gave both `members` a join order on the back door, and they asked Von
 ## nothing.
 func _check_joined(t: TestContext, w: Dictionary, members: Array, door: String) -> void:
-	var joins := Follow.raw_joins(t)
-	var to: Array = joins[0]["data"].get("to", []) if not joins.is_empty() else []
+	var joins := Follow.join_events(t)
+	var to: Array = joins[0]["order"].to() if not joins.is_empty() else []
 	t.check(
 		not joins.is_empty()
-			and String(joins[0]["data"].get("opening", "")) == door
+			and joins[0]["order"].opening() == door
 			and members.all(func(m): return to.has(m)),
 		"the lead's claim gave both others a join order on the back door (joins %s)"
-			% str(joins.map(func(e): return e["data"])),
+			% str(joins.map(func(e): return e["order"])),
 	)
 	t.check(
 		members.all(func(m): return FollowWatch.asked(w, m) == 0),

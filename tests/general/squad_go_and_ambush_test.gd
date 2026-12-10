@@ -55,7 +55,7 @@ func run(t: TestContext) -> void:
 		return
 	_check_modes(t, squad)
 	var held := _held_stack(t, squad)
-	if held.is_empty():
+	if held == null:
 		return
 	_check_go(t, squad, held)
 	_check_go_without_holder(t, squad)
@@ -73,21 +73,21 @@ func _check_modes(t: TestContext, squad: Node) -> void:
 		{ "kind": Order.STACK, "to": [t3], "pos": Order.BACK_NORTH, "bang": true },
 	)
 	t.expect_eq(
-		String(stun.get("mode", "")),
+		stun.mode(),
 		"stun",
 		"a part-1 stack request with bang and no mode is a stun stack (mode %s)"
-			% str(stun.get("mode")),
+			% stun.mode(),
 	)
-	t.expect_eq(stun.get("wait_go"), false, "and goes when ready (wait_go false)")
-	t.expect_eq(stun.get("bang"), true, "its bang kept for part 1 (true)")
+	t.expect_eq(stun.wait_go(), false, "and goes when ready (wait_go false)")
+	t.expect_eq(stun.bang(), true, "its bang kept for part 1 (true)")
 	var quiet := Order.issue(
 		squad,
 		{ "kind": Order.STACK, "to": [t3], "pos": Order.BACK_NORTH, "bang": false },
 	)
 	t.expect_eq(
-		String(quiet.get("mode", "")),
+		quiet.mode(),
 		"quiet",
-		"bang false and no mode is a quiet stack (mode %s)" % str(quiet.get("mode")),
+		"bang false and no mode is a quiet stack (mode %s)" % quiet.mode(),
 	)
 	var frag := Order.issue(
 		squad,
@@ -101,16 +101,16 @@ func _check_modes(t: TestContext, squad: Node) -> void:
 		},
 	)
 	t.expect_eq(
-		String(frag.get("mode", "")),
+		frag.mode(),
 		"frag",
-		"a frag stack keeps its mode (mode %s)" % str(frag.get("mode")),
+		"a frag stack keeps its mode (mode %s)" % frag.mode(),
 	)
-	t.expect_eq(frag.get("bang"), true, "with bang true (mode != quiet)")
+	t.expect_eq(frag.bang(), true, "with bang true (mode != quiet)")
 
 
-## A held stun stack at the back door for t1 and t2: the order `squad` posted, {} when it posted
+## A held stun stack at the back door for t1 and t2: the order `squad` posted, null when it posted
 ## none (the test ended).
-func _held_stack(t: TestContext, squad: Node) -> Dictionary:
+func _held_stack(t: TestContext, squad: Node) -> RefCounted:
 	var t1 := t.actor(&"t1")
 	var t2 := t.actor(&"t2")
 	var held := Order.issue(
@@ -124,21 +124,21 @@ func _held_stack(t: TestContext, squad: Node) -> Dictionary:
 			"wait_go": true,
 		},
 	)
-	if not t.require(not held.is_empty(), "the held stack is posted (issue)"):
+	if not t.require(held != null, "the held stack is posted (issue)"):
 		return held
 	t.expect_eq(
-		held.get("wait_go"),
+		held.wait_go(),
 		true,
-		"the held stack carries wait_go true (%s)" % str(held.get("wait_go")),
+		"the held stack carries wait_go true (%s)" % held.wait_go(),
 	)
-	t.expect_eq(String(held.get("mode", "")), "stun", "and its mode, stun")
-	t.expect_eq(String(held.get("opening", "")), BACK, "at the back door")
+	t.expect_eq(held.mode(), "stun", "and its mode, stun")
+	t.expect_eq(held.opening(), BACK, "at the back door")
 	return held
 
 
 ## Go: resolved to the doorway, to the holders of the `held` stack there only, whatever the request
 ## names; the stack orders stay held.
-func _check_go(t: TestContext, squad: Node, held: Dictionary) -> void:
+func _check_go(t: TestContext, squad: Node, held: RefCounted) -> void:
 	var t1 := t.actor(&"t1")
 	var t2 := t.actor(&"t2")
 	var t3 := t.actor(&"t3")
@@ -148,21 +148,22 @@ func _check_go(t: TestContext, squad: Node, held: Dictionary) -> void:
 			% str(squad.resolve({ "kind": "go", "pos": Order.BACK_NORTH })),
 	)
 	var go := Order.issue(squad, { "kind": "go", "to": [t3], "pos": Order.BACK_NORTH })
-	if t.check(not go.is_empty(), "the go is posted (issue returned %s)" % str(go)):
-		t.expect_eq(String(go.get("kind", "")), "go", "as an order of kind go")
-		t.expect_eq(String(go.get("opening", "")), BACK, "naming the back door")
+	if t.check(go != null, "the go is posted (issue returned %s)" % str(go)):
+		t.expect_eq(go.kind(), "go", "as an order of kind go")
+		t.expect_eq(go.opening(), BACK, "naming the back door")
 		t.expect_eq(
-			Order.names(go.get("to", [])),
+			Order.names(go.to()),
 			Order.names([t1, t2]),
 			"to every holder of the held stack there, not the request's t3 (D13)",
 		)
-	var posted := Order.orders(t).filter(func(o): return String(o.get("kind", "")) == "go")
+	var posted := Order.orders(t).filter(func(o): return o.kind() == "go")
 	t.check(posted.size() == 1, "one go order on the bus (%d)" % posted.size())
 	for m in [t1, t2]:
-		var kept: Dictionary = Order.member_view(squad, m).get("order", {})
+		var kept: RefCounted = Order.member_view(squad, m).get("order")
 		t.check(
-			String(kept.get("kind", "")) == Order.STACK
-				and str(kept.get("id", "")) == str(held.get("id", "")),
+			kept != null
+				and kept.kind() == Order.STACK
+				and kept.id() == held.id(),
 			"%s still holds its stack order after the go (latched: released, not replaced) (%s)"
 				% [m.name, str(kept)],
 		)
@@ -172,7 +173,7 @@ func _check_go(t: TestContext, squad: Node, held: Dictionary) -> void:
 ## back door does not count.
 func _check_go_without_holder(t: TestContext, squad: Node) -> void:
 	var none := Order.issue(squad, { "kind": "go", "pos": Vector2(690, 330) })
-	t.check(none.is_empty(), "a go at a doorway with no held stack posts nothing (%s)" % str(none))
+	t.check(none == null, "a go at a doorway with no held stack posts nothing (%s)" % str(none))
 
 
 ## Ambush: the doorway and the room on the click's side of its wall plane; an exterior door's is the
@@ -181,23 +182,23 @@ func _check_ambush(t: TestContext, squad: Node) -> void:
 	var t3 := t.actor(&"t3")
 	var from_living := Order.issue(squad, { "kind": "ambush", "to": [t3], "pos": IN_LIVING })
 	if t.check(
-			not from_living.is_empty(),
+			from_living != null,
 			"an ambush is posted (issue returned %s)" % str(from_living),
 	):
-		t.expect_eq(String(from_living.get("kind", "")), "ambush", "as an order of kind ambush")
+		t.expect_eq(from_living.kind(), "ambush", "as an order of kind ambush")
 		t.expect_eq(
-			String(from_living.get("opening", "")),
+			from_living.opening(),
 			HALL_LIVING,
 			"at the hall / living room doorway",
 		)
 		t.expect_eq(
-			String(from_living.get("room", "")),
+			from_living.room(),
 			"living_room",
 			"from the living room, the side clicked (D17)",
 		)
 		t.check(
-			from_living.get("pos") is Vector2,
-			"with a target point for the markers (pos %s)" % str(from_living.get("pos")),
+			from_living.pos() != Vector2.INF,
+			"with a target point for the markers (pos %s)" % from_living.pos(),
 		)
 	var from_hall: Dictionary = squad.resolve({ "kind": "ambush", "pos": IN_HALL })
 	t.expect_eq(
@@ -236,9 +237,10 @@ func _check_ambush_by_id(t: TestContext, squad: Node) -> void:
 		squad,
 		{ "kind": "ambush", "to": [t3], "opening": HALL_LIVING, "room": "living_room" },
 	)
+	var posted_data := _last_posted(t)
 	var clicked := Order.issue(squad, { "kind": "ambush", "to": [t3], "pos": IN_LIVING })
 	t.check(
-		not posted.is_empty() and _same_order(posted, clicked),
+		posted != null and clicked != null and posted_data == _last_posted(t),
 		"issued by id it posts the click's order (%s, click %s)" % [str(posted), str(clicked)],
 	)
 	var unknown: Dictionary = squad.resolve(
@@ -254,14 +256,13 @@ func _check_ambush_by_id(t: TestContext, squad: Node) -> void:
 	)
 
 
-## Whether orders `a` and `b` are the same order but for their id and frame.
-func _same_order(a: Dictionary, b: Dictionary) -> bool:
-	var x := a.duplicate()
-	var y := b.duplicate()
-	for k in ["id", "frame"]:
-		x.erase(k)
-		y.erase(k)
-	return x == y
+## What the latest `&"order"` event carries but its id and frame: all that two postings of one order
+## share.
+func _last_posted(t: TestContext) -> Dictionary:
+	var data: Dictionary = (t.events_of(&"order").back() as Dictionary).duplicate()
+	data.erase("id")
+	data.erase("frame")
+	return data
 
 
 ## D12: the leader that gave a held order dies before any go; its held orders are released (a go
@@ -281,7 +282,7 @@ func _check_leader_death(t: TestContext, squad: Node) -> void:
 			"wait_go": true,
 		},
 	)
-	if not t.require(not again.is_empty(), "a new held stack replaces the released one (issue)"):
+	if not t.require(again != null, "a new held stack replaces the released one (issue)"):
 		return
 	var before := Order.orders(t).size()
 	me.health.take_damage(1.0e9)
@@ -289,18 +290,18 @@ func _check_leader_death(t: TestContext, squad: Node) -> void:
 		return
 	await t.frames(2)
 	var released := Order.orders(t).slice(before).filter(
-		func(o): return String(o.get("kind", "")) == "go" and o.get("auto") == true,
+		func(o): return o.kind() == "go" and o.auto(),
 	)
 	t.check(
 		released.size() == 1,
 		"the leader's death posts one go with auto true (%s)" % str(
-			Order.orders(t).slice(before).map(func(o): return [o.get("kind"), o.get("auto")]),
+			Order.orders(t).slice(before).map(func(o): return [o.kind(), o.auto()]),
 		),
 	)
 	if not released.is_empty():
 		t.expect_eq(
-			Order.names(released[0].get("to", [])),
+			Order.names(released[0].to()),
 			Order.names([t1, t2]),
 			"to the holders of its held stack",
 		)
-		t.expect_eq(String(released[0].get("opening", "")), BACK, "at the back door")
+		t.expect_eq(released[0].opening(), BACK, "at the back door")

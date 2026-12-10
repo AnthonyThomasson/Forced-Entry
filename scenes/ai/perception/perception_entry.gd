@@ -8,6 +8,7 @@ extends RefCounted
 ## sibling parts.
 
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 
 ## The perception it belongs to.
 var perception: Node
@@ -41,10 +42,10 @@ func mark_cleared(key: String) -> void:
 	perception._memory.remember(
 		&"cleared_room", { "key": key }, perception.tuning.memory.search_ttl, key
 	)
-	var held: Dictionary = perception.orders.current()
-	if String(held.get("kind", "")) == "stack" and String(held.get("into", "")) == key:
+	var held: SquadOrder = perception.orders.current()
+	if held != null and held.kind() == "stack" and held.into() == key:
 		# A stack order ends at its room cleared (LD9), by this NPC or by an ally who radioed it.
-		perception.orders.end(held["id"], "done")
+		perception.orders.end(held.id(), "done")
 
 
 ## Whether room `key` is cleared (see `mark_cleared`).

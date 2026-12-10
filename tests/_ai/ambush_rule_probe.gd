@@ -9,13 +9,13 @@ const Order := preload("res://tests/_ai/order_probe.gd")
 
 ## Post a COMBAT callout of `faction` from `speaker` placing a hostile at `target` (its
 ## `target_pos`, what the ambush rule reads), wait two frames, and return the ambush order it gave
-## rise to, or {}.
+## rise to (a `SquadOrder`), or null.
 static func combat_call(
 	t: TestContext,
 	speaker: Node,
 	faction: StringName,
 	target: Vector2,
-) -> Dictionary:
+) -> RefCounted:
 	var before := Order.ambushes(t).size()
 	EventBus.post(&"callout", {
 		"speaker": speaker, "faction": faction, "position": speaker.global_position,
@@ -24,4 +24,4 @@ static func combat_call(
 	})
 	await t.frames(2)
 	var after := Order.ambushes(t)
-	return after.back() if after.size() > before else {}
+	return after.back() if after.size() > before else null

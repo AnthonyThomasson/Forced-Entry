@@ -6,6 +6,8 @@ extends RefCounted
 ## node, so no reference cycle) for the body, the memory and its sibling parts.
 
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
+const Codec := preload("res://scenes/ai/perception/squad_order_codec.gd")
 
 ## The perception it belongs to.
 var perception: Node
@@ -17,43 +19,38 @@ func _init(npc_perception: Node) -> void:
 	perception = npc_perception
 
 
-## Take one `&"order"` (interface 10, `docs/leadership.md` LD5:
-## `{ id, leader, faction, to, kind, ... }`) when it names this NPC in `to` and comes from its own
-## side: kept as the live order (memory topic `order`, permanent, one per NPC), replacing the one it
-## held; a `cancel` ends the one it holds. An order never lapses on a timer: it ends only when it is
-## done, cancelled or replaced (`end`). A `go` (LD13) replaces nothing: it releases the held stack
-## order the NPC holds at its doorway (`go: true` on the live order, latched: the stack goes once
-## ready, however long before that the go came; `go_mode` the mode it names, the one a held rally
-## goes in, D38), and asks for no new decision. True when the NPC's
-## order changed (the controller then decides at once).
+## Take one `&"order"` (interface 10, `docs/leadership.md` LD5) when it is for this NPC
+## (`Codec.is_for`: its `to` names it, from its own side), decoded here once: kept as the live order
+## (memory topic `order`, permanent, one per NPC), replacing the one it held; a `cancel` ends the
+## one it holds. An order never lapses on a timer: it ends only when it is done, cancelled or
+## replaced (`end`). A `go` (LD13) replaces nothing: the held stack order the NPC holds at its
+## doorway is kept released (`SquadOrder.released`, latched: the stack goes once ready, however
+## long before that the go came; the mode it names is the one a held rally goes in, D38), and asks
+## for no new decision. True when the NPC's order changed (the controller then decides at once).
 func process(data: Dictionary) -> bool:
-	if (not (data.get("to", []) as Array).has(perception._character)
-			or not perception.contacts.hostility.is_ally(data.get("faction", &""))):
+	var ally: Callable = perception.contacts.hostility.is_ally
+	if not Codec.is_for(data, perception._character, ally):
 		return false
-	if String(data.get("kind", "")) == "go":
+	var order := Codec.decode(data)
+	if order.kind() == "go":
 		var live := current()
-		if (String(live.get("kind", "")) == "stack"
-				and String(live.get("opening", "")) == String(data.get("opening", ""))):
-			live = live.duplicate()
-			live["go"] = true
-			if data.has("mode"):
-				live["go_mode"] = String(data["mode"])
-			perception._memory.remember(&"order", live, 0.0, "live")
+		if live != null and live.kind() == "stack" and live.opening() == order.opening():
+			_keep(live.released(order.mode()))
 		return false
-	if String(data.get("kind", "")) == "cancel":
+	if order.kind() == "cancel":
 		var held := current()
-		if held.is_empty():
+		if held == null:
 			return false
-		end(held["id"], "cancelled")
+		end(held.id(), "cancelled")
 		return true
-	perception._memory.remember(&"order", data.duplicate(), 0.0, "live")
+	_keep(order)
 	return true
 
 
-## The live order (`process`), or {} when the NPC holds none.
-func current() -> Dictionary:
-	var held: Dictionary = perception._memory.recall(&"order")
-	return {} if held.is_empty() or held.has("ended") else held
+## The live order (`process`), or null when the NPC holds none.
+func current() -> SquadOrder:
+	var record: Dictionary = perception._memory.recall(&"order")
+	return null if record.is_empty() or record.has("ended") else record["order"]
 
 
 ## The room the stack of the live order is held to enter (LD13, D38): a `stack` order held for its
@@ -62,33 +59,29 @@ func current() -> Dictionary:
 ## otherwise. A member holding one fights on the stack's side of the doorway (D38).
 func held_room() -> String:
 	var live := current()
-	if (String(live.get("kind", "")) != "stack"
-			or not bool(live.get("wait_go", false))
-			or bool(live.get("go", false))):
+	if live == null or live.kind() != "stack" or not live.wait_go() or live.go():
 		return ""
-	var into := String(live.get("into", ""))
-	var join := StackClaim.is_join(live)
+	var into := live.into()
+	var join := live.is_join()
 	# The NPC as its claims under this order describe it (a join's carry no order id, D30).
 	var me := StackClaim.order_terms({
-		"id": "" if join else str(live["id"]), "join": join, "hold": true,
-		"frame": int(live.get("frame", -1)),
+		"id": "" if join else live.id(), "join": join, "hold": true, "frame": live.frame(),
 	})
 	me["id"] = perception._character.get_instance_id()
 	me["into"] = into
-	return into if perception.entry.stack(String(live["opening"]), into).held(me) else ""
+	return into if perception.entry.stack(live.opening(), into).held(me) else ""
 
 
-## End the live order when it is order `id`, for `why` (`done`, `refused`, `cancelled`): kept as
-## ended, so it is no longer the NPC's. One done or refused is the leader's to hear (`take_ended`).
+## End the live order when it is order `id`, for `why` (`done`, `refused`, `cancelled`): its record
+## kept as ended beside it, so it is no longer the NPC's. One done or refused is the leader's to
+## hear (`take_ended`).
 func end(id: Variant, why: String) -> void:
 	var held := current()
-	if held.is_empty() or str(held.get("id", "")) != str(id):
+	if held == null or held.id() != str(id):
 		return
-	var ended := held.duplicate()
-	ended["ended"] = why
-	perception._memory.remember(&"order", ended, 0.0, "live")
+	_keep(held, why)
 	if why != "cancelled":
-		_ended_order = { "id": held["id"], "why": why }
+		_ended_order = { "id": held.id(), "why": why }
 
 
 ## The order that ended done or refused since the last call (`{ id, why }`), or {}: the controller
@@ -104,9 +97,18 @@ func take_ended() -> Dictionary:
 ## and the NPC fights on its own. Footsteps heard and callouts are no contact.
 func end_ambush_on_contact() -> void:
 	var held := current()
-	if String(held.get("kind", "")) != "ambush":
+	if held == null or held.kind() != "ambush":
 		return
 	if (perception.under_fire()
 			or perception.sight.visible_now.keys().any(func(id):
 				return perception.contacts.hostility.is_hostile(id, perception._memory))):
-		end(held["id"], "done")
+		end(held.id(), "done")
+
+
+## Remember `order` as the NPC's order record; `ended` ("" while it is live) is why it ended, kept
+## beside the order, never on it.
+func _keep(order: SquadOrder, ended := "") -> void:
+	var record := { "order": order }
+	if ended != "":
+		record["ended"] = ended
+	perception._memory.remember(&"order", record, 0.0, "live")

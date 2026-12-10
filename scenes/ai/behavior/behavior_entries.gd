@@ -16,6 +16,7 @@ const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 const Orders := preload("res://scenes/ai/behavior/behavior_orders.gd")
 ## What its parts reach: the body, perception, locomotion, combat, watch.
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 ## How far (px of walking) the entry debug view looks ahead along the walk for the next uncleared
 ## doorway.
 const GUARD_PREVIEW_RANGE := 2000.0
@@ -221,11 +222,11 @@ func _other_threshold(path: PackedVector2Array, index: int, reach: float) -> Dic
 ## the doorway, so nobody leaves the way to it to cover a doorway on the way (E15, as for a stack
 ## others claim).
 func _recipients_coming() -> bool:
-	var held: Dictionary = host.perception.orders.current()
-	if str(held.get("id", "")) != str(behavior.task.params.get("order_id", "")):
+	var held: SquadOrder = host.perception.orders.current()
+	if held == null or held.id() != str(behavior.task.params.get("order_id", "")):
 		return false
 	var character: Node = host.character
-	return (held.get("to", []) as Array).any(
+	return held.to().any(
 		func(m):
 			return (is_instance_valid(m) and m != character
 					and not ("health" in m and m.health.is_dead)),

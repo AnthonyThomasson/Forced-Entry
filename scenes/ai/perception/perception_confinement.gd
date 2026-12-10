@@ -12,6 +12,7 @@ extends RefCounted
 ## it holds no owner, only the house rooms it judges by.
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 
 ## The house's rooms (`{ key, type, rect }` dicts, `WorldGen.get_rooms`) the rules judge a point
 ## by.
@@ -28,18 +29,18 @@ var leash := 0.0
 var keep_out := ""
 
 
-## Takes the tick's rules: `territorial` (the preset's territory), `order` (the live order, {} with
-## none; only a `defend_room` one names a room), the leash, `radius` px round `center`
+## Takes the tick's rules: `territorial` (the preset's territory), `order` (the live order, null
+## with none; only a `defend_room` one names a room), the leash, `radius` px round `center`
 ## (`Vector2.INF`: none), and `held_room`, the room its held stack is to enter ("" with none).
 func refresh(
 	territorial: bool,
-	order: Dictionary,
+	order: SquadOrder,
 	center: Vector2,
 	radius: float,
 	held_room := "",
 ) -> void:
 	inside_only = territorial
-	room = String(order.get("room", "")) if String(order.get("kind", "")) == "defend_room" else ""
+	room = order.room() if order != null and order.kind() == "defend_room" else ""
 	leash_center = center
 	leash = radius if center != Vector2.INF else 0.0
 	keep_out = held_room

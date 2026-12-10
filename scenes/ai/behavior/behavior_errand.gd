@@ -13,6 +13,7 @@ const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 const Interact := preload("res://scenes/ai/behavior/primitives/interact.gd")
 ## What its parts reach: the body, perception, locomotion, combat, watch.
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 ## How near (px) a contact out of sight must have been last seen for a walk to check that it is
 ## still there (`_walk_bodies`).
 const WALK_BODY_RANGE := 450.0
@@ -106,8 +107,9 @@ func set_up_walk(delta: float) -> void:
 	host.perception.views.ordered = behavior.orders.ordered_stack()
 	loco.doors.avoid_doors = behavior.entries.keeps_out_of_views()
 	var held_room := _held_room()
+	var held: SquadOrder = host.perception.orders.current()
 	loco.doors.keep_out_of(
-		String(host.perception.orders.current().get("opening", "")) if held_room != "" else "",
+		held.opening() if held_room != "" and held != null else "",
 		held_room,
 	)
 	loco.doors.avoid_entering = leaf.guard.avoid_entering()

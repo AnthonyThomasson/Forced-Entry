@@ -59,7 +59,7 @@ func run(t: TestContext) -> void:
 	t.check(
 		await t.until(cancelled, CANCEL_WITHIN),
 		"the squad cancelled both joins in one order (cancels %s)"
-			% str(Follow.raw_orders(t, Order.CANCEL).map(func(e): return e["data"])),
+			% str(Follow.order_events(t, Order.CANCEL).map(func(e): return e["order"])),
 	)
 
 	var rallied := func() -> bool:
@@ -72,7 +72,7 @@ func run(t: TestContext) -> void:
 		"the new leader's next claim of its own rallied the other NPC (acts %s; joins %s)"
 			% [
 				FollowWatch.acts_of(w, leader),
-				str(Follow.raw_joins(t).map(func(e): return e["data"])),
+				str(Follow.join_events(t).map(func(e): return e["order"])),
 			],
 	)
 
@@ -81,9 +81,9 @@ func run(t: TestContext) -> void:
 ## in on the human's join.
 func _check_never_went_in(t: TestContext, members: Array, died_at: float) -> void:
 	t.check(
-		Follow.raw_orders(t, Order.GO).all(func(e): return float(e["time"]) < died_at),
+		Follow.order_events(t, Order.GO).all(func(e): return float(e["time"]) < died_at),
 		"the squad posted no go once the human was dead (gos %s)"
-			% str(Follow.raw_orders(t, Order.GO).map(func(e): return e["data"])),
+			% str(Follow.order_events(t, Order.GO).map(func(e): return e["order"])),
 	)
 	for m: Node in members:
 		t.check(
@@ -95,17 +95,17 @@ func _check_never_went_in(t: TestContext, members: Array, died_at: float) -> voi
 
 ## The `cancel` orders posted at or after `since` that name every one of `members`.
 func _cancels_since(t: TestContext, since: float, members: Array) -> Array:
-	return Follow.raw_orders(t, Order.CANCEL).filter(func(e): return (
-		float(e["time"]) >= since and members.all(func(m): return e["data"]["to"].has(m))
+	return Follow.order_events(t, Order.CANCEL).filter(func(e): return (
+		float(e["time"]) >= since and members.all(func(m): return e["order"].to().has(m))
 	))
 
 
 ## The joins `leader` issued to `other` at or after `since`, oldest first.
 func _rallies(t: TestContext, leader: Node, other: Node, since: float) -> Array:
-	return Follow.raw_joins(t).filter(func(e): return (
+	return Follow.join_events(t).filter(func(e): return (
 		float(e["time"]) >= since
-			and e["data"].get("leader") == leader
-			and (e["data"].get("to", []) as Array).has(other)
+			and e["order"].leader() == leader
+			and e["order"].to().has(other)
 	))
 
 
@@ -115,8 +115,8 @@ func _rallies(t: TestContext, leader: Node, other: Node, since: float) -> Array:
 ## new leader rallied it is the human's.
 func _join_crossings(t: TestContext, m: Node) -> Array:
 	var rallied_at := INF
-	for e: Dictionary in Follow.raw_joins(t):
-		if e["data"].get("leader") != t.actor(&"me") and (e["data"]["to"] as Array).has(m):
+	for e: Dictionary in Follow.join_events(t):
+		if e["order"].leader() != t.actor(&"me") and e["order"].to().has(m):
 			rallied_at = minf(rallied_at, float(e["time"]))
 	return (Follow.calls_of(t, m).filter(func(e): return (
 		bool(e["data"].get("join", false))

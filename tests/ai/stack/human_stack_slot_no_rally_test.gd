@@ -61,11 +61,11 @@ func run(t: TestContext) -> void:
 		return
 	await t.seconds(AFTER_READY)
 
-	var joins := Follow.raw_joins(t)
+	var joins := Follow.join_events(t)
 	t.check(
 		joins.is_empty(),
 		"the human's slot in the stack it ordered rallies nobody: no join order posted (joins %s)"
-			% str(joins.map(func(e): return e["data"])),
+			% str(joins.map(func(e): return e["order"])),
 	)
 	t.check(
 		Follow.first_call(t, follower, "claim", door) == INF,
@@ -91,7 +91,7 @@ func _leads_with_radio(
 func _ordered_stack_ready(t: TestContext, squad: Node, stack: Node, door: String) -> bool:
 	var stackers: Array = STACKERS.map(func(id): return t.actor(id))
 	if not t.require(
-			not Order.stack_order(squad, stackers, Order.BACK_NORTH, "quiet", false).is_empty(),
+			Order.stack_order(squad, stackers, Order.BACK_NORTH, "quiet", false) != null,
 			"premise: the human orders a and b to stack at the back door (issue)",
 	):
 		return false

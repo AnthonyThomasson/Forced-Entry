@@ -167,7 +167,7 @@ func _check_claims(t: TestContext, npcs: Array) -> void:
 ## "Go into the kitchen"; the squad posts the go, the bang is called and the stack goes in.
 func _hold_then_go(t: TestContext, menu: Node, npcs: Array) -> void:
 	t.expect_eq(
-		Order.orders(t).back().get("wait_go") if not Order.orders(t).is_empty() else null,
+		Order.orders(t).back().wait_go() if not Order.orders(t).is_empty() else null,
 		true,
 		"the stack ordered with Hold for my go ticked is held (wait_go)",
 	)
@@ -201,7 +201,7 @@ func _hold_then_go(t: TestContext, menu: Node, npcs: Array) -> void:
 	await t.frames(1)
 	t.check(not t.world.get_tree().paused, "choosing it closes the menu and unpauses")
 	t.check(
-		Order.orders(t).any(func(o): return String(o.get("kind", "")) == Order.GO),
+		Order.orders(t).any(func(o): return o.kind() == Order.GO),
 		"the squad posted the go (Main wired the go request to Squad.issue)",
 	)
 	t.check(

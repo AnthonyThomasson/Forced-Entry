@@ -50,7 +50,7 @@ func run(t: TestContext) -> void:
 			"bang": false,
 		},
 	)
-	if not t.require(not order.is_empty(), "the squad posts the order (issue)"):
+	if not t.require(order != null, "the squad posts the order (issue)"):
 		return
 	var near_ready := func():
 		return Entry.first_call_time(t, "ready", &"near", Entry.BACK["id"]) < INF

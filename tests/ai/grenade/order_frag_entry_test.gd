@@ -80,11 +80,11 @@ func _stack_claimed(t: TestContext, door: String) -> bool:
 		"frag",
 		false,
 	)
-	if not t.require(not order.is_empty(), "the squad posts the frag stack order (issue)"):
+	if not t.require(order != null, "the squad posts the frag stack order (issue)"):
 		return false
 	t.check(
-		String(order.get("mode", "")) == "frag",
-		"the order's mode is frag (%s)" % str(order.get("mode")),
+		order.mode() == "frag",
+		"the order's mode is frag (%s)" % order.mode(),
 	)
 	var claimed := func():
 		return IDS.all(func(id): return not Order.ordered_claims(t, t.actor(id), door).is_empty())

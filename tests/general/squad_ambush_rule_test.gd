@@ -62,44 +62,44 @@ func run(t: TestContext) -> void:
 		return
 	await t.seconds(0.5)
 	var first := await _first_order(t, squad)
-	if first.is_empty():
+	if first == null:
 		return
 	await _cool_down(t, squad, first)
-	var second := Order.ambushes(t).back() as Dictionary
+	var second := Order.ambushes(t).back() as RefCounted
 	Order.issue(squad, { "kind": Order.CANCEL, "to": [d2] })
 	await _wait_past(t, second)
 	var third := await AmbushRule.combat_call(t, t.actor(&"p"), &"household", OUTSIDE_FRONT)
 	t.check(
-		_is_ambush(third, FRONT_CHAIN) and Order.names(third.get("to", [])) == ["d2", "d3"],
+		_is_ambush(third, FRONT_CHAIN) and Order.names(third.to()) == ["d2", "d3"],
 		"with d1 still holding its order, the new doorway goes to the free d2 and d3, two: no rear "
 			+ "guard kept back at two (%s)" % _describe(third),
 	)
 	t.expect_eq(
-		str(Order.member_view(squad, d1).get("order", {}).get("id", "")),
-		str(second.get("id", "")),
+		_held_id(squad, d1),
+		second.id() if second != null else "",
 		"d1, holding an order, is skipped and keeps it",
 	)
 	var fresh := await _new_leader(t, squad, third)
-	if not fresh.is_empty():
+	if fresh != null:
 		var next := await _refused(t, fresh)
 		await _one_free(t, squad, next)
 
 
 ## The first threat: the doorway its attack comes by, to d1 and d2, d3 kept back as rear guard and
 ## the puppet (no NPC) never named; a call naming the same doorway, or a threat in the leader's own
-## room, orders nothing more. Returns the order ({} when the test ended).
-func _first_order(t: TestContext, squad: Node) -> Dictionary:
+## room, orders nothing more. Returns the order (null when the test ended).
+func _first_order(t: TestContext, squad: Node) -> RefCounted:
 	var first := await AmbushRule.combat_call(t, t.actor(&"p"), &"household", OUTSIDE_FRONT)
 	if not t.require(
 			_is_ambush(first, FRONT_CHAIN),
 			"a threat outside the front door orders the ambush of the hall's doorway into the "
 				+ "living room (%s)" % _describe(first),
 	):
-		return {}
-	t.expect_eq(String(first.get("room", "")), "living_room", "from the leader's room")
-	t.expect_eq(Order.names(first.get("to", [])), ["d1", "d2"], "to the leader and d2")
+		return null
+	t.expect_eq(first.room(), "living_room", "from the leader's room")
+	t.expect_eq(Order.names(first.to()), ["d1", "d2"], "to the leader and d2")
 	t.check(
-		Order.member_view(squad, t.actor(&"d3")).get("order", {}).is_empty()
+		Order.member_view(squad, t.actor(&"d3")).get("order") == null
 			and squad.follows(t.actor(&"d3")),
 		"d3, the last spawned of three, is the rear guard: no order, it follows",
 	)
@@ -109,15 +109,15 @@ func _first_order(t: TestContext, squad: Node) -> Dictionary:
 			t.actor(&"p"),
 			&"household",
 			OUTSIDE_FRONT + Vector2(-40, 20),
-		) == {},
+		) == null,
 		"a second threat by the same doorway orders nothing",
 	)
 	t.check(
-		await AmbushRule.combat_call(t, t.actor(&"p"), &"household", IN_LIVING) == {},
+		await AmbushRule.combat_call(t, t.actor(&"p"), &"household", IN_LIVING) == null,
 		"a threat in the leader's own room orders nothing",
 	)
 	t.check(
-		await AmbushRule.combat_call(t, t.actor(&"p"), &"household", Vector2.INF) == {},
+		await AmbushRule.combat_call(t, t.actor(&"p"), &"household", Vector2.INF) == null,
 		"a call placing nothing orders nothing",
 	)
 	return first
@@ -125,16 +125,16 @@ func _first_order(t: TestContext, squad: Node) -> Dictionary:
 
 ## Within the cool-down a new doorway orders nothing, though two members are free again; past it the
 ## same call orders the new doorway, d3 again the rear guard.
-func _cool_down(t: TestContext, squad: Node, first: Dictionary) -> void:
+func _cool_down(t: TestContext, squad: Node, first: RefCounted) -> void:
 	Order.issue(squad, { "kind": Order.CANCEL, "to": [t.actor(&"d1"), t.actor(&"d2")] })
 	t.check(
-		await AmbushRule.combat_call(t, t.actor(&"p"), &"household", IN_KITCHEN) == {},
+		await AmbushRule.combat_call(t, t.actor(&"p"), &"household", IN_KITCHEN) == null,
 		"within %.0f s of the last ambush ordered a new doorway orders nothing" % REORDER_GAP,
 	)
 	await _wait_past(t, first)
 	var again := await AmbushRule.combat_call(t, t.actor(&"p"), &"household", IN_KITCHEN)
 	t.check(
-		_is_ambush(again, KITCHEN_DOOR) and Order.names(again.get("to", [])) == ["d1", "d2"],
+		_is_ambush(again, KITCHEN_DOOR) and Order.names(again.to()) == ["d1", "d2"],
 		"past the cool-down a threat in the kitchen orders the kitchen's doorway to d1 and d2 (%s)"
 			% _describe(again),
 	)
@@ -142,8 +142,8 @@ func _cool_down(t: TestContext, squad: Node, first: Dictionary) -> void:
 
 ## d1 dies holding its order: the ambushes it gave stand; d2 leads, and the key and the cool-down
 ## start afresh, so the same doorway as the last order, called within its cool-down, is ordered
-## again to the members then free. Returns that order ({} when the test ended).
-func _new_leader(t: TestContext, squad: Node, third: Dictionary) -> Dictionary:
+## again to the members then free. Returns that order (null when the test ended).
+func _new_leader(t: TestContext, squad: Node, third: RefCounted) -> RefCounted:
 	var d1 := t.actor(&"d1")
 	var d2 := t.actor(&"d2")
 	var d3 := t.actor(&"d3")
@@ -151,21 +151,21 @@ func _new_leader(t: TestContext, squad: Node, third: Dictionary) -> Dictionary:
 	d1.health.take_damage(1.0e9)
 	await t.frames(2)
 	if not t.require(d1.health.is_dead and squad.leader() == d2, "d1 dead, d2 leads (premise)"):
-		return {}
+		return null
 	t.check(
 		Order.orders(t).slice(before).is_empty(),
 		"the leader's death posts no order (its ambushes are not cancelled)",
 	)
 	for m in [d2, d3]:
 		t.expect_eq(
-			str(Order.member_view(squad, m).get("order", {}).get("id", "")),
-			str(third.get("id", "")),
+			_held_id(squad, m),
+			third.id() if third != null else "",
 			"%s still holds the ambush the dead leader gave" % m.name,
 		)
 	Order.issue(squad, { "kind": Order.CANCEL, "to": [d2, d3] })
 	var fresh := await AmbushRule.combat_call(t, d2, &"household", OUTSIDE_FRONT)
 	t.check(
-		_is_ambush(fresh, FRONT_CHAIN) and Order.names(fresh.get("to", [])) == ["d2", "d3"],
+		_is_ambush(fresh, FRONT_CHAIN) and Order.names(fresh.to()) == ["d2", "d3"],
 		"the new leader's own call, the same doorway within the cool-down, orders it again (%s)"
 			% _describe(fresh),
 	)
@@ -175,18 +175,18 @@ func _new_leader(t: TestContext, squad: Node, third: Dictionary) -> Dictionary:
 ## d2 and d3 radio the order they hold `refused` (there is no post for them): past the cool-down a
 ## new doorway is ordered to both, members that refused their order holding none for the rule.
 ## Returns that order.
-func _refused(t: TestContext, held: Dictionary) -> Dictionary:
+func _refused(t: TestContext, held: RefCounted) -> RefCounted:
 	await _wait_past(t, held)
 	for id in [&"d2", &"d3"]:
 		var m := t.actor(id)
 		EventBus.post(&"callout", {
 			"speaker": m, "faction": &"household", "position": m.global_position,
 			"status": "", "path": "", "label": "", "target_id": 0, "point": m.global_position,
-			"order_id": held["id"], "order_step": "refused",
+			"order_id": held.id(), "order_step": "refused",
 		})
 	var next := await AmbushRule.combat_call(t, t.actor(&"d2"), &"household", IN_KITCHEN)
 	t.check(
-		_is_ambush(next, KITCHEN_DOOR) and Order.names(next.get("to", [])) == ["d2", "d3"],
+		_is_ambush(next, KITCHEN_DOOR) and Order.names(next.to()) == ["d2", "d3"],
 		"having refused their order, d2 and d3 are ordered the kitchen's doorway (%s)"
 			% _describe(next),
 	)
@@ -195,19 +195,19 @@ func _refused(t: TestContext, held: Dictionary) -> Dictionary:
 
 ## d3's order cancelled, d2 (the leader) still holding `held`: past the cool-down a new doorway
 ## would go to d3 alone, fewer than `MIN_RECIPIENTS`, so nothing is ordered.
-func _one_free(t: TestContext, squad: Node, held: Dictionary) -> void:
+func _one_free(t: TestContext, squad: Node, held: RefCounted) -> void:
 	Order.issue(squad, { "kind": Order.CANCEL, "to": [t.actor(&"d3")] })
 	await _wait_past(t, held)
 	t.check(
-		await AmbushRule.combat_call(t, t.actor(&"d2"), &"household", OUTSIDE_FRONT) == {},
+		await AmbushRule.combat_call(t, t.actor(&"d2"), &"household", OUTSIDE_FRONT) == null,
 		"a new doorway with only d3 free (under %d recipients) orders nothing" % MIN_RECIPIENTS,
 	)
 
 
 ## Wait until `REORDER_GAP` s (and a little) of game time have passed since `order` was posted.
-func _wait_past(t: TestContext, order: Dictionary) -> void:
+func _wait_past(t: TestContext, order: RefCounted) -> void:
 	var gap := int((REORDER_GAP + 0.2) * Engine.physics_ticks_per_second)
-	var due := int(order.get("frame", 0)) + gap
+	var due: int = (order.frame() if order != null else 0) + gap
 	await t.until(
 		func(): return GameClock.frame() >= due,
 		REORDER_GAP + 2.0,
@@ -216,16 +216,19 @@ func _wait_past(t: TestContext, order: Dictionary) -> void:
 
 
 ## Whether `order` is an ambush of doorway `opening`.
-func _is_ambush(order: Dictionary, opening: String) -> bool:
-	return (
-		String(order.get("kind", "")) == Order.AMBUSH
-			and String(order.get("opening", "")) == opening
-	)
+func _is_ambush(order: RefCounted, opening: String) -> bool:
+	return order != null and order.kind() == Order.AMBUSH and order.opening() == opening
+
+
+## The id of the order `squad`'s view shows `member` holding ("" with none).
+func _held_id(squad: Node, member: Node) -> String:
+	var held: RefCounted = Order.member_view(squad, member).get("order")
+	return held.id() if held != null else ""
 
 
 ## `order` in words for a check's message.
-func _describe(order: Dictionary) -> String:
-	if order.is_empty():
+func _describe(order: RefCounted) -> String:
+	if order == null:
 		return "none"
-	var to := str(Order.names(order.get("to", [])))
-	return "%s %s from %s to %s" % [order.get("kind"), order.get("opening"), order.get("room"), to]
+	var to := str(Order.names(order.to()))
+	return "%s %s from %s to %s" % [order.kind(), order.opening(), order.room(), to]

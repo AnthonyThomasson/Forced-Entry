@@ -94,9 +94,8 @@ func run(t: TestContext) -> void:
 
 	var order := Order.issue(squad, { "kind": Order.STACK, "to": [d], "pos": CLICK, "bang": false })
 	if not t.require(
-			String(order.get("opening", "")) == ORDERED and String(order.get("into", "")) == "den",
-			"the order is for the den's doorway, into the den (premise; %s into %s)"
-				% [order.get("opening"), order.get("into")],
+			order != null and order.opening() == ORDERED and order.into() == "den",
+			"the order is for the den's doorway, into the den (premise; %s)" % str(order),
 	):
 		return
 	var through := func(): return Entry.first_call_time(t, "going_in", &"d", ORDERED) < INF

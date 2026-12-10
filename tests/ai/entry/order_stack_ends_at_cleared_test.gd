@@ -45,7 +45,7 @@ func run(t: TestContext) -> void:
 		squad,
 		{ "kind": Order.STACK, "to": [a], "pos": Order.BACK_SOUTH, "bang": false },
 	)
-	if not t.require(not order.is_empty(), "the squad posts the order (issue)"):
+	if not t.require(order != null, "the squad posts the order (issue)"):
 		return
 	if not t.require(
 			await t.until(

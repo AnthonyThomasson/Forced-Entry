@@ -49,7 +49,7 @@ func run(t: TestContext) -> void:
 		t.world.squad(&"household"),
 		{ "kind": Order.AMBUSH, "to": [d], "opening": AmbushMap.DOOR_ID, "room": "living_room" },
 	)
-	if not t.require(not order.is_empty(), "the squad posts the ambush order (%s)" % [order]):
+	if not t.require(order != null, "the squad posts the ambush order (%s)" % [order]):
 		return
 	var posted := func(): return not Order.progress(t, "in_position", d).is_empty()
 	if not t.require(await t.until(posted, 15.0), "the ambusher reaches its post (in_position)"):

@@ -4,7 +4,7 @@
 
 Files: `player_stack.gd` (+ `player_stack_reservation.gd` leaf, `player_stack_step_up.gd` part), `squad.gd` (+ `squad_stacks.gd`, `squad_ambush.gd`, `squad_follow.gd`, `squad_roster.gd`, `attack_door.gd`), the static holders `squad_follow_config.gd` (`SquadFollowConfig`) and `squad_ambush_config.gd` (`SquadAmbushConfig`). The squad is `team-squad.md`.
 
-All of it reuses perception's stack module (`StackClaim`, `ClaimLedger`, `DoorStack`, `StackLayout`, `StackMember`; stale-claim rule in `perception-stack.md`) and three more perception parts, preloaded: `AgentEntry` (the doorway geometry, built with no NPC), `AgentVision.wall_hit` and `HouseRooms`.
+All of it reuses perception's stack module (`StackClaim`, `ClaimLedger`, `DoorStack`, `StackLayout`, `StackMember`; stale-claim rule in `perception-stack.md`) and three more perception parts, preloaded: `AgentEntry` (the doorway geometry, built with no NPC), `AgentVision.wall_hit` and `HouseRooms`. The squad's typed order, `SquadOrder` and its codec (`squad_order.gd`, `squad_order_codec.gd`, interface 21), lives in `perception/` beside them, so the squad's dependency on perception keeps its direction; only the squad issues one.
 
 ## PlayerStack (E16, LD17, LD24)
 

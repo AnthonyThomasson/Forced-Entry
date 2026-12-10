@@ -67,7 +67,7 @@ func run(t: TestContext) -> void:
 	var squad: Node = t.world.squad(&"household")
 	var order := Order.issue(squad, { "kind": Order.AMBUSH, "to": [d], "pos": CLICK })
 	if not t.require(
-			not order.is_empty(),
+			order != null,
 			"the squad posts the ambush order (issue of kind ambush returned %s)" % str(order),
 	):
 		return

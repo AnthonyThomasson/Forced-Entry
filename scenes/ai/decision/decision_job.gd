@@ -39,6 +39,7 @@ const Roster := preload("res://scenes/ai/decision/decision_roster.gd")
 const PrepareSteps := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd")
 ## The planner's count of work, which a priced step is charged by.
 const ThrowSpots := preload("res://scenes/ai/perception/throw_spots.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 
 ## The planner that walks the snapshot, driven by this job (`driven`): the controller reads its
 ## config, signals and debug state through here.
@@ -65,8 +66,8 @@ var _cursor := Cursor.new()
 ## (`hold_walks`), never kept between frames, nor into the walk.
 var _walks: RefCounted
 var _snapshot: Snapshot
-## The id of the order the build started with (-1: none): the refusal step judges that one.
-var _order_seen := -1
+## The id of the order the build started with ("": none): the refusal step judges that one.
+var _order_seen := ""
 ## Whether `advance` is running (`Run`): a synchronous answer from Von must not run it again inside
 ## itself, but asks for another round once this one ends.
 var _run_state := Run.IDLE
@@ -218,7 +219,8 @@ func _run() -> void:
 func _start() -> bool:
 	var read: Dictionary = reads.call()
 	_build = perception.begin_sense(read["goal"], read["activity"], read["engaged"])
-	_order_seen = int(perception.orders.current().get("id", -1))
+	var held: SquadOrder = perception.orders.current()
+	_order_seen = held.id() if held != null else ""
 	_entry = planner.entry_for(perception.quick_facts())
 	_build.step()
 	_stage = Stage.BUILD
@@ -406,12 +408,12 @@ func _complete_build() -> void:
 ## so and dropped, and the walk is the NPC's own: its confinement holds no order's rules from this
 ## tick on, and in the snapshot the walk decides over (`Snapshot.refuse`).
 func _refuse_order() -> void:
-	var held: Dictionary = perception.orders.current()
-	if (held.is_empty()
-			or int(held["id"]) != _order_seen
+	var held: SquadOrder = perception.orders.current()
+	if (held == null
+			or held.id() != _order_seen
 			or not (_snapshot.group("order")["options"] as Array).is_empty()):
 		return
-	perception.orders.end(held["id"], "refused")
+	perception.orders.end(held.id(), "refused")
 	_snapshot.refuse(refresh.call().copy())
 
 

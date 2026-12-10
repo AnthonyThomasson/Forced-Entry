@@ -157,17 +157,17 @@ func _points(capacity: Dictionary) -> Array:
 
 
 ## The squad posted the stack order on doorway `f` into the office. False when it did not.
-func _order_posted(t: TestContext, order: Dictionary, f: Dictionary) -> bool:
+func _order_posted(t: TestContext, order: RefCounted, f: Dictionary) -> bool:
 	if not t.require(
-			not order.is_empty(),
+			order != null,
 			"the squad posts the stack order on %s (issue)" % f["id"],
 	):
 		return false
 	return t.require(
-		String(order.get("opening", "")) == String(f["id"])
-			and String(order.get("into", "")) == "office",
+		order.opening() == String(f["id"])
+			and order.into() == "office",
 		"set-up: the order names %s into the office (it named %s into %s)"
-			% [f["id"], order.get("opening"), order.get("into")],
+			% [f["id"], order.opening(), order.into()],
 	)
 
 
@@ -258,7 +258,7 @@ func _check_extras(
 		squad: Node,
 		seen: Dictionary,
 		capacity: Dictionary,
-		order: Dictionary,
+		order: RefCounted,
 ) -> void:
 	var claimed: Dictionary = seen["claimed"]
 	var drift: Dictionary = seen["drift"]
@@ -272,7 +272,7 @@ func _check_extras(
 	)
 	for id in extras:
 		var mv := Order.member_view(squad, t.actor(id))
-		var held: Dictionary = mv.get("order", {}) if mv.get("order", {}) is Dictionary else {}
+		var held: RefCounted = mv.get("order")
 		t.check(
 			float(drift.get(id, 0.0)) <= STAY_PX,
 			"%s, with no slot, holds where it was (it moved up to %.0f px from %s)"
@@ -284,9 +284,9 @@ func _check_extras(
 				% [id, str(mv.get("step", ""))],
 		)
 		t.check(
-			str(held.get("id", "")) == str(order["id"]),
+			held != null and held.id() == order.id(),
 			"%s still holds the refused order in the squad's view (order %s)"
-				% [id, str(held.get("id", ""))],
+				% [id, str(held)],
 		)
 
 

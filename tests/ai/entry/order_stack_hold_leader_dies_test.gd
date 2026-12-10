@@ -51,7 +51,7 @@ func run(t: TestContext) -> void:
 		"quiet",
 		true,
 	)
-	if not t.require(not order.is_empty(), "the squad posts the held stack order (issue)"):
+	if not t.require(order != null, "the squad posts the held stack order (issue)"):
 		return
 	if not t.require(
 			await t.until(func(): return Order.all_called(t, IDS, "ready", door), 30.0),
@@ -73,7 +73,7 @@ func run(t: TestContext) -> void:
 ## The leader dies; with nobody to say go, the ready stack goes in on its own, after the death.
 func _goes_without_leader(t: TestContext) -> void:
 	var gos := Order.orders(t).filter(
-		func(o): return String(o.get("kind", "")) == Order.GO and o.get("auto") != true,
+		func(o): return o.kind() == Order.GO and not o.auto(),
 	).size()
 	var lead := t.actor(&"lead")
 	lead.health.take_damage(1.0e9)
@@ -95,7 +95,7 @@ func _goes_without_leader(t: TestContext) -> void:
 	)
 	t.expect_eq(
 		Order.orders(t).filter(
-			func(o): return String(o.get("kind", "")) == Order.GO and o.get("auto") != true,
+			func(o): return o.kind() == Order.GO and not o.auto(),
 		).size(),
 		gos,
 		"nobody gave a go",

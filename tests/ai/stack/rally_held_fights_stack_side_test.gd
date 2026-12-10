@@ -100,7 +100,7 @@ func _stack_up(t: TestContext, nodes: Array, squad: Node) -> bool:
 		FollowWatch.tick(w, t, nodes, squad)
 		return members.all(func(m): return Follow.first_call(t, m, "ready", door) < INF)
 	return t.require(
-		await t.until(ready, READY_WITHIN) and not Follow.raw_joins(t).is_empty(),
+		await t.until(ready, READY_WITHIN) and not Follow.join_events(t).is_empty(),
 		"set-up: the human's own claim rallied both NPCs, which stand ready in the stack",
 	)
 
