@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 		func(i: int) -> Node2D: return t.actor(StringName("civ%d" % i)),
 	)
 	# Bound afresh, so each starts from its corner as one just spawned there would.
-	MatchBuilder.bind_civilians(civs, t.world.district, 11)
+	MatchCivilians.populate(t.world.match_handle, 0, 11, civs)
 	for i in SIDES:
 		(civs[i] as Node2D).global_position = graph["nodes"][corners[i]]
 	await _watch(t, graph, civs, corners)

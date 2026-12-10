@@ -35,7 +35,7 @@ func run(t: TestContext) -> void:
 	var mid := t.actor(&"mid")
 	var rim := t.actor(&"rim")
 	# Bound afresh, so each walks from where it is put as one just spawned there would.
-	MatchBuilder.bind_civilians([mid, rim], t.world.district, 11)
+	MatchCivilians.populate(t.world.match_handle, 0, 11, [mid, rim])
 	mid.global_position = lot.get_center()
 	rim.global_position = Vector2(lot.position.x + RIM, lot.get_center().y)
 	for civ: Node2D in [mid, rim]:

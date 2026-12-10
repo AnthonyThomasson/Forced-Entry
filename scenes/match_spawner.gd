@@ -4,33 +4,16 @@ extends RefCounted
 ## house, beside its front entrance (`spawn_invader_team`); each NPC comes into the match by
 ## `MatchBuilder.enter` (placed, handed the house, then added under the match's `World` node) and is
 ## recorded in `combatants` (the spectator camera, the match HUD and the overlays observe that
-## list). Civilians stand on the sidewalks outside (`spawn_civilians`), recorded in
-## `civilians` apart from them. It knows the NPC scenes, the district's and street's reads and the
-## match's nav (`NavWorld.clear_of_furniture`); the placement rules live here so the builder only
-## wires domains.
+## list). It knows the NPC scenes and the match's nav (`NavWorld.clear_of_furniture`); the placement
+## rules live here so the builder only wires domains. The civilians (`MatchCivilians`) share its
+## clearance (`is_clear`), the front door's strip (`front_door`, `in_strip`) and the way in (`add`).
 
 ## The house defender, dropped into one of the generated rooms.
 const DEFENDER_SCENE := preload("res://scenes/ai/npc_defender.tscn")
 ## The house invader, dropped just outside the house. Same AI, different data.
 const INVADER_SCENE := preload("res://scenes/ai/npc_invader.tscn")
-## A civilian: the character and its civilian controller, no AI brain.
-const CIVILIAN_SCENE := preload("res://scenes/ai/civilian/civilian.tscn")
-## Candidate points tried for one civilian (`spawn_civilians`) before no more are placed.
-const CIVILIAN_TRIES := 64
-## How far (px) off a building's body (a tower's podium band and margin, a lone house's margin) and
-## off the sidewalk's edge a civilian's centre keeps where it starts: the character's radius.
-const CIVILIAN_BODY := 14.0
-## The sides and corners of the square a civilian's body fills, in `CIVILIAN_BODY`s from its centre.
-const BODY_RIM := [
-	Vector2(-1, -1),
-	Vector2.UP,
-	Vector2(1, -1),
-	Vector2.LEFT,
-	Vector2.RIGHT,
-	Vector2(-1, 1),
-	Vector2.DOWN,
-	Vector2(1, 1),
-]
+## Minimum clearance (px) from solid furniture a character is dropped with, by default.
+const CLEARANCE := 20.0
 ## Random points tried in a room, after its centre, before `clear_spot` gives up.
 const SPAWN_TRIES := 32
 ## Rings round a group's point (`spawn_invader_team`) tried for a member before it gives up: six
@@ -48,16 +31,11 @@ const DOOR_OUT_OFFSET := 120.0
 var handle: MatchHandle = null
 ## Minimum clearance (px) from solid furniture a character is dropped with (twice that from another
 ## combatant).
-var spawn_clearance: float = 20.0
+var spawn_clearance: float = CLEARANCE
 ## How far outside the house's bounding box (px) invaders are dropped.
 var invader_margin: float = 80.0
 ## Every NPC placed so far, in spawn order.
 var combatants: Array = []
-## Every civilian placed so far, in spawn order.
-var civilians: Array = []
-## Whether a civilian stood at `at` could not walk away from it (`shut_in.call(at)`); an invalid
-## Callable (the default) says so of nowhere.
-var shut_in := Callable()
 
 
 ## Drop defender number `index` at a clear spot (`clear_spot`) in a random room. `rng` is seeded
@@ -129,7 +107,7 @@ func spawn_invader_team(
 	if centre == Vector2.INF:
 		centre = perimeter_point(bounds.grow(invader_margin), rng.randf())
 	var outside := func(p: Vector2) -> bool:
-		return _outdoors(p, rooms, bounds) and not _in_strip(p, door)
+		return _outdoors(p, rooms, bounds) and not in_strip(p, door)
 	for i in count:
 		var taken: Array = []
 		for c in combatants:
@@ -144,93 +122,13 @@ func spawn_invader_team(
 		)
 
 
-## Stand `count` civilians outside at `site` (a district's root or a lone house), each at a
-## candidate point (`_civilian_candidate`) out of the straight strip of the front entrance `door`
-## (`front_door`) and clear (`is_clear`) of solid furniture, of every combatant, of the points
-## `taken` and of each other, and none where `shut_in` says one could not walk away. Fewer when
-## CIVILIAN_TRIES draws find no such point; none where there is no ground outside
-## (`_civilian_ground`).
-func spawn_civilians(
-	site: Node2D,
-	count: int,
-	rng: RandomNumberGenerator,
-	door: Dictionary,
-	taken: Array,
-) -> void:
-	var ground := _civilian_ground(site)
-	if ground.is_empty():
-		GameLog.say("No ground outside for civilians; none placed")
-		return
-	var bodies := _building_bodies(site)
-	var stood: Array = taken.duplicate()
-	for c in combatants:
-		if is_instance_valid(c):
-			stood.append((c as Node2D).global_position)
-	for i in count:
-		var at := Vector2.INF
-		for attempt in CIVILIAN_TRIES:
-			var p := _civilian_candidate(ground, bodies, rng)
-			var free := p != Vector2.INF and not _in_strip(p, door) and is_clear(p, stood)
-			if free and not (shut_in.is_valid() and shut_in.call(p)):
-				at = p
-				break
-		if at == Vector2.INF:
-			GameLog.say("No clear spot outside for civilian %d; %d placed" % [i + 1, i])
-			return
-		stood.append(at)
-		civilians.append(_add(CIVILIAN_SCENE, npc_name("Civilian", i), at))
-
-
-## Where a civilian may start, before the keep-clear rules: a point of the floors `ground`
-## (`_civilian_ground`) drawn from `rng` by their area, or INF when it falls in one of the
-## buildings `bodies` (a district's sidewalk tile runs under its tower) or its body would hang over
-## the sidewalk's edge (`_on_walks`). The one choice of a civilian's spawn point.
-func _civilian_candidate(ground: Array, bodies: Array, rng: RandomNumberGenerator) -> Vector2:
-	var rect: Rect2 = WeightedPick.pick(rng, ground)
-	var p := rect.position + Vector2(rng.randf(), rng.randf()) * rect.size
-	for body: Rect2 in bodies:
-		if body.has_point(p):
-			return Vector2.INF
-	return p if _on_walks(ground, p) else Vector2.INF
-
-
-## Whether the sidewalks `ground` (`_civilian_ground`) hold a civilian centred at `p` to each side
-## and corner of its body (`BODY_RIM`): one starting partly over a kerb is in the road as soon as
-## it bends round another.
-func _on_walks(ground: Array, p: Vector2) -> bool:
-	return BODY_RIM.all(
-		func(way: Vector2) -> bool:
-			var at := p + way * CIVILIAN_BODY
-			return ground.any(func(row: Array) -> bool: return (row[0] as Rect2).has_point(at)),
-	)
-
-
-## The sidewalks civilians may start on at `site` (a district's root or a lone house), as
-## `WeightedPick` rows by their area. Empty with no ground outside (a hand-built house has no
-## street).
-func _civilian_ground(site: Node2D) -> Array:
-	var floors := DistrictReads.get_district_street(site)
-	if floors.is_empty():
-		floors = WorldGen.get_street(site)
-	var walks := floors.filter(func(f: Dictionary) -> bool: return f["kind"] == "sidewalk")
-	var rows: Array = []
-	for piece: Dictionary in walks:
-		rows.append([piece["rect"], (piece["rect"] as Rect2).get_area()])
-	return rows
-
-
-## The rects a civilian's centre keeps out of at `site`: each tower of a district grown by its
-## podium band and margin, else the lone house's rooms' bounds grown by the margin (the wall's
-## face), both by CIVILIAN_BODY.
-func _building_bodies(site: Node2D) -> Array:
-	var out: Array = []
-	var reach := WorldGenTowerConfig.podium_depth + WorldGenTowerConfig.margin + CIVILIAN_BODY
-	for tower: Dictionary in DistrictReads.get_towers(site):
-		out.append((tower["rect"] as Rect2).grow(reach))
-	if out.is_empty():
-		var house := WorldGen.bounds(WorldGen.get_rooms(site))
-		out.append(house.grow(WorldGenTowerConfig.margin + CIVILIAN_BODY))
-	return out
+## The opening of the front entrance among `openings` (`WorldGen.get_openings`: `{ pos, width,
+## front, exit, rooms, outward }`), or `{}` when the house has none.
+static func front_opening(openings: Array) -> Dictionary:
+	for o: Dictionary in openings:
+		if o.get("front", false):
+			return o
+	return {}
 
 
 ## The front entrance `front` (its opening, `{ pos, width, rooms, outward, ... }`) as the team is
@@ -267,7 +165,7 @@ func _beside_front_door(door: Dictionary, rng: RandomNumberGenerator, bounds: Re
 ## The spot nearest `centre` for one more member of a group: `centre` itself, then the points of
 ## rings twice `spawn_clearance` apart round it (about one per twice `spawn_clearance` along each
 ## ring), the first that is `outside` (the team's rule: `_outdoors`, and, given a front entrance,
-## out of its straight strip, `_in_strip`) and clear of furniture and `taken` (`is_clear`). `centre`
+## out of its straight strip, `in_strip`) and clear of furniture and `taken` (`is_clear`). `centre`
 ## when none is.
 func _group_spot(centre: Vector2, taken: Array, outside: Callable) -> Vector2:
 	var step := spawn_clearance * 2.0
@@ -283,7 +181,7 @@ func _group_spot(centre: Vector2, taken: Array, outside: Callable) -> Vector2:
 
 ## Whether `p` stands in the straight strip out of doorway `door` (`front_door`): within half its
 ## width of its centre along the wall. False with no `door`.
-func _in_strip(p: Vector2, door: Dictionary) -> bool:
+static func in_strip(p: Vector2, door: Dictionary) -> bool:
 	if door.is_empty():
 		return false
 	var along := (door["out"] as Vector2).orthogonal()
@@ -321,11 +219,11 @@ func npc_name(base: String, index: int) -> String:
 ## combatant (for the spectator camera + match HUD). `MatchBuilder.arm` gives it its weapon
 ## afterwards.
 func add_npc(scene: PackedScene, node_name: String, pos: Vector2) -> void:
-	combatants.append(_add(scene, node_name, pos))
+	combatants.append(add(scene, node_name, pos))
 
 
 ## Instance `scene` named `node_name` and bring it into the match at `pos` (`MatchBuilder.enter`).
-func _add(scene: PackedScene, node_name: String, pos: Vector2) -> Node:
+func add(scene: PackedScene, node_name: String, pos: Vector2) -> Node:
 	var npc := scene.instantiate() as Node2D
 	npc.name = node_name
 	MatchBuilder.enter(handle, npc, pos)

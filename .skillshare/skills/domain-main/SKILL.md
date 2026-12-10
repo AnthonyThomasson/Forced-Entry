@@ -1,13 +1,13 @@
 ---
 name: domain-main
-description: Use when editing scenes/main.gd, match_builder.gd or match_spawner.gd, or working on match start-up, spawn placement, loadout arming, the endless run or how overlays are toggled.
+description: Use when editing scenes/main.gd, match_builder.gd, match_civilians.gd or match_spawner.gd, or working on match start-up, spawn placement, loadout arming, the endless run or how overlays are toggled.
 ---
 
 # Main: the composition root
 
 Files (all in `scenes/`): `main.gd` + `main.tscn` (UI flow), `match_builder.gd` (`MatchBuilder`, interface 23: spec in, `MatchHandle` out; its `stage` builds the world's `TwinSpace`, 29, registering each domain's twin hook;
-its API is in `architecture`), `match_handle.gd`, `match_human.gd` (`MatchHuman`), `match_spawner.gd` (NPC placement, used only
-by `MatchBuilder`), `squads_spec.gd` (`SquadsSpec`),
+its API is in `architecture`), `match_handle.gd`, `match_human.gd` (`MatchHuman`), `match_civilians.gd` (`MatchCivilians`: the one
+way civilians come in, used by `MatchBuilder` and the Testing world), `match_spawner.gd` (NPC placement, used by those two), `squads_spec.gd` (`SquadsSpec`),
 `main_run.gd` (`MainRun`), `main_endless.gd` (`_endless`), `main_overlays.gd` (`_overlays`). Main and the Testing runner
 (interface 13) are the only code that knows every domain; nothing depends on Main. Main builds no match itself: the Testing
 domain's worlds build through `MatchBuilder` too, so a test measures the match Main plays.
@@ -116,7 +116,7 @@ The API is interface 23; these are the reasons behind it.
 
 ## NPC placement
 
-`placement.md`: `match_spawner.gd`'s clear spots, the invader team beside the front door, and `add_npc`.
+`placement.md`: `match_spawner.gd`'s clear spots, the invader team beside the front door, `add_npc`, and `MatchCivilians`.
 
 ## Tests
 

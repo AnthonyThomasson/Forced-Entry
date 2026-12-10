@@ -36,6 +36,11 @@ var view: PlayerView = null
 var human: MatchHuman = null
 
 
+## What stands under the world and holds the house: the district, or the lone house.
+func site() -> Node2D:
+	return district if district != null else house
+
+
 ## The squad of `faction`, or null when it has none.
 func squad_of(faction: StringName) -> Node:
 	var squad: Variant = squads.get(faction)
