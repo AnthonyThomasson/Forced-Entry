@@ -66,7 +66,7 @@ static func _clutter_definition(key: String, rng: RandomNumberGenerator) -> Dict
 	definition["size"] = (((definition["size"] as Vector2) * rng.randf_range(scale.x, scale.y)
 			/ 2.0).round() * 2.0)
 	definition["art_opts"] = (definition.get("art_opts", {}) as Dictionary).merged(
-		{ "v": rng.randi_range(0, 5) },
+		{ "v": rng.randi_range(0, ObjectPrewarm.DETAIL_VARIANTS - 1) },
 		true,
 	)
 	return definition
