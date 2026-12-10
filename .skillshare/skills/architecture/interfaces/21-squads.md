@@ -23,9 +23,10 @@
       `SquadFollowConfig.still_time`). `SquadFollowConfig` (`ai/team/squad_follow_config.gd`, static holder, all squads; the follow
       distances, `leash`, `leash_break`). The squad lays spots through its `SquadFollow` (`squad_follow.gd`); the controller's
       `npc_reflexes.gd` reads `follows` / `leader()` / the leash, the `follow` primitive `follow_spot`.
-    - **The order, `SquadOrder`** (`scenes/ai/perception/squad_order.gd`, preloaded): made only by the squad, read-only (`to()`
+    - **The order, `SquadOrder`** (`scenes/ai/perception/squad_order.gd`, preloaded): only the squad issues one. It is read-only (`to()`
       too). Reads `id kind leader to frame pos room beyond opening into stack_at mode wait_go go go_mode auto split bang
-      is_join` (claims, leaf params: `StackClaim.is_join`; `leader()` may be freed; unset "", false, -1, `Vector2.INF`, null); `released(mode := "")` -> the holder's new
+      is_join`. Claims and leaf params use `StackClaim.is_join`. `leader()` may be freed. Unset keys read "", false, -1,
+      `Vector2.INF` or null. `released(mode := "")` -> the holder's new
       order after the go. Codec `squad_order_codec.gd`: `encode(fields)` (the read-only `&"order"` data, 10), `is_for(data,
       member, ally)`, `decode(data)` (null for {}). AI and UI read the order (UI duck-typed); the perception decodes it once
       (`orders.current()`, null with none).

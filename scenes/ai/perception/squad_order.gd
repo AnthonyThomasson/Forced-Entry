@@ -1,6 +1,6 @@
 extends RefCounted
 ## AI domain — the squad's order (`docs/leadership.md` LD5): what a leader told its `to` to do, as
-## anyone reads it. Only the squad makes one (`ai/team/squad.gd`), and nobody writes one: it keeps
+## anyone reads it. Only the squad issues one (`ai/team/squad.gd`), and nobody writes one: it keeps
 ## its own read-only copy of the `&"order"` event's keys (interface 10), which this script and its
 ## one encoder and decoder (`squad_order_codec.gd`) alone read. A key an order does not carry reads
 ## as unset: "", false, -1, `Vector2.INF` or null. A go changes no order: its holder takes a new one
