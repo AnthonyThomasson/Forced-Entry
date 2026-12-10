@@ -23,6 +23,8 @@ const MATCH_SPAWNER := preload("res://scenes/match_spawner.gd")
 ## interface 21).
 const SQUAD := preload("res://scenes/ai/team/squad.gd")
 const CIVILIAN_CONTROLLER := preload("res://scenes/ai/civilian/civilian_controller.gd")
+## The hide spots one crowd of civilians shares, so no two of them take one.
+const CIVILIAN_HIDE_SPOTS := preload("res://scenes/ai/civilian/civilian_hide_spots.gd")
 const AGENT_HOSTILITY := preload("res://scenes/ai/perception/agent_hostility.gd")
 ## Faction tags the two NPC scenes carry (authored on the scenes); a human joining a side takes its
 ## tag so that side's NPCs treat them as an ally.
@@ -227,68 +229,30 @@ static func populate(handle: MatchHandle, match_spec: Dictionary) -> MatchHandle
 
 
 ## The one rule civilians' controllers are handed their walk by, for the `site` they stand at (a
-## district's root, or a lone house; null: neither): a district's walkway graph
-## (`DistrictWalkways.of`; any other site has none, and they stand), the rects of its towers' rooms,
-## which they never walk into calmly, the footprints of what is solid on its streets (read once:
-## `NavBuilder.furniture_holes`, and the towers' walls), for a flight the rooms of every tower but
-## the house, the house's rect (a lone house's own rooms' bounds) and the district's, and a seed for
-## each, drawn from `walk_seed`, of its own pace and choices. Nothing for a character whose
-## controller takes no walk.
+## district's root, or a lone house; null: neither): its walking ground (`_walking_ground`), the
+## hide spots they share, and a seed for each, drawn from `walk_seed`, of its own pace and choices.
+## Nothing for a character whose controller takes no walk.
 static func bind_civilians(civilians: Array, site: Node2D, walk_seed: int) -> void:
 	_bind(civilians, _walking_ground(site), walk_seed)
 
 
 ## `bind_civilians` with the walking `ground` already read.
-static func _bind(civilians: Array, ground: Dictionary, walk_seed: int) -> void:
+static func _bind(civilians: Array, ground: CivilianGround, walk_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = walk_seed
+	var spots := CIVILIAN_HIDE_SPOTS.new()
 	for civilian: Node in civilians:
 		var drawn := rng.randi()
 		for child in civilian.get_children():
 			if child.has_method("walk_on"):
-				child.walk_on(ground, drawn)
+				child.walk_on(ground, drawn, spots)
 
 
-## What a civilian of `site` walks (`bind_civilians`):
-## `{ nodes, neighbours, blocks, buildings, lots, solids, rooms, house, bounds }`, empty for null.
-## `lots` are the rects of the district's parking lots (`DistrictReads.get_lots`): on sidewalk they
-## walk round them, never across.
-static func _walking_ground(site: Node2D) -> Dictionary:
-	var ground := DistrictWalkways.of(site)
-	var towers := DistrictReads.get_towers(site)
-	var buildings := towers.map(func(tower: Dictionary) -> Rect2: return tower["rect"])
-	var solids: Array = []
-	if not towers.is_empty():
-		for hole: PackedVector2Array in NavBuilder.furniture_holes(site):
-			var rect := Rect2(hole[0], Vector2.ZERO)
-			for point in hole:
-				rect = rect.expand(point)
-			if not buildings.any(func(body: Rect2) -> bool: return body.encloses(rect)):
-				solids.append(rect)
-	# The walls are no furniture: each tower's, grown by the margin a hole has, is solid too.
-	for tower: Dictionary in towers:
-		var past: float = tower["wall"] * 0.5 + NavBuilder.OBSTACLE_MARGIN
-		solids.append((tower["rect"] as Rect2).grow(past))
-	ground["buildings"] = buildings
-	ground["lots"] = DistrictReads.get_lots(site).map(
-		func(lot: Dictionary) -> Rect2: return lot["rect"],
-	)
-	ground["solids"] = solids
-	var house := WorldGen.house_of(site)
-	var rooms: Array = []
-	for tower: Dictionary in towers:
-		if tower["node"] == house:
-			ground["house"] = tower["rect"]
-		else:
-			rooms.append_array(WorldGen.get_rooms(tower["node"]).map(
-				func(room: Dictionary) -> Rect2: return room["rect"],
-			))
-	# A lone house is the house, though it stands among no towers.
-	if towers.is_empty() and not WorldGen.get_rooms(site).is_empty():
-		ground["house"] = WorldGen.bounds(WorldGen.get_rooms(site))
-	ground["rooms"] = rooms
-	ground["bounds"] = WorldGen.district_bounds(site)
-	return ground
+## What the civilians of `site` walk (`CivilianGround.of`), handed Navigation's footprints of the
+## furniture there and the margin they are grown by.
+static func _walking_ground(site: Node2D) -> CivilianGround:
+	var holes: Array = [] if site == null else NavBuilder.furniture_holes(site)
+	return CivilianGround.of(site, holes, NavBuilder.OBSTACLE_MARGIN)
 
 
 ## The civilians of `match_spec` over the staged match `handle`: its `civilians` count

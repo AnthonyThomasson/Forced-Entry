@@ -4,7 +4,6 @@ extends GameTest
 
 const Indoors := preload("res://tests/_ai/civilian_indoors_probe.gd")
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
-const Spots := preload("res://scenes/ai/civilian/civilian_hide_spots.gd")
 
 
 func describe() -> Dictionary:
@@ -38,11 +37,11 @@ func run(t: TestContext) -> void:
 	if not t.require(await Indoors.pin(t, civ, at, down, 15.0), "it crouches again"):
 		return
 	var brain: Object = TestContext.controller_of(civ, &"walk_on")
-	var ground: Dictionary = brain.get("_flight").get("_ground")
+	var spots: RefCounted = brain.get("_flight").get("_spots")
 	# What a search asks of a spot before it sends a civilian there.
-	t.check(Spots.taken_by_another(ground, 0, at), "its spot is taken")
+	t.check(spots.taken_by_another(0, at), "its spot is taken")
 	var tower := Flight.tower(t, Indoors.BLOCK)
 	var left := func() -> bool: return not tower.has_point(civ.global_position)
 	t.check(await t.until(left, 20.0), "let go, it gets out (at %s)" % civ.global_position.round())
-	var calm := func() -> bool: return not Spots.taken_by_another(ground, 0, at)
+	var calm := func() -> bool: return not spots.taken_by_another(0, at)
 	t.check(await t.until(calm, 5.0), "and lets the spot go")

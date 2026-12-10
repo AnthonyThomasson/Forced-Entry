@@ -22,28 +22,30 @@ static func frame(district: Node2D) -> Transform2D:
 
 ## A walking ground of the nodes `spots`, each in a block of `blocks`, joined by `edges` (pairs of
 ## their indices), with nothing solid.
-static func of(at: Transform2D, spots: Array, blocks: Array, edges: Array) -> Dictionary:
-	var nodes := PackedVector2Array()
-	var neighbours: Array = []
-	for spot: Vector2 in spots:
-		nodes.append(at * spot)
-		neighbours.append(PackedInt32Array())
+static func of(at: Transform2D, spots: Array, blocks: Array, edges: Array) -> CivilianGround:
+	var nodes: Array = spots.map(func(spot: Vector2) -> Vector2: return at * spot)
+	var neighbours: Array = spots.map(func(_spot: Vector2) -> Array: return [])
 	for edge: Array in edges:
 		for k in 2:
-			var mine: PackedInt32Array = neighbours[edge[k]]
-			mine.append(edge[1 - k])
-			neighbours[edge[k]] = mine
-	return {
-		"nodes": nodes, "neighbours": neighbours, "blocks": PackedInt32Array(blocks),
-		"buildings": [], "solids": [],
-	}
+			neighbours[edge[k]].append(edge[1 - k])
+	return graph(nodes, neighbours, blocks)
+
+
+## A walking ground of the walkway graph of `nodes`, `neighbours[i]` the nodes node `i` is joined
+## to and `blocks[i]` its block, with nothing else in it.
+static func graph(nodes: Array, neighbours: Array, blocks: Array) -> CivilianGround:
+	var ground := CivilianGround.new()
+	ground.nodes = PackedVector2Array(nodes)
+	ground.neighbours.assign(neighbours)
+	ground.blocks = PackedInt32Array(blocks)
+	return ground
 
 
 ## Civilian `id` walking `ground` from the world point `from`, its choices drawn from `walk_seed`.
 static func put(
 	t: TestContext,
 	id: StringName,
-	ground: Dictionary,
+	ground: CivilianGround,
 	from: Vector2,
 	walk_seed: int,
 ) -> Node2D:

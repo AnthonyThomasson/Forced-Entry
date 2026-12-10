@@ -10,6 +10,8 @@ extends Node
 const Walk := preload("res://scenes/ai/civilian/civilian_walk.gd")
 ## Its flight from shooting.
 const Flight := preload("res://scenes/ai/civilian/civilian_flight.gd")
+## The hide spots of the civilians bound together.
+const Spots := preload("res://scenes/ai/civilian/civilian_hide_spots.gd")
 ## How far (px) ahead of the body its aim is held, so it keeps looking the way it faces.
 const LOOK_AHEAD := 100.0
 
@@ -26,20 +28,20 @@ func _ready() -> void:
 	EventBus.posted.connect(_on_event)
 
 
-## Walk `ground`: `{ nodes, neighbours, blocks, buildings, lots, solids }`, a walkway graph
-## (`DistrictWalkways.of`), the rects never walked into, the parking lots' rects (walked round,
-## never across) and the footprints of what is solid on the streets; its pace and choices drawn from
-## `walk_seed`. Fleeing, it also reads `{ rooms, house, bounds }` (the rects of the rooms it may
-## hide in, the house's rect and the district's), each empty with none. For
+## Walk `ground`, only reading it: its walkway graph, the rects never walked into, the parking
+## lots' rects (walked round, never across) and the footprints of what is solid on the streets; its
+## pace and choices drawn from `walk_seed`. Fleeing, it also reads the rects of the rooms it may
+## hide in, the house's rect and the district's. `spots` are the hide spots of the civilians bound
+## to this ground together, who so never take one spot; none: its own. For
 ## `MatchBuilder.bind_civilians`.
-func walk_on(ground: Dictionary, walk_seed: int) -> void:
+func walk_on(ground: CivilianGround, walk_seed: int, spots: Spots = null) -> void:
 	_walk.setup(ground, walk_seed)
-	_flight.setup(ground)
+	_flight.setup(ground, spots if spots != null else Spots.new())
 
 
 ## Whether one standing at `at` on `ground` (see `walk_on`) is shut in between what is solid. For
 ## `MatchBuilder`, which places none there.
-static func shut_in(ground: Dictionary, at: Vector2) -> bool:
+static func shut_in(ground: CivilianGround, at: Vector2) -> bool:
 	var walk := Walk.new()
 	walk.setup(ground, 0)
 	return walk.shut_in(at)

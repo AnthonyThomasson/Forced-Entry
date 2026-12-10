@@ -1,13 +1,10 @@
 extends RefCounted
 ## AI domain: the places of a district a fleeing civilian may try to hide (docs/civilians.md):
 ## points along its sidewalks, on the line and toward the block, and points in the rooms of every
-## tower but the house. Made once for a walking ground (`civilian_controller.gd` `walk_on`) and
-## kept in it, with the spots civilians have taken.
+## tower but the house; and the spots civilians have taken. One for all the civilians bound to one
+## ground together (`civilian_controller.gd` `walk_on`), so that no two take one spot. It only
+## reads the ground.
 
-## Where the ground keeps them: `{ at: PackedVector2Array, rooms: Array }`, `rooms[i]` the room
-## rect spot `i` must stay in (`Rect2()` outdoors), and the spots taken (instance id -> point).
-const KEY := "hide_spots"
-const TAKEN := "hide_taken"
 ## How far (px) in from a sidewalk's line, toward its block, the second row of spots stands, and
 ## in from a room's corners its spots do.
 const INWARD := 28.0
@@ -16,48 +13,55 @@ const ROOM_STEP := 110.0
 ## Two civilians keep spots at least this far (px) apart.
 const APART := 22.0
 
+## The spots, made on the first ask: `{ at: PackedVector2Array, rooms: Array }`, `rooms[i]` the
+## room rect spot `i` must stay in (`Rect2()` outdoors).
+var _made := {}
+## The spots taken (instance id -> point).
+var _taken := {}
 
-## The spots of `ground`, made on the first ask.
-static func of(ground: Dictionary) -> Dictionary:
-	if not ground.has(KEY):
+
+## The spots of `ground`, the one its civilians walk, made on the first ask.
+func of(ground: CivilianGround) -> Dictionary:
+	if _made.is_empty():
 		var at := PackedVector2Array()
 		var rooms: Array = []
 		_along_sidewalks(ground, at, rooms)
-		for room: Rect2 in ground.get("rooms", []):
+		for room: Rect2 in ground.rooms:
 			_in_room(room, at, rooms)
-		ground[KEY] = { "at": at, "rooms": rooms }
-	return ground[KEY]
+		_made = { "at": at, "rooms": rooms }
+	return _made
 
 
 ## Take `spot` for civilian `id`, letting go of any it held.
-static func take(ground: Dictionary, id: int, spot: Vector2) -> void:
-	var taken: Dictionary = ground.get(TAKEN, {})
-	taken[id] = spot
-	ground[TAKEN] = taken
+func take(id: int, spot: Vector2) -> void:
+	_taken[id] = spot
 
 
 ## Civilian `id` holds no spot any more.
-static func release(ground: Dictionary, id: int) -> void:
-	(ground.get(TAKEN, {}) as Dictionary).erase(id)
+func release(id: int) -> void:
+	_taken.erase(id)
 
 
 ## Whether another civilian than `id` holds a spot at `spot`.
-static func taken_by_another(ground: Dictionary, id: int, spot: Vector2) -> bool:
-	var taken: Dictionary = ground.get(TAKEN, {})
-	for other: int in taken:
-		if other != id and spot.distance_squared_to(taken[other]) < APART * APART:
+func taken_by_another(id: int, spot: Vector2) -> bool:
+	for other: int in _taken:
+		if other != id and spot.distance_squared_to(_taken[other]) < APART * APART:
 			return true
 	return false
 
 
 ## The spots along every sidewalk edge of `ground`'s walkway graph.
-static func _along_sidewalks(ground: Dictionary, at: PackedVector2Array, rooms: Array) -> void:
-	var nodes: PackedVector2Array = ground.get("nodes", PackedVector2Array())
-	var buildings: Array = ground.get("buildings", [])
-	var blocks: PackedInt32Array = ground.get("blocks", PackedInt32Array())
+static func _along_sidewalks(
+	ground: CivilianGround,
+	at: PackedVector2Array,
+	rooms: Array,
+) -> void:
+	var nodes := ground.nodes
+	var buildings := ground.buildings
+	var blocks := ground.blocks
 	var centres := _centres(nodes, blocks)
 	for a in nodes.size():
-		for b: int in ground["neighbours"][a]:
+		for b: int in ground.neighbours[a]:
 			if a > b or blocks[a] != blocks[b]:
 				continue
 			var inward := nodes[a].direction_to(nodes[b]).orthogonal()

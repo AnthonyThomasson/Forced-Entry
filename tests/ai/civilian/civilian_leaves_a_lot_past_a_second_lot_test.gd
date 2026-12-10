@@ -3,6 +3,7 @@ extends GameTest
 ## by a way that runs on into a second lot: that is a lot to cross, and the nearest edge it does
 ## not cross one to is taken instead.
 
+const Ground := preload("res://tests/_ai/civilian_ground_probe.gd")
 ## The block's ring, a square a civilian walks round.
 const SIDE := 1000.0
 ## Where it stands: on the first lot, the top edge nearest (200 px) with a second lot between.
@@ -30,14 +31,9 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var nodes := PackedVector2Array(
-		[Vector2.ZERO, Vector2(SIDE, 0), Vector2(SIDE, SIDE), Vector2(0, SIDE)],
-	)
-	var ground := {
-		"nodes": nodes, "neighbours": [[1, 3], [0, 2], [1, 3], [2, 0]],
-		"blocks": PackedInt32Array([0, 0, 0, 0]), "buildings": [], "lots": [FIRST, SECOND],
-		"solids": [],
-	}
+	var nodes := [Vector2.ZERO, Vector2(SIDE, 0), Vector2(SIDE, SIDE), Vector2(0, SIDE)]
+	var ground := Ground.graph(nodes, [[1, 3], [0, 2], [1, 3], [2, 0]], [0, 0, 0, 0])
+	ground.lots.assign([FIRST, SECOND])
 	var civ: Node2D = t.actor(&"civ")
 	t.controller(&"civ", &"walk_on").walk_on(ground, 1)
 	civ.global_position = AT

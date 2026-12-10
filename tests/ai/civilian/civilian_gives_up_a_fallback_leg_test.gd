@@ -3,6 +3,7 @@ extends GameTest
 ## across a lot; held up on that way (here a wall of the arena) it gives up, works out a way
 ## afresh and moves on to another edge rather than butting the same wall.
 
+const Ground := preload("res://tests/_ai/civilian_ground_probe.gd")
 ## The block's ring, a square a civilian walks round, and a lot between it and each edge.
 const SIDE := 600.0
 const AT := Vector2(300, 285)
@@ -37,13 +38,9 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var nodes := PackedVector2Array(
-		[Vector2.ZERO, Vector2(SIDE, 0), Vector2(SIDE, SIDE), Vector2(0, SIDE)],
-	)
-	var ground := {
-		"nodes": nodes, "neighbours": [[1, 3], [0, 2], [1, 3], [2, 0]],
-		"blocks": PackedInt32Array([0, 0, 0, 0]), "buildings": [], "lots": LOTS, "solids": [],
-	}
+	var nodes := [Vector2.ZERO, Vector2(SIDE, 0), Vector2(SIDE, SIDE), Vector2(0, SIDE)]
+	var ground := Ground.graph(nodes, [[1, 3], [0, 2], [1, 3], [2, 0]], [0, 0, 0, 0])
+	ground.lots.assign(LOTS)
 	var civ: Node2D = t.actor(&"civ")
 	t.controller(&"civ", &"walk_on").walk_on(ground, 1)
 	civ.global_position = AT

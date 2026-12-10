@@ -8,8 +8,7 @@
    - `WorldGen.generate_district(seed, force_plan, front_entrance_world, parent) -> Node2D` — a downtown district: a 3 x 3 grid of blocks, a **tower** in each, some with a **parking lot**,
 	 streets, and a ring of 16 roofless **shells**. The centre tower is the **house**: `force_plan` (any house or tower plan, else a
 	 tower plan by the seed), its front door on `front_entrance_world`. One seed reproduces the whole district. The root (a `Node2D`
-	 `District` at the origin, so every position is world space) carries the metas `house`, `towers`, `rooms`, `streets`, `shells`,
-	 `streetlights`, `clutter`, `walkways`, `lots`, `bays` and `lot_lamps`. `MatchBuilder.stage` generates one when the spec names no `house`.
+	 `District` at the origin, so every position is world space) carries the metas the reads below use. `MatchBuilder.stage` generates one when the spec names no `house`.
    - District reads: `WorldGen.house_of(district) -> Node2D` (the house node, on which `get_rooms`, `get_openings`, `get_doors` and
 	 `get_lobbies` read as for a lone house; null for no district), `district_rooms(district) -> Array` (every tower's rooms in world
 	 space, the house's keys plain and a neighbour's `<block>:<key>`, block 0 to 8, so no two clash) and `district_bounds(district) ->
@@ -20,12 +19,16 @@
 	 lamps and clutter).
    - Parking reads: `DistrictReads.get_bays` (lots', curbs', zones') / `get_lots` / `get_lot_lamps` (the lit lots' posts, apart from `streetlights`), a record each, in world
 	 space, empty for no district or with the feature off. Their records (angles, corners, slants): `domain-worldgen` (`lots.md`, `curbs.md`).
-   - `DistrictWalkways.of(district) -> Dictionary` — a district's walkway graph, for walking (a copy):
+   - `DistrictWalkways.of(district) -> Dictionary` — a district's walkway graph (a copy):
 	 `{ nodes, neighbours, blocks }`, `nodes` a `PackedVector2Array` of world-space waypoints, `neighbours` an `Array` parallel to it
 	 of `PackedInt32Array`s, the nodes a straight walk away (listed from both ends), `blocks` each node's block. Corner nodes mid-sidewalk round every block,
 	 edges along the sidewalks and over each inner-road crossing (not the outer ring roads); none enters a tower, the
 	 house included, or leaves the sidewalk outside a crossing. Clutter is not routed round. Empty for no district.
 	 `DistrictWalkways.nearest(graph, point) -> int` — its node nearest `point` in a straight line, -1 for none.
+   - `CivilianGround.of(site, holes, margin) -> CivilianGround` — what the civilians of `site` (district root, lone house, hand-built
+	 layout or null) walk and flee over, in world space, only read after: `nodes`, `neighbours`, `blocks` (the walkway graph),
+	 `buildings`, `lots`, `solids`, `rooms`, `house`, `bounds` (`civilian_ground.gd`). The caller passes
+	 `NavBuilder.furniture_holes(site)` and `NavBuilder.OBSTACLE_MARGIN`.
    - `WorldGen.get_rooms(house) -> Array` — `{ key, type, rect }` dicts (world-space `rect`), from the house's `rooms` metadata.
    - `WorldGen.get_openings(house) -> Array` — `{ pos, width, front, exit, rooms, outward, door }` dicts, from its `openings` metadata:
 	 `rooms` = keys of the rooms the doorway joins, `outward` parallel to `rooms` (each the unit normal out of that room through the
@@ -55,7 +58,6 @@
 	 metadata a generated house carries (a doorway declaring a `door` reports `door` true; a door on one room's wall only is the front entrance), so `get_rooms`, `get_openings` and
 	 `NavBuilder` read them unchanged. No other caller writes those keys.
 
-   `MatchBuilder` (23) generates a district (else stages the spec's house) with its front entrance where the spec puts it, fixes draw
-   order and builds the nav map over every tower and street (9). Its `match_spawner.gd` places defenders and the invader team through the house's `get_rooms` / `get_openings`
-   only (a neighbour tower is outside for the AI) (rules: `domain-main` (`placement.md`)), civilians on `get_district_street`'s sidewalks off `get_towers`' rects (walkways: `domain-ai` (`civilian.md`)), and hands every NPC the house's `get_openings` (tactical entry) and an invader the
-   front entrance.
+   `MatchBuilder` (23) generates a district (else stages the spec's house), builds the nav map over every tower and street (9) and
+   places everyone through these reads (`domain-main` (`placement.md`)): NPCs by the house's rooms and openings only (a neighbour
+   tower is outside for the AI).
