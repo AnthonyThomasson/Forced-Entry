@@ -84,13 +84,13 @@ func setup_marks(
 
 
 ## How wide a lane glyph is on a road `across` px wide: one lane less its margin
-## (`SharedTextures` warms the glyph at this width).
+## (`ObjectPrewarm` warms the glyph at this width).
 static func lane_width(across: float) -> float:
 	return across * 0.5 - ObjectArtStreetConfig.glyph_lane_margin
 
 
 ## The footprint (px, as it lies) of the word `text` painted reading along `facing`
-## (`SharedTextures` warms it so).
+## (`ObjectPrewarm` warms it so).
 static func word_foot(text: String, facing: Vector2) -> Vector2:
 	var size := RoadText.size_of(text)
 	return size if facing.x != 0.0 else Vector2(size.y, size.x)
