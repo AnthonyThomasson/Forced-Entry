@@ -166,10 +166,9 @@ func _turning() -> void:
 ## The viewer walks `FRAMES` * 2 frames with the slice cut so that a job is `LONG_TICKS` ticks: the
 ## cone is at most twice the ticks less one frames old (`OLDEST_LONG` for six), never older.
 func _long_job() -> void:
-	var slice := VisionSliceConfig.slice_units
-	var price := VisionSliceConfig.cost_shape
-	VisionSliceConfig.slice_units = LONG_SLICE
-	VisionSliceConfig.cost_shape = LONG_SLICE
+	var since := StaticLedger.mark()
+	StaticLedger.override(VisionSliceConfig, &"slice_units", LONG_SLICE)
+	StaticLedger.override(VisionSliceConfig, &"cost_shape", LONG_SLICE)
 	if not await _settled():
 		return
 	_checker.age.max_age = 0
@@ -186,8 +185,7 @@ func _long_job() -> void:
 		if _view.rebuilds() > published:
 			longest = maxi(longest, frame - start_frame + 1)
 			published = _view.rebuilds()
-	VisionSliceConfig.slice_units = slice
-	VisionSliceConfig.cost_shape = price
+	StaticLedger.put_back(since)
 	_t.check(
 		longest == LONG_TICKS,
 		"premise: a job takes %d ticks here (the longest was %d)" % [LONG_TICKS, longest],

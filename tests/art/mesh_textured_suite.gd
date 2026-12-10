@@ -76,12 +76,10 @@ func test_a_cutout_node_has_a_material_of_its_own_that_draws_no_clear_texel() ->
 
 
 func test_the_rect_is_px_in_and_units_out_per_instance() -> void:
-	var unit := RenderConfig.unit
-	RenderConfig.unit = 0.5
+	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var texture := _texture()
 	var a := MeshNodes.textured(_box(), texture, Rect2(-20, -10, 40, 20))
 	var b := MeshNodes.textured(_box(), texture, Rect2(0, 0, 8, 8))
-	RenderConfig.unit = unit
 	assert_object(a.material_override).is_same(b.material_override)
 	assert_object(a.get_instance_shader_parameter(&"uv_rect")).is_equal(Vector4(-10, -5, 20, 10))
 	assert_object(b.get_instance_shader_parameter(&"uv_rect")).is_equal(Vector4(0, 0, 4, 4))
@@ -151,11 +149,9 @@ func test_a_tuning_change_reaches_a_live_textured_material() -> void:
 	var texture := _texture()
 	var node := MeshNodes.textured(_box(), texture, Rect2(0, 0, 8, 8))
 	var material := node.material_override as ShaderMaterial
-	var dim := MeshKitConfig.textured_side_dim
-	MeshKitConfig.textured_side_dim = 0.5
+	StaticLedger.override(MeshKitConfig, &"textured_side_dim", 0.5)
 	ToonMaterial.refresh_all()
 	var read: float = material.get_shader_parameter(&"side_dim")
-	MeshKitConfig.textured_side_dim = dim
 	assert_float(read).is_equal_approx(0.5, 0.0001)
 	node.free()
 

@@ -23,7 +23,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var service: Node = Sound
-	service.set("focus", null)
+	StaticLedger.override(service, &"focus", null)
 	await t.seconds(2.0)
 	var before = service.get_meta(&"bus_writes")
 	if not t.require(before != null, "the audio service counts its muffle bus writes"):
@@ -32,7 +32,7 @@ func run(t: TestContext) -> void:
 	t.check(service.get_meta(&"bus_writes") == before, "open ears write nothing to the audio bus")
 
 	var human := t.actor(&"human")
-	service.set("focus", human)
+	StaticLedger.override(service, &"focus", human)
 	Probe.stun(human, 0.0, 0.4)
 	await t.frames(6)
 	var muffled_writes: int = service.get_meta(&"bus_writes")
@@ -50,4 +50,3 @@ func run(t: TestContext) -> void:
 		service.get_meta(&"bus_writes") == before,
 		"open ears are quiet again after the release",
 	)
-	service.set("focus", null)

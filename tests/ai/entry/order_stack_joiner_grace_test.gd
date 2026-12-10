@@ -142,7 +142,7 @@ func _point_holds(t: TestContext, door: Dictionary, point_ready: float) -> bool:
 func _joiner_claims(t: TestContext, door: Dictionary) -> bool:
 	t.actor(&"far").movement.speed = WALK_SPEED
 	# Von answers now: the joiner takes the quiet ENTER on the back door.
-	DecisionStub.fail = false
+	StaticLedger.override(DecisionStub, &"fail", false)
 	var joiner_claimed := func():
 		return Entry.first_call_time(t, "claim", &"joiner", door["id"]) < INF
 	if not t.require(

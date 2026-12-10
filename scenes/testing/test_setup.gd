@@ -224,7 +224,8 @@ func switch(name: StringName, on: bool) -> TestSetup:
 
 
 ## Override a `static var` on a config holder (e.g. `PhysicsImpactConfig`, "impulse") for this
-## test; the original value is restored afterwards.
+## test; the original value is restored afterwards. Configure-time data: a test changes one mid-run
+## with `StaticLedger.override`.
 func set_static(script: Script, prop: StringName, value: Variant) -> TestSetup:
 	statics.append([script, prop, value])
 	return self

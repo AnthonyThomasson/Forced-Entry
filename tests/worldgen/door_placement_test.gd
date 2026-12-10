@@ -179,9 +179,10 @@ func _check_same_furniture(t: TestContext) -> void:
 		for house_seed in range(1, LAYOUT_SEEDS + 1):
 			var where := "%s seed %d" % [plan_key, house_seed]
 			var with := Houses.generated(t, plan_key, house_seed)
-			WorldGenDoorConfig.enabled = false
+			var since := StaticLedger.mark()
+			StaticLedger.override(WorldGenDoorConfig, &"enabled", false)
 			var without := Houses.generated(t, plan_key, house_seed)
-			WorldGenDoorConfig.enabled = true
+			StaticLedger.put_back(since)
 			var furniture := Houses.furnishing(with)
 			t.check(not WorldGen.get_doors(with).is_empty(), "%s: built with doors" % where)
 			t.check(WorldGen.get_doors(without).is_empty(),

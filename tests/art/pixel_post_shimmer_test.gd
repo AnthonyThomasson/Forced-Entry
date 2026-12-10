@@ -52,9 +52,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(PixelPostConfig, &"supersample", PixelPostConfig.supersample)
-	s.set_static(PixelPostConfig, &"turn_supersample", PixelPostConfig.turn_supersample)
-	s.set_static(PixelPostConfig, &"silhouette_px", PixelPostConfig.silhouette_px)
 	s.von_script([])
 
 
@@ -103,9 +100,9 @@ func run(t: TestContext) -> void:
 ## in 2 of 4 loaded runs, in script code resumed from `frame_post_draw`), and the code resumed
 ## there only reads the picture back (a native call); the sampling waits until the turn is done.
 func _turn(t: TestContext, key: String, variant: Dictionary, zoom: int) -> Dictionary:
-	PixelPostConfig.supersample = variant["supersample"]
-	PixelPostConfig.turn_supersample = variant["supersample"]
-	PixelPostConfig.silhouette_px = variant["silhouette_px"]
+	StaticLedger.override(PixelPostConfig, &"supersample", variant["supersample"])
+	StaticLedger.override(PixelPostConfig, &"turn_supersample", variant["supersample"])
+	StaticLedger.override(PixelPostConfig, &"silhouette_px", variant["silhouette_px"])
 	var window := SubViewport.new()
 	window.size = SIZE
 	window.render_target_update_mode = SubViewport.UPDATE_ALWAYS

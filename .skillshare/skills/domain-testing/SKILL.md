@@ -125,6 +125,7 @@ Write the `GameTest` that proves the behaviour first; if a pure function beneath
 fast edge-case checks, add a suite: `tests/<domain>/<name>_suite.gd`, `extends UnitSuite` (`scenes/testing/unit_suite.gd`,
 a `GdUnitTestSuite`), `test_*` functions with gdUnit's asserts. The example is `tests/general/weighted_pick_suite.gd`.
 
+- Its own `before_test` / `after_test` call `super`'s (the `StaticLedger`, the log gate).
 - Its expected values obey the no-tautology rules above; a premise (an rng at state 0 rolls 0.0) is checked first.
 - The log gate holds per case. It runs in shard 0 (`runner-flags.md`); `--changed` runs its domain.
 - Name it `*_suite.gd`, never `*_test.gd` (the catalog's), and keep it out of the helper folders (`tests/_*`).
@@ -157,8 +158,8 @@ Each file holds that topic's probes and gotchas.
 `s.switch(name, on)` flips a row of `test_switches.gd`'s table, which maps a name to existing knobs: `actor` props on a
 child of every actor (`controller: true` reaches the NPC's controller, a prop an indexed path `tuning:<topic>:<name>`),
 `world` props at a world path, `static` vars, or `[Script, prop, off_value]` for a non-bool knob. The file lists the
-switches; a row's `default` applies when a test names no value (`vision.enabled`: off). Statics are restored after every test (`TestWorld.restore`); a test changes one with `set_static`, never by
-assigning a config holder. To add a switch, add a row; when the behaviour has no knob, add a master `static var` to the
+switches; a row's `default` applies when a test names no value (`vision.enabled`: off). A test changes a static with `set_static`
+(`configure`) or `StaticLedger.override` (mid-run; `architecture` 11), never by assigning it (lint `static_assignment_in_tests`); `TestWorld.restore` undoes both. To add a switch, add a row; when the behaviour has no knob, add a master `static var` to the
 domain's config holder, guarded at its one spawn point (as `BloodConfig.enabled` gates `BloodWound.record`).
 
 ## Aiming a human-driven player
@@ -171,8 +172,7 @@ domain's config holder, guarded at its one spawn point (as `BloodConfig.enabled`
 - A test that clicks or reads a world point's place on the screen converts through `Pointer.screen_of` (`tests/_ui/inspector_probe.gd`,
   `_ai/order_menu_probe.gd`, `_vision/vision_probe.gd`), not the canvas transform (a test's world is shown by a 3D view in a window,
   `in-game-runner.md`, so the canvas transform is not the ground's).
-- `TestWorld.restore` calls `Pointer.release()`, so no test leaks an injection into the next; a test may `release()` earlier to read
-  the real mouse again (`tests/general/pointer_inject_test.gd`).
+- The test's end releases it; one that stops aiming mid-test calls `PlayerPointer.let_go()`, never `Pointer.release()`.
 
 ## Gotchas
 

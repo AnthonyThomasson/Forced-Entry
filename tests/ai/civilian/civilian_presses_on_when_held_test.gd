@@ -34,10 +34,8 @@ func run(t: TestContext) -> void:
 	ground["solids"] = [at * Rect2(-140, -60, 280, 62), at * Rect2(-140, 32, 280, 40)]
 	t.actor(&"before").global_position = at * Vector2(34, 17)
 	t.actor(&"after").global_position = at * Vector2(-34, 17)
-	var was: float = CivilianTuning.hold_cap
-	CivilianTuning.hold_cap = HELD
+	StaticLedger.override(CivilianTuning, &"hold_cap", HELD)
 	await _shut_between(t, at, ground)
-	CivilianTuning.hold_cap = was
 
 
 func _shut_between(t: TestContext, at: Transform2D, ground: Dictionary) -> void:

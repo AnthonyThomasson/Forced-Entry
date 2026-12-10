@@ -333,9 +333,8 @@ func _flicker(t: TestContext) -> void:
 	var pitches := [RenderConfig.pitch_degrees]
 	if _scene == "pan":
 		pitches = [RenderConfig.pitch_degrees, 90.0]
-	var was_pitch := RenderConfig.pitch_degrees
 	for pitch: float in pitches:
-		RenderConfig.pitch_degrees = pitch
+		StaticLedger.override(RenderConfig, &"pitch_degrees", pitch)
 		for zoom: int in [1, 3]:
 			for supersample: int in [1, 2]:
 				_rig.oversample = supersample
@@ -344,7 +343,6 @@ func _flicker(t: TestContext) -> void:
 				print("LOOKGATE %s pitch=%d zoom=%d supersample=%d flicker=%d changed=%d" % [
 					_scene, pitch, zoom, supersample, row["flicker"], row["changed"],
 				])
-	RenderConfig.pitch_degrees = was_pitch
 
 
 ## One run of `FLICKER_FRAMES` frames over `at`; `{ flicker, changed }`.

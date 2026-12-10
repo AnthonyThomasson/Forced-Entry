@@ -64,14 +64,12 @@ func run(t: TestContext) -> void:
 		"premise: nothing is built yet and the hostile is analysed",
 	):
 		return
-	var logging := GameLog.enabled
-	GameLog.enabled = true
+	StaticLedger.override(GameLog, &"enabled", true)
 	var stats := await Perf.frame_stats(
 		t, 10, func(i: int) -> void:
 			if i == READ_AT or i == AGAIN_AT:
 				_read(snap, id)
 	)
-	GameLog.enabled = logging
 	# The NPC's own decisions build groups too (of other snapshots): the frames of the reads here
 	# are checked, a call at the start of frame `i` being in the rise read before it, `ran[i - 1]`.
 	var ran: Array = stats["ran"]

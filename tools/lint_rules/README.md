@@ -7,7 +7,7 @@ decision). A rule is a project-specific check
 neither the engine nor gdstyle can make: a domain reaching into another's internals, game code naming a dev tool, a
 banned call. One failing rule fails the lint, so it gates `tools/run_tests.sh`, the Stop hook and the pre-commit hook
 with no extra wiring.
-The whole lint takes about 14 s, nearly all of it the engine pass; the rules and gdstyle take under a second.
+The whole lint takes about 15 s, nearly all of it the engine pass; the rules and gdstyle take a few seconds.
 
 ```sh
 tools/lint.sh                          # engine pass, then every rule, then gdstyle
@@ -29,6 +29,7 @@ The rules:
 |---|---|
 | `comment_ticket_refs` | no `#NN` ticket reference (`ticket #N` / `issue #N` too) in a comment under `scenes/` or `sandboxes/` (tests may name the ticket whose spec they check) |
 | `coverage_isolation` | nothing in `scenes/`, `tests/`, `addons/` or `project.godot` names the coverage tool (`tools/coverage/`) |
+| `static_assignment_in_tests` | no direct write under `tests/` to a static (through a `class_name`, a preload or an alias of one, or the script's own named bare), an autoload's property or `Engine.time_scale`, `.set("prop", v)` and `Engine.set_time_scale` included: `StaticLedger.override` puts it back (the rule's docstring says what it cannot see) |
 | `timing_in_perf` | `Time.get_ticks_usec()` under `tests/` only in `tests/perf/` and `tests/_perf/`: a wall-clock budget is a perf guard, which the pre-commit hook leaves out |
 | `doc_comments` | every function (lifecycle overrides exempt) and every top-level `var` / `@export` / `@onready` / `signal` under `scenes/` has a `##` doc comment: above a function, trailing a member or above its run of declarations |
 
@@ -64,6 +65,14 @@ under it) and the reason:
 
 ```python
 ALLOW = [{"path": "scenes/general/command_server.gd", "reason": "the dev command server prints its replies by design"}]
+```
+
+An entry with a `line` covers the findings on one line of that text (indentation aside), wherever the line moves to:
+name the line, so a new breach in the same file still fails, one reading the same included. A second such line that is
+justified takes an entry of its own.
+
+```python
+ALLOW = [{"path": "tests/_harness/x_test.gd", "line": "Settings.debug = false", "reason": "the plain write under test"}]
 ```
 
 An allowed finding is still printed, with `(allowed: <reason>)`, and does not fail. An entry without a reason, or with

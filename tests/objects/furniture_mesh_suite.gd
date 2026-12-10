@@ -177,8 +177,8 @@ func _tunables_of(path: String) -> Dictionary:
 
 
 ## `value` changed the way a retune would (a number doubled and a bit more, a colour inverted, a
-## vector, an array or a dictionary of them each changed); null for a value there is no retune of
-## (a name, a flag).
+## vector, an array or a dictionary of them each changed, its element types kept: a typed static
+## takes no other); null for a value there is no retune of (a name, a flag).
 func _retuned(value: Variant) -> Variant:
 	if value is float or value is int:
 		return value * 2 + 3
@@ -186,15 +186,12 @@ func _retuned(value: Variant) -> Variant:
 		return Color(1.0 - value.r, 1.0 - value.g, 1.0 - value.b, value.a)
 	if value is Vector2:
 		return value * 2.0 + Vector2.ONE
-	if value is Array:
-		var out: Array = []
-		for item in value:
-			out.append(_retuned(item) if _retuned(item) != null else item)
-		return out
-	if value is Dictionary:
-		var out := {}
-		for key in value:
-			out[key] = _retuned(value[key]) if _retuned(value[key]) != null else value[key]
+	if value is Array or value is Dictionary:
+		var out: Variant = value.duplicate()
+		for key: Variant in range(value.size()) if value is Array else value.keys():
+			var changed: Variant = _retuned(value[key])
+			if changed != null:
+				out[key] = changed
 		return out
 	return null
 
@@ -206,11 +203,12 @@ func _key_names(path: String, field: String, look: Array) -> bool:
 	var was: Variant = holder.get(field)
 	MeshCache.clear()
 	_fingerprint(look)
-	holder.set(field, _retuned(was))
+	var since := StaticLedger.mark()
+	StaticLedger.override(holder, field, _retuned(was))
 	var warm := _fingerprint(look)
 	MeshCache.clear()
 	var cold := _fingerprint(look)
-	holder.set(field, was)
+	StaticLedger.put_back(since)
 	return warm == cold
 
 

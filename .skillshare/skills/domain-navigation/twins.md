@@ -32,7 +32,7 @@ frame for its twin.
   quiet tick reads one transform a piece and walks no tree. A footprint a script moves by hand reaches the twin up to
   `TwinSpace.PARK_SPREAD` frames later. The pieces are found again (`find_children`) only after one
   was added under the house (`SceneTree.node_added`) or left it, so the order is a walk's. `NavHoles.plain` cuts every piece afresh, the reference
-  (`furniture_holes_cache_matches_recut_test.gd`, `furniture_holes_follow_the_pieces_test.gd`; `NavHoles.walks` and `cuts` count the work);
+  (`furniture_holes_cache_matches_recut_test.gd`, `furniture_holes_follow_the_pieces_test.gd`; `NavHoles.walks` and `cuts` count the work, `reset_counts` zeroes them, registered with the `StaticLedger` at each bump);
   the simplified outline is pinned to the plain
   version by `outline_simplify_matches_plain_test.gd`. Tile binning likewise remembers an outline's bounds by its contents:
   unchanged outlines cost no new measurement, while any moved point makes a fresh key.

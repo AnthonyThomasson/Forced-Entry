@@ -64,7 +64,7 @@ func run(t: TestContext) -> void:
 			await t.frames(3)
 			Input.action_release(Keybinds.FIRE)
 			await t.seconds(0.3)
-		Pointer.release()
+		PlayerPointer.let_go()
 		if not t.require(door.is_down(), "%s is shot down" % door_name):
 			return
 		await Probe.settle(t, door, 10.0)

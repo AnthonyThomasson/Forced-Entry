@@ -51,8 +51,7 @@ func run(t: TestContext) -> void:
 	var eye: Node2D = t.actor(&"eye")
 	if not t.require(await Probe.place(t, eye, EYE_AT, Vector2.RIGHT), "the viewer is settled"):
 		return
-	var logging := GameLog.enabled
-	GameLog.enabled = true
+	StaticLedger.override(GameLog, &"enabled", true)
 	# 1. A view built mid-window: its first cone is built whole.
 	var first := await Perf.frame_stats(
 		t, FIRST_FRAMES, func(i: int) -> void:
@@ -75,7 +74,6 @@ func run(t: TestContext) -> void:
 	var joined := await Perf.frame_stats(
 		t, JOIN_FRAMES, func(i: int) -> void: _join(t, i)
 	)
-	GameLog.enabled = logging
 	_seen(t, joined["ran"], "cone_restarts", "a world that changed under a job")
 	_seen(t, joined["ran"], "cone_cap", "past the restart cap")
 	t.check(

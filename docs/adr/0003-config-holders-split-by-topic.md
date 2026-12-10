@@ -21,7 +21,7 @@ holders became seventy; with the five that were not over, the game had seventy-f
 ## Consequences
 
 Every reader, every test's `set_static` and every behaviour-switch row names the topic holder. A test that names a
-static a holder lacks now fails (`TestWorld._set_static` errors instead of setting nothing), so a stale name cannot pass
+static a holder lacks now fails (`StaticLedger.override` errors instead of setting nothing), so a stale name cannot pass
 silently. A new tunable goes in the holder of its topic. When that holder is full, or the tunable fits no topic, it starts a
 new topic holder; it never goes into a kept family holder unless it is a family-wide switch or a per-kind row. The architecture skill
 lists the holders by domain, and each domain skill says what each of its holders holds. Static reads cost the same:

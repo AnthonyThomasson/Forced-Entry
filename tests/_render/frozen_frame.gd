@@ -37,13 +37,13 @@ static func view(t: TestContext) -> CanvasLayer:
 ## Run the world with the camera at spot `turn` until it has settled, stop it, and wait until the
 ## stopped picture has too.
 static func hold(t: TestContext, shown: CanvasLayer, turn: float) -> void:
-	Engine.time_scale = 1.0
+	StaticLedger.override(Engine, &"time_scale", 1.0)
 	shown.lighting.set_process(true)
 	var camera := t.world.get_viewport().get_camera_2d()
 	camera.global_position = CENTRE + Vector2.from_angle(TAU * turn) * RADIUS
 	shown.rig.yaw = 45.0 + 360.0 * turn
 	await t.frames(30)
-	Engine.time_scale = 0.0
+	StaticLedger.override(Engine, &"time_scale", 0.0)
 	# the lights' rhythms and flickers step by their own clock: stopped with the world
 	shown.lighting.set_process(false)
 	if not await settle(t.world.get_tree(), picture.bind(t)):
@@ -102,7 +102,7 @@ static func picture(t: TestContext) -> Image:
 
 ## Run the world again and give the camera back.
 static func release(t: TestContext) -> void:
-	Engine.time_scale = 1.0
+	StaticLedger.override(Engine, &"time_scale", 1.0)
 	var camera := t.world.get_viewport().get_camera_2d()
 	camera.set_process(true)
 	camera.set_physics_process(true)

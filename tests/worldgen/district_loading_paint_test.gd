@@ -299,9 +299,10 @@ func _inked(word: Dictionary, point: Vector2) -> bool:
 
 ## With loading zones off no street floor is asked to paint one.
 func _check_off(t: TestContext) -> void:
-	WorldGenCurbConfig.loading = false
+	var since := StaticLedger.mark()
+	StaticLedger.override(WorldGenCurbConfig, &"loading", false)
 	var painted := (DistrictLayout.compute(BUILT[0], "")["streets"] as Array).filter(
 		func(floor_: Dictionary) -> bool: return floor_.has("zone_paint"),
 	)
-	WorldGenCurbConfig.loading = true
+	StaticLedger.put_back(since)
 	t.check(painted.is_empty(), "loading off, %d floors with zone paint" % painted.size())

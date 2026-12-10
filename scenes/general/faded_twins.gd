@@ -23,6 +23,7 @@ static var _held: Dictionary = {}
 ## axis is `axis` (a unit vector on the plan) with half sizes `half`, all in plan px. Called again,
 ## it moves the footprint.
 static func hold(key: int, index: int, centre: Vector2, axis: Vector2, half: Vector2) -> void:
+	StaticLedger.on_restore(clear)
 	if not _held.has(key):
 		_held[key] = {}
 	(_held[key] as Dictionary)[index] = [centre, axis, half]
@@ -62,6 +63,7 @@ static func count() -> int:
 	return total
 
 
-## Forget every entry (a test world's restore calls it, so no test leaks one into the next).
+## Forget every entry (`hold` registers it with the `StaticLedger`, so no test leaks one into the
+## next).
 static func clear() -> void:
 	_held.clear()

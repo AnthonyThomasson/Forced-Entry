@@ -127,6 +127,8 @@ func _match(t: TestContext, spectator: bool) -> Dictionary:
 	var menu := CanvasLayer.new()
 	menu.name = "SetupMenu"
 	main.add_child(menu)
+	# Main names its human as the listener (`Sound.focus`): the ledger puts it back.
+	StaticLedger.override(Sound, &"focus", null)
 	Engine.set_meta("skip_setup", true)
 	viewport.add_child(main)
 	Engine.remove_meta("skip_setup")
@@ -152,7 +154,6 @@ func _match(t: TestContext, spectator: bool) -> Dictionary:
 			"bounds": bounds,
 			"human": player.global_position if is_instance_valid(player) else Vector2.INF,
 		}
-	Sound.focus = null
 	viewport.queue_free()
 	await t.frames(2)
 	Keybinds.bindings.reset_all()

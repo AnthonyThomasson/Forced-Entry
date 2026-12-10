@@ -35,14 +35,15 @@ Side file of `domain-testing` (`SKILL.md`).
 - **A 3D-mode test** (`tests/_general/rig_probe.gd`: `RigProbe.open(world, camera, yaw)` binds a `CameraRig`) judges by hand-worked screen points of the 80 degree pitch (a flat reading of the screen differs from the camera's only by a quarter turn, so a test that must tell them apart sets yaw 90), not `Pointer`'s round trip; a test world's viewport is 64 px square, so one needing a window runs in its own `SubViewport`.
 - **Every test starts on a settings sandbox:** before a test's own statics the world sets each static of `Settings` (found by
   reflection, `settings_sandbox.gd`) to its declared default and `Settings.path` to a scratch file
-  (`TestWorld.settings_scratch()`, deleted after), all put back by `restore()`. So a `Main` in the tree never loads the
+  (`TestWorld.settings_scratch()`, deleted after), all put back by `restore()` (the `StaticLedger`). So a `Main` in the tree never loads the
   developer's saved `user://settings.json`, and what a test or `Settings.load_file` changes (`setup`, `overlays`,
   `overlay_scopes`, `debug`) is gone for the next. `debug` is Settings' declared default (on); inside a Main test the
   `run.debug_overlays` export still decides it. A test overrides only the value it cares about, with `set_static`
   (another path too, for a second file); it never sets a Settings static only to clear it. A new `Settings` field needs no
   edit. `MainProbe.open` errors on the live path.
 - **`configure()` also runs at catalog discovery, in the live process** (the test browser's too): it only fills the `TestSetup` and
-  never assigns a static or touches a node; a test that must dirty one does it in `run()` and puts it back.
+  never assigns a static or touches a node; a test that must dirty one does it in `run()` with `StaticLedger.override`,
+  which puts it back.
 - **No `static var` in a native suite (`tests/**/*_suite.gd`):** the batch loads every suite to count the native ones, and
   on Windows a suite with a `static var` took Godot 4.4.1 down at exit (an access violation after the report was written,
   so the run read as a crash). Use an instance var; `tools/tests/test_suites_no_static_var.py` fails otherwise.

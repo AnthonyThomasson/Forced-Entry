@@ -323,6 +323,12 @@ and which behaviours are on, runs it on the sim clock and asserts what happened:
 named by its id (`projectile/pistol_shot_wounds`). It is what proves a behaviour.
 _Avoid_: GdUnit test, integration test; for a test of one AI situation against Von, say scenario test (a Von test)
 
+**Static ledger**:
+The one list of what a test changed (`StaticLedger`, General): the overrides of statics, autoload properties and
+`Engine`'s, and the resets domains register where they make state. Testing arms it for each test world and unit suite
+case and restores it after, newest first; in a match it records nothing.
+_Avoid_: restore list, cleanup hooks, saved statics
+
 **Von recording**:
 The Von answers of one `requires_von` test, kept beside it as `<name>_test.von.json`: each ask's key (state text, question
 and sorted option descriptions) with the pick Von gave. Replay answers from it, so the test needs no server.

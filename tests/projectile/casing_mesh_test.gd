@@ -43,16 +43,15 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	_check_sized_by_the_despawner(t)
-	var kept := Despawner.max_scene_objects
-	Despawner.max_scene_objects = CAPACITY
+	StaticLedger.override(Despawner, &"max_scene_objects", CAPACITY)
 	var mirror := _mirror(t)
 	var layer := ProjectileMeshes.install(mirror, t.world)
 	mirror.carry(t.world)
 	t.check(layer.casing_count() == 0, "no casing, none shown")
 	await _check_one_casing(t, layer)
-	Despawner.max_scene_objects = KEPT  # raised after the layer was made: the batch is now short
+	# raised after the layer was made: the batch is now short
+	StaticLedger.override(Despawner, &"max_scene_objects", KEPT)
 	await _check_sustained_fire(t, layer)
-	Despawner.max_scene_objects = kept
 
 
 ## The casing batch holds at least what the Despawner keeps in the 2D world, at its cap as it is
@@ -62,11 +61,12 @@ func _check_sized_by_the_despawner(t: TestContext) -> void:
 	var layer := ShotLayer.new()
 	t.check(layer.casing_capacity() >= cap, "the casing batch holds the cap (%d)" % cap)
 	layer.free()
-	Despawner.max_scene_objects = 77
+	var since := StaticLedger.mark()
+	StaticLedger.override(Despawner, &"max_scene_objects", 77)
 	layer = ShotLayer.new()
 	t.check(layer.casing_capacity() >= 77, "and a cap that is set (77)")
 	layer.free()
-	Despawner.max_scene_objects = cap
+	StaticLedger.put_back(since)
 
 
 ## One casing: a tiny box; it arcs off the floor on its node's path, then lies at its node's place

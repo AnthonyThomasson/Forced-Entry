@@ -38,11 +38,9 @@ func test_the_cache_hands_the_same_mesh_for_the_same_inputs() -> void:
 
 
 func test_a_changed_scale_is_a_different_cache_key() -> void:
-	var unit := RenderConfig.unit
 	var a := MeshCache.key("table", Vector2(120, 70), RED)
-	RenderConfig.unit = unit * 2.0
+	StaticLedger.override(RenderConfig, &"unit", RenderConfig.unit * 2.0)
 	var b := MeshCache.key("table", Vector2(120, 70), RED)
-	RenderConfig.unit = unit
 	assert_bool(a == b).is_false()
 
 
@@ -56,12 +54,13 @@ func test_every_tone_and_the_round_solids_side_count_are_in_the_cache_key() -> v
 		var holder: Object = knob[0]
 		var field: StringName = knob[1]
 		var was: Variant = holder.get(field)
+		var since := StaticLedger.mark()
 		if was is int:
-			holder.set(field, (was as int) + 3)
+			StaticLedger.override(holder, field, (was as int) + 3)
 		else:
-			holder.set(field, (was as float) + 0.05)
+			StaticLedger.override(holder, field, (was as float) + 0.05)
 		var retuned := MeshCache.key("seat", Vector2(40, 40), RED)
-		holder.set(field, was)
+		StaticLedger.put_back(since)
 		assert_bool(retuned == plain).override_failure_message(
 			"%s is not part of the mesh cache key" % field
 		).is_false()
@@ -69,8 +68,7 @@ func test_every_tone_and_the_round_solids_side_count_are_in_the_cache_key() -> v
 
 func test_the_cache_is_bounded_and_drops_the_one_asked_for_longest_ago() -> void:
 	MeshCache.clear()
-	var limit := MeshKitConfig.cache_limit
-	MeshKitConfig.cache_limit = 3
+	StaticLedger.override(MeshKitConfig, &"cache_limit", 3)
 	var made: Array[int] = [0]
 	var make := func() -> Mesh:
 		made[0] += 1
@@ -85,7 +83,6 @@ func test_the_cache_is_bounded_and_drops_the_one_asked_for_longest_ago() -> void
 	MeshCache.fetch("c", make)  # still there
 	var still := made[0]
 	MeshCache.fetch("b", make)  # was dropped: built again
-	MeshKitConfig.cache_limit = limit
 	MeshCache.clear()
 	assert_int(kept).is_equal(3)
 	assert_int(builds).is_equal(4)

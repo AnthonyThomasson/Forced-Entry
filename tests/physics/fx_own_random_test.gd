@@ -33,7 +33,7 @@ func run(t: TestContext) -> void:
 	mirror.carry(t.world)
 	var on := _sequence(t)
 	t.check(layer.bursts.shown() > 0 and layer.blasts.shown() > 0, "premise: the layer showed")
-	PhysicsFxHook.sink = null
+	StaticLedger.override(PhysicsFxHook, &"sink", null)
 	var off := _sequence(t)
 	t.expect_eq(on.size(), DRAWS, "premise: a sequence")
 	t.expect_eq(on, off, "the same sequence with the layer on and off")

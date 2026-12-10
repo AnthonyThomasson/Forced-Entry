@@ -211,7 +211,12 @@ static func warm_until_contact(t: TestContext, label: String, characters: Array)
 ## Take the nav bakes' counts now, for `log_late_bakes` (a guard whose window opens by itself, not
 ## through `warm_until_contact`, marks where it opens).
 static func mark_bakes() -> void:
-	_bakes_mark = [NavBake.started_total, NavBake.late_total, NavGather.late_total]
+	_set_bakes_mark([NavBake.started_total, NavBake.late_total, NavGather.late_total])
+
+
+## Set `_bakes_mark` through the `StaticLedger`.
+static func _set_bakes_mark(mark: Array) -> void:
+	StaticLedger.override(load("res://tests/_perf/perf_probe.gd"), &"_bakes_mark", mark)
 
 
 ## Wait for the fight's first sign: a shot fired or some NPC among `characters` knowing a hostile,
@@ -343,7 +348,7 @@ static func log_late_bakes(label: String) -> void:
 	if _bakes_mark.is_empty():
 		return
 	var mark := _bakes_mark
-	_bakes_mark = []
+	_set_bakes_mark([])
 	GameLog.say("PERF %s nav bakes late %d of %d, gather fusings late %d" % [
 		label,
 		NavBake.late_total - mark[1],

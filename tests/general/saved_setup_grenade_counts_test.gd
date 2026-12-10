@@ -79,7 +79,7 @@ func _check_chosen_counts(t: TestContext) -> void:
 		"defenders": { "count": 2, "stuns": 3, "frags": 0 },
 		"invaders": { "count": 2, "stuns": 0, "frags": 2 },
 	})
-	Settings.setup = {}
+	StaticLedger.override(Settings, &"setup", {})
 	var merged := await _window(t)
 	t.expect_eq(
 		[int(merged["defenders"]["stuns"]), int(merged["defenders"]["frags"])],

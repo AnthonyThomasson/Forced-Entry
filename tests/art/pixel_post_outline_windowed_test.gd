@@ -56,9 +56,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.own_picture()
 	s.arena(Rect2(0, 0, 200, 200))
-	s.set_static(PixelPostConfig, &"outline_darken", PixelPostConfig.outline_darken)
-	s.set_static(PixelPostConfig, &"figure_darken", PixelPostConfig.figure_darken)
-	s.set_static(PixelPostConfig, &"figure_creases", PixelPostConfig.figure_creases)
 	s.lock_interaction([&"camera"])
 	s.von_script([])
 
@@ -138,24 +135,23 @@ func _check_creases(t: TestContext) -> void:
 	# The game's time stopped, so the breath and the springs do not move the body between shots, and
 	# the body casts no shadow (a shadow on a crease would shade it differently with and without
 	# it).
-	Engine.time_scale = 0.0001
+	var since := StaticLedger.mark()
+	StaticLedger.override(Engine, &"time_scale", 0.0001)
 	var lighting: Node = t.world.get_tree().get_first_node_in_group(&"world_lighting_3d")
 	if lighting != null:
 		lighting.set_process(false)  # a flickering light would move a pool between two shots
 	var casting := _body_shadows(false)
 	var creased := [await _shoot(t, 1.0), await _shoot(t, 1.0)]
-	var normal_step := PixelPostConfig.normal_step
-	PixelPostConfig.normal_step = 100.0
+	StaticLedger.override(PixelPostConfig, &"normal_step", 100.0)
 	PixelPost.refresh(_quad, _oversample)
 	var plain := [await _shoot(t, 1.0), await _shoot(t, 1.0)]
 	_body.visible = false
 	var without: Image = await _shoot(t, 1.0)
 	_body.visible = true
 	_body_shadows(true, casting)
-	Engine.time_scale = 1.0
 	if lighting != null:
 		lighting.set_process(true)
-	PixelPostConfig.normal_step = normal_step
+	StaticLedger.put_back(since)
 	PixelPost.refresh(_quad, _oversample)
 	_save(creased[0], "creased_zoom1")
 	_save(plain[0], "plain_zoom1")
@@ -198,13 +194,11 @@ func _count_creases(creased: Array, plain: Array, without: Image) -> Dictionary:
 ## The shots of one look of the outline (`now`: the holder's, else the old line), the body's
 ## numbers at zoom 1 standing.
 func _round(t: TestContext, prefix: String, now: bool) -> Dictionary:
-	var darken := PixelPostConfig.outline_darken
-	var figure_darken := PixelPostConfig.figure_darken
-	var creases := PixelPostConfig.figure_creases
+	var since := StaticLedger.mark()
 	if not now:
-		PixelPostConfig.outline_darken = 0.0
-		PixelPostConfig.figure_darken = 0.0
-		PixelPostConfig.figure_creases = true
+		StaticLedger.override(PixelPostConfig, &"outline_darken", 0.0)
+		StaticLedger.override(PixelPostConfig, &"figure_darken", 0.0)
+		StaticLedger.override(PixelPostConfig, &"figure_creases", true)
 	PixelPost.refresh(_quad, _oversample)
 	_character.posture.set_stance(&"stand")
 	var numbers := {}
@@ -236,9 +230,7 @@ func _round(t: TestContext, prefix: String, now: bool) -> Dictionary:
 			await _shoot(t, zoom),
 			"%scrouched_zoom%d" % [prefix, int(zoom)],
 		)
-	PixelPostConfig.outline_darken = darken
-	PixelPostConfig.figure_darken = figure_darken
-	PixelPostConfig.figure_creases = creases
+	StaticLedger.put_back(since)
 	PixelPost.refresh(_quad, _oversample)
 	return numbers
 

@@ -41,8 +41,7 @@ func run(t: TestContext) -> void:
 			"the defender is sent to the gunfire (%s)" % brain.current_act(),
 	):
 		return
-	# restored after the test (von_script registered it)
-	DecisionStub.latency_frames = LATENCY_FRAMES
+	StaticLedger.override(DecisionStub, &"latency_frames", LATENCY_FRAMES)
 	if not t.require(
 			await t.until(func(): return npc.global_position.distance_to(LEAD) < 40.0, 8.0),
 			"it walks to the gunfire (at %s)" % npc.global_position.round(),

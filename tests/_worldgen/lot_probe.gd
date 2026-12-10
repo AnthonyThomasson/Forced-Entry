@@ -54,18 +54,16 @@ static func built(
 	lots: bool,
 	curbs: bool,
 ) -> Node2D:
-	var lots_were := WorldGenLotConfig.enabled
-	var curbs_were := WorldGenCurbConfig.enabled
-	WorldGenLotConfig.enabled = lots
-	WorldGenCurbConfig.enabled = curbs
+	var since := StaticLedger.mark()
+	StaticLedger.override(WorldGenLotConfig, &"enabled", lots)
+	StaticLedger.override(WorldGenCurbConfig, &"enabled", curbs)
 	var district := WorldGen.generate_district(
 		district_seed,
 		force_plan,
 		District.ENTRANCE,
 		parent,
 	)
-	WorldGenLotConfig.enabled = lots_were
-	WorldGenCurbConfig.enabled = curbs_were
+	StaticLedger.put_back(since)
 	return district
 
 

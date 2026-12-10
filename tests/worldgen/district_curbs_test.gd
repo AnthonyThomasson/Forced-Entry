@@ -84,7 +84,7 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
-	# Registered so the switches are restored however the test ends.
+	# Curbside parking on, whatever the config's own.
 	s.set_static(WorldGenCurbConfig, &"enabled", true)
 	s.switch(&"worldgen.loading", false)
 
@@ -106,7 +106,7 @@ func run(t: TestContext) -> void:
 	t.check(kerbed > 0, "premise: no sidewalk lies behind a kerb extension")
 	_check_off(t)
 	_check_mouths(t)
-	WorldGenCurbConfig.loading = true
+	StaticLedger.override(WorldGenCurbConfig, &"loading", true)
 	_check_zoned(t)
 	for district_seed: int in BUILT:
 		var district := WorldGen.generate_district(district_seed, "", District.ENTRANCE, t.world)
@@ -130,9 +130,10 @@ func _check_zoned(t: TestContext) -> void:
 
 ## The layout of `district_seed` with curbside parking off.
 func _without_curbs(district_seed: int) -> Dictionary:
-	WorldGenCurbConfig.enabled = false
+	var since := StaticLedger.mark()
+	StaticLedger.override(WorldGenCurbConfig, &"enabled", false)
 	var layout := DistrictLayout.compute(district_seed, "")
-	WorldGenCurbConfig.enabled = true
+	StaticLedger.put_back(since)
 	return layout
 
 

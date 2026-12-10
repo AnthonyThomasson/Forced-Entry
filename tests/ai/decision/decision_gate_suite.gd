@@ -20,20 +20,15 @@ const TWO := "[7, 9]|-"
 const ENGAGED := "[7]|true"
 
 var _gate: Gate
-## The game's pool and prices, put back after each test.
-var _shipped := {}
 
 
 func before_test() -> void:
 	super.before_test()
 	_gate = Gate.new()
-	_shipped = Fakes.prices()
 
 
 func after_test() -> void:
-	DecisionBudget.frame_source = Callable()
 	DecisionBudget.reset()
-	Fakes.set_prices(_shipped)
 	await super.after_test()
 
 
@@ -207,7 +202,7 @@ func test_adopting_before_the_first_belief_read_seeds_nothing() -> void:
 ## be asked again, and the claim the job then makes books itself.
 func test_a_refused_claim_keeps_its_wish_until_the_job_books_it() -> void:
 	var frame := [20_000]
-	DecisionBudget.frame_source = func() -> int: return frame[0]
+	StaticLedger.override(DecisionBudget, &"frame_source", func() -> int: return frame[0])
 	DecisionBudget.reset()
 	Fakes.whole_prices()
 	var job: RefCounted = Job.new()

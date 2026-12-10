@@ -16,6 +16,12 @@ static var cuts := 0
 static var _hulls := {}
 
 
+## Set `walks` and `cuts` back to 0. Each bump registers it with the `StaticLedger`.
+static func reset_counts() -> void:
+	walks = 0
+	cuts = 0
+
+
 ## The footprints of every solid piece under `house`, in the order a walk of its descendants finds
 ## them, then the doors' leaves standing clear of their doorways (`NavLeaves.hole`).
 static func furniture(house: Node2D) -> Array:
@@ -60,6 +66,7 @@ static func hull_of(body: Node2D) -> PackedVector2Array:
 ## cylinder (a round piece, a character) is a `CIRCLE_SEGMENTS`-sided polygon, the bake's own
 ## approximation of a circle.
 static func cut(body: Node2D) -> PackedVector2Array:
+	StaticLedger.on_restore(reset_counts)
 	cuts += 1
 	var rest: Variant = body.get(&"rest")
 	if rest is Object and (rest as Object).get(&"walk_over") == true:

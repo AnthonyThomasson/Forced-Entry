@@ -16,8 +16,8 @@ class_name Pointer
 ##
 ## `inject` stands a screen point in for the mouse wherever its position is polled
 ## (`screen_mouse`, `world_mouse`) until `release`. It never warps the real mouse, and an input
-## event keeps the position it carries. The injected point is one static, released by
-## `TestWorld.restore`, so no test leaks it into the next.
+## event keeps the position it carries. The injected point is one static; `inject` registers
+## `release` with the `StaticLedger`, so no test leaks it into the next.
 
 ## How far (px) the cursor's line reaches each way from its ground point, how many solid twins it
 ## looks through (the player's own body and what the wall fade holds faded are looked through for
@@ -250,6 +250,7 @@ static func _ground_to_picture(camera: Camera3D, picture: Vector2) -> Transform2
 ## viewport's own mouse while nothing is injected). A test calls it again each frame to hold a
 ## world point under the pointer while the camera eases.
 static func inject(screen: Vector2) -> void:
+	StaticLedger.on_restore(release)
 	_injected_point = screen
 	_injected = true
 

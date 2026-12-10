@@ -15,21 +15,20 @@ var _thread: Thread = null
 var _reply := ""
 var _code := 200
 var _delay_ms := DELAY_MS
-var _timeout_was := 0.0
 
 
 func before_test() -> void:
+	super.before_test()
 	_code = 200
 	_delay_ms = DELAY_MS
-	_timeout_was = VonBlockingAsk.timeout_s
 
 
 func after_test() -> void:
-	VonBlockingAsk.timeout_s = _timeout_was
 	if _thread != null:
 		_thread.wait_to_finish()
 		_thread = null
 	_server.stop()
+	await super.after_test()
 
 
 ## Serve ONE request on a thread: wait for it, answer after DELAY_MS with `_code` and `_reply`.
@@ -130,7 +129,7 @@ func test_no_server_is_an_error_not_a_hang() -> void:
 func test_a_server_that_does_not_answer_in_time_fails_the_ask_naming_the_seconds() -> void:
 	_delay_ms = 1500
 	_reply = JSON.stringify({ "answers": { "pick": { "choice": "a" } } })
-	VonBlockingAsk.timeout_s = 0.3
+	StaticLedger.override(VonBlockingAsk, &"timeout_s", 0.3)
 	_serve()
 	var began := Time.get_ticks_msec()
 	var got := _ask()

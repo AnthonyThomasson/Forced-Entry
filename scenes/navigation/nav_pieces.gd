@@ -88,6 +88,7 @@ func drop() -> void:
 ## The pieces under the house listed again, those already known kept as they are.
 func _list() -> void:
 	_relist = false
+	StaticLedger.on_restore(NavHoles.reset_counts)
 	NavHoles.walks += 1
 	var known := _by_id
 	_by_id = {}

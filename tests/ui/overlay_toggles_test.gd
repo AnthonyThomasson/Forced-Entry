@@ -119,7 +119,7 @@ func _check_scope_row(t: TestContext) -> void:
 func _check_scope_saved(t: TestContext) -> void:
 	Settings.set_overlay_scope(Registry.MODE_WATCH, Registry.SCOPE_INVADERS)
 	Settings.set_overlay_scope(Registry.MODE_PLAY, Registry.SCOPE_DEFENDERS)
-	Settings.overlay_scopes = {}
+	StaticLedger.override(Settings, &"overlay_scopes", {})
 	Settings.load_file()
 	t.expect_eq(Settings.overlay_scopes["watch"], "invaders", "the saved scope is read back")
 	t.expect_eq(Settings.overlay_scopes["play"], "defenders", "the other mode keeps its own")

@@ -61,6 +61,7 @@ static func _tuning(spec: FurnitureSpec) -> Dictionary:
 		"lamp_colour": ObjectArtClinicConfig.recliner_lamp_color,
 		"frame_colour": ObjectArtClinicConfig.recliner_frame_color,
 		"dark": ObjectArtTechConfig.tech_dark_color,
+		"leds": ObjectArtTechConfig.tech_led_colors,
 	}
 
 

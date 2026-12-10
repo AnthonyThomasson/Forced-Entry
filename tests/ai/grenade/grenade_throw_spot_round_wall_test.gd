@@ -53,9 +53,6 @@ func configure(s: TestSetup) -> void:
 		],
 		30,
 	)
-	# Registered so the runner restores it: `run` sets it for the in-sight question only (the
-	# premise).
-	s.set_static(DecisionStub, "fail", false)
 	s.switch(&"ai.hostile_on_trespass", false)
 	s.actor(&"i", &"invader", I_AT, { "facing": (H_AT - I_AT).normalized() })
 	GrenadeAi.hostile(s, &"h", H_AT, Maps.DOOR_BACK)
@@ -117,14 +114,14 @@ func _move_behind(t: TestContext, inv: Node, brain: Node) -> Dictionary:
 	# The walk in flight was started in sight: only the walks started after the move count as made
 	# behind the wall. Von is down for it.
 	var state := { "count": int(brain.debug_state().get("decisions", 0)), "logged": true }
-	DecisionStub.fail = true
+	StaticLedger.override(DecisionStub, &"fail", true)
 	inv.global_position = BEHIND
 	inv.movement.velocity = Vector2.ZERO
 	var failed := await t.until(
 		func(): return not brain.debug_state().get("decision", {}).get("pending", false),
 		5.0,
 	)
-	DecisionStub.fail = false
+	StaticLedger.override(DecisionStub, &"fail", false)
 	if not t.require(
 			(failed and DecisionStub.requests.size() == 1
 					and str(DecisionStub.requests[0]["pick"]) == ""),

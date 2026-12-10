@@ -9,7 +9,8 @@ extends RefCounted
 ##
 ## A match gets a world of its own (`viewport`: a `SubViewport` with its own `World2D`, so its own
 ## physics space and navigation maps, fresh as each match's are), under the test world, which frees
-## it with everything else; `close` puts back what Main changed outside it.
+## it with everything else; `close` puts back the key bindings Main's settings applied, and the
+## `StaticLedger` the listener it names (`Sound.focus`).
 
 const MainScript := preload("res://scenes/main.gd")
 const PlayerController := preload("res://scenes/character/player_controller.gd")
@@ -74,6 +75,8 @@ static func open(
 		var match_hud: CanvasLayer = MatchHud.new()
 		match_hud.name = "MatchHUD"
 		main.add_child(match_hud)
+	# Main names its human as the listener (`Sound.focus`): the ledger puts it back.
+	StaticLedger.override(Sound, &"focus", null)
 	parent.add_child(main)
 	return main
 
@@ -89,10 +92,8 @@ static func house(layout: TestSetup, parent: Node) -> Node2D:
 	return LayoutBuilder.build(layout.world, parent)
 
 
-## Put back what Main changed outside its own nodes: the listener it named (`Sound.focus`) and the
-## key bindings its settings load applied; then free `node` (the viewport, or Main).
+## Free `node` (the viewport, or Main) and put back the key bindings Main's settings load applied.
 static func close(t: TestContext, node: Node) -> void:
-	Sound.focus = null
 	if is_instance_valid(node):
 		node.queue_free()
 	await t.frames(2)

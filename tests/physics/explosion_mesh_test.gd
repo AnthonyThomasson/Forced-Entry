@@ -136,10 +136,9 @@ func _check_the_pool(t: TestContext, layer: FxLayer) -> void:
 	await t.seconds(float(PhysicsExplosionConfig.looks[&"frag"]["smoke_time"]) + 0.3)
 	t.expect_eq(layer.blasts.shown(), 0, "all gone")
 	t.check(not layer.is_processing(), "and nothing runs")
-	PhysicsExplosionConfig.fx_enabled = false
+	StaticLedger.override(PhysicsExplosionConfig, &"fx_enabled", false)
 	Physics.spawn_explosion(t.world, AT, &"frag")
 	t.expect_eq(layer.blasts.shown(), 0, "with the effects switched off none is shown")
-	PhysicsExplosionConfig.fx_enabled = true
 
 
 ## How many nodes the layer has that are not the ink's chunks, which grow with each new scorch.

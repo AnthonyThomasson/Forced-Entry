@@ -62,11 +62,6 @@ func configure(s: TestSetup) -> void:
 			"hinge": Vector2(760, 230), "swing_into": Vector2.LEFT, "angle": 90.0,
 		},
 	}])
-	s.set_static(
-		CharacterDoorConfig,
-		&"reach",
-		CharacterDoorConfig.reach,
-	)  # restored after the test
 	s.von_down()
 	s.vehicle(&"car", &"car", Vector2(620, 300))
 	s.actor(&"you", &"player", ALONE)
@@ -137,7 +132,7 @@ func _vehicle_nearer(t: TestContext, you: Node, door: Node) -> bool:
 
 ## Seated, a door in reach ahead: Space gets out and leaves the door as it is.
 func _seated_beside_a_door(t: TestContext, you: Node, east: Node) -> void:
-	CharacterDoorConfig.reach = SEATED_REACH
+	StaticLedger.override(CharacterDoorConfig, &"reach", SEATED_REACH)
 	await t.seconds(0.5)
 	t.check(you.use.doors.door_in_reach() == east, "a door is in reach of the seat")
 	await _tap(t)

@@ -45,7 +45,7 @@ func run(t: TestContext) -> void:
 	if not t.require(door != null and door.angle() == 0.0, "set-up: a shut door stands"):
 		return
 	var goal: String = brain.get("goal")
-	DecisionStub.rules = [{ "pick": "investigate" }]
+	StaticLedger.override(DecisionStub, &"rules", [{ "pick": "investigate" }])
 	var lazy_snap: Snapshot = perception.sense(goal, "", 0)
 	var before: Snapshot = perception.sense(goal, "", 0)
 	before.complete()

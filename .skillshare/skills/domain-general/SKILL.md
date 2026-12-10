@@ -16,6 +16,7 @@ Autoloads (`project.godot`): `Keybinds`, `Despawner`, `EventBus`, `GameClock`, p
 | `keybinds.gd`, `input_bindings.gd` | action table, typed readers; rebinding store `Keybinds.bindings` |
 | `settings.gd` | `Settings`: saved JSON |
 | `game_clock.gd` | `GameClock` |
+| `static_ledger.gd` | `StaticLedger` (11; `helpers.md`): what a test changed, restored in one loop |
 | `event_bus.gd`, `game_log.gd` | `EventBus` (topics and payloads: interface 10), `GameLog` (interface 15) |
 | `despawner.gd` | cap on transient bodies |
 | `camera_controller.gd` (+ the two config holders) | `Camera2D` |
@@ -94,7 +95,7 @@ Global cap (`max_scene_objects`) for transient bodies: domains hand their spawns
 
 ## Shared helpers
 
-`WorldRng` (`world-rng.md`), `WeightedPick`, `Hittable`, `MatchVerdict`, and the player's view's shared rules `ViewLayers`, `SightRay` and `SeenArea`: `helpers.md`.
+`WorldRng` (`world-rng.md`), `WeightedPick`, `Hittable`, `MatchVerdict`, `StaticLedger`, and the player's view's shared rules `ViewLayers`, `SightRay` and `SeenArea`: `helpers.md`.
 
 ## Spectator mode
 

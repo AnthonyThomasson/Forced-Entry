@@ -25,9 +25,6 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
-	# run() flips these; registering them has the harness put them back whatever way the test ends.
-	s.set_static(WorldGenFillConfig, &"scale", WorldGenFillConfig.scale)
-	s.set_static(WorldGenFillConfig, &"enabled", WorldGenFillConfig.enabled)
 
 
 ## The solid pieces and their combined footprint area in each room of `house`: key -> { count, area
@@ -89,16 +86,16 @@ func _check_cover(t: TestContext, label: String, room: Dictionary, f: Dictionary
 func run(t: TestContext) -> void:
 	var filled := _survey(t, true)
 
-	WorldGenFillConfig.scale = 0.0
+	var since := StaticLedger.mark()
+	StaticLedger.override(WorldGenFillConfig, &"scale", 0.0)
 	var zones_only := _survey(t, false)
-	WorldGenFillConfig.scale = 1.0
+	StaticLedger.put_back(since)
 	t.check(
 		filled > zones_only,
 		"the fill pass adds pieces (%d with, %d without)" % [filled, zones_only],
 	)
 
-	WorldGenFillConfig.enabled = false
+	StaticLedger.override(WorldGenFillConfig, &"enabled", false)
 	var disabled := _survey(t, false)
-	WorldGenFillConfig.enabled = true
 	t.expect_eq(disabled, zones_only, "WorldGenFillConfig.enabled = false matches its scale = 0")
 	await t.frames(1)

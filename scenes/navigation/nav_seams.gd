@@ -53,7 +53,7 @@ static var rounds_exhausted_total := 0
 static var unsplit_total := 0
 
 
-## Set the two counts above back to 0: a test world's end does (`TestWorld.restore`), so a test
+## Set the two counts above back to 0. Each bump registers it with the `StaticLedger`, so a test
 ## reads what its own world's welds did, not the earlier tests' of the same process.
 static func reset_counts() -> void:
 	rounds_exhausted_total = 0
@@ -120,6 +120,7 @@ static func weld(changed: Array) -> void:
 		if queue.is_empty():
 			break
 	if not queue.is_empty():
+		StaticLedger.on_restore(reset_counts)
 		rounds_exhausted_total += 1
 	for item: Variant in fit:
 		if _live(item):
@@ -442,6 +443,7 @@ static func _emit_across(
 			if at < 0 and j != k and j != (k + 1) % n and _bends(cut["verts"], a, b, ring[j]):
 				at = j
 	if at < 0:
+		StaticLedger.on_restore(reset_counts)
 		unsplit_total += 1
 		push_error("NavSeams: an edge to cut lies in one line with the corners round it")
 		return false

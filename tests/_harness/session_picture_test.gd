@@ -26,7 +26,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	Fixture.built = false
+	StaticLedger.override(Fixture, &"built", false)
 	var session := SessionScript.new()
 	session.picture = true
 	t.world.add_child(session)

@@ -37,8 +37,6 @@ func configure(s: TestSetup) -> void:
 	s.object(&"second", "dining_table", SECOND_AT)
 	s.object(&"small", "side_table", Vector2(100, 100))
 	s.set_static(RenderConfig, &"unit", 1.0)
-	# Lets the test world restore the height the test retunes below.
-	s.set_static(ObjectMeshConfig, &"table_height", ObjectMeshConfig.table_height)
 	s.von_script([])
 
 
@@ -72,7 +70,7 @@ func run(t: TestContext) -> void:
 		"it is drawn in the textured toon, wearing the painter's art",
 	)
 	# At half scale, every length of the mesh halves (the one conversion is the kit's).
-	RenderConfig.unit = 0.5
+	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var halved := _mirror(t)
 	ObjectMeshes.register(halved.builders)
 	halved.carry(t.world)
@@ -81,7 +79,7 @@ func run(t: TestContext) -> void:
 	if t.require(half != null, "a table at half scale is shown by a mesh"):
 		_check_shape(t, half, dining, 0.5)
 	# A retuned height is another mesh, not the cached one.
-	ObjectMeshConfig.table_height = 40.0
+	StaticLedger.override(ObjectMeshConfig, &"table_height", 40.0)
 	var taller := _mirror(t)
 	ObjectMeshes.register(taller.builders)
 	taller.carry(t.world)

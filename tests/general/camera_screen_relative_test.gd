@@ -14,6 +14,7 @@ extends GameTest
 
 const CameraController := preload("res://scenes/general/camera_controller.gd")
 const RigProbe := preload("res://tests/_general/rig_probe.gd")
+const PlayerPointer := preload("res://tests/_character/player_pointer_probe.gd")
 ## The yaws the cases run at, in degrees: a quarter turn (world +x is screen down) and the default.
 const YAWS := [90.0, 45.0]
 const PAN := 0.5
@@ -160,7 +161,7 @@ func _lead_toward_the_mouse(t: TestContext, yaw: float) -> void:
 	Pointer.inject(Vector2(float(SIZE.x) - 4.0, float(SIZE.y) * 0.5))
 	await t.seconds(3.0)
 	var lead := _camera.global_position - _a.global_position
-	Pointer.release()
+	PlayerPointer.let_go()
 	t.check(
 		lead.length() > 40.0 and lead.normalized().distance_to(_ground_right(yaw)) < 0.05,
 		"at yaw %d the focus leads along the ground that shows as right (%s)" % [yaw, lead],

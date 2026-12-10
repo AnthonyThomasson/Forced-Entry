@@ -32,7 +32,6 @@ func run(t: TestContext) -> void:
 	Physics.spawn_explosion(t.world, AT, &"frag")
 	await t.frames(2)
 	if not t.require(tap.blasts.size() == 1, "a frag makes one blast (%d)" % tap.blasts.size()):
-		tap.detach()
 		return
 	var frag: Dictionary = tap.blasts[0]
 	t.expect_eq(frag["at"], AT, "it bursts where the grenade went off")
@@ -56,10 +55,9 @@ func run(t: TestContext) -> void:
 	t.check(float(stun["look"]["fireball_radius"]) == 0.0, "but no fireball")
 	t.expect_eq(scorch.count(), 1, "and no scorch")
 
-	PhysicsExplosionConfig.fx_enabled = false
+	StaticLedger.override(PhysicsExplosionConfig, &"fx_enabled", false)
 	Physics.spawn_explosion(t.world, AT + Vector2(-200, 0), &"frag")
 	Physics.spawn_explosion(t.world, AT + Vector2(0, 100), &"stun")
 	await t.frames(2)
-	tap.detach()
 	t.expect_eq(tap.blasts.size(), 2, "with the master switch off no blast is made")
 	t.expect_eq(scorch.count(), 1, "and no scorch is left")

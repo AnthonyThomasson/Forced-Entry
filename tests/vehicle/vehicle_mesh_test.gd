@@ -359,7 +359,8 @@ func _check_door_dent(t: TestContext, rig: VehicleMeshRig, car: Node2D) -> void:
 
 ## At half scale every length of the mesh halves (the one conversion is the kit's).
 func _check_scale(t: TestContext, car: Node2D) -> void:
-	RenderConfig.unit = 0.5
+	var since := StaticLedger.mark()
+	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var halved := _mirror(t)
 	VehicleMeshes.register(halved.builders)
 	halved.carry(t.world)
@@ -367,11 +368,11 @@ func _check_scale(t: TestContext, car: Node2D) -> void:
 	var rig := _rig_of(halved, car)
 	if t.require(rig != null, "a car at half scale is shown by a mesh"):
 		_check_hull(t, rig, car, CAR, 0.5)
+	StaticLedger.put_back(since)
 
 
 ## Main's 3D view registers the vehicle builder.
 func _check_main(t: TestContext) -> void:
-	RenderConfig.unit = 1.0
 	var window := MainProbe.viewport(t)
 	var main := MainProbe.open(window)
 	MainProbe.setup_menu(main).queue_free()

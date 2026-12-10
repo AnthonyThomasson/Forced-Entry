@@ -150,7 +150,8 @@ func _check_fade(t: TestContext, lit: WorldLighting3D, focus: Array) -> void:
 
 ## A cap of none switches the shadows off, and does not trip the choice.
 func _check_no_cap(t: TestContext, lit: WorldLighting3D) -> void:
-	LightingCostConfig.shadow_lights = 0
+	var since := StaticLedger.mark()
+	StaticLedger.override(LightingCostConfig, &"shadow_lights", 0)
 	lit.choose(true)
-	LightingCostConfig.shadow_lights = CASTERS
+	StaticLedger.put_back(since)
 	t.expect_eq(lit.shadowed_count(), 0, "with a cap of none no light casts a shadow")

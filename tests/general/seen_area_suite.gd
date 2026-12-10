@@ -21,6 +21,7 @@ const FAR := [Vector2(500, 500), Vector2(530, 500), Vector2(530, 530), Vector2(5
 
 func after_test() -> void:
 	SeenArea.clear()
+	await super.after_test()
 
 
 func _square() -> PackedVector2Array:

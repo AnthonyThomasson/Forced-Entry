@@ -53,7 +53,6 @@ func run(t: TestContext) -> void:
 			var result := _spray(wound, hit, k, side_by_side)
 			sides.append(result["made"])
 			unfinished += result["unfinished"]
-		BloodWound.spray_side_by_side = true
 		splats += sides[0].size() - 1
 		if sides[0] != sides[1]:
 			differing.append(k)
@@ -71,7 +70,7 @@ func run(t: TestContext) -> void:
 
 ## Throw one side of a paired spray, capture its visible results, then clean up its new splats.
 func _spray(wound: BloodWound, hit: HitInfo, k: int, side_by_side: bool) -> Dictionary:
-	BloodWound.spray_side_by_side = side_by_side
+	StaticLedger.override(BloodWound, &"spray_side_by_side", side_by_side)
 	wound._drips = 0  # owing no drips, so each side draws the drip wait the same
 	seed(SEED + k)
 	var before := wound._splats.size()

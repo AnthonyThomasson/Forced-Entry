@@ -152,9 +152,10 @@ func _check_destroyed(t: TestContext, house: Node2D, pieces: Array) -> void:
 	t.check(after == NavHoles.plain(house), "after a piece is destroyed the holes equal a re-cut")
 
 
+## Count from here: the world's build and the calls before have walked and cut.
 func _reset_counts() -> void:
-	NavHoles.walks = 0
-	NavHoles.cuts = 0
+	StaticLedger.override(NavHoles, &"walks", 0)
+	StaticLedger.override(NavHoles, &"cuts", 0)
 
 
 ## A piece taken out of the house and put back is found again, cut once, with no signal doubled.

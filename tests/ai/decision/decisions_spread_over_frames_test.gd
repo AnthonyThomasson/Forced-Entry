@@ -36,9 +36,7 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"ai.callouts", false)
 	s.switch(&"ai.territory", false)
 	# The pool and the prices are the game's own: eight decisions of a few pieces each, on the pool
-	# the match shares. Registered at its own value so the harness puts the pool back after the test
-	# raises it below (`TestWorld.restore`): a pool of eight left behind would change the next test.
-	s.set_static(DecisionBudget, "per_frame", DecisionBudget.per_frame)
+	# the match shares.
 	for i in COUNT:
 		var at := Vector2(150 + i * 200, 300)
 		s.actor(
@@ -92,10 +90,9 @@ func run(t: TestContext) -> void:
 				% [k + 1, LANDS_ON[k], lands, decided_after],
 		)
 
-	# The pool raised to hold every NPC's pieces (the test harness restores the static afterwards):
-	# still one decision starts a frame (`DecisionRoster.may_start`), so they decide again a frame
-	# apiece, within their cadence.
-	DecisionBudget.per_frame = COUNT
+	# The pool raised to hold every NPC's pieces: still one decision starts a frame
+	# (`DecisionRoster.may_start`), so they decide again a frame apiece, within their cadence.
+	StaticLedger.override(DecisionBudget, &"per_frame", COUNT)
 	var asked_before: int = DecisionStub.requests.size()
 	await t.seconds(1.5)
 	var asked: int = DecisionStub.requests.size() - asked_before

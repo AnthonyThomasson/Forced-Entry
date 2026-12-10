@@ -7,7 +7,8 @@ extends GameTest
 const DecisionClient = preload("res://scenes/ai/decision/decision_client.gd")
 
 ## One entry per ask: `{ offered, pick, probabilities, asked, answered, failed }` (frames: physics
-## frames; `offered` the option ids).
+## frames; `offered` the option ids). Whoever plays the fixture empties it first
+## (`StaticLedger.override`) and reads it once the run is over, so the run itself leaves it.
 static var asked: Array = []
 ## Whether the run also asks the question its recording lacks.
 static var extra_ask := false
@@ -29,7 +30,6 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	asked = []
 	var client := DecisionClient.new()
 	client.configure("http://127.0.0.1:9/none", "von-fixture", 3.0, "Fixture")
 	t.world.add_child(client)

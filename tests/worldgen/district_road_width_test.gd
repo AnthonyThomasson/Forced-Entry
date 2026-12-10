@@ -45,7 +45,7 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
 	# The plain grid: curbside parking has its own test (`worldgen/district_curbs`).
 	s.switch(&"worldgen.curbs", false)
-	# Registered so the widths are restored however the test ends.
+	# The usual widths, whatever the config's own: the plain layout is computed at them.
 	s.set_static(WorldGenDistrictConfig, &"road_widths_across", _widths())
 	s.set_static(WorldGenDistrictConfig, &"road_widths_down", _widths())
 
@@ -65,11 +65,9 @@ func run(t: TestContext) -> void:
 		_check_built(t, road, district)
 		_check_warmed(t, road, district)
 		district.queue_free()
-		_set_widths(_widths(), _widths())
 		await t.frames(2)
 	var outer := _widen(t, OUTER_CASE)
 	_check_moved(t, outer, plain, DistrictLayout.compute(SEED, ""))
-	_set_widths(_widths(), _widths())
 
 
 ## Widen the road of `case` alone, and check the layout reports it so.
@@ -97,8 +95,8 @@ func _widths() -> Array[float]:
 
 
 func _set_widths(across: Array[float], down: Array[float]) -> void:
-	WorldGenDistrictConfig.road_widths_across = across
-	WorldGenDistrictConfig.road_widths_down = down
+	StaticLedger.override(WorldGenDistrictConfig, &"road_widths_across", across)
+	StaticLedger.override(WorldGenDistrictConfig, &"road_widths_down", down)
 
 
 ## Where road `index` starts across itself: the `index`th of the junctions' distinct positions.

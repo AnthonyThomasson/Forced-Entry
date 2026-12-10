@@ -1,7 +1,8 @@
 extends RefCounted
 ## A test probe: sits in `PhysicsFxHook.sink`, writes down every burst of hit particles and blast
 ## the 2D Physics code tells the 3D render about, and passes every call on to the sink it replaced,
-## so a window's own 3D picture still shows them. `attach` it before the shot, `detach` it after.
+## so a window's own 3D picture still shows them. `attach` it before the shot; the `StaticLedger`
+## gives the hook back when the test ends.
 ## The 2D burst is a plain dict (`HitParticles.spawn`'s), so a test asserts on what was made, not
 ## on a node that no longer exists.
 
@@ -16,15 +17,8 @@ var _previous: Object
 ## Take the hook's place, remembering who held it.
 func attach() -> RefCounted:
 	_previous = PhysicsFxHook.sink
-	PhysicsFxHook.sink = self
+	StaticLedger.override(PhysicsFxHook, &"sink", self)
 	return self
-
-
-## Give the hook back to who held it.
-func detach() -> void:
-	if PhysicsFxHook.sink == self:
-		PhysicsFxHook.sink = _previous
-	_previous = null
 
 
 ## The bursts whose place is within `reach` px of `at`.

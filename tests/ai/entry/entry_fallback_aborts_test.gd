@@ -22,8 +22,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	Maps.house(s, false)
 	Entry.rules(s, Entry.BACK)
-	# Flipped mid-test; recorded here so it is restored after.
-	s.set_static(DecisionStub, &"fail", false)
 	Entry.npc(s, &"inv", Vector2(960, 60))
 	# Hidden from the stack slot, in view from the pie arc (as in entry_pie_engages_from_outside).
 	Entry.target(s, &"defender", Vector2(560, 215), Maps.DOOR_BACK)
@@ -39,7 +37,7 @@ func run(t: TestContext) -> void:
 			"the invader stacked at the door (act %s)" % brain.current_act(),
 	):
 		return
-	DecisionStub.fail = true
+	StaticLedger.override(DecisionStub, &"fail", true)
 	var aborted := func(): return not Entry.calls(t, "abort", &"inv").is_empty()
 	if not t.require(
 			await t.until(aborted, 20.0),

@@ -42,12 +42,12 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	var door: Node2D = t.object(&"pane")
 	var space := Probe.space(t)
-	var kept := VisionSliceConfig.cost_shape
-	VisionSliceConfig.cost_shape = VisionSliceConfig.slice_units
+	var since := StaticLedger.mark()
+	StaticLedger.override(VisionSliceConfig, &"cost_shape", VisionSliceConfig.slice_units)
 	var cone := Cone.new()
 	cone.begin(space, EYE, FACING, [], _sight)
 	cone.step(VisionSliceConfig.slice_units)
-	VisionSliceConfig.cost_shape = kept
+	StaticLedger.put_back(since)
 	var job: Variant = cone.get("_job")
 	t.require(job.stage == Job.Stage.HITS, "premise: the query is read, its hits are not folded")
 	var twin := TwinSpace.twin_for(door)

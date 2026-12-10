@@ -79,8 +79,7 @@ func _check_near_strikes(t: TestContext, layer: DebrisLayer) -> void:
 
 ## Past the cap, `layer` holds exactly the cap and drops its oldest chip.
 func _check_cap(t: TestContext, layer: DebrisLayer) -> void:
-	var cap_before: int = Despawner.max_scene_objects
-	Despawner.max_scene_objects = CAP
+	StaticLedger.override(Despawner, &"max_scene_objects", CAP)
 	var oldest: Dictionary = layer.items()[0]
 	for i in CAP + 2:
 		layer.rest(Vector2(100 + i * 10, 100), 0.0, Color.WHITE, Vector2(3, 3), "rect")
@@ -89,7 +88,6 @@ func _check_cap(t: TestContext, layer: DebrisLayer) -> void:
 		"past the cap the layer holds exactly the cap (%d)" % layer.count(),
 	)
 	t.check(not layer.items().has(oldest), "and it was the oldest chip that was dropped")
-	Despawner.max_scene_objects = cap_before
 
 
 ## The debris chip nodes currently in the world (they sit under the arena, not the world root), told

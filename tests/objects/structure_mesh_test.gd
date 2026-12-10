@@ -411,7 +411,8 @@ func _hit_wall(t: TestContext, mirror: MeshCarrier) -> void:
 
 ## Half scale halves the wall, the door and the floor in every direction.
 func _half_scale(t: TestContext) -> void:
-	RenderConfig.unit = 0.5
+	var since := StaticLedger.mark()
+	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var halved := _mirror(t)
 	ObjectMeshes.register(halved.builders)
 	halved.carry(t.world)
@@ -426,7 +427,7 @@ func _half_scale(t: TestContext) -> void:
 		t.expect_near(
 			leaf.mesh.get_aabb().size.y, DOOR_HEIGHT * 0.5, 0.01, "a half-scale door is half high"
 		)
-	RenderConfig.unit = 1.0
+	StaticLedger.put_back(since)
 
 
 ## Main's 3D view registers the structure's builders.

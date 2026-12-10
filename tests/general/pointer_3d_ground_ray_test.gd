@@ -52,12 +52,12 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	_build(t)
 	for matched: bool in [false, true]:
-		RenderConfig.texel_match = matched
+		StaticLedger.override(RenderConfig, &"texel_match", matched)
 		for c: Dictionary in CASES:
 			_rig.set("yaw", c["yaw"])
 			await t.frames(3)
 			_check_case(t, c, "yaw %s, texels matched %s" % [c["yaw"], matched])
-	RenderConfig.texel_match = true
+	StaticLedger.override(RenderConfig, &"texel_match", true)
 	_rig.set("yaw", 45.0)
 	await t.frames(3)
 	await _check_zoom_and_inject(t)
@@ -153,7 +153,6 @@ func _check_zoom_and_inject(t: TestContext) -> void:
 		"the injected screen point",
 	)
 	_near(t, Pointer.world_mouse(_camera2d), FOCUS + Vector2(30.0, 0.0), "the injected world point")
-	Pointer.release()
 
 
 func _near(

@@ -19,15 +19,6 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
 	s.switch(&"nav.rebake", false)
-	# Registered at their own values so the widths are restored however the test ends.
-	s.set_static(
-		WorldGenDistrictConfig, &"road_widths_across", WorldGenDistrictConfig.road_widths_across
-	)
-	s.set_static(
-		WorldGenDistrictConfig, &"road_widths_down", WorldGenDistrictConfig.road_widths_down
-	)
-	s.set_static(WorldGenCurbConfig, &"enabled", WorldGenCurbConfig.enabled)
-	s.set_static(WorldGenCurbConfig, &"loading", WorldGenCurbConfig.loading)
 
 
 func run(t: TestContext) -> void:
@@ -107,12 +98,17 @@ func _fixed_shared(key: String) -> bool:
 			or (key.contains("awning_painter") and key.contains("overhang")))
 
 
+## Set the roads' widths, running across and down.
+func _set_widths(across: Array[float], down: Array[float]) -> void:
+	StaticLedger.override(WorldGenDistrictConfig, &"road_widths_across", across)
+	StaticLedger.override(WorldGenDistrictConfig, &"road_widths_down", down)
+
+
 ## Each distinct road width of the config, running across or down, has a crossing and a lane glyph
 ## of its own size among the requests, asked once however many roads share it.
 func _every_road_width_is_warmed(t: TestContext) -> void:
-	WorldGenDistrictConfig.road_widths_across = [200.0, 260.0, 200.0, 200.0]
-	WorldGenDistrictConfig.road_widths_down = [200.0, 200.0, 300.0, 260.0]
-	WorldGenCurbConfig.enabled = false
+	_set_widths([200.0, 260.0, 200.0, 200.0], [200.0, 200.0, 300.0, 260.0])
+	StaticLedger.override(WorldGenCurbConfig, &"enabled", false)
 	var requests := DistrictPrewarm.requests()
 	var crossings := _counts_by_size(requests, "crossing_painter")
 	t.check(
@@ -131,9 +127,8 @@ func _every_road_width_is_warmed(t: TestContext) -> void:
 ## glyph of that width, wherever the config has none) and its parking lane has a crossing 145 px
 ## wide, with no lane glyph of its own.
 func _curbside_widths_are_warmed(t: TestContext) -> void:
-	WorldGenDistrictConfig.road_widths_across = [200.0, 200.0, 200.0, 200.0]
-	WorldGenDistrictConfig.road_widths_down = [200.0, 200.0, 200.0, 200.0]
-	WorldGenCurbConfig.enabled = true
+	_set_widths([200.0, 200.0, 200.0, 200.0], [200.0, 200.0, 200.0, 200.0])
+	StaticLedger.override(WorldGenCurbConfig, &"enabled", true)
 	var requests := DistrictPrewarm.requests()
 	var crossings := _counts_by_size(requests, "crossing_painter")
 	t.check(
@@ -151,8 +146,8 @@ func _curbside_widths_are_warmed(t: TestContext) -> void:
 ## variant: 246 x 42 px (seven letters of the pixel font, 6 px a font pixel) reading along x, turned
 ## along y. With them off, or curbside parking off, no word is.
 func _loading_words_are_warmed(t: TestContext) -> void:
-	WorldGenCurbConfig.enabled = true
-	WorldGenCurbConfig.loading = true
+	StaticLedger.override(WorldGenCurbConfig, &"enabled", true)
+	StaticLedger.override(WorldGenCurbConfig, &"loading", true)
 	var words := DistrictPrewarm.requests().filter(
 		func(request: Dictionary) -> bool:
 			var painter: Script = request["painter"]
@@ -173,10 +168,10 @@ func _loading_words_are_warmed(t: TestContext) -> void:
 		words.size() == 32 and asked.has_all(want.keys()),
 		"the word for every facing and variant: %d requests, %s" % [words.size(), asked.keys()],
 	)
-	WorldGenCurbConfig.loading = false
+	StaticLedger.override(WorldGenCurbConfig, &"loading", false)
 	_no_word_is_warmed(t, "loading zones off")
-	WorldGenCurbConfig.loading = true
-	WorldGenCurbConfig.enabled = false
+	StaticLedger.override(WorldGenCurbConfig, &"loading", true)
+	StaticLedger.override(WorldGenCurbConfig, &"enabled", false)
 	_no_word_is_warmed(t, "curbside parking off")
 
 

@@ -20,7 +20,7 @@ const PRICES := [
 ]
 
 
-## The pool and prices as they stand now (a suite keeps the game's own to put back).
+## The pool and prices as they stand now.
 static func prices() -> Dictionary:
 	var budget: Object = Budget
 	var out := {}
@@ -33,17 +33,17 @@ static func prices() -> Dictionary:
 	return out
 
 
-## Put `values` (from `prices`) back.
+## Set `values` (by the names `prices` gives) through the `StaticLedger`.
 static func set_prices(values: Dictionary) -> void:
 	var budget: Object = Budget
+	var pieces: Object = DecisionPrices
 	for name: String in values:
 		if name == "throw_block":
-			ThrowSpots.block_size = values[name]
+			StaticLedger.override(ThrowSpots, &"block_size", values[name])
 		elif PIECE_PRICES.has(name):
-			var pieces: Object = DecisionPrices
-			pieces.set(name, values[name])
+			StaticLedger.override(pieces, name, values[name])
 		else:
-			budget.set(name, values[name])
+			StaticLedger.override(budget, name, values[name])
 
 
 ## The whole prices: a pool of one unit, the claim's start the one thing that costs, every later

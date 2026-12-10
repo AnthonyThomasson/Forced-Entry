@@ -45,7 +45,7 @@ func run(t: TestContext) -> void:
 	var width := _width()
 	var at := (t.rooms[0]["rect"] as Rect2).get_center()
 	var maps: Array[RID] = []
-	NavBands.most_at_once = 0
+	StaticLedger.override(NavBands, &"most_at_once", 0)  # the world's own bakes counted
 	for i in width:
 		var corner := at + Vector2(i * 12, 0)
 		var hole := PackedVector2Array([

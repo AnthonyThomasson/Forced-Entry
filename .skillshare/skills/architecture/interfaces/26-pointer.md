@@ -30,7 +30,7 @@
       `movement.aim_height` (the floor point and `AIM_LEVEL` for `{}`: the shot flies level at the muzzle's height). A body hit moves `aim_point` onto the body, so Space's nearest-to-mouse then reads
       that point.
     - **Inject (Testing, 13):** `Pointer.inject(screen)` stands a screen point in for the mouse until `Pointer.release()`. It never
-      warps the real mouse, and an input event keeps its own position. The injected point is one static; `TestWorld.restore` releases
-      it, so no test leaks it into the next. `CommandServer`'s `aim` still warps the real mouse (to `Pointer.screen_of`). It works with a rig bound as without: the aim, fire, Space's
+      warps the real mouse, and an input event keeps its own position. The injected point is one static; `inject` registers `release`
+      with the `StaticLedger` (11), which `TestWorld.restore` restores, so no test leaks it into the next. `CommandServer`'s `aim` still warps the real mouse (to `Pointer.screen_of`). It works with a rig bound as without: the aim, fire, Space's
       nearest-to-mouse, the command menu and the spectator inspector read the point through `Pointer`.
     - **Not covered:** `Sound`'s camera reads (the 3D listener is #193). No tunables.

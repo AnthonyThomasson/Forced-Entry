@@ -26,7 +26,8 @@ func run(t: TestContext) -> void:
 	t.puppet(&"walker").walk_to(Vector2(800, 150))
 	await t.seconds(0.5)
 	t.require(TwinSpace.real_velocity_of(body).length() > 10.0, "premise: it walks")
-	Engine.time_scale = 0.0
+	var since := StaticLedger.mark()
+	StaticLedger.override(Engine, &"time_scale", 0.0)
 	for i in 3:
 		await t.world.get_tree().physics_frame
 	await t.world.get_tree().process_frame
@@ -34,7 +35,7 @@ func run(t: TestContext) -> void:
 	var walk: float = body.anatomy.pose.gait.walk_amount()
 	var ankle: Vector3 = body.anatomy.rig().point(14)
 	var delta := body.get_physics_process_delta_time()
-	Engine.time_scale = 1.0
+	StaticLedger.put_back(since)
 	t.require(delta == 0.0, "premise: the steps had no length (%f)" % delta)
 	t.check(stopped == Vector2.ZERO, "a step of no length moves it at zero (%s)" % stopped)
 	t.check(is_finite(walk), "its gait stays finite (%f)" % walk)

@@ -60,7 +60,7 @@ func run(t: TestContext) -> void:
 		"invaders": { "count": 2 },
 	})
 	t.expect_eq(Settings.setup.get("lead"), true, "Settings.set_setup keeps the config's lead")
-	Settings.setup = {}
+	StaticLedger.override(Settings, &"setup", {})
 	Settings.load_file()
 	t.expect_eq(Settings.setup.get("lead"), true, "and saves it to the settings file")
 	# load_file re-applied the (empty) bindings; leave every action on its default.

@@ -46,11 +46,9 @@ func run(t: TestContext) -> void:
 	_nav = t.world.match_handle.nav
 	_region = _nav.region
 	_tiles = NavBuilder.steering_regions(_region)
-	var logging := GameLog.enabled
-	GameLog.enabled = true
+	StaticLedger.override(GameLog, &"enabled", true)
 	await _steering_tiles(t)
 	await _planning_and_avoid(t)
-	GameLog.enabled = logging
 
 
 ## A character moved 300 px: the steering re-bake bakes the tiles round it, and the frame's count

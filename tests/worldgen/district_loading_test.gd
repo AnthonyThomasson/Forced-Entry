@@ -399,10 +399,11 @@ func _check_draws(t: TestContext, district_seed: int, layout: Dictionary) -> voi
 		"%s: two builds, two sets of zones" % label,
 	)
 	var choices := str(DistrictCurbs.choose_all(district_seed))
-	WorldGenCurbConfig.loading = false
+	var since := StaticLedger.mark()
+	StaticLedger.override(WorldGenCurbConfig, &"loading", false)
 	var off := DistrictLayout.compute(district_seed, "")
 	t.check(str(DistrictCurbs.choose_all(district_seed)) == choices, "%s: the draws moved" % label)
-	WorldGenCurbConfig.loading = true
+	StaticLedger.put_back(since)
 	t.check(str(off["curbs"]) == choices, "%s: loading off, the roads are not as drawn" % label)
 	t.check(off["zones"].is_empty(), "%s: loading off, %d zones" % [label, off["zones"].size()])
 	for i in 9:
@@ -492,8 +493,8 @@ func _curbed_against(floor_: Dictionary, walks: Array) -> Array:
 ## A front door strip tuned too short to reach its zone's lane still has the zone beside it: every
 ## block gets one, `MARGIN` along the curb from the door, and the layout is done.
 func _check_short_strips(t: TestContext) -> void:
-	var reach := WorldGenStreetConfig.streetlight_door_strip_reach
-	WorldGenStreetConfig.streetlight_door_strip_reach = SHORT_REACH
+	var since := StaticLedger.mark()
+	StaticLedger.override(WorldGenStreetConfig, &"streetlight_door_strip_reach", SHORT_REACH)
 	for district_seed in range(1, 6):
 		var layout := DistrictLayout.compute(district_seed, "")
 		for zone: Dictionary in layout["zones"]:
@@ -507,22 +508,23 @@ func _check_short_strips(t: TestContext) -> void:
 			])
 		var lots: int = layout["lots"].size()
 		t.expect_eq(layout["zones"].size(), 9 - lots, "seed %d: zones" % district_seed)
-	WorldGenStreetConfig.streetlight_door_strip_reach = reach
+	StaticLedger.put_back(since)
 
 
 ## With the switch off the layout is the one built before there were zones, curbs and all; with
 ## curbside parking off there are none either.
 func _check_off(t: TestContext) -> void:
-	WorldGenCurbConfig.loading = false
+	var since := StaticLedger.mark()
+	StaticLedger.override(WorldGenCurbConfig, &"loading", false)
 	for district_seed: int in BEFORE:
 		t.check(
 			_curbs_of(DistrictLayout.compute(district_seed, "")) == BEFORE[district_seed],
 			"seed %d: loading off, the layout is not the one built before" % district_seed,
 		)
-	WorldGenCurbConfig.loading = true
-	WorldGenCurbConfig.enabled = false
+	StaticLedger.put_back(since)
+	StaticLedger.override(WorldGenCurbConfig, &"enabled", false)
 	var plain := DistrictLayout.compute(1, "")
-	WorldGenCurbConfig.enabled = true
+	StaticLedger.put_back(since)
 	t.check(
 		plain["zones"].is_empty() and plain["bays"].is_empty(),
 		"curbs off, but there are zones",

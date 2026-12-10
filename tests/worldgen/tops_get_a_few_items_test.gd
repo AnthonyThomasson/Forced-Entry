@@ -134,9 +134,8 @@ func _signature(house: Node2D) -> Array:
 
 ## No items with `WorldGenItemConfig.enabled` off.
 func _off(t: TestContext) -> void:
-	WorldGenItemConfig.enabled = false
+	StaticLedger.override(WorldGenItemConfig, &"enabled", false)
 	var house := Houses.generated(t, "bungalow", 2)
-	WorldGenItemConfig.enabled = true
 	t.check(RoomItems.placed_in(house).is_empty(), "no items with the switch off")
 	house.queue_free()
 	await t.frames(1)
