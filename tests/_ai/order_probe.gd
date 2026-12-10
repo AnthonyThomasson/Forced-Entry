@@ -12,6 +12,8 @@ extends RefCounted
 
 const SQUAD_SCRIPT := "res://scenes/ai/team/squad.gd"
 const Entry := preload("res://tests/_ai/entry_probe.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
+const Codec := preload("res://scenes/ai/perception/squad_order_codec.gd")
 ## The order kinds (LD5).
 const DEFEND := "defend_room"
 const STACK := "stack"
@@ -86,14 +88,16 @@ static func member_view(s: Node, member: Node) -> Dictionary:
 	return {}
 
 
-## The `&"order"` events posted so far (their data), optionally only those whose `to` names `who`.
+## The orders posted on `&"order"` so far, each a `SquadOrder`, optionally only those whose `to`
+## names `who`.
 static func orders(t: TestContext, who: Node = null) -> Array:
-	return t.events_of(&"order", func(d): return who == null or (d.get("to", []) as Array).has(who))
+	var out: Array = t.events_of(&"order").map(func(d): return Codec.decode(d))
+	return out.filter(func(o): return who == null or o.to().has(who))
 
 
 ## The ambush orders posted so far (LD15).
 static func ambushes(t: TestContext) -> Array:
-	return orders(t).filter(func(o): return String(o.get("kind", "")) == AMBUSH)
+	return orders(t).filter(func(o): return o.kind() == AMBUSH)
 
 
 ## The names of `nodes` (an order's `to`), sorted.
@@ -103,11 +107,11 @@ static func names(nodes: Array) -> Array:
 	return out
 
 
-## Post an order straight onto the bus, as a squad does (LD5):
+## Post an order straight onto the bus, as a squad does (LD5): the codec's event of
 ## `{ id, leader, faction, to, kind, ... }`, stamped with the frame it is posted on (`frame`) unless
 ## it names one.
-static func post(order: Dictionary) -> void:
-	EventBus.post(&"order", order.merged({ "frame": GameClock.frame() }))
+static func post(fields: Dictionary) -> void:
+	EventBus.post(&"order", Codec.encode(fields.merged({ "frame": GameClock.frame() })))
 
 
 # --- The NPC --------------------------------------------------------------------------------------
@@ -144,10 +148,11 @@ static func progress(t: TestContext, step := "", who: Node = null) -> Array:
 
 ## The progress steps `member` radioed about `order`, oldest first, those of `of` only (all with
 ## []).
-static func steps(t: TestContext, member: Node, order: Dictionary, of: Array = []) -> Array:
+static func steps(t: TestContext, member: Node, order: SquadOrder, of: Array = []) -> Array:
+	var id: String = order.id() if order != null else ""
 	return progress(t, "", member).filter(
 		func(c): return (
-			str(c.get("order_id", "")) == str(order.get("id", ""))
+			str(c.get("order_id", "")) == id
 			and (of.is_empty() or of.has(String(c.get("order_step", ""))))
 		),
 	).map(func(c): return String(c.get("order_step", "")))

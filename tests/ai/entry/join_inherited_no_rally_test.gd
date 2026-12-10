@@ -74,7 +74,7 @@ func run(t: TestContext) -> void:
 	var nodes: Array = [lead, sergeant, trooper]
 	var w := FollowWatch.new_watch()
 	var join := await _rally_sergeant(t, w, nodes, squad)
-	if join.is_empty():
+	if join == null:
 		return
 
 	lead.health.take_damage(1.0e9)
@@ -82,7 +82,7 @@ func run(t: TestContext) -> void:
 	await t.frames(1)
 	if not _sergeant_takes_over(t, squad, sergeant, trooper):
 		return
-	var door := String(join["opening"])
+	var door: String = join.opening()
 	if not await _join_claims_rally_nobody(t, w, nodes, died_at, door):
 		return
 
@@ -105,9 +105,9 @@ func _lead_leads(t: TestContext, lead: Node, squad: Node, trooper: Node) -> bool
 
 
 ## The lead claims a doorway of its own (through Von); its claim rallies the sergeant (the second of
-## `nodes`) alone, which claims its slot there. Returns the join order's data, empty when a premise
-## does not hold.
-func _rally_sergeant(t: TestContext, w: Dictionary, nodes: Array, squad: Node) -> Dictionary:
+## `nodes`) alone, which claims its slot there. Returns the join order, null when a premise does
+## not hold.
+func _rally_sergeant(t: TestContext, w: Dictionary, nodes: Array, squad: Node) -> RefCounted:
 	var lead: Node = nodes[0]
 	var sergeant: Node = nodes[1]
 	var claimed := func() -> bool:
@@ -117,7 +117,7 @@ func _rally_sergeant(t: TestContext, w: Dictionary, nodes: Array, squad: Node) -
 			await t.until(claimed, LEAD_CLAIM_WITHIN),
 			"premise: the lead made its own entry claim (acts %s)" % FollowWatch.acts_of(w, lead),
 	):
-		return {}
+		return null
 	var door := String(Follow.own_claims(t, lead)[0]["data"].get("opening", ""))
 	var joined := func() -> bool:
 		FollowWatch.tick(w, t, nodes, squad)
@@ -125,15 +125,15 @@ func _rally_sergeant(t: TestContext, w: Dictionary, nodes: Array, squad: Node) -
 	if not t.require(
 			await t.until(joined, CLAIM_WITHIN),
 			"premise: the lead's own claim at %s rallied the sergeant, which claimed " % door
-				+ "its slot there (joins %s)" % _joins_data(Follow.raw_joins(t)),
+				+ "its slot there (joins %s)" % _joins_data(Follow.join_events(t)),
 	):
-		return {}
-	var join: Dictionary = Follow.raw_joins(t)[0]["data"]
+		return null
+	var join: RefCounted = Follow.join_events(t)[0]["order"]
 	if not t.require(
-			(join.get("to", []) as Array) == [sergeant] and String(join["opening"]) == door,
+			join.to() == [sergeant] and join.opening() == door,
 			"premise: the join went to the sergeant alone (the trooper holds its defend, D24)",
 	):
-		return {}
+		return null
 	return join
 
 
@@ -187,7 +187,7 @@ func _join_claims_rally_nobody(
 
 ## Once the join is over, checks the sergeant's next claim of its own rallied the trooper (the
 ## second and third of `nodes`).
-func _own_claim_rallies(t: TestContext, w: Dictionary, nodes: Array, join: Dictionary) -> void:
+func _own_claim_rallies(t: TestContext, w: Dictionary, nodes: Array, join: RefCounted) -> void:
 	var squad: Node = t.world.squad(&"invader")
 	var sergeant: Node = nodes[1]
 	var trooper: Node = nodes[2]
@@ -196,7 +196,7 @@ func _own_claim_rallies(t: TestContext, w: Dictionary, nodes: Array, join: Dicti
 			if (e["topic"] == &"callout"
 					and e["data"].get("speaker") == sergeant
 					and String(e["data"].get("order_step", "")) == "done"
-					and str(e["data"].get("order_id", "")) == str(join.get("id", ""))):
+					and str(e["data"].get("order_id", "")) == join.id()):
 				return float(e["time"])
 		return INF
 	var own_after := func() -> Array:
@@ -214,10 +214,10 @@ func _own_claim_rallies(t: TestContext, w: Dictionary, nodes: Array, join: Dicti
 		return
 	var opening := String(own_after.call()[0]["data"].get("opening", ""))
 	var joins: Array = _led_joins(t, sergeant).filter(
-		func(e): return String(e["data"].get("opening", "")) == opening,
+		func(e): return e["order"].opening() == opening,
 	)
 	t.check(
-		not joins.is_empty() and (joins[0]["data"].get("to", []) as Array).has(trooper),
+		not joins.is_empty() and joins[0]["order"].to().has(trooper),
 		"the sergeant's next claim of its own, at %s, rallied the trooper (joins %s)"
 			% [opening, _joins_data(_led_joins(t, sergeant))],
 	)
@@ -225,7 +225,7 @@ func _own_claim_rallies(t: TestContext, w: Dictionary, nodes: Array, join: Dicti
 
 ## The join orders the sergeant has issued as leader.
 func _led_joins(t: TestContext, sergeant: Node) -> Array:
-	return Follow.raw_joins(t).filter(func(e): return e["data"].get("leader") == sergeant)
+	return Follow.join_events(t).filter(func(e): return e["order"].leader() == sergeant)
 
 
 ## `who`'s entry steps radioed, each `[time, step]`, for a failure message.
@@ -237,4 +237,4 @@ func _steps(t: TestContext, who: Node) -> String:
 
 ## The data of the order events `joins`, for a failure message.
 func _joins_data(joins: Array) -> String:
-	return str(joins.map(func(e): return e["data"]))
+	return str(joins.map(func(e): return e["order"]))

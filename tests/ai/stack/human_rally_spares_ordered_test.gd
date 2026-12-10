@@ -113,20 +113,20 @@ func _check_joins(t: TestContext, w: Dictionary, defender: Node, free: Array, do
 		"premise: the defender carried out its defend order (ORDER; acts %s)"
 			% FollowWatch.acts_of(w, defender),
 	)
-	var joins := Follow.raw_joins(t).filter(
-		func(e): return String(e["data"].get("opening", "")) == door,
+	var joins := Follow.join_events(t).filter(
+		func(e): return e["order"].opening() == door,
 	)
-	var to: Array = joins[0]["data"].get("to", []) if not joins.is_empty() else []
+	var to: Array = joins[0]["order"].to() if not joins.is_empty() else []
 	t.check(
 		not joins.is_empty() and free.all(func(m): return to.has(m)),
 		"the squad gave both free teammates a join order on the back door (joins %s)"
-			% str(joins.map(func(e): return e["data"])),
+			% str(joins.map(func(e): return e["order"])),
 	)
-	var all_joins := Follow.raw_joins(t)
+	var all_joins := Follow.join_events(t)
 	t.check(
-		all_joins.all(func(e): return not (e["data"].get("to", []) as Array).has(defender)),
+		all_joins.all(func(e): return not e["order"].to().has(defender)),
 		"no join went to the defender, who holds an order (joins %s)"
-			% str(all_joins.map(func(e): return e["data"])),
+			% str(all_joins.map(func(e): return e["order"])),
 	)
 
 

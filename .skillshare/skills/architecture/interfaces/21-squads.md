@@ -23,12 +23,12 @@
       `SquadFollowConfig.still_time`). `SquadFollowConfig` (`ai/team/squad_follow_config.gd`, static holder, all squads; the follow
       distances, `leash`, `leash_break`). The squad lays spots through its `SquadFollow` (`squad_follow.gd`); the controller's
       `npc_reflexes.gd` reads `follows` / `leader()` / the leash, the `follow` primitive `follow_spot`.
-    - **The order, `SquadOrder`** (`scenes/ai/perception/squad_order.gd`, preloaded): made only by the squad, no public property or
-      setter, `to()` read-only. Reads `id()`, `kind()`, `leader()` (untyped: may be freed), `faction()`, `to()`, `frame()`, `pos()`,
-      `room()`, `beyond()`, `opening()`, `into()`, `stack_at()`, `mode()`, `wait_go()`, `go()`, `go_mode()`, `split()`, `bang()`,
-      `is_join()` (claims, leaf params: `StackClaim.is_join`); unset "", false, -1, `Vector2.INF`, null. `released(mode := "")` -> the holder's new order once the go came. The UI
-      reads it duck-typed. Codec `squad_order_codec.gd`: `encode(fields)` (the read-only `&"order"` data, 10; derives a stack's
-      `split`, `bang`), `decode(data) -> SquadOrder` (null for {}).
+    - **The order, `SquadOrder`** (`scenes/ai/perception/squad_order.gd`, preloaded): made only by the squad, read-only (`to()`
+      too). Reads `id kind leader to frame pos room beyond opening into stack_at mode wait_go go go_mode auto split bang
+      is_join` (claims, leaf params: `StackClaim.is_join`; `leader()` may be freed; unset "", false, -1, `Vector2.INF`, null); `released(mode := "")` -> the holder's new
+      order after the go. Codec `squad_order_codec.gd`: `encode(fields)` (the read-only `&"order"` data, 10), `is_for(data,
+      member, ally)`, `decode(data)` (null for {}). AI and UI read the order (UI duck-typed); the perception decodes it once
+      (`orders.current()`, null with none).
     - **`Squad.issue(request) -> SquadOrder`:** a leader's request `{ kind, to: [characters], pos?, room?, bang?, mode?, wait_go? }` (no
       `to` = every living member but the leader; `mode` one of `Squad.MODES` `quiet` / `stun` / `frag`; `Squad.JOIN` is posted only by the
       squad's rally, `order.is_join()` tells it) resolved into the AI's order and posted as `&"order"` (10). Returns the order,

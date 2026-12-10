@@ -11,7 +11,7 @@ const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 const Codec := preload("res://scenes/ai/perception/squad_order_codec.gd")
 ## The reads an order of `_stack_fields` answers, and what each says.
 const STACK_SAYS := {
-	"id": "invader_3", "kind": "stack", "faction": &"invader", "frame": 120,
+	"id": "invader_3", "kind": "stack", "frame": 120, "auto": false,
 	"opening": "door_840_190", "into": "kitchen", "pos": Vector2(840, 190),
 	"stack_at": Vector2(870, 125), "mode": "stun", "wait_go": true, "split": false,
 	"bang": true, "room": "", "beyond": "", "go": false, "go_mode": "",
@@ -116,6 +116,22 @@ func test_the_posted_event_and_its_recipients_are_read_only() -> void:
 	assert_array(data["to"]).is_equal([man])
 
 
+func test_an_event_is_for_the_members_it_names_on_their_own_side_only() -> void:
+	var man: Node = auto_free(Node.new())
+	var other: Node = auto_free(Node.new())
+	var data := Codec.encode(_stack_fields(null, [man]))
+	var invaders := func(side: StringName) -> bool: return side == &"invader"
+	var household := func(side: StringName) -> bool: return side == &"household"
+	assert_bool(Codec.is_for(data, man, invaders)).is_true()
+	assert_bool(Codec.is_for(data, other, invaders)).is_false()
+	assert_bool(Codec.is_for(data, man, household)).is_false()
+
+
+func test_a_go_the_squad_released_itself_says_so() -> void:
+	var fields := { "id": "invader_5", "kind": "go", "to": [], "auto": true, "frame": 9 }
+	assert_bool(_order(fields).auto()).is_true()
+
+
 func test_an_order_reads_back_what_was_encoded_and_cannot_be_written() -> void:
 	var boss: Node = auto_free(Node.new())
 	var man: Node = auto_free(Node.new())
@@ -152,7 +168,7 @@ func test_what_an_order_does_not_carry_reads_as_unset() -> void:
 	_check_reads(order, {
 		"room": "", "beyond": "", "opening": "", "into": "", "mode": "",
 		"pos": Vector2.INF, "stack_at": Vector2.INF, "wait_go": false, "go": false,
-		"go_mode": "", "split": false, "bang": false, "is_join": false,
+		"go_mode": "", "split": false, "bang": false, "is_join": false, "auto": false,
 	})
 	assert_object(order.leader()).is_null()
 	assert_object(Codec.decode({})).is_null()

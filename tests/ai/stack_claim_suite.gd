@@ -309,12 +309,9 @@ func test_a_stack_forming_goes_into_the_room_its_stacking_claims_name() -> void:
 	).is_equal([{ "opening": "o_2", "into": "hall" }])
 
 
-func test_one_join_rule_reads_orders_leaf_params_and_claims() -> void:
-	# LD24: a rally's join is a `stack` order of mode `join`; its leaf params and its claims say
-	# `join`.
-	assert_bool(StackClaim.is_join({ "kind": "stack", "mode": "join", "opening": "o_1" })).is_true()
-	assert_bool(StackClaim.is_join({ "kind": "stack", "mode": "stun" })).is_false()
-	assert_bool(StackClaim.is_join({ "kind": "defend_room", "mode": "join" })).is_false()
+func test_one_join_rule_reads_leaf_params_and_claims() -> void:
+	# LD24: a rally's join says `join` in its leaf params and its claims (its order, a `stack` of
+	# mode `join`, is `SquadOrder.is_join`'s, `squad_order_suite.gd`).
 	assert_bool(StackClaim.is_join({ "opening": "o_1", "join": true, "order_id": "3" })).is_true()
 	var ordered := { "opening": "o_1", "order_id": "3", "mode": "quiet" }
 	assert_bool(StackClaim.is_join(ordered)).is_false()

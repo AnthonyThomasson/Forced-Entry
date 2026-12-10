@@ -153,12 +153,10 @@ static func keeps_claim(data: Dictionary) -> bool:
 	return str(data.get("order_step", "")) != "" and str(data.get("entry_step", "")) == ""
 
 
-## Whether `d` is a join's (LD24): an order (a `stack` of mode `JOIN`, as the squad posts it), an
-## entry leaf's params or a claim (`join` true).
+## Whether `d`, an entry leaf's params or a claim, is a join's (LD24: `join` true). An order says
+## it by its kind and mode (`SquadOrder.is_join`).
 static func is_join(d: Dictionary) -> bool:
-	if bool(d.get("join", false)):
-		return true
-	return str(d.get("kind", "")) == "stack" and str(d.get("mode", "")) == JOIN
+	return bool(d.get("join", DEFAULTS["join"]))
 
 
 ## Whether entry step `step` holds a place in the stack (`STACKING`).

@@ -118,7 +118,7 @@ func leader_followed() -> Node2D:
 ## else null (a member carrying an order, a held stack or a join included, goes where the order
 ## takes it).
 func leash_lead() -> Node2D:
-	return leader_followed() if controller._perception.orders.current().is_empty() else null
+	return leader_followed() if controller._perception.orders.current() == null else null
 
 
 ## The grenade reflex (G16) and the blind NPC (G15), every tick after the SEE pass: hand the

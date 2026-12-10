@@ -76,7 +76,7 @@ func run(t: TestContext) -> void:
 			% str(go.to().map(func(n): return n.name)),
 	)
 	var gos_before := Order.orders(t).filter(
-		func(o): return String(o.get("kind", "")) == Order.GO,
+		func(o): return o.kind() == Order.GO,
 	).size()
 
 	if not await _claimed_held(t, door):
@@ -128,6 +128,6 @@ func _goes_on_latched_go(t: TestContext, door: String, gos_before: int) -> void:
 			% [ready_at, going],
 	)
 	var gos_after := Order.orders(t).filter(
-		func(o): return String(o.get("kind", "")) == Order.GO,
+		func(o): return o.kind() == Order.GO,
 	).size()
 	t.expect_eq(gos_after, gos_before, "with no second go")

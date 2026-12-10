@@ -14,6 +14,7 @@ const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const EntryWorld := preload("res://scenes/ai/behavior/entry/entry_world.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 
 ## The entry's state, shared with it and its other parts.
 var state: EntryState
@@ -78,9 +79,10 @@ func begin_order(entry: Entry, params: Dictionary) -> void:
 	mode = str(params["mode"]) if id != "" else ""
 	hold = bool(params.get("wait_go", false))
 	entry.readiness.released = bool(params.get("go", false))
-	frame = int(_live().get("frame", -1))
+	var live := _live()
+	frame = live.frame() if live != null else -1
 	if join and entry.readiness.released:
-		mode = str(_live().get("go_mode", ""))  # (The mode its go named, D38.)
+		mode = live.go_mode() if live != null else ""  # (The mode its go named, D38.)
 	side = _side_named(params)
 	_pref_side = world.perception.entry.side_of(state.geo, world.character.global_position)
 
@@ -88,9 +90,9 @@ func begin_order(entry: Entry, params: Dictionary) -> void:
 ## The instance id of the leader that gave the order this entry carries out (the live order's
 ## `leader`, when it is this one and still there); 0 for none.
 func leader_id() -> int:
-	var held: Dictionary = world.perception.orders.current() if id != "" else {}
-	var leader = held.get("leader") if str(held.get("id", "")) == id else null
-	return leader.get_instance_id() if leader is Node and is_instance_valid(leader) else 0
+	var held: SquadOrder = world.perception.orders.current() if id != "" else null
+	var leader: Variant = held.leader() if held != null and held.id() == id else null
+	return leader.get_instance_id() if is_instance_valid(leader) and leader is Node else 0
 
 
 ## The order this stack goes in under, as a claim's `{ order_id, order_bang, order_mode, order_hold,
@@ -134,12 +136,12 @@ func terms(entry: Entry) -> Dictionary:
 
 
 ## The live order this entry carries out (`live_id`), as the perception holds it: a join's too;
-## {} for an entry that is no order, and once the order has ended.
-func _live() -> Dictionary:
+## null for an entry that is no order, and once the order has ended.
+func _live() -> SquadOrder:
 	if live_id == "":
-		return {}
-	var held: Dictionary = world.perception.orders.current()
-	return held if str(held.get("id", "")) == live_id else {}
+		return null
+	var held: SquadOrder = world.perception.orders.current()
+	return held if held != null and held.id() == live_id else null
 
 
 ## The side of the door the order in `params` names (D3): the side along the doorway's wall its
@@ -206,9 +208,9 @@ func note_go(entry: Entry) -> void:
 		return
 	var go: bool = not entry.claim.stack.held(me)
 	var live := _live()
-	if not go and not live.is_empty():
-		var leader = live.get("leader")
-		go = bool(live.get("go", false)) or (id != "" and (
+	if not go and live != null:
+		var leader: Variant = live.leader()
+		go = live.go() or (id != "" and (
 			not is_instance_valid(leader) or ("health" in leader and leader.health.is_dead)
 		))
 	if not go:
@@ -217,7 +219,7 @@ func note_go(entry: Entry) -> void:
 	if join:
 		# A rally goes in the mode its go named, quiet on the leader stepping in (D38): too late for
 		# a grenade.
-		mode = str(live.get("go_mode", "")) if bool(live.get("go", false)) else ""
+		mode = live.go_mode() if live != null and live.go() else ""
 		state.bang = entry.claim.stack.mode(entry.claim.me(entry)) != "quiet"
 	if not entry.radio.last_call.is_empty():
 		entry.radio.say(entry, str(entry.radio.last_call["entry_step"]), entry.radio.last_call)
@@ -229,10 +231,10 @@ func note_go(entry: Entry) -> void:
 func recipients() -> Array:
 	if id == "":
 		return []
-	var held: Dictionary = world.perception.orders.current()
-	if str(held.get("id", "")) != id:
+	var held: SquadOrder = world.perception.orders.current()
+	if held == null or held.id() != id:
 		return []
-	return (held.get("to", []) as Array).filter(
+	return held.to().filter(
 		func(m): return is_instance_valid(m) and m != world.character and _alive(m),
 	)
 

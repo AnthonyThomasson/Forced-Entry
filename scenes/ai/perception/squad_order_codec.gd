@@ -34,6 +34,14 @@ static func encode(fields: Dictionary) -> Dictionary:
 	return out
 
 
+## Whether event data `data` is for `member`: its `to` names them and `ally` (`func(faction:
+## StringName) -> bool`) says the side it was given on is theirs. Asked before `decode`, so only
+## those an order is for build one.
+static func is_for(data: Dictionary, member: Node, ally: Callable) -> bool:
+	return ((data.get("to", []) as Array).has(member)
+			and ally.call(StringName(data.get("faction", &""))))
+
+
 ## The order event data `data` says, or null when it says none ({}).
 static func decode(data: Dictionary) -> SquadOrder:
 	return null if data.is_empty() else SquadOrder.new(data)

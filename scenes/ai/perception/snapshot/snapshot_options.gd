@@ -351,9 +351,9 @@ func retreat_group(ctx: DecisionContext, hostiles: Array, dmg: float) -> Diction
 func _held_back_point(ctx: DecisionContext) -> Vector2:
 	var held := ctx.knowledge.combat.keep_out
 	var order := ctx.knowledge.combat.order
-	if held == "" or order.is_empty():
+	if held == "" or order == null:
 		return Vector2.INF
-	var o: Dictionary = _views.opening_of(String(order.get("opening", "")))
+	var o: Dictionary = _views.opening_of(order.opening())
 	var rect: Rect2 = _views.room_rect(held)
 	if o.is_empty() or not rect.has_area():
 		return Vector2.INF

@@ -23,11 +23,6 @@ const HALL_LIVING := "door_150_360"
 ## living room, then in the hall.
 const IN_LIVING := Vector2(150, 330)
 const IN_HALL := Vector2(150, 392)
-## Every read of an order but its id and frame.
-const SAME_READS := [
-	"kind", "leader", "faction", "to", "pos", "room", "beyond", "opening", "into", "stack_at",
-	"mode", "wait_go", "split", "bang",
-]
 
 
 func describe() -> Dictionary:
@@ -161,7 +156,7 @@ func _check_go(t: TestContext, squad: Node, held: RefCounted) -> void:
 			Order.names([t1, t2]),
 			"to every holder of the held stack there, not the request's t3 (D13)",
 		)
-	var posted := Order.orders(t).filter(func(o): return String(o.get("kind", "")) == "go")
+	var posted := Order.orders(t).filter(func(o): return o.kind() == "go")
 	t.check(posted.size() == 1, "one go order on the bus (%d)" % posted.size())
 	for m in [t1, t2]:
 		var kept: RefCounted = Order.member_view(squad, m).get("order")
@@ -242,9 +237,10 @@ func _check_ambush_by_id(t: TestContext, squad: Node) -> void:
 		squad,
 		{ "kind": "ambush", "to": [t3], "opening": HALL_LIVING, "room": "living_room" },
 	)
+	var posted_data := _last_posted(t)
 	var clicked := Order.issue(squad, { "kind": "ambush", "to": [t3], "pos": IN_LIVING })
 	t.check(
-		posted != null and _same_order(posted, clicked),
+		posted != null and clicked != null and posted_data == _last_posted(t),
 		"issued by id it posts the click's order (%s, click %s)" % [str(posted), str(clicked)],
 	)
 	var unknown: Dictionary = squad.resolve(
@@ -260,9 +256,13 @@ func _check_ambush_by_id(t: TestContext, squad: Node) -> void:
 	)
 
 
-## Whether orders `a` and `b` are the same order but for their id and frame.
-func _same_order(a: RefCounted, b: RefCounted) -> bool:
-	return b != null and SAME_READS.all(func(read): return a.call(read) == b.call(read))
+## What the latest `&"order"` event carries but its id and frame: all that two postings of one order
+## share.
+func _last_posted(t: TestContext) -> Dictionary:
+	var data: Dictionary = (t.events_of(&"order").back() as Dictionary).duplicate()
+	data.erase("id")
+	data.erase("frame")
+	return data
 
 
 ## D12: the leader that gave a held order dies before any go; its held orders are released (a go
@@ -290,18 +290,18 @@ func _check_leader_death(t: TestContext, squad: Node) -> void:
 		return
 	await t.frames(2)
 	var released := Order.orders(t).slice(before).filter(
-		func(o): return String(o.get("kind", "")) == "go" and o.get("auto") == true,
+		func(o): return o.kind() == "go" and o.auto(),
 	)
 	t.check(
 		released.size() == 1,
 		"the leader's death posts one go with auto true (%s)" % str(
-			Order.orders(t).slice(before).map(func(o): return [o.get("kind"), o.get("auto")]),
+			Order.orders(t).slice(before).map(func(o): return [o.kind(), o.auto()]),
 		),
 	)
 	if not released.is_empty():
 		t.expect_eq(
-			Order.names(released[0].get("to", [])),
+			Order.names(released[0].to()),
 			Order.names([t1, t2]),
 			"to the holders of its held stack",
 		)
-		t.expect_eq(String(released[0].get("opening", "")), BACK, "at the back door")
+		t.expect_eq(released[0].opening(), BACK, "at the back door")

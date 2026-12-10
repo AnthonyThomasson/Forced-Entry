@@ -53,7 +53,7 @@ func run(t: TestContext) -> void:
 	t.check(
 		await t.until(cancelled, WALK_WITHIN),
 		"the squad cancelled both joins once the human walked away (cancels %s)"
-			% str(Follow.raw_orders(t, Order.CANCEL).map(func(e): return e["data"])),
+			% str(Follow.order_events(t, Order.CANCEL).map(func(e): return e["order"])),
 	)
 	var following := func() -> bool:
 		FollowWatch.tick(w, t, nodes, squad)
@@ -74,6 +74,6 @@ func run(t: TestContext) -> void:
 
 ## Whether a `cancel` reached `m` at or after `since`.
 func _cancelled_since(t: TestContext, m: Node, since: float) -> bool:
-	return Follow.raw_orders(t, Order.CANCEL).any(func(e): return (
-		float(e["time"]) >= since and (e["data"].get("to", []) as Array).has(m)
+	return Follow.order_events(t, Order.CANCEL).any(func(e): return (
+		float(e["time"]) >= since and e["order"].to().has(m)
 	))

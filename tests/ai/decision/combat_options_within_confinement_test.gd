@@ -127,7 +127,7 @@ func _reads_the_inside_summary(t: TestContext) -> void:
 func _confinement(territorial: bool) -> RefCounted:
 	var c: RefCounted = Confinement.new()
 	c.rooms = [HALL, KITCHEN]
-	c.refresh(territorial, {}, Vector2.INF, 0.0)
+	c.refresh(territorial, null, Vector2.INF, 0.0)
 	return c
 
 

@@ -59,14 +59,19 @@ func run(t: TestContext) -> void:
 		return
 	await t.seconds(0.5)
 	t.check(
-		await AmbushRule.combat_call(t, t.actor(&"d2"), &"household", OUTSIDE_FRONT) == {},
+		await AmbushRule.combat_call(t, t.actor(&"d2"), &"household", OUTSIDE_FRONT) == null,
 		"the human-led defenders order no ambush on a threat outside the front door",
 	)
 	t.check(
-		await AmbushRule.combat_call(t, t.actor(&"i2"), &"invader", IN_HALL) == {},
+		await AmbushRule.combat_call(t, t.actor(&"i2"), &"invader", IN_HALL) == null,
 		"the invaders order no ambush on a threat in the hall",
 	)
 	t.check(
-		await AmbushRule.combat_call(t, t.actor(&"i1"), &"invader", IN_HALL + Vector2(40, 0)) == {},
+		await AmbushRule.combat_call(
+			t,
+			t.actor(&"i1"),
+			&"invader",
+			IN_HALL + Vector2(40, 0),
+		) == null,
 		"nor on their leader's own call",
 	)

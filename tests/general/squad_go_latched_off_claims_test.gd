@@ -113,6 +113,12 @@ func _check_latched(t: TestContext, squad: Node, back: RefCounted, hall: RefCoun
 		not _held(squad, t3),
 		"the hall's order stays released once its member's crossing is off the radio",
 	)
+	for m: Node in [t1, t2, t3]:
+		var shown: RefCounted = Order.member_view(squad, m).get("order")
+		t.check(
+			shown != null and shown.go() and shown.go_mode() == "",
+			"%s's order shows its go, one that named no mode (%s)" % [m.name, str(shown)],
+		)
 
 
 ## Whether `m`'s order is held in `squad`'s view.

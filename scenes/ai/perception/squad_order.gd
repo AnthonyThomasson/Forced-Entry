@@ -48,11 +48,6 @@ func leader() -> Variant:
 	return _data.get("leader")
 
 
-## The side it was given on.
-func faction() -> StringName:
-	return StringName(_data.get("faction", &""))
-
-
 ## Who it names (read-only); a member among them may have been freed since.
 func to() -> Array:
 	return _data.get("to", [])
@@ -96,6 +91,11 @@ func stack_at() -> Vector2:
 ## A stack's mode (`quiet` / `stun` / `frag` / `join`), or the one a go names.
 func mode() -> String:
 	return str(_data.get("mode", ""))
+
+
+## Whether a go was released on the squad's own account (D12), not the leader's.
+func auto() -> bool:
+	return bool(_data.get("auto", false))
 
 
 ## Whether a stack holds for the leader's go (LD13).

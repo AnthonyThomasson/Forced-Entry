@@ -19,6 +19,7 @@ const FollowWatch := preload("res://tests/_ai/follow_watch_probe.gd")
 const Maps := preload("res://tests/_ai/flank_maps.gd")
 const Order := preload("res://tests/_ai/order_probe.gd")
 const Stack := preload("res://tests/_ai/stack_probe.gd")
+const Codec := preload("res://scenes/ai/perception/squad_order_codec.gd")
 ## The ambush click: in the hall, on the axis of its doorway into the kitchen (door_690_360).
 const AMBUSH_AT := Vector2(690, 390)
 ## How long (s) the three have to be in place before the human dies.
@@ -141,11 +142,11 @@ func _wait_takeover(t: TestContext, squad: Node, w: Dictionary, died_at: float) 
 	await t.until(done, TAKEOVER_WITHIN)
 
 
-## The sergeant's joins (raw `&"order"` events of kind join) since `died_at`.
+## The sergeant's joins (`&"order"` events of kind join) since `died_at`.
 func _rallied(t: TestContext, died_at: float) -> Array:
 	var sergeant := t.actor(&"sergeant")
-	return Follow.raw_joins(t).filter(func(e): return (
-		float(e["time"]) > died_at and e["data"].get("leader") == sergeant
+	return Follow.join_events(t).filter(func(e): return (
+		float(e["time"]) > died_at and e["order"].leader() == sergeant
 	))
 
 
@@ -157,10 +158,10 @@ func _check_orders_ended(t: TestContext, died_at: float) -> void:
 	var stacker := t.actor(&"stacker")
 	var sergeant := t.actor(&"sergeant")
 	var door := String(Order.Entry.BACK["id"])
-	var cancels := Follow.raw_orders(t, Order.CANCEL).filter(
+	var cancels := Follow.order_events(t, Order.CANCEL).filter(
 		func(e): return float(e["time"]) >= died_at,
 	)
-	var to: Array = cancels[0]["data"].get("to", []) if cancels.size() == 1 else []
+	var to: Array = cancels[0]["order"].to() if cancels.size() == 1 else []
 	t.check(
 		cancels.size() == 1
 			and to.has(defender)
@@ -169,16 +170,16 @@ func _check_orders_ended(t: TestContext, died_at: float) -> void:
 			and not to.has(sergeant),
 		"the squad posted one cancel, to the defender and the ambusher only (%s)"
 			% str(cancels.map(
-				func(e): return (e["data"].get("to", []) as Array).map(
+				func(e): return e["order"].to().map(
 					func(n): return Follow.name_of(n),
 				),
 			)),
 	)
 	t.check(
-		Follow.raw_orders(t, Order.GO).any(func(e): return (
+		Follow.order_events(t, Order.GO).any(func(e): return (
 			float(e["time"]) >= died_at
-				and e["data"].get("auto") == true
-				and (e["data"].get("to", []) as Array).has(stacker)
+				and e["order"].auto()
+				and e["order"].to().has(stacker)
 		)),
 		"the held stack was released (an auto go to the stacker, D12)",
 	)
@@ -222,9 +223,9 @@ func _check_following(t: TestContext, squad: Node, w: Dictionary) -> bool:
 func _check_rally(t: TestContext, died_at: float) -> void:
 	var members := _members(t)
 	var joins: Array = _rallied(t, died_at)
-	var joined: Array = joins[0]["data"].get("to", []) if not joins.is_empty() else []
+	var joined: Array = joins[0]["order"].to() if not joins.is_empty() else []
 	var holding: Array = members.filter(
-		func(m): return not joins.is_empty() and not _held_before(t, m, joins[0]).is_empty(),
+		func(m): return not joins.is_empty() and _held_before(t, m, joins[0]) != null,
 	)
 	var free: Array = members.filter(func(m): return not holding.has(m))
 	t.check(
@@ -235,7 +236,7 @@ func _check_rally(t: TestContext, died_at: float) -> void:
 			% str(free.map(func(n): return Follow.name_of(n)))
 			+ "nobody holding one (joins %s; own claims %s)"
 			% [
-				str(joins.map(func(e): return e["data"])),
+				str(joins.map(func(e): return e["order"])),
 				str(Follow.own_claims(t, t.actor(&"sergeant")).map(
 					func(e): return [snappedf(float(e["time"]), 0.1), e["data"].get("opening")],
 				)),
@@ -248,35 +249,41 @@ func _check_rally(t: TestContext, died_at: float) -> void:
 ## Each member in `holding` (left out of the rally's `join`) is in that same stack, on the human's
 ## stack order at its doorway.
 func _check_left_out(t: TestContext, holding: Array, join: Dictionary) -> void:
-	var opening := String(join["data"].get("opening", ""))
+	var opening: String = join["order"].opening()
 	t.check(
-		holding.all(func(m): return (
-			String(_held_before(t, m, join).get("kind", "")) == Order.STACK
-				and String(_held_before(t, m, join).get("opening", "")) == opening
-		)),
+		holding.all(func(m): return _on_stack(_held_before(t, m, join), opening)),
 		"each member left out of it is in that same stack, on the human's stack order at %s "
 			% opening
 			+ "(%s)" % str(holding.map(func(n): return Follow.name_of(n))),
 	)
 
 
-## The order `m` held just before the event `until` (a raw `&"order"` event), by the radio: the
+## Whether `order` (null for none) is a stack at doorway `opening`.
+static func _on_stack(order: RefCounted, opening: String) -> bool:
+	return order != null and order.kind() == Order.STACK and order.opening() == opening
+
+
+## The order `m` held just before the join `until` (one of `Follow.join_events`), by the radio: the
 ## latest order naming it posted before then (a `go` replaces nothing), unless a `cancel` naming it
-## or a `done` it radioed about that order ended it since; {} for none.
-static func _held_before(t: TestContext, m: Node, until: Dictionary) -> Dictionary:
-	var held := {}
+## or a `done` it radioed about that order ended it since; null for none.
+static func _held_before(t: TestContext, m: Node, until: Dictionary) -> RefCounted:
+	var held: RefCounted = null
 	for e: Dictionary in t.events:
-		if e == until:
+		if is_same(e, until["event"]):
 			break
 		var d: Dictionary = e["data"]
-		if e["topic"] == &"order" and (d.get("to", []) as Array).has(m):
-			if String(d.get("kind", "")) == Order.CANCEL:
-				held = {}
-			elif String(d.get("kind", "")) != Order.GO:
-				held = d
+		if e["topic"] == &"order":
+			held = _taken(held, m, Codec.decode(d))
 		elif (e["topic"] == &"callout"
 				and d.get("speaker") == m
 				and String(d.get("order_step", "")) == "done"
-				and str(d.get("order_id", "")) == str(held.get("id", "-"))):
-			held = {}
+				and str(d.get("order_id", "")) == (held.id() if held != null else "-")):
+			held = null
 	return held
+
+
+## What `m`, holding `held`, holds once `order` is posted.
+static func _taken(held: RefCounted, m: Node, order: RefCounted) -> RefCounted:
+	if not order.to().has(m) or order.kind() == Order.GO:
+		return held
+	return null if order.kind() == Order.CANCEL else order

@@ -119,11 +119,11 @@ func _lead_aborts(t: TestContext, w: Dictionary, nodes: Array, opening: String) 
 
 ## Checks the lead's claim on `opening` rallied the team.
 func _check_rallied(t: TestContext, opening: String) -> void:
-	var joins := Follow.raw_joins(t)
+	var joins := Follow.join_events(t)
 	t.check(
-		not joins.is_empty() and String(joins[0]["data"].get("opening", "")) == opening,
+		not joins.is_empty() and joins[0]["order"].opening() == opening,
 		"the lead's claim on %s rallied the team (joins %s)"
-			% [opening, str(joins.map(func(e): return e["data"]))],
+			% [opening, str(joins.map(func(e): return e["order"]))],
 	)
 
 
@@ -166,7 +166,7 @@ func _check_member(
 
 ## The time the squad cancelled `m`'s order at or after `abort_at` (`INF`: never).
 func _cancel_at(t: TestContext, m: Node, abort_at: float) -> float:
-	for e: Dictionary in Follow.raw_orders(t, Follow.Order.CANCEL):
-		if float(e["time"]) >= abort_at and (e["data"].get("to", []) as Array).has(m):
+	for e: Dictionary in Follow.order_events(t, Follow.Order.CANCEL):
+		if float(e["time"]) >= abort_at and e["order"].to().has(m):
 			return float(e["time"])
 	return INF
