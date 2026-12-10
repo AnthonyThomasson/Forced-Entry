@@ -30,7 +30,7 @@ A folded sub-domain is a side file `<skill>/<name>.md`.
 | AI | `ai/` | `domain-ai` (`perception.md`, `snapshot.md`, `decision.md`, `behavior.md`, `combat.md`, `coverage.md`, `watch.md`, `entry.md`, `debug.md`, `team.md`) | NPC brains: one controller per NPC, five sub-domains, `ai/team/` (stack, squads); civilians' (`ai/civilian/`). |
 | Vehicles | `vehicle/` | `domain-vehicle` | Cars and vans (sandbox only): driving, doors, seats, getting in and out, collisions, dents. |
 | Testing | `testing/` | `domain-testing` | Game tests: a second composition root that builds a declared world and asserts on it; the test browser and runner; gdUnit4 suites. Cases live in `tests/<domain>/`, sandboxes in `sandboxes/`. |
-| Main | `main.gd`, `match_builder.gd`, `match_spawner.gd` | `domain-main` | The composition root, no domain: it builds a match. |
+| Main | `main.gd`, `match_*.gd` | `domain-main` | The composition root, no domain: it builds a match. |
 
 **Composition root.** `scenes/main.gd` (`main.tscn`) and the Testing runner (13) are the only code that knows every domain. A match is built by `MatchBuilder` (`scenes/match_builder.gd`, 23): a match spec in (`Main.start_match(spec)`), a typed `MatchHandle` out. Main's flow and the endless run: `domain-main`. Autoloads: `dependency-notes.md`.
 

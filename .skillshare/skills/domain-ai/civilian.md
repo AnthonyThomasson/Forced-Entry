@@ -12,7 +12,7 @@ faction tag is declared once, `AgentHostility.CIVILIAN_FACTION`; `MatchBuilder.C
 
 | File | Role |
 |---|---|
-| `civilian_controller.gd` | The character's `control` child: empty hands, the death line, `walk_on` / `head_for` (a test's seam), the static `shut_in(ground, at)` `MatchBuilder` places by, writes the intent. `walk_on(ground, walk_seed, spots)`: the typed ground (`CivilianGround`, only read) and the hide spots of the crowd bound with it (its own when none). |
+| `civilian_controller.gd` | The character's `control` child: empty hands, the death line, `walk_on` / `head_for` (a test's seam), the static `shut_in(ground, at)` `MatchCivilians` places by, writes the intent. `walk_on(ground, walk_seed, spots)`: the typed ground (`CivilianGround`, only read) and the hide spots of the crowd bound with it (its own when none). |
 | `civilian_walk.gd` | The walk's state: the edge walked, the next node, pauses, the way back onto the sidewalks (round the parking lots: the nearest ring edge its straight way reaches across no lot, else the nearest across one; one put on a lot walks out of it; beside edges that are all sealed it takes one past a lot's rim; that leg's own lane with only the lots it is not on solid, so a bend round another keeps off a lot's floor), the way out from between two seals. |
 | `civilian_lane.gd` | The way along one edge (or a straight leg): nearest the kept offset, clear of every solid (read by its box in the edge's frame, all four corners), within bounds; `sealed` when nothing gets by. |
 | `civilian_steer.gd` | Bending round the character just ahead, waiting, never walking into one it touches; `press_on` lifts that for a while. Two waiting for each other with no way by: one turns back (`gives_way`, CV4). |
@@ -21,7 +21,7 @@ faction tag is declared once, `AgentHostility.CIVILIAN_FACTION`; `MatchBuilder.C
 | `civilian_tuning.gd` (`CivilianTuning`) | Pace, pause, stray, escape, way-apart, notice, stall and hold tunables. |
 | `civilian_flight.gd` | The flight's states (calm, searching, running, straight, hiding, leaving), what a noise does in each (under way: an early hit or a place close ahead turns it at once; one that does not is kept and judged again), the quiet clock. The controller feeds it `shot`, `explosion` and its own `hit` (10), pre-filtered by distance. |
 | `civilian_hide_search.gd` | One search as a job: the spots in reach tried nearest first against the rules of CV9; `serve()` shares `units_per_frame` among all of them, first in first out. |
-| `civilian_hide_spots.gd` | One crowd's hide spots: the places of its ground (along sidewalks, in rooms), made on the first ask, and the spots taken, so two keep apart. One object for all the civilians bound together (`MatchBuilder.bind_civilians`); the ground holds nothing of it. |
+| `civilian_hide_spots.gd` | One crowd's hide spots: the places of its ground (along sidewalks, in rooms), made on the first ask, and the spots taken, so two keep apart. One object for all the civilians bound together (`MatchCivilians.populate`); the ground holds nothing of it. |
 | `civilian_way_out.gd` | The way out of a building, for the flight and the calm walk: breadcrumbs of the way in (the controller notes them each frame), one NavBuilder route a physics frame among all civilians, taken only when it gets there, else back by the crumbs; the two alternate on a retry. |
 | `civilian_dash.gd`, `civilian_doors.gd` | The way along a NavBuilder route: doors in it opened (24, duck-typed), open leaves gone round, people bent past, a fresh route when stuck. |
 | `civilian_flight_tuning.gd` (`CivilianFlightTuning`) | Hearing range, quiet spell, search, budget and re-flight tunables. |
@@ -29,7 +29,7 @@ faction tag is declared once, `AgentHostility.CIVILIAN_FACTION`; `MatchBuilder.C
 **The ground** is World Generation's `CivilianGround` (1), the one type of it the AI names: the walkway graph, the
 towers' rects, the parking lots' rects (a calm civilian walks round a lot, CV1, CV5), the streets' solid footprints (the
 towers' walls among them) and, for a flight, the other towers' room rects, the house's rect (a lone house's: its rooms'
-bounds) and the district's. The AI only reads it. `MatchBuilder.bind_civilians` (23) reads it
+bounds) and the district's. The AI only reads it. `MatchCivilians.populate` (23) reads it
 (`CivilianGround.of`, with Navigation's furniture footprints and obstacle margin) and hands it on with one hide-spots
 object for all it binds.
 

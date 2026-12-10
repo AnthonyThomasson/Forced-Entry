@@ -29,7 +29,7 @@ git diff --stat                            # unstaged edits (not in the diff)
 Empty diff: say so and stop. Never stage files. Unstaged edits are outside the diff but step 5 sees them: report them.
 
 Load `architecture` (the domain table and "The cross-domain interfaces") and, once, the skill of every domain the diff touches:
-`scenes/<folder>/` → `domain-<folder>`, `scenes/main.gd`, `match_builder.gd` and `match_spawner.gd` → `domain-main`. A
+`scenes/<folder>/` → `domain-<folder>`, `scenes/main.gd` and `scenes/match_*.gd` → `domain-main`. A
 sub-domain's detail is a side file of its parent skill (`domain-ai`, `domain-ui`, `domain-character`, `domain-physics`: the
 parent's map names it). For each interface the diff crosses, read its file, `architecture/interfaces/NN-<slug>.md` (the
 index names it). A change to a parent (`goal_controller.gd`, `character.gd`, a sub-domain's role) keeps both the side file

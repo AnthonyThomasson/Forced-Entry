@@ -33,7 +33,7 @@ func _ready() -> void:
 ## pace and choices drawn from `walk_seed`. Fleeing, it also reads the rects of the rooms it may
 ## hide in, the house's rect and the district's. `spots` are the hide spots of the civilians bound
 ## to this ground together, who so never take one spot; none: its own. For
-## `MatchBuilder.bind_civilians`.
+## `MatchCivilians.populate`.
 func walk_on(ground: CivilianGround, walk_seed: int, spots: Spots = null) -> void:
 	_walk.setup(ground, walk_seed)
 	_flight.setup(ground, spots if spots != null else Spots.new())

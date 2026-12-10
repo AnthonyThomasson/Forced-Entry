@@ -2,7 +2,7 @@
 
 The district's bystanders: who they are (CV13 to CV16), how they walk, and how they flee shooting. The tests named under
 each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walking ground
-(`CivilianGround.of`, interface 1: the walkway graph of `DistrictWalkways`, the parking lots' rects of `DistrictReads.get_lots`) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning`
+(`CivilianGround.of`, interface 1: the walkway graph of `DistrictWalkways`, the parking lots' rects of `DistrictReads.get_lots`) and `MatchCivilians.populate` (interface 23). Tunables: `CivilianTuning`
 (the walk), `CivilianFlightTuning` (the flight).
 
 ## Calm walking

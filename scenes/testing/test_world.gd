@@ -103,25 +103,18 @@ func build(setup: TestSetup) -> void:
 		await get_tree().physics_frame
 	for a in setup.actors:
 		actors[a["id"]] = _spawn_actor(a, setup.switches)
-	_bind_civilians(int(world.get("seed", 0)))
+	# The civilian actors are set walking as a match's are, their walks drawn from the world's seed.
+	var civilians := actors.values().filter(
+		func(actor: Node) -> bool:
+			return actor != null and actor.get("faction") == MatchBuilder.CIVILIAN_FACTION,
+	)
+	MatchCivilians.populate(match_handle, 0, int(world.get("seed", 0)), civilians)
 	if setup.match_spec is Dictionary:
 		_populate_match(setup, spec)
 	elif setup.squads_spec is Dictionary:
 		_build_squads(setup)
 	_apply_world_switches(setup.switches)
 	_watch_view(setup)
-
-
-## Hand the civilian actors the walking ground of the district, else of the house, as a match's
-## are (once: a district's is read off the whole of it), their paces and choices drawn from
-## `walk_seed`.
-func _bind_civilians(walk_seed: int) -> void:
-	var civilians := actors.values().filter(
-		func(actor: Node) -> bool:
-			return actor != null and actor.get("faction") == MatchBuilder.CIVILIAN_FACTION,
-	)
-	if not civilians.is_empty():
-		MatchBuilder.bind_civilians(civilians, district if district != null else house, walk_seed)
 
 
 ## The view of what one character sees (`PlayerView`, the Vision domain) when the `vision.enabled`

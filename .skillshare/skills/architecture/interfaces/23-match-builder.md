@@ -1,6 +1,5 @@
 23. **Main / Testing → MatchBuilder: building a match** (`scenes/match_builder.gd`, `class_name MatchBuilder`, a `RefCounted` of statics; part of
-    the composition root with `MatchHandle` (`match_handle.gd`), `MatchHuman` (`match_human.gd`) and its placement helper
-    `match_spawner.gd`, which only it uses; flow and placement: `domain-main`).
+    the composition root with `MatchHandle`, `MatchHuman`, `MatchCivilians` and the placement helper `match_spawner.gd`; flow and placement: `domain-main`).
     Main's matches and Testing worlds (13) build through it; no domain knows it.
     - **The match spec**, a plain dict: `MatchBuilder.spec(overrides := {}) -> Dictionary` lays `overrides` over the defaults. `seed` (the
       house's; also pins placement, guns and styles; 0), `plan` (floorplan key, "" = by the seed), `entrance` (where the front entrance
@@ -14,7 +13,7 @@
       fought) with its `rooms` and `openings`; `district` (null for a lone house); `site_rooms` (the site's every room); `nav` (9);
       `twins` (29); `combatants` (spawn order, the human last); `civilians` (never in `combatants`, armed or squads); `squads` (faction
       -> `Squad`); `player_stack` (17, or null); `leader_overlay`; `view` (the human's `PlayerView`, 25: null with no human or with
-      `VisionConfig.enabled` off); `human` (null with none). Also `squad_of(faction)`. It holds no overlay scope.
+      `VisionConfig.enabled` off); `human` (null with none). Also `squad_of(faction)`, `site()`. It holds no overlay scope.
       `MatchHuman` (`node`, `side`, `lead`, `at`) is the spec's `human` through the one parser, `_human_of`; callers read
       `handle.human`, never the spec's.
     - **Building:** `build(match_spec, world: Node2D) -> MatchHandle` is a coroutine: `stage`, then `populate`; null when the match was torn
@@ -27,18 +26,19 @@
         above) set; null if `world` is freed in the wait.
       - `populate(handle, match_spec) -> MatchHandle` fills and returns the staged handle (null for a match torn down): defenders and
         the invader team placed through `match_spawner.gd` from one RNG seeded with `seed` (or at the sides' `at`); the human joined to
-        its side (faction, start, reparented just above the district or lone house); civilians on sidewalks outside, none where the
-        controller's `shut_in` says; the combatants armed, styled and ranked (`arm`); `squads_over`; every overlay but the holes (the
+        its side (faction, start, drawn just above the site); civilians
+        (`MatchCivilians.populate`); the combatants armed, styled and ranked (`arm`); `squads_over`; every overlay but the holes (the
         stage's) started through `set_overlay` (scope `all`) by the spec's `overlays`; the human watched (`PlayerView.watch`, 25).
     - **Entering, once:** `enter(handle, character, at)` places `character` at world point `at`, binds it (`bind_npc`), then adds it
       under `handle.world`, in that order. Its `entry_point` is the front entrance for an invader (ZERO in a house with none), ZERO
-      for a defender. The spawner and the Testing world's actor spawn both use it.
+      for a defender. The spawner and Testing's actor spawn use it.
     - **The bind rule:** `bind_npc(npc, rooms, openings, entry_point := Vector2.ZERO)` hands the NPC's controller (group
       `npc_controllers`, 7) its `rooms`, `openings` and, when given, `entry_point`, **before the NPC joins the tree**.
-      `bind_civilians(civilians, site, walk_seed)` (`site`: district root or lone house) hands each civilian's
-      `walk_on(ground, seed, spots)` its ground (1), a seed and the hide spots all it binds share (`domain-ai` (`civilian.md`)).
       `bind_squad(npc, squad, stack := null, own_claims := false)` (21), `bind_player(player, rooms, openings) -> Node` (17)
       and `callout_ttl_of(members) -> float` (21) are the squad's and the human's.
+    - **Civilians, once:** `MatchCivilians.populate(handle, count, match_seed, placed := [], clearance := 20.0) -> Array` stands `count`
+      new civilians outside (negative: the spec's default), records them in `handle.civilians`, dresses and
+      binds them and the `placed` ones to its walking ground (1); returns the new ones (`domain-main` (`placement.md`)).
     - **Arming and squads:**
       - `arm(characters, match_spec)`: each by its faction's side loadout through `LoadoutConfig.apply` (6), the guns drawn from `seed` XOR
         `LOADOUT_SEED_SALT`.

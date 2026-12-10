@@ -1,6 +1,6 @@
 extends GameTest
 ## #270, docs/civilians.md CV9: in a lone house's test world too, no flight goes into the house.
-## The civilian is bound by the test world's own path (`MatchBuilder.bind_civilians`).
+## The civilian is bound by the test world's own path (`MatchCivilians.populate`).
 
 const Lone := preload("res://tests/_ai/civilian_lone_house_probe.gd")
 
