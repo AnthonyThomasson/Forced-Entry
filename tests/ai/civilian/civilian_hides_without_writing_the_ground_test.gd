@@ -43,11 +43,10 @@ func run(t: TestContext) -> void:
 	t.check(changed.is_empty(), "the ground is as it was handed (changed: %s)" % [changed])
 
 
-## A copy of every field `ground` holds, by name.
+## The bytes of every field `ground` holds, by name: a copy, whatever is written in place after.
 func _held(ground: CivilianGround) -> Dictionary:
 	var out := {}
 	for property: Dictionary in ground.get_property_list():
 		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			var value: Variant = ground.get(property["name"])
-			out[property["name"]] = value.duplicate(true) if value is Array else value
+			out[property["name"]] = var_to_bytes(ground.get(property["name"]))
 	return out

@@ -57,7 +57,8 @@ func run(t: TestContext) -> void:
 	if not t.require(source != Vector2.INF, "premise: the gunman fires again"):
 		return
 	seen = await Flight.until_hidden(t, second, source, 20.0)
-	t.require(seen["hidden"], "premise: the second hides")
+	if not t.require(seen["hidden"], "premise: the second hides"):
+		return
 	t.check(
 		second.global_position.distance_to(spot) > APART,
 		"it takes another spot: %s, the first's %s" % [
