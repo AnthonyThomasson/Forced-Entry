@@ -34,7 +34,7 @@ static var _spent := 0
 ## spot of an answer is taken for the body (`civilian_hide_spots.gd`).
 var done := false
 var found := {}
-## What is searched for: `{ body, ground, source, from, map }`.
+## What is searched for: `{ body, ground, spots, source, from, map }`.
 var _ask := {}
 ## The spots in reach, as `Vector2(straight distance, index)`, nearest first, and the next one.
 var _order := PackedVector2Array()
@@ -44,11 +44,11 @@ var _best := INF
 var _qualified := 0
 
 
-## Search for `body` (a character) fleeing `source` over `ground`.
-func _init(body: Node2D, ground: Dictionary, source: Vector2) -> void:
+## Search for `body` (a character) fleeing `source` over `ground`, whose hide spots are `spots`.
+func _init(body: Node2D, ground: CivilianGround, spots: Spots, source: Vector2) -> void:
 	_ask = {
-		"body": weakref(body), "ground": ground, "source": source, "from": body.global_position,
-		"map": NavWorld.map_of(body),
+		"body": weakref(body), "ground": ground, "spots": spots, "source": source,
+		"from": body.global_position, "map": NavWorld.map_of(body),
 	}
 
 
@@ -99,7 +99,8 @@ func step(units: int) -> int:
 
 ## Put the spots in reach in order.
 func _set_up() -> void:
-	var at: PackedVector2Array = Spots.of(_ask["ground"])["at"]
+	var spots: Spots = _ask["spots"]
+	var at: PackedVector2Array = spots.of(_ask["ground"])["at"]
 	var from: Vector2 = _ask["from"]
 	var source: Vector2 = _ask["source"]
 	var least := from.distance_squared_to(source)
@@ -119,13 +120,14 @@ func _try_next(body: Node2D) -> int:
 		done = true
 		# Taken at once: the next search in the queue may run before this civilian's turn.
 		if not found.is_empty():
-			Spots.take(_ask["ground"], body.get_instance_id(), found["spot"])
+			(_ask["spots"] as Spots).take(body.get_instance_id(), found["spot"])
 		return 0
 	var index := int(_order[_next].y)
 	_next += 1
-	var spots := Spots.of(_ask["ground"])
-	var at: Vector2 = spots["at"][index]
-	var room: Rect2 = spots["rooms"][index]
+	var spots: Spots = _ask["spots"]
+	var made := spots.of(_ask["ground"])
+	var at: Vector2 = made["at"][index]
+	var room: Rect2 = made["rooms"][index]
 	if not _unseen(body, at, []):
 		return RAY
 	var on_map := NavBuilder.snap(_ask["map"], at)
@@ -136,7 +138,7 @@ func _try_next(body: Node2D) -> int:
 				_ask["source"])
 			or (on_map.distance_to(at) > MOVED and not _unseen(body, on_map, []))
 			# What a civilian takes is the point on the map, not the spot asked for.
-			or Spots.taken_by_another(_ask["ground"], body.get_instance_id(), on_map)):
+			or spots.taken_by_another(body.get_instance_id(), on_map)):
 		return cost
 	return cost + _try_route(body, on_map)
 
@@ -148,7 +150,7 @@ func _try_route(body: Node2D, spot: Vector2) -> int:
 	if (route[route.size() - 1].distance_to(spot) > REACH
 			or length > CivilianFlightTuning.route_cap
 			or not keeps_off(
-				route, _ask["source"], _ask["from"], _ask["ground"].get("house", Rect2()))):
+				route, _ask["source"], _ask["from"], (_ask["ground"] as CivilianGround).house)):
 		return ROUTE
 	var cost := ROUTE
 	var shut := Doors.shut_on(body, route)

@@ -31,14 +31,14 @@ func run(t: TestContext) -> void:
 	if not t.require(at != Transform2D.IDENTITY, "premise: an open road"):
 		return
 	var ground := Ground.of(at, [Vector2(-130, 0), Vector2(130, 0)], [0, 0], [[0, 1]])
-	ground["solids"] = [at * Rect2(-140, -60, 280, 62), at * Rect2(-140, 32, 280, 40)]
+	ground.solids.assign([at * Rect2(-140, -60, 280, 62), at * Rect2(-140, 32, 280, 40)])
 	t.actor(&"before").global_position = at * Vector2(34, 17)
 	t.actor(&"after").global_position = at * Vector2(-34, 17)
 	StaticLedger.override(CivilianTuning, &"hold_cap", HELD)
 	await _shut_between(t, at, ground)
 
 
-func _shut_between(t: TestContext, at: Transform2D, ground: Dictionary) -> void:
+func _shut_between(t: TestContext, at: Transform2D, ground: CivilianGround) -> void:
 	var civ := Ground.put(t, &"civ", ground, at * Vector2(0, 17), 3)
 	t.controller(&"civ", &"head_for").head_for(0, 1)
 	var moved := func() -> bool: return absf(Ground.local(at, civ).x) > 30.0

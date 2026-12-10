@@ -9,11 +9,12 @@ Picks a floorplan and builds and furnishes a house, or a whole downtown district
 Objects owns the field schema and turns a plain definition dict into a node, so World-Gen never touches an object's fields. A leaf
 apart from the six factories (`WallFactory`, `FloorFactory`, `ObjectFactory`, `WearFactory`, `DoorFactory`, `DecalFactory`) and `RoomWalls` / `WearPlan`.
 Interfaces: 1 (Main → World Generation, incl. `generate_district`, `house_of`, `district_rooms`, `district_bounds`, `bounds`, `get_doors`, `get_lobbies`, `get_street` and the test reads `get_wear` / `get_clutter` /
-`get_streetlights` / `RoomItems.placed_in` / `DistrictReads` / `DistrictWalkways`), 2 (→ Objects, incl. `DoorFactory`, `DecalFactory`), 30 (the street's `marks`), 11 (`WeightedPick`, the clutter draw). Tests: `tests/worldgen/`.
+`get_streetlights` / `RoomItems.placed_in` / `DistrictReads` / `DistrictWalkways` / `CivilianGround.of`), 2 (→ Objects, incl. `DoorFactory`, `DecalFactory`), 30 (the street's `marks`), 11 (`WeightedPick`, the clutter draw). Tests: `tests/worldgen/`.
 
 | File | Role |
 |---|---|
 | `world_gen.gd` (`WorldGen`) | `prewarm` hands Objects' shared-district art requests to PixelArt at boot (skipped headless; `prewarm(true)` adds the 3D furniture art, 3D runs only); `generate` picks one `HouseDefinitions.PLANS` floorplan and hands it to `HouseSpawner`; `bounds(rooms)` (the one copy of the rooms' bounding box); `annotate_layout` and the catalogue lookups for outside builders (Testing's arenas and placed pieces). |
+| `civilian_ground.gd` (`CivilianGround`) | What a site's civilians walk and flee over, as a typed value read once (`of`, interface 1): a district's walkways, tower and lot rects, solids, rooms to hide in; a lone site's house rect. Its readers never write it. |
 | `house_definitions.gd`, `layout_rules.gd` | The 11 house floorplans; `LayoutRules`, the table of what makes a plan logical (houses and towers alike). |
 | `tower_definitions.gd`, `district_*.gd`, `tower_dressing.gd`, `street_lamps.gd`, `world_gen_{district,tower,shell,lot,curb}_config.gd` | The downtown district: six tower plans, the layout, streets, lots, curbside parking (`curbs.md`), loading zones (`loading.md`), walkways, tower dressing, shells and their tuning: `district.md`. |
 | `categories/doors.gd`, `door_rules.gd`, `house_doors.gd`, `world_gen_door_config.gd` | The doors in a house: `doors.md`. |

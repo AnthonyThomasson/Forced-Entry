@@ -53,8 +53,8 @@ func run(t: TestContext) -> void:
 
 ## How far across the line the civilian is halfway along `ground`, walking from the node `ends[0]`
 ## to `ends[1]`.
-func _across(t: TestContext, at: Transform2D, ground: Dictionary, ends: Array) -> float:
-	var from: Vector2 = ground["nodes"][ends[0]]
+func _across(t: TestContext, at: Transform2D, ground: CivilianGround, ends: Array) -> float:
+	var from: Vector2 = ground.nodes[ends[0]]
 	var civ := Ground.put(t, &"civ", ground, from, 5)
 	t.controller(&"civ", &"head_for").head_for(ends[0], ends[1])
 	var start := signf(Ground.local(at, civ).x)

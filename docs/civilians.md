@@ -1,8 +1,8 @@
 # Civilians
 
 The district's bystanders: who they are (CV13 to CV16), how they walk, and how they flee shooting. The tests named under
-each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walkway
-graph (`DistrictWalkways`, interface 1), the parking lots' rects (`DistrictReads.get_lots`) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning`
+each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walking ground
+(`CivilianGround.of`, interface 1: the walkway graph of `DistrictWalkways`, the parking lots' rects of `DistrictReads.get_lots`) and `MatchBuilder.bind_civilians` (interface 23). Tunables: `CivilianTuning`
 (the walk), `CivilianFlightTuning` (the flight).
 
 ## Calm walking
@@ -119,7 +119,7 @@ Tests: `ai/civilian/civilian_flees_away_from_a_shot`, `ai/civilian/civilian_hide
 `ai/civilian/civilian_never_runs_past_the_shooter`, `ai/civilian/civilian_with_no_cover_runs_away`,
 `ai/civilian/civilian_takes_the_covered_way`, `ai/civilian/civilian_route_keeps_out_of_the_house`,
 `ai/civilian/civilian_straight_run_keeps_out_of_the_house`, `ai/civilian/civilians_share_the_search_budget`,
-`ai/civilian/civilians_take_different_spots`.
+`ai/civilian/civilians_take_different_spots`, `ai/civilian/civilians_bound_together_take_different_spots`.
 
 **CV10. Doors and people on the way.** A shut or ajar door across its way is opened from beside its latch and gone
 through, and is left open. Running, it bends past whoever is just ahead rather than minding them (CV4). A door that

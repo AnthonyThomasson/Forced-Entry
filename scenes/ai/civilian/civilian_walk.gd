@@ -21,11 +21,10 @@ const LEG_WIDTH := 1.0e5
 ## With no way back to be had, it looks again this long (s) after.
 const RETRY := 2.0
 
-## `{ nodes, neighbours, blocks, buildings, lots, solids }`: the walkway graph
-## (`DistrictWalkways.of`), the rects it never walks into, the parking lots' rects (it walks round
-## them, never across: no sidewalk) and the solid footprints on the streets; {} or no node: it
-## stands.
-var _ground := {}
+## What it walks on: the walkway graph, the rects it never walks into, the parking lots' rects (it
+## walks round them, never across: no sidewalk) and the solid footprints on the streets; with no
+## node it stands.
+var _ground := CivilianGround.new()
 var _rng := RandomNumberGenerator.new()
 ## Its own share of walk speed.
 var _pace := 0.0
@@ -55,7 +54,7 @@ var _out := WayOut.new()
 
 
 ## Walk `ground` (see `_ground`), its pace and choices drawn from `walk_seed`.
-func setup(ground: Dictionary, walk_seed: int) -> void:
+func setup(ground: CivilianGround, walk_seed: int) -> void:
 	_leave_graph()
 	_ground = ground
 	_out = WayOut.new()
@@ -97,7 +96,7 @@ func is_indoors(point: Vector2) -> bool:
 ## It stands at `here` (every physics frame, calm or not): the way it came is its way out of a
 ## building.
 func note(here: Vector2) -> void:
-	_out.note(here, _ground.get("buildings", []))
+	_out.note(here, _ground.buildings)
 
 
 ## Whether `character` may ask for a way out this frame: its map answers, and no other civilian has
@@ -114,8 +113,7 @@ func way_out(character: Node2D) -> PackedVector2Array:
 	if edges.is_empty():
 		return PackedVector2Array()
 	return _out.way(
-		NavWorld.map_of(character), here, edges[_skip % edges.size()]["on"],
-		_ground.get("buildings", []),
+		NavWorld.map_of(character), here, edges[_skip % edges.size()]["on"], _ground.buildings,
 	)
 
 
@@ -137,7 +135,7 @@ func holds_its_way() -> bool:
 ## Whether one standing at `at` is shut in: between seals, with no node to be reached either way.
 ## One further off the sidewalk is asked of where it would first walk to.
 func shut_in(at: Vector2) -> bool:
-	if (_ground.get("nodes", PackedVector2Array()) as PackedVector2Array).is_empty():
+	if _ground.nodes.is_empty():
 		return false
 	var edges := _edges_near(at)
 	if edges.is_empty():
@@ -152,7 +150,7 @@ func shut_in(at: Vector2) -> bool:
 
 ## This frame's move input for `character`.
 func move(character: Node2D, delta: float) -> Vector2:
-	if (_ground.get("nodes", PackedVector2Array()) as PackedVector2Array).is_empty():
+	if _ground.nodes.is_empty():
 		return Vector2.ZERO
 	if _wait > 0.0:
 		_wait -= delta
@@ -181,7 +179,7 @@ func move(character: Node2D, delta: float) -> Vector2:
 
 ## Where node `index` of the graph stands.
 func _node(index: int) -> Vector2:
-	return _ground["nodes"][index]
+	return _ground.nodes[index]
 
 
 ## Lay `lane` along the edge from node `a` to node `b`, kept to the walker's own right of it:
@@ -190,7 +188,7 @@ func _node(index: int) -> Vector2:
 func _lay(lane: RefCounted, a: int, b: int, over := CivilianTuning.stray) -> void:
 	var bounds := Vector2(-CivilianTuning.stray, CivilianTuning.stray)
 	var keep := -CivilianTuning.apart * 0.5
-	var blocks: PackedInt32Array = _ground["blocks"]
+	var blocks := _ground.blocks
 	if blocks[a] != blocks[b]:
 		var across := _node(a).direction_to(_node(b)).orthogonal()
 		bounds = (
@@ -204,13 +202,13 @@ func _lay(lane: RefCounted, a: int, b: int, over := CivilianTuning.stray) -> voi
 		bounds.x = -over
 	else:
 		bounds.y = over
-	lane.lay(_node(a), _node(b), bounds, keep, _ground["solids"])
+	lane.lay(_node(a), _node(b), bounds, keep, _ground.solids)
 
 
 ## Which way along `across` the block of node `a` lies from it (1 or -1): where its sidewalk goes.
 func _inward(a: int, across: Vector2) -> float:
-	var blocks: PackedInt32Array = _ground["blocks"]
-	for b: int in _ground["neighbours"][a]:
+	var blocks := _ground.blocks
+	for b: int in _ground.neighbours[a]:
 		var lies := (_node(b) - _node(a)).dot(across)
 		if blocks[b] == blocks[a] and absf(lies) > 1.0:
 			return signf(lies)
@@ -371,8 +369,8 @@ func _walk_out(character: Node2D) -> bool:
 ## the point of each nearest `here` and `far` its distance, nearest first.
 func _sidewalk_edges(here: Vector2) -> Array:
 	var out: Array = []
-	var blocks: PackedInt32Array = _ground["blocks"]
-	var neighbours: Array = _ground["neighbours"]
+	var blocks := _ground.blocks
+	var neighbours := _ground.neighbours
 	for a in neighbours.size():
 		for b: int in neighbours[a]:
 			if a < b and blocks[a] == blocks[b]:
@@ -398,8 +396,7 @@ func _edges_near(here: Vector2, off_lots := false) -> Array:
 
 ## Whether `point` is in a building.
 func _inside(point: Vector2) -> bool:
-	var buildings: Array = _ground.get("buildings", [])
-	return buildings.any(func(rect: Rect2) -> bool: return rect.has_point(point))
+	return _ground.buildings.any(func(rect: Rect2) -> bool: return rect.has_point(point))
 
 
 ## Whether the straight walk from `a` to `b` goes into a building.
@@ -414,7 +411,7 @@ func _enters(a: Vector2, b: Vector2) -> bool:
 ## Whether the straight walk from `a` to `b` goes across a parking lot's floor: on one it starts
 ## on, only after it has left it.
 func _crosses_lot(a: Vector2, b: Vector2) -> bool:
-	var lots: Array = _ground.get("lots", [])
+	var lots := _ground.lots
 	var leaving := lots.filter(func(rect: Rect2) -> bool: return rect.has_point(a))
 	var steps := maxi(ceili(a.distance_to(b) / SAMPLE), 1)
 	for k in steps + 1:
@@ -430,7 +427,7 @@ func _crosses_lot(a: Vector2, b: Vector2) -> bool:
 ## The straight way from `a` to `b` as a lane in which only the parking lots `a` is not on are
 ## solid (`_leg`).
 func _lane_off_lots(a: Vector2, b: Vector2) -> RefCounted:
-	var lots: Array = _ground.get("lots", []).filter(
+	var lots := _ground.lots.filter(
 		func(rect: Rect2) -> bool: return not rect.has_point(a),
 	)
 	var lane := Lane.new()
@@ -470,7 +467,7 @@ func _arrive(here: Vector2) -> void:
 ## The node to walk to from the one it is at: a neighbour drawn at random, not the one it came
 ## from nor one over a side something seals; with no such one, back the way it came.
 func _next_node() -> int:
-	var ways: Array = Array(_ground["neighbours"][_to]).filter(
+	var ways: Array = Array(_ground.neighbours[_to]).filter(
 		func(node: int) -> bool: return node != _from and _passable(_to, node),
 	)
 	return _from if ways.is_empty() else ways[_rng.randi() % ways.size()]

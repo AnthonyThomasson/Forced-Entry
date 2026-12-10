@@ -3,6 +3,7 @@ extends GameTest
 ## by and not one something seals, and back the way it came when there is no other. Walked on a
 ## ground of the test's own: a cross of four edges with the southern one sealed.
 
+const Ground := preload("res://tests/_ai/civilian_ground_probe.gd")
 const MIDDLE := Vector2(500, 500)
 const ARM := 160.0
 ## The cross's nodes after the middle one (0), by the way they lie from it.
@@ -39,28 +40,26 @@ func run(t: TestContext) -> void:
 	t.check(not taken.has(SOUTH), "never the sealed edge (%s)" % taken)
 	t.check(taken.has(NORTH) and taken.has(EAST), "both open edges are taken (%s)" % taken)
 	var dead_end := _cross()
-	dead_end["neighbours"] = [[FROM_WEST, SOUTH], [0], [], [], [0]]
+	dead_end.neighbours.assign([[FROM_WEST, SOUTH], [0], [], [], [0]])
 	var back := await _try(t, dead_end, 0)
 	t.check(back == FROM_WEST, "with only a sealed edge ahead it goes back (%d)" % back)
 
 
 ## The cross, its southern edge shut by something right across it.
-func _cross() -> Dictionary:
-	var nodes := PackedVector2Array([MIDDLE])
+func _cross() -> CivilianGround:
+	var nodes: Array = [MIDDLE]
 	for way: Vector2 in ENDS:
 		nodes.append(MIDDLE + way * ARM)
-	return {
-		"nodes": nodes,
-		"neighbours": [[FROM_WEST, NORTH, EAST, SOUTH], [0], [0], [0], [0]],
-		"blocks": PackedInt32Array([0, 0, 0, 0, 0]),
-		"buildings": [],
-		"solids": [Rect2(MIDDLE + Vector2(-60, 70), Vector2(120, 20))],
-	}
+	var ground := Ground.graph(
+		nodes, [[FROM_WEST, NORTH, EAST, SOUTH], [0], [0], [0], [0]], [0, 0, 0, 0, 0],
+	)
+	ground.solids.assign([Rect2(MIDDLE + Vector2(-60, 70), Vector2(120, 20))])
+	return ground
 
 
 ## Walk `ground` from the west into the middle with seed `walk_seed`; the node it goes on toward,
 ## or 0 if it never leaves the middle.
-func _try(t: TestContext, ground: Dictionary, walk_seed: int) -> int:
+func _try(t: TestContext, ground: CivilianGround, walk_seed: int) -> int:
 	var civ := t.actor(&"civ")
 	var walker: Node = t.controller(&"civ", &"walk_on")
 	walker.walk_on(ground, walk_seed)

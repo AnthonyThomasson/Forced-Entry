@@ -36,7 +36,7 @@ A folded sub-domain is a side file `<skill>/<name>.md`.
 
 ## The cross-domain interfaces
 
-Everything not listed here is private to its domain. A signature lives only in its `interfaces/` file; a domain skill names them by number.
+Everything not listed here is private to its domain. A signature lives only in its `interfaces/` file; domain skills cite numbers.
 
 1. **Main → World Generation** (through `MatchBuilder`). Read to generate a house or district, or use the catalogue and street: `interfaces/01-main-to-world-generation.md`
 2. **World Generation → Objects.** Read to spawn a piece, wall, floor, wear or decal: `interfaces/02-world-generation-to-objects.md`
@@ -85,7 +85,7 @@ objects ──▶ physics, art, audio (SoundSurface.register), vehicle (VehicleM
 character ──▶ items, interaction, vehicle (CharacterVehicleUse), physics, art   (and a house door, duck-typed: 24, and `DoorConfig.step_degrees`)
 items ──▶ projectile, art    projectile ──▶ physics, art    vehicle ──▶ physics, art    physics ──▶ art (12)
 strikers (projectile, `Explosion`, vehicle, melee) ──▶ general (`Hittable.of`: 3, 11)
-ai ──▶ navigation, items (slot ids, CharacterKit, GrenadeConfig, GrenadeArc), projectile (CoverRule, Explosion), character (its typed components)   (a house door, duck-typed: 24)
+ai ──▶ navigation, items (slot ids, CharacterKit, GrenadeConfig, GrenadeArc), projectile (CoverRule, Explosion), character (typed components), worldgen (CivilianGround) (a house door, duck-typed: 24)
 ui ──▶ items   (plain dicts in, signals out; never calls Main)
 art ──▶ general (RenderConfig, CameraRig, TwinSpace, PlanSpace, ViewLayers, FadedTwins, SeenArea)   lighting ──▶ art (ToonLight, MeshNodes: 20)   vision ──▶ art (ToonMask: 25)
 every domain ──▶ general

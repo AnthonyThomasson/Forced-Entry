@@ -47,7 +47,7 @@ func _round_a_building(t: TestContext, at: Transform2D) -> void:
 		[[0, 1], [1, 2], [2, 3], [3, 0]],
 	)
 	var body := at * Rect2(-HALF * 0.6, 15, HALF * 1.2, 20)
-	ground["buildings"] = [body]
+	ground.buildings.assign([body])
 	var civ := Ground.put(t, &"civ", ground, at.origin, 5)
 	var inside := { "ever": false }
 	# It reaches one of the three other sides first.
@@ -64,7 +64,7 @@ func _the_open_way(t: TestContext, at: Transform2D) -> void:
 	var ground := Ground.of(
 		at, [Vector2(-HALF * 1.5, 0), Vector2(HALF * 1.5, 0)], [0, 0], [[0, 1]],
 	)
-	ground["solids"] = [at * Rect2(30, -60, 20, 120)]
+	ground.solids.assign([at * Rect2(30, -60, 20, 120)])
 	for walk_seed: int in SEEDS:
 		var civ := Ground.put(t, &"civ", ground, at.origin, walk_seed)
 		var most := { "x": 0.0 }
@@ -89,12 +89,12 @@ func _boxed_in(t: TestContext, at: Transform2D) -> void:
 		[0, 0, 0, 1],
 		[[0, 1], [2, 3]],
 	)
-	ground["solids"] = [at * Rect2(-60, -100, 20, 200), at * Rect2(40, -100, 20, 200)]
+	ground.solids.assign([at * Rect2(-60, -100, 20, 200), at * Rect2(40, -100, 20, 200)])
 	var civ := Ground.put(t, &"civ", ground, at.origin, 5)
 	await t.seconds(4.0)
 	var stood := Ground.local(at, civ)
 	t.check(stood.length() < 8.0, "it stands between the seals (at %s)" % stood.round())
-	ground["solids"] = []
+	ground.solids.clear()
 	var off := func() -> bool: return absf(Ground.local(at, civ).x) > 30.0
 	t.check(await t.until(off, 5.0), "it sets off once a way opens (at %s)" % Ground.local(at, civ))
 

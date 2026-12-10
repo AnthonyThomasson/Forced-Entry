@@ -36,7 +36,7 @@
     - **The bind rule:** `bind_npc(npc, rooms, openings, entry_point := Vector2.ZERO)` hands the NPC's controller (group
       `npc_controllers`, 7) its `rooms`, `openings` and, when given, `entry_point`, **before the NPC joins the tree**.
       `bind_civilians(civilians, site, walk_seed)` (`site`: district root or lone house) hands each civilian's
-      `walk_on(ground, seed)` its walking ground (`domain-ai` (`civilian.md`)).
+      `walk_on(ground, seed, spots)` its ground (1), a seed and the hide spots all it binds share (`domain-ai` (`civilian.md`)).
       `bind_squad(npc, squad, stack := null, own_claims := false)` (21), `bind_player(player, rooms, openings) -> Node` (17)
       and `callout_ttl_of(members) -> float` (21) are the squad's and the human's.
     - **Arming and squads:**

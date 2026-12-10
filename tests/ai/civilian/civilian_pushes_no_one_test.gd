@@ -2,6 +2,7 @@ extends GameTest
 ## #270, docs/civilians.md: a civilian never walks on into someone it is up against: with one
 ## ahead to step round and another touching it on that side, it shoves neither.
 
+const Ground := preload("res://tests/_ai/civilian_ground_probe.gd")
 ## The edge walked, east along the middle of an open floor.
 const FROM := Vector2(200, 400)
 const TO := Vector2(800, 400)
@@ -30,13 +31,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var walker: Node = t.controller(&"civ", &"walk_on")
-	walker.walk_on(
-		{
-			"nodes": PackedVector2Array([FROM, TO]), "neighbours": [[1], [0]],
-			"blocks": PackedInt32Array([0, 0]), "buildings": [], "solids": [],
-		},
-		1,
-	)
+	walker.walk_on(Ground.graph([FROM, TO], [[1], [0]], [0, 0]), 1)
 	var civ: Node2D = t.actor(&"civ")
 	civ.global_position = AT
 	walker.head_for(0, 1)

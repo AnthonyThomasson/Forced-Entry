@@ -42,7 +42,7 @@ func run(t: TestContext) -> void:
 	if not t.require(at != Transform2D.IDENTITY, "premise: an open road"):
 		return
 	var ground := Ground.of(at, [Vector2(-140, 0), Vector2(140, 0)], [0, 0], [[0, 1]])
-	ground["solids"] = [at * SOLID]
+	ground.solids.assign([at * SOLID])
 	var starts := {
 		&"first": [Vector2(-70, 17), 0], &"behind": [Vector2(-115, 17), 0],
 		&"against": [Vector2(70, 24), 1],
