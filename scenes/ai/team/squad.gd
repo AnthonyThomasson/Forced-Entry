@@ -13,7 +13,7 @@ extends Node
 ##
 ## **Orders (LD5).** `issue(request)` turns what a leader asks for
 ## (`{ kind, to, pos?, room?, bang? }`, the command menu's plain dict) into an order in the AI's
-## terms, a `SquadOrder` (`ai/perception/squad_order.gd`: only the squad makes one and nobody
+## terms, a `SquadOrder` (`ai/perception/squad_order.gd`: only the squad issues one and nobody
 ## writes it), and posts it as `&"order"` `{ id, leader, faction, to, kind, ... }`: `defend_room`
 ## names its `room` (a key, or the room under `pos`); `stack` names the doorway nearest `pos` within
 ## its width (`opening`) and the room it goes into (`into`), the stack forming on the side of the
