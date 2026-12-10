@@ -41,7 +41,7 @@ func run(t: TestContext) -> void:
 	t.puppet(&"living").aim_at(Vector2(2000, 300))
 	await t.seconds(1.0)
 	var mirror := _mirror(t)
-	CharacterMeshes.register(mirror.builders)
+	CharacterMeshes.register(mirror.registry)
 	mirror.carry(t.world)
 	await t.frames(3)
 	var shown := mirror.proxies_of(dying)

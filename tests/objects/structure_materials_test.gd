@@ -36,7 +36,7 @@ func run(t: TestContext) -> void:
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
 	view.add_child(mirror)
-	ObjectMeshes.register(mirror.builders)
+	ObjectMeshes.register(mirror.registry)
 	mirror.carry(t.world)
 	await t.frames(4)
 	var textured := 0

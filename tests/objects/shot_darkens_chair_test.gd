@@ -30,7 +30,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var mirror := MeshCarrier.new()
-	ObjectMeshes.register(mirror.builders)
+	ObjectMeshes.register(mirror.registry)
 	t.world.add_child(mirror)
 	mirror.carry(t.world)
 	var chair := t.object(&"chair")

@@ -34,6 +34,8 @@ var _book := FadeBook.new(grid, _listed)
 var _frame := 0
 var _probe := 0
 var _foci := PackedVector2Array()
+## The listened mirror's registry: what each body it names is.
+var _registry: MeshRegistry
 
 
 func _init() -> void:
@@ -54,20 +56,17 @@ func _process(delta: float) -> void:
 ## Take the meshes `carrier` builds for walls, doors and furniture from now on. Call it before the
 ## carrier starts: every builder, registered before or after, is then looked after.
 func listen(carrier: MeshCarrier) -> void:
+	_registry = carrier.registry
 	if not carrier.built.is_connected(on_built):
 		carrier.built.connect(on_built)
 
 
-## A builder made `mesh` for `body` (`MeshCarrier.built`): a wall, a door or a piece of furniture is
-## looked after, a movable one (a rigid body, a door: not a plain wall) polled for a move.
+## A builder made `mesh` for `body` (`MeshCarrier.built`): one whose kind fades is looked after, a
+## movable one (a rigid body, a door: not a plain wall) polled for a move.
 func on_built(body: Node, mesh: Node3D) -> void:
-	var kind := MeshKinds.kind_of(body)
-	if kind == MeshKinds.WALL or kind == MeshKinds.DOOR or kind == MeshKinds.FURNITURE:
-		watch(
-			mesh,
-			body.get_instance_id(),
-			not body.is_in_group(TwinSpace.WALLS),
-		)
+	var kind := _registry.kind_of(body) if _registry != null else null
+	if kind != null and kind.fades:
+		watch(mesh, body.get_instance_id(), kind.movable)
 
 
 ## Look after `mesh`, the 3D mesh of the body `key` (its instance id): from the next frame it is in

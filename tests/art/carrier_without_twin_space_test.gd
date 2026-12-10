@@ -2,6 +2,8 @@ extends GameTest
 ## A carrier given a world with no twin space has no twin to carry on: it shows nothing, and a
 ## `remirror` of a body asks nothing of a space it never had (#194, interface 27).
 
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
+
 
 func describe() -> Dictionary:
 	return {
@@ -25,13 +27,15 @@ func run(t: TestContext) -> void:
 	var root := Node2D.new()
 	lone.add_child(root)
 	var carrier := MeshCarrier.new()
+	ArtKinds.register(carrier.registry)
 	var asked: Array = []
-	carrier.builders[MeshKinds.FURNITURE] = func(body: Node2D) -> Node3D:
+	carrier.registry.builders[MeshKinds.FURNITURE] = func(body: Node2D) -> Node3D:
 		asked.append(body)
 		return Node3D.new()
 	lone.add_child(carrier)
 	carrier.carry(root)
 	var chair := Node2D.new()  # a handle no space twins
+	chair.add_to_group(TwinSpace.PIECES)  # claimed as a piece of furniture
 	root.add_child(chair)
 	carrier.remirror(chair)
 	await t.frames(3)

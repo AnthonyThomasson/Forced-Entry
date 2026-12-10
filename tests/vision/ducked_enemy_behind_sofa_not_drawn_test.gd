@@ -47,7 +47,7 @@ func run(t: TestContext) -> void:
 	t.world.add_child(view)
 	_mirror = MeshCarrier.new()
 	view.add_child(_mirror)
-	CharacterMeshes.register(_mirror.builders)
+	CharacterMeshes.register(_mirror.registry)
 	_mirror.carry(t.world)
 	await t.frames(4)
 	var enemy := _shown_of(t.actor(&"enemy"))

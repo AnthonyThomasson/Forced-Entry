@@ -49,8 +49,8 @@ func _build(t: TestContext) -> void:
 	_view.world_3d = TwinSpace.of_world(t.world).find_world_3d()
 	t.world.add_child(_view)
 	var carrier := MeshCarrier.new()
-	ObjectMeshes.register(carrier.builders)
-	CharacterMeshes.register(carrier.builders)
+	ObjectMeshes.register(carrier.registry)
+	CharacterMeshes.register(carrier.registry)
 	_view.add_child(carrier)
 	carrier.carry(t.world)
 	_lighting = WorldLighting3D.light(

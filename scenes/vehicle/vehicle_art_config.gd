@@ -1,8 +1,8 @@
 class_name VehicleArtConfig
-## How a vehicle is painted (`docs/vehicles.md` V3): the tyres', hubs', glass, cabin, trim, cargo
-## floor's and lamps' colours, and the door glass's fade; each kind's proportions
-## are its `VehicleConfig.looks` row. A `class_name` holder of `static var`s, read as
-## `VehicleArtConfig.<name>`; there is no instance and no autoload.
+## How a vehicle is painted and shown (`docs/vehicles.md` V3): the tyres', hubs', glass, cabin,
+## trim, cargo floor's and lamps' colours, the door glass's fade, and how far it reaches for the
+## player's view; each kind's proportions are its `VehicleConfig.looks` row. A `class_name` holder
+## of `static var`s, read as `VehicleArtConfig.<name>`; there is no instance and no autoload.
 
 ## The tyres' rubber and the hubs.
 static var tyre_color: Color = Color(0.1, 0.1, 0.11)
@@ -22,3 +22,6 @@ static var tail_on_color: Color = Color(1.0, 0.2, 0.13)
 ## Door glass fades out over the first this share of the door's opening (the window goes with the
 ## door).
 static var glass_fade: float = 0.3
+## How far round its origin a vehicle reaches, px: the 3D mirror hides it when no part of this disc
+## is in the cone the player sees (`docs/player-vision.md` V6).
+static var view_reach: float = 130.0

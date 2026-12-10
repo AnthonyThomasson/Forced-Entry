@@ -9,6 +9,7 @@ const ProbeTwins := preload("res://tests/_art/art_probe_twins.gd")
 const FAR := Vector2(5000, 5000)
 ## Where the character stands (px).
 const STAND := Vector2(300, 400)
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -44,10 +45,11 @@ func run(t: TestContext) -> void:
 	view.add_child(camera)
 	_look_at(camera, Vector2(400, 200))
 	var carrier := MeshCarrier.new()
+	ArtKinds.register(carrier.registry)
 	view.add_child(carrier)
-	carrier.builders[MeshKinds.FURNITURE] = func(body: Node2D) -> Node3D:
+	carrier.registry.builders[MeshKinds.FURNITURE] = func(body: Node2D) -> Node3D:
 		return Reaching.new() if body == t.object(&"chair") else Posed.new()
-	CharacterMeshes.register(carrier.builders)
+	CharacterMeshes.register(carrier.registry)
 	carrier.carry(t.world)
 	await t.frames(3)
 	var chair := carrier.mesh_of(t.object(&"chair")) as Posed

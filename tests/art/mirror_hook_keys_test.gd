@@ -9,6 +9,7 @@ extends GameTest
 const WallProbe := preload("res://tests/_art/art_wall_probe.gd")
 const TABLE_AT := Vector2(260, 180)
 const CHAIR_AT := Vector2(520, 300)
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -33,10 +34,12 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.frames(5)
 	var mirror := _mirror(t)
-	mirror.builders[&"furniture:table"] = func(_body: Node2D) -> Node3D: return _named("TableMesh")
-	mirror.builders[MeshKinds.FURNITURE] = func(_body: Node2D) -> Node3D:
+	mirror.registry.builders[&"furniture:table"] = func(_body: Node2D) -> Node3D:
+		return _named("TableMesh")
+	mirror.registry.builders[MeshKinds.FURNITURE] = func(_body: Node2D) -> Node3D:
 		return _named("KindMesh")
-	mirror.builders[MeshKinds.FLOOR] = func(_floor: Node2D) -> Node3D: return _named("FloorMesh")
+	mirror.registry.builders[MeshKinds.FLOOR] = func(_floor: Node2D) -> Node3D:
+		return _named("FloorMesh")
 	mirror.carry(t.world)
 	await t.frames(3)
 	_check_keys(t, mirror)
@@ -50,6 +53,7 @@ func _mirror(t: TestContext) -> MeshCarrier:
 	view.own_world_3d = true
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
+	ArtKinds.register(mirror.registry)
 	view.add_child(mirror)
 	return mirror
 
@@ -161,7 +165,8 @@ func _check_key_is_for_furniture(t: TestContext) -> void:
 	t.world.add_child(wall)
 	wall.global_position = Vector2(400, 60)
 	var mirror := _mirror(t)
-	mirror.builders[&"furniture:table"] = func(_b: Node2D) -> Node3D: return _named("TableMesh")
+	mirror.registry.builders[&"furniture:table"] = func(_b: Node2D) -> Node3D:
+		return _named("TableMesh")
 	mirror.carry(t.world)
 	await t.frames(3)
 	var own := mirror.proxies_of(wall)

@@ -193,10 +193,12 @@ func _start_drawers(t: TestContext) -> void:
 	t.world.add_child(view)
 	_mirror = MeshCarrier.new()
 	view.add_child(_mirror)
-	CharacterMeshes.register(_mirror.builders)
-	ObjectMeshes.register(_mirror.builders)
-	# the hand-made car is no `Vehicle`: a plain mesh stands for it
-	_mirror.builders[MeshKinds.VEHICLE] = func(_body: Node2D) -> Node3D: return Node3D.new()
+	CharacterMeshes.register(_mirror.registry)
+	ObjectMeshes.register(_mirror.registry)
+	# the hand-made car is no `Vehicle`: it is claimed as one, and a plain mesh stands for it
+	VehicleMeshes.register_kinds(_mirror.registry)
+	_mirror.registry.builders[MeshKinds.VEHICLE] = func(_body: Node2D) -> Node3D:
+		return Node3D.new()
 	_follower = MeshFollower.new()
 	view.add_child(_follower)
 	ItemMeshes.register(_follower)

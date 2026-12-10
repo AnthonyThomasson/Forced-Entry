@@ -54,7 +54,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.frames(5)
 	var mirror := _mirror(t)
-	VehicleMeshes.register(mirror.builders)
+	VehicleMeshes.register(mirror.registry)
 	var materials := ToonMaterial.textured_count()
 	mirror.carry(t.world)
 	await t.frames(3)
@@ -362,7 +362,7 @@ func _check_scale(t: TestContext, car: Node2D) -> void:
 	var since := StaticLedger.mark()
 	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var halved := _mirror(t)
-	VehicleMeshes.register(halved.builders)
+	VehicleMeshes.register(halved.registry)
 	halved.carry(t.world)
 	await t.frames(3)
 	var rig := _rig_of(halved, car)
@@ -386,7 +386,7 @@ func _check_main(t: TestContext) -> void:
 	var view := main.get_node_or_null("View3D")
 	if t.require(view != null, "Main built the 3D view"):
 		t.check(
-			view.carrier.builders.has(MeshKinds.VEHICLE),
+			view.carrier.registry.builders.has(MeshKinds.VEHICLE),
 			"Main's view registers the vehicle's builder",
 		)
 	await MainProbe.close(t, window)

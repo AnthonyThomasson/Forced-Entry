@@ -36,7 +36,7 @@ func show_followed(carrier: MeshCarrier, bodies: Array[Node2D]) -> int:
 	var shown := 0
 	for body in bodies:
 		var carried := carrier.mesh_of(body)
-		var builder := carrier.builder_for(body)
+		var builder := carrier.registry.builder_for(body)
 		if carried == null or not builder.is_valid():
 			continue
 		var made: Variant = builder.call(body)

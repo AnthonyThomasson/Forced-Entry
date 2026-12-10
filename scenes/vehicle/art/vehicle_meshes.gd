@@ -8,6 +8,17 @@ extends RefCounted
 const VehicleMesh = preload("res://scenes/vehicle/art/vehicle_mesh.gd")
 
 
-## Add the vehicle builder to `builders` (`MeshCarrier.builders`) under the vehicle kind.
-static func register(builders: Dictionary) -> void:
-	builders[MeshKinds.VEHICLE] = Callable(VehicleMesh, &"build")
+## Add the vehicle's kind and builder to `registry` (`MeshCarrier.registry`).
+static func register(registry: MeshRegistry) -> void:
+	register_kinds(registry)
+	registry.builders[MeshKinds.VEHICLE] = Callable(VehicleMesh, &"build")
+
+
+## Tell `registry` what a vehicle is: seen first, and longer than the other things that move.
+static func register_kinds(registry: MeshRegistry) -> void:
+	var kind := BodyKind.new(
+		MeshKinds.VEHICLE, func(body: Node) -> bool: return body.is_in_group(&"vehicles")
+	)
+	kind.seen_first = true
+	kind.reach = VehicleArtConfig.view_reach
+	registry.add(kind)

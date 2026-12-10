@@ -7,7 +7,8 @@ extends Node3D
 ## builder)` every node of a group under the world `follow(root)` is given, those already there and
 ## each as it joins (taken up on the next update, once its `_ready` has run, as the group is joined
 ## there). The same `track` / `track_group` the mirror has, so a domain's `register` call changes
-## only its target.
+## only its target. A group may be given a `BodyKind` (loose items: seen-first); without one it has
+## the default rules.
 ##
 ## The rules are the mirror's for a tracked node: the mesh stands on the node's place, turned by its
 ## 2D turn (`PlanSpace.lift_transform`), written only when the node's transform changed; it is
@@ -25,8 +26,11 @@ var written := 0
 var _root: Node
 ## Group name -> the builder of its nodes' meshes.
 var _group_builders: Dictionary = {}
+## Group name -> the `BodyKind` its nodes are shown by, for the groups given one.
+var _group_kinds: Dictionary = {}
 ## Node instance id -> its row: `node`, `mesh`, `builder`, `last` (the transform written), `shown`,
-## `moving`, `update` (the mesh's `mirror_update`, or an invalid callable) and `parked`.
+## `moving`, `kind` (its group's, or null), `update` (the mesh's `mirror_update`, or an invalid
+## callable) and `parked`.
 var _rows: Dictionary = {}
 var _following: Array[Dictionary] = []
 ## Nodes that entered the tree since the last update, taken up next.
@@ -69,20 +73,22 @@ func leave_out(subtree: Node) -> void:
 			_pending.erase(node.get_instance_id())
 
 
-## Show `node` (it must be in the tree) by the mesh `builder(node)` makes, in place of any it has.
-## Returns the mesh, or null when the builder gave none.
-func track(node: Node2D, builder: Callable) -> Node3D:
+## Show `node` (it must be in the tree) by the mesh `builder(node)` makes, in place of any it has,
+## by the rules of `kind` (null: the default ones). Returns the mesh, or null when the builder gave
+## none.
+func track(node: Node2D, builder: Callable, kind: BodyKind = null) -> Node3D:
 	var made: Variant = builder.call(node)
 	if not made is Node3D:
 		return null
 	_drop(node)
-	_add(node, made, builder)
+	_add(node, made, builder, kind)
 	return made
 
 
-## Track every node of `group` under the followed world with `builder`.
-func track_group(group: StringName, builder: Callable) -> void:
+## Track every node of `group` under the followed world with `builder`, by the rules of `kind`.
+func track_group(group: StringName, builder: Callable, kind: BodyKind = null) -> void:
 	_group_builders[group] = builder
+	_group_kinds[group] = kind
 	_scan_group(group)
 
 
@@ -99,9 +105,10 @@ func remirror(node: Node2D) -> void:
 		return
 	var row: Dictionary = _rows.get(node.get_instance_id(), {})
 	var builder: Variant = row.get("builder")
+	var kind: BodyKind = row.get("kind")
 	_drop(node)
 	if builder is Callable:
-		track(node, builder)
+		track(node, builder, kind)
 	else:
 		_take_up(node)
 
@@ -134,8 +141,9 @@ func update() -> void:
 
 
 ## Show `node` by `made` (built by `builder`) and follow it.
-func _add(node: Node2D, made: Node3D, builder: Callable) -> void:
+func _add(node: Node2D, made: Node3D, builder: Callable, kind: BodyKind) -> void:
 	var row := {
+		"kind": kind,
 		"node": node, "mesh": made, "builder": builder, "last": node.global_transform,
 		"shown": true, "moving": false, "parked": false, "id": node.get_instance_id(),
 		"update": Callable(made, &"mirror_update") if made.has_method(&"mirror_update")
@@ -155,7 +163,7 @@ func _add(node: Node2D, made: Node3D, builder: Callable) -> void:
 ## Show or hide `row`'s mesh as the rules say when that changed, and mark it as a moving thing (or
 ## not) for the player's view when that changed.
 func _sync(row: Dictionary, node: Node2D, first := false) -> void:
-	var shown := node.visible and not _sight.hides(node, row)
+	var shown := node.visible and not _sight.hides(node, row["kind"])
 	if shown != row["shown"] or first:
 		row["shown"] = shown
 		(row["mesh"] as Node3D).visible = shown
@@ -211,7 +219,7 @@ func _take_up(node: Node2D) -> void:
 			var builder: Callable = _group_builders[group]
 			var made: Variant = builder.call(node)
 			if made is Node3D:
-				_add(node, made, builder)
+				_add(node, made, builder, _group_kinds[group])
 				return
 
 

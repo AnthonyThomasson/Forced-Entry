@@ -2,15 +2,15 @@ class_name MeshCarrier
 extends Node3D
 ## Art domain, the carrier of the bodies' meshes (interface 27 and 29): the view
 ## draws the twins' `World3D`, so every body that has a twin (a wall, a floor, a piece, a door, a
-## vehicle, a character) shows by a mesh its domain's builder makes (`builders`: key -> `Callable`
-## `(body: Node2D) -> Node3D`, a node of the body's own mesh in a frame whose origin is the body's;
-## a floor's in a frame at its corner), hung on the body's twin as its child with no transform of
-## its own, so it stands where the twin does and nothing writes it. The keys are the kinds
-## `MeshKinds.WALL`, `DOOR`, `CHARACTER`, `VEHICLE`, `FURNITURE` and `FLOOR`, and a finer key for
-## one art id (`MeshKinds.furniture_key`, `floor_key`) that wins over its kind. A body no builder
-## gives a mesh has none: a box would be read off a 2D shape, and every kind that ships has a
-## builder. A body the space gave no twin (a rug or a mat: a non-solid piece, which never moves) has
-## its mesh placed where it stands, once, as a child of the carrier.
+## vehicle, a character) shows by a mesh its domain's builder makes, hung on the body's twin as its
+## child with no transform of its own, so it stands where the twin does and nothing writes it. What
+## a body is, and how its mesh behaves, the carrier knows only from `registry` (`MeshRegistry`: the
+## domains' `BodyKind`s and builders, each `(body: Node2D) -> Node3D`, a node of the body's own mesh
+## in a frame whose origin is the body's; a floor's in a frame at its corner): a body is classified
+## once, as it is carried. A body no kind claims, or no builder gives a mesh, has none: a box would
+## be read off a 2D shape, and every kind that ships has a builder. A body the space gave no twin (a
+## rug or a mat: a non-solid piece, which never moves) has its mesh placed where it stands, once, as
+## a child of the carrier.
 ##
 ## `TwinSpace` feeds it: `carry(twins)` meshes the bodies that are twinned now and every one the
 ## space says `twinned` (or `untwinned`) from then on, and a `retwinned` body's meshes move to its
@@ -19,7 +19,7 @@ extends Node3D
 ## of the 2D body's own rotation, written only when that changes.
 ##
 ## The carrier keeps the shown rules each frame: a mesh is hidden while its body's `visible` is
-## off, its character is seated in a vehicle or the player's view does not reach it
+## off, its body rides a vehicle (its kind says so) or the player's view does not reach it
 ## (`MirrorSight`), and marked moving for the shaders (`MeshNodes.moving`). A body that dies has its
 ## mesh hidden unless the mesh says to stay. A still mesh (no hook, turn or rider, of a body the
 ## view remembers: `StillRows`) is looked at only when a signal says something that can change what
@@ -34,7 +34,7 @@ extends Node3D
 ## sphere: it is looked at again after the camera rig has moved the camera (`_catch_up`), before the
 ## picture is drawn, and while the tree is paused too, as the camera then still moves.
 
-## A builder made `mesh` for the physics body `body` (again when the body's mesh is built again):
+## A builder made `mesh` for the body `body` (again when the body's mesh is built again):
 ## what a domain-blind watcher of the meshes (the wall fade) connects to.
 signal built(body: Node, mesh: Node3D)
 
@@ -43,8 +43,9 @@ const StillRows := preload("res://scenes/art/mirror/still_rows.gd")
 ## rig (50).
 const AFTER_CAMERA := 60
 
-## The mesh hook: key (a kind, or a finer key) -> `Callable(node) -> Node3D`. Set before `carry()`.
-var builders: Dictionary = {}
+## The kinds of body and their mesh builders, as the domains registered them. Filled before
+## `carry()`.
+var registry := MeshRegistry.new()
 ## The still meshes drawn in merged chunks.
 var merge := StillMerge.new()
 ## How many meshes exist, how many an update looked at and how many it wrote (only a character's
@@ -253,7 +254,7 @@ func _shown(row: Dictionary) -> bool:
 	var body: Variant = row["body"]
 	if not is_instance_valid(body) or not (body as CanvasItem).visible:
 		return false
-	if _sight.hides(body as Node2D, row):
+	if _sight.hides(body as Node2D, row["kind"]):
 		return false
 	return not MeshKinds.seated(row)
 
@@ -335,16 +336,17 @@ func _carry(body: Node2D) -> void:
 		return
 	if twin != null and twin.get_parent() != _twins:
 		return
-	var kind := MeshKinds.kind_of(body)
-	var builder := builder_for(body)
+	var kind := registry.kind_of(body)
+	if kind == null:
+		return  # a body no domain claims has no mesh
+	var builder := registry.builder_of(kind, body)
 	var made: Variant = builder.call(body) if builder.is_valid() else null
 	if not made is Node3D:
 		return
-	if kind != MeshKinds.FLOOR:
-		built.emit(body, made)
-	var row := MeshKinds.row_of(body, made)
+	built.emit(body, made)
+	var row := MeshKinds.row_of(body, made, kind)
 	row["twin"] = twin
-	row["turns"] = twin != null and kind == MeshKinds.CHARACTER
+	row["turns"] = twin != null and kind.turns
 	row["shown"] = _shown(row)
 	(made as Node3D).visible = row["shown"]
 	if twin != null:
@@ -355,41 +357,33 @@ func _carry(body: Node2D) -> void:
 	if row["turns"]:
 		_turn(row)
 	count += 1
-	_file(body, row)
-	if _is_still(body, row):
+	_file(row, kind)
+	if _is_still(row, kind):
 		merge.offer(made)
 	_rows[body.get_instance_id()] = [row]
-	_watch(body)
+	_watch(body, kind)
 
 
-## File `row` among those looked at each frame, if it needs a look at all: a character, a piece, a
-## door or a vehicle (a plan handle in HARD that is no wall), one hidden now or one with an update.
-## It is a still one when nothing of it runs each frame (no hook, turn or rider) and its body is
-## none the view shows only once it has been seen (`MirrorVisionConfig.seen_first`).
-func _file(body: Node2D, row: Dictionary) -> void:
+## File `row` among those looked at each frame, if it needs a look at all: one of a body that can
+## move, one hidden now or one with an update. It is a still one when nothing of it runs each frame
+## (no hook, turn or rider) and its kind is none the view shows only once it has been seen.
+func _file(row: Dictionary, kind: BodyKind) -> void:
 	var hooked := (row["update"] as Callable).is_valid()
-	var moving := (
-		body.is_in_group(&"characters")
-		or body.is_in_group(TwinSpace.PIECES)
-		or (body.is_in_group(TwinSpace.HARD) and not body.is_in_group(TwinSpace.WALLS))
-	)
-	if not (moving or hooked or not row["shown"]):
+	if not (kind.movable or hooked or not row["shown"]):
 		return
-	if _is_still(body, row):
+	if _is_still(row, kind):
 		_still.add(row)
 	else:
 		_moving.append(row)
 
 
-## Whether nothing of `row`'s mesh runs each frame (no hook, turn or rider) and its body is none
-## the view shows only once it has been seen (`MirrorVisionConfig.seen_first`): a mesh looked at
-## only when something changed, and one a merged chunk may hold.
-func _is_still(body: Node2D, row: Dictionary) -> bool:
-	if (row["update"] as Callable).is_valid() or row.get("turns", false) or row["rides"] != null:
+## Whether nothing of `row`'s mesh runs each frame (no hook, turn or rider) and its kind is none
+## the view shows only once it has been seen: a mesh looked at only when something changed, and one
+## a merged chunk may hold.
+func _is_still(row: Dictionary, kind: BodyKind) -> bool:
+	if (row["update"] as Callable).is_valid() or row.get("turns", false) or kind.rides.is_valid():
 		return false
-	return not MirrorVisionConfig.seen_first.any(
-		func(group: StringName) -> bool: return body.is_in_group(group)
-	)
+	return not kind.seen_first
 
 
 ## A carried body's twin was replaced (`TwinSpace.retwin`: a knocked-down door's `DoorBody` by a
@@ -439,20 +433,6 @@ func _use_twins(twins: TwinSpace) -> void:
 	_twins = twins
 
 
-## The builder of `node`: the one under its finer key (kind and art id), else its kind's; an invalid
-## `Callable` for none.
-func builder_for(node: Node) -> Callable:
-	var kind := MeshKinds.kind_of(node)
-	if kind == MeshKinds.FURNITURE or kind == MeshKinds.FLOOR:
-		var art := MeshKinds.art_of(node)
-		var key := MeshKinds.floor_key(art) if kind == MeshKinds.FLOOR else (
-			MeshKinds.furniture_key(art)
-		)
-		if art != "" and builders.has(key):
-			return builders[key]
-	return builders.get(kind, Callable())
-
-
 ## Free `body`'s meshes at once (so the count is exact) and forget its rows.
 func _drop(body: Node) -> void:
 	var id := body.get_instance_id()
@@ -468,15 +448,16 @@ func _drop(body: Node) -> void:
 	_rows.erase(id)
 
 
-## Watch `body` leave the tree and, if it can die, die.
-func _watch(body: Node) -> void:
+## Watch `body` leave the tree and, if its kind can die, die.
+func _watch(body: Node, kind: BodyKind) -> void:
 	var leaving := _on_body_exiting.bind(body)
 	if not body.tree_exiting.is_connected(leaving):
 		body.tree_exiting.connect(leaving)
-	if "health" in body:
+	if kind.death_signal.is_valid():
+		var died: Signal = kind.death_signal.call(body)
 		var dying := _on_body_died.bind(body)
-		if not body.health.died.is_connected(dying):
-			body.health.died.connect(dying)
+		if not died.is_connected(dying):
+			died.connect(dying)
 
 
 ## A carried body leaves the tree: its meshes go.

@@ -22,6 +22,7 @@ const SPEC := {
 	"invaders": { "count": 1 },
 }
 const ZOOM := 1.6  # `VEHICLE_ZOOM=<n>` overrides it
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -159,7 +160,7 @@ func _open_floor(world: Node) -> Vector2:
 ## fade round the player only in the wall-fade job).
 func _hide_walls(world: Node, mirror: MeshCarrier) -> void:
 	for body: Node in PlanProbe.bodies_under(world):
-		if MeshKinds.kind_of(body) == MeshKinds.WALL:
+		if ArtKinds.kind_of(body) == MeshKinds.WALL:
 			for proxy in mirror.proxies_of(body):
 				proxy.visible = false
 
@@ -169,6 +170,6 @@ func _hide_clutter(world: Node, mirror: MeshCarrier, at: Vector2) -> void:
 	for body: Node in PlanProbe.bodies_under(world):
 		var node := body as Node2D
 		if node.global_position.distance_to(at) < 450.0 and not node.is_in_group(&"vehicles"):
-			if MeshKinds.kind_of(body) != MeshKinds.WALL:
+			if ArtKinds.kind_of(body) != MeshKinds.WALL:
 				for proxy in mirror.proxies_of(body):
 					proxy.visible = false

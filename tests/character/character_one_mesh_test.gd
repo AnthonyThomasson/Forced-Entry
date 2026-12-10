@@ -39,7 +39,7 @@ func run(t: TestContext) -> void:
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
 	view.add_child(mirror)
-	CharacterMeshes.register(mirror.builders)
+	CharacterMeshes.register(mirror.registry)
 	mirror.carry(t.world)
 	await t.frames(3)
 	var body := mirror.mesh_of(one) as BodyMesh

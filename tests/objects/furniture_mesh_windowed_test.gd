@@ -51,6 +51,7 @@ const HOMES := [
 		"kinds": ["hotplate"],
 	},
 ]
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 var _window: SubViewport
 var _camera: Camera2D
@@ -180,7 +181,7 @@ func _save(picture: String) -> void:
 ## fade round the player only in the wall-fade job).
 func _hide_walls(world: Node) -> void:
 	for body: Node in PlanProbe.bodies_under(world):
-		if MeshKinds.kind_of(body) == MeshKinds.WALL:
+		if ArtKinds.kind_of(body) == MeshKinds.WALL:
 			for proxy in _mirror.proxies_of(body):
 				proxy.visible = false
 

@@ -40,7 +40,7 @@ func run(t: TestContext) -> void:
 	view.own_world_3d = true
 	t.world.add_child(view)
 	_mirror = MeshCarrier.new()
-	StructureMeshes.register(_mirror.builders)
+	StructureMeshes.register(_mirror.registry)
 	var built: Array[Node] = []
 	_mirror.built.connect(func(body: Node, _mesh: Node3D) -> void: built.append(body))
 	view.add_child(_mirror)

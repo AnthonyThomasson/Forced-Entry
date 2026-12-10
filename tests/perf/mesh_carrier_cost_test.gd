@@ -85,7 +85,7 @@ func _carrier(t: TestContext) -> MeshCarrier:
 	view.world_3d = TwinSpace.of_world(t.world).find_world_3d()
 	t.world.add_child(view)
 	var carrier := MeshCarrier.new()
-	ObjectMeshes.register(carrier.builders)
+	ObjectMeshes.register(carrier.registry)
 	view.add_child(carrier)
 	carrier.carry(t.world)
 	carrier.set_process(false)

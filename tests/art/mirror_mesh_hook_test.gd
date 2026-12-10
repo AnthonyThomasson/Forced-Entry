@@ -1,11 +1,12 @@
 extends GameTest
 ## The mesh hook (#193, interface 27): a domain that has its own mesh for a body kind registers a
-## builder with `MeshCarrier.builders` (kind -> `Callable(body) -> Node3D`) and the carrier shows
+## builder with `MeshRegistry.builders` (kind -> `Callable(body) -> Node3D`) and the carrier shows
 ## that mesh on the body's twin, standing where the body does; a builder that returns null, and a
 ## kind with no builder, leave the body shown by nothing (there is no stand-in box).
 
 const AT := Vector2(260, 180)
 const OTHER := Vector2(520, 300)
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -32,8 +33,9 @@ func run(t: TestContext) -> void:
 	view.own_world_3d = true
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
+	ArtKinds.register(mirror.registry)
 	var seen: Array = []
-	mirror.builders[MeshKinds.FURNITURE] = func(body: Node2D) -> Node3D:
+	mirror.registry.builders[MeshKinds.FURNITURE] = func(body: Node2D) -> Node3D:
 		seen.append(body)
 		if body.name == t.object(&"other").name:
 			return null

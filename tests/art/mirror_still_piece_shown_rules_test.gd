@@ -8,6 +8,7 @@ extends GameTest
 const ProbeTwins := preload("res://tests/_art/art_probe_twins.gd")
 ## An area of the view that does not reach the chair.
 const FAR_AREA := Rect2(2000, 2000, 100, 100)
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -33,8 +34,9 @@ func run(t: TestContext) -> void:
 	view.own_world_3d = true
 	t.world.add_child(view)
 	var carrier := MeshCarrier.new()
+	ArtKinds.register(carrier.registry)
 	view.add_child(carrier)
-	carrier.builders[MeshKinds.FURNITURE] = func(_body: Node2D) -> Node3D:
+	carrier.registry.builders[MeshKinds.FURNITURE] = func(_body: Node2D) -> Node3D:
 		var made := Node3D.new()
 		made.add_child(MeshNodes.instance(BoxMesh.new()))
 		return made

@@ -7,6 +7,7 @@ extends RefCounted
 ## mesh. Main's 3D view registers them (`register`) and tracks the floor stencils (`track`)
 ## before it carries the match.
 
+const Piece = preload("res://scenes/objects/environment_object.gd")
 const TableMesh = preload("res://scenes/objects/art/table_mesh.gd")
 const SofaMesh = preload("res://scenes/objects/art/sofa_mesh.gd")
 const ChairMesh = preload("res://scenes/objects/art/chair_mesh.gd")
@@ -77,16 +78,23 @@ const BUILDERS := {
 }
 
 
-## Add every builder to `builders` (`MeshCarrier.builders`) under the finer key of its art id, and
-## the building's structure (walls, doors, floors: `StructureMeshes`).
-static func register(builders: Dictionary) -> void:
-	StructureMeshes.register(builders)
+## Add the pieces' kind and builders to `registry` (`MeshCarrier.registry`), each builder under the
+## finer key of its art id, and the building's structure (walls, doors, floors: `StructureMeshes`).
+static func register(registry: MeshRegistry) -> void:
+	StructureMeshes.register(registry)
+	registry.add(_furniture())
 	for art: String in BUILDERS:
 		var builder := Callable(BUILDERS[art], &"build")
 		if builder.is_valid():
-			builders[MeshKinds.furniture_key(art)] = builder
+			registry.builders[MeshKinds.furniture_key(art)] = builder
 		else:
 			push_error("ObjectMeshes: the mesh script of '%s' has no static build(piece)" % art)
+
+
+## Tell `registry` what Objects' bodies are (pieces, walls, doors, floors), with no builder.
+static func register_kinds(registry: MeshRegistry) -> void:
+	StructureMeshes.register_kinds(registry)
+	registry.add(_furniture())
 
 
 ## Show the floor stencils (`DecalFactory.STENCIL_GROUP`: plain `StencilDecal` nodes, no physics
@@ -94,3 +102,21 @@ static func register(builders: Dictionary) -> void:
 ## the world it follows.
 static func track(follower: Node3D) -> void:
 	follower.track_group(DecalFactory.STENCIL_GROUP, Callable(StencilMesh, &"build"))
+
+
+## A piece of furniture or decor: it can be shoved, and fades when it is tall enough.
+static func _furniture() -> BodyKind:
+	var piece := BodyKind.new(
+		MeshKinds.FURNITURE, func(body: Node) -> bool: return body.is_in_group(TwinSpace.PIECES)
+	)
+	piece.fades = true
+	piece.finer_key = _furniture_key
+	return piece
+
+
+## The finer key of one piece: its art's.
+static func _furniture_key(body: Node) -> StringName:
+	var piece := body as Piece
+	if piece == null or piece.look.art == "":
+		return &""
+	return MeshKinds.furniture_key(piece.look.art)

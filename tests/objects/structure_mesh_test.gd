@@ -76,15 +76,15 @@ func _doorway(pos: Vector2, id: String, material: String, style: String) -> Dict
 func run(t: TestContext) -> void:
 	await t.frames(5)
 	var mirror := _mirror(t)
-	ObjectMeshes.register(mirror.builders)
-	var wall_builder: Callable = mirror.builders[MeshKinds.WALL]
-	mirror.builders[MeshKinds.WALL] = func(body: Node2D) -> Node3D:
+	ObjectMeshes.register(mirror.registry)
+	var wall_builder: Callable = mirror.registry.builders[MeshKinds.WALL]
+	mirror.registry.builders[MeshKinds.WALL] = func(body: Node2D) -> Node3D:
 		wall_builds += 1
 		return wall_builder.call(body)
 	for key: StringName in [
 		MeshKinds.WALL, MeshKinds.DOOR, MeshKinds.FLOOR, MeshKinds.floor_key("street"),
 	]:
-		t.check(mirror.builders.has(key), "Objects registers a builder under '%s'" % key)
+		t.check(mirror.registry.builders.has(key), "Objects registers a builder under '%s'" % key)
 	mirror.carry(t.world)
 	await t.frames(3)
 	_walls(t, mirror)
@@ -414,7 +414,7 @@ func _half_scale(t: TestContext) -> void:
 	var since := StaticLedger.mark()
 	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var halved := _mirror(t)
-	ObjectMeshes.register(halved.builders)
+	ObjectMeshes.register(halved.registry)
 	halved.carry(t.world)
 	await t.frames(3)
 	var wall := _own_mesh(halved, _walls_of(t)[0])
@@ -445,7 +445,10 @@ func _check_main(t: TestContext) -> void:
 	var view := main.get_node_or_null("View3D")
 	if t.require(view != null, "Main built the 3D view"):
 		for key: StringName in [MeshKinds.WALL, MeshKinds.DOOR, MeshKinds.FLOOR]:
-			t.check(view.carrier.builders.has(key), "Main's view registers the '%s' builder" % key)
+			t.check(
+				view.carrier.registry.builders.has(key),
+				"Main's view registers the '%s' builder" % key,
+			)
 		var shown := 0
 		for body: Node in NavTwins.walls_under(built.world):
 			if body.has_method(&"segment_shapes") and _own_mesh(view.carrier, body) != null:

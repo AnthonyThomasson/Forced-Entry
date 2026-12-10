@@ -9,6 +9,7 @@ extends GameTest
 
 const AT := Vector2(260, 180)
 const OTHER := Vector2(520, 300)
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -82,7 +83,8 @@ func _carrier(t: TestContext) -> MeshCarrier:
 	view.own_world_3d = true
 	t.world.add_child(view)
 	var carrier := MeshCarrier.new()
-	carrier.builders[MeshKinds.FURNITURE] = func(body: Node2D) -> Node3D:
+	ArtKinds.register(carrier.registry)
+	carrier.registry.builders[MeshKinds.FURNITURE] = func(body: Node2D) -> Node3D:
 		var hue := float(str(body.name).hash() % 100) / 100.0
 		return MeshNodes.instance(BoxMesh.new(), Color.from_hsv(hue, 0.6, 0.8))
 	view.add_child(carrier)

@@ -38,6 +38,7 @@ const SHOE_LIGHT := 0.09
 const HEEL_ROWS := Vector2(-8.0, -2.0)
 const TOE_ROWS := Vector2(-2.0, 4.5)
 const MIN_TOE := 1.35
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 var _window: SubViewport
 var _camera: Camera2D
@@ -200,6 +201,6 @@ func _widest_floor() -> Vector2:
 ## Hide the proxies of every wall: the picture shows what stands inside the rooms.
 func _hide_walls() -> void:
 	for body: Node in PlanProbe.bodies_under(_world):
-		if MeshKinds.kind_of(body) == MeshKinds.WALL:
+		if ArtKinds.kind_of(body) == MeshKinds.WALL:
 			for proxy in _mirror.proxies_of(body):
 				proxy.visible = false

@@ -4,6 +4,7 @@ extends GameTest
 ## (#194, interface 27): the carrier hears of it through `TwinSpace.untwinned`.
 
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -27,12 +28,15 @@ func run(t: TestContext) -> void:
 	view.world_3d = TwinSpace.of_world(t.world).find_world_3d()
 	t.world.add_child(view)
 	var carrier := MeshCarrier.new()
-	carrier.builders[MeshKinds.FURNITURE] = func(_body: Node2D) -> Node3D: return Node3D.new()
+	ArtKinds.register(carrier.registry)
+	carrier.registry.builders[MeshKinds.FURNITURE] = func(_body: Node2D) -> Node3D:
+		return Node3D.new()
 	view.add_child(carrier)
 	carrier.carry(t.world)
 	await t.frames(2)
 	var count := carrier.count
 	var rug := PlanProbe.handle()
+	rug.add_to_group(TwinSpace.PIECES)  # claimed as a piece of furniture
 	rug.position = Vector2(150, 90)
 	t.world.add_child(rug)
 	await t.frames(3)

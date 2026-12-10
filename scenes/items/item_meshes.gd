@@ -11,8 +11,10 @@ extends RefCounted
 const GROUPS: Array[StringName] = [&"dropped_items", &"live_grenades"]
 
 
-## Have `follower` (Art's `MeshFollower`) show every
-## loose item by its mesh, those already in the match and each as it joins.
+## Have `follower` (Art's `MeshFollower`) show every loose item by its mesh, those already in the
+## match and each as it joins, each only once the player has seen it.
 static func register(follower: Node3D) -> void:
+	var loose := BodyKind.new()
+	loose.seen_first = true
 	for group in GROUPS:
-		follower.track_group(group, Callable(LyingItemMesh, &"build"))
+		follower.track_group(group, Callable(LyingItemMesh, &"build"), loose)

@@ -1,10 +1,9 @@
 extends Node2D
 ## Test probe (not a test): a plan handle (`TwinSpace.BODIES`) that can die (it has a `health`
 ## with a `died` signal, as a character has), to prove what the mirror does with its mesh when it
-## dies (`tests/art/mirror_mesh_lifecycle_test.gd`).
+## dies: the test registers the kind that says so (`tests/art/mirror_mesh_lifecycle_test.gd`).
 
-## Its health: only the `died` signal, which is never emitted (the mirror has to see it exist, as it
-## does on a character).
+## Its health: only the `died` signal, which the test emits.
 var health := CharacterHealth.new(self)
 
 

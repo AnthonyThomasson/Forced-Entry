@@ -21,6 +21,7 @@ const SPEC := {
 const ZOOMS := [3.0, 1.0]
 ## Hits of the firefight, one a frame.
 const HITS := 36
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 ## The window the match draws in, its camera, the world and the effects' layer.
 var _window: SubViewport
@@ -216,7 +217,7 @@ func _save(t: TestContext, name: String) -> void:
 ## Hide the proxies of every wall, so the picture shows what stands inside the rooms.
 func _hide_walls(world: Node, mirror: MeshCarrier) -> void:
 	for body: Node in PlanProbe.bodies_under(world):
-		if MeshKinds.kind_of(body) in [MeshKinds.WALL, MeshKinds.DOOR]:
+		if ArtKinds.kind_of(body) in [MeshKinds.WALL, MeshKinds.DOOR]:
 			for proxy in mirror.proxies_of(body):
 				proxy.visible = false
 

@@ -17,6 +17,7 @@ const SPEC := {
 	"invaders": { "count": 1 },
 }
 const ZOOM := 2.2
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -82,7 +83,7 @@ func run(t: TestContext) -> void:
 ## fade round the player only in the wall-fade job).
 func _hide_walls(world: Node, mirror: MeshCarrier) -> void:
 	for body: Node in PlanProbe.bodies_under(world):
-		if MeshKinds.kind_of(body) == MeshKinds.WALL:
+		if ArtKinds.kind_of(body) == MeshKinds.WALL:
 			for proxy in mirror.proxies_of(body):
 				proxy.visible = false
 

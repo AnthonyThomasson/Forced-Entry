@@ -109,6 +109,7 @@ func begin(camera: Camera2D) -> void:
 	viewport.add_child(carrier)
 	follower = MeshFollower.new()
 	viewport.add_child(follower)
+	_register_meshes()  # once a view: a world shown again adds no kind twice
 	# debris, bursts, blood and blasts show from the first frame, on the road a kerb lower
 	PhysicsMeshes.install(viewport, _ground.offset_at)
 	fade = WallFade.new()
@@ -169,7 +170,6 @@ func _follow_oversample() -> void:
 ## layer.
 func mirror_world(world: Node) -> void:
 	_share_world(world)
-	_register_meshes()
 	_ground.refresh(world)
 	carrier.carry(world)
 	follower.follow(world)
@@ -196,13 +196,13 @@ func _share_world(world: Node) -> void:
 	_leaving = null  # the old world goes only now
 
 
-## Plug each domain's own meshes into the carrier (its builders, `MeshCarrier.builders`) and the
+## Plug each domain's own kinds and meshes into the carrier (`MeshCarrier.registry`) and the
 ## follower, so a body of a kind that has one is shown by it.
 func _register_meshes() -> void:
-	ObjectMeshes.register(carrier.builders)
+	ObjectMeshes.register(carrier.registry)
 	ObjectMeshes.track(follower)
-	VehicleMeshes.register(carrier.builders)
-	CharacterMeshes.register(carrier.builders)
+	VehicleMeshes.register(carrier.registry)
+	CharacterMeshes.register(carrier.registry)
 	ItemMeshes.register(follower)
 
 

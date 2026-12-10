@@ -19,6 +19,7 @@ const SPEC := {
 }
 ## The two zooms of the shots: close, and the game's default (`CameraRig` follows the 2D camera's).
 const ZOOMS := [3.0, 1.0]
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 ## What a shot is taken with: the window, the match's root and the character (set by `run`).
 var _window: SubViewport
@@ -187,7 +188,7 @@ func _shoot(t: TestContext, name: String, zoom: float) -> void:
 ## fade round the player only in the wall-fade job).
 func _hide_walls(world: Node, mirror: MeshCarrier) -> void:
 	for body: Node in PlanProbe.bodies_under(world):
-		if MeshKinds.kind_of(body) in [MeshKinds.WALL, MeshKinds.DOOR]:
+		if ArtKinds.kind_of(body) in [MeshKinds.WALL, MeshKinds.DOOR]:
 			for proxy in mirror.proxies_of(body):
 				proxy.visible = false
 
