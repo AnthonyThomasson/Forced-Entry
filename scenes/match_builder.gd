@@ -30,8 +30,9 @@ const INVADER_FACTION := &"invader"
 ## The civilians' faction, authored on their scene: on no side, so no squad, arming or verdict
 ## counts them, and no NPC ever takes one as hostile (`AgentHostility`).
 const CIVILIAN_FACTION := AGENT_HOSTILITY.CIVILIAN_FACTION
-## The spec's `civilians` that stands for as many as the world has: `DISTRICT_CIVILIANS` in a
-## district, none in a lone house (any negative value). A count the spec names is placed in either.
+## The spec's `civilians` that stands for as many as the world has:
+## `MatchCivilians.DISTRICT_CIVILIANS` in a district, none in a lone house (any negative value). A
+## count the spec names is placed in either.
 const CIVILIANS_BY_WORLD := -1
 ## Salt mixed into the house seed for the loadout draws, so picking guns never shifts the NPC
 ## placement that the house seed already pins ("LOAD").
@@ -98,7 +99,7 @@ static func spec(overrides: Dictionary = {}) -> Dictionary:
 		"human": {},
 		"civilians": CIVILIANS_BY_WORLD,
 		"wait_nav": true,
-		"spawn_clearance": 20.0,
+		"spawn_clearance": MATCH_SPAWNER.CLEARANCE,
 		"invader_margin": 80.0,
 		"front_step": 0.0,
 		"overlays": {},

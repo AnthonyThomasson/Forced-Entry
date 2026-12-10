@@ -1,8 +1,9 @@
 extends GameTest
 ## #316: one `MatchCivilians.populate` call with a count and a civilian already standing. The new
 ## ones come back and are the handle's, the standing one is not; a new one keeps clear of it; and
-## every one of them walks.
+## every one of them walks, the standing one only from this call: it comes into the world unbound.
 
+const CIVILIAN := preload("res://scenes/ai/civilian/civilian.tscn")
 const SEED := 2
 ## The seed of the call under test.
 const CROWD_SEED := 5
@@ -25,12 +26,10 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	s.district(SEED)
 	s.von_down()
-	s.actor(&"standing", &"civilian", Vector2(-400, -400))
 
 
 func run(t: TestContext) -> void:
 	var handle: MatchHandle = t.world.match_handle
-	var standing := t.actor(&"standing")
 	# Where the seed puts a lone new civilian, found by placing one and taking it out again.
 	var probe := MatchCivilians.populate(handle, 1, CROWD_SEED)
 	if not t.require(probe.size() == 1, "premise: the district has room for one"):
@@ -38,7 +37,14 @@ func run(t: TestContext) -> void:
 	var spot: Vector2 = (probe[0] as Node2D).global_position
 	(probe[0] as Node).free()
 	handle.civilians.clear()
-	standing.global_position = spot
+	# Not an actor of the setup, which the world would bind itself.
+	var standing: Node2D = CIVILIAN.instantiate()
+	standing.name = "Standing"
+	MatchBuilder.enter(handle, standing, spot)
+	await t.seconds(1.0)
+	var drift := standing.global_position.distance_to(spot)
+	if not t.require(drift < 1.0, "premise: unbound, it stands (%.1f px)" % drift):
+		return
 
 	var added := MatchCivilians.populate(handle, 2, CROWD_SEED, [standing])
 	if not t.require(added.size() == 2, "two new civilians (%d)" % added.size()):
