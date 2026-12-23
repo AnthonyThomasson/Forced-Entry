@@ -111,8 +111,8 @@ reads the twin since the 2D readers moved, and every other reader the 3D space).
 and its roof are 3D only), so they were 3D truths already.
 
 A wall two rooms share (Kitchen's south and Hall's north) used to be built twice, two coincident colliders in 2D and in 3D, so a bullet's tie in the seam
-followed the engine's allocation order. World generation now says which stretches an earlier room's wall already stands on (`WallFactory.seams_for`:
-the rects of the walls built so far; a house's rooms, a district shell and its partitions, a test layout), and the later room's `Wall` keeps the stretch as
+followed the engine's allocation order. Objects' `BuildingWalls` now says which stretches an earlier room's wall already stands on (the rooms
+added to it so far; a house's rooms, a district shell and its partitions, a test layout), and the later room's `Wall` keeps the stretch as
 a segment, so its doorways stay cut where they were, but builds no collider and no lintel there. The room built first owns the seam; a segment is split where a shared stretch begins or ends, and
 is not lengthened by half a thickness at that end (the owner stands there). A room's wear marks on a stretch it does not own are laid on the owner's segments
 (`Wall.neighbour_wear`).

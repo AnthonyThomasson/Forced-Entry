@@ -31,41 +31,26 @@ static func build(rects: Array, delta: Vector2, root: Node2D, district_seed: int
 		shell.name = "Shell %d" % i
 		root.add_child(shell)
 		var style: String = STYLES[rng.randi() % STYLES.size()]
-		var node := _walls(rect, [], "Walls", shell)
-		FloorFactory.spawn(rect, GeneralCatalog.FLOORS["concrete"], "Floor", shell)
+		var building := BuildingWalls.new(shell, WorldGenShellConfig.wall, GeneralCatalog.WALL)
+		var node := building.add_room(rect, [], "Walls")
+		building.add_floor(rect, GeneralCatalog.FLOORS["concrete"], "Floor")
 		out.append({
 			"rect": rect,
 			"node": node,
 			"holder": shell,
 			"style": style,
-			"partitions": _partitions(rect, rng, shell),
+			"partitions": _partitions(rect, rng, building),
 			"decor": _decorate(style, rect, rng, shell),
 		})
 	return out
-
-
-## A wall round `rect` in the house wall style with the doorways `openings` cut in, under `holder`,
-## standing only where none of the outlines `built` (already built walls) stands.
-static func _walls(
-	rect: Rect2,
-	openings: Array,
-	wall_name: String,
-	holder: Node2D,
-	built: Array = [],
-) -> Node:
-	var walls := RoomWalls.new()
-	walls.thickness = WorldGenShellConfig.wall
-	walls.openings = openings
-	walls.seams = WallFactory.seams_for(rect, built)
-	walls.style = GeneralCatalog.WALL
-	return WallFactory.spawn(rect, walls, wall_name, holder)
 
 
 ## The partition walls of the shell on `rect`: a west room the full height and an east room across
 ## the top of the rest, split where `rng` says. Their other sides lie on the shell's outline, so
 ## they have no doorway there; the doorways are all on the lines between them: two from the west
 ## room (one to the east room, one to the open part below it) and one from the east room down.
-static func _partitions(rect: Rect2, rng: RandomNumberGenerator, holder: Node2D) -> Array:
+## Added to the shell's `building`, they build no wall where one already stands.
+static func _partitions(rect: Rect2, rng: RandomNumberGenerator, building: BuildingWalls) -> Array:
 	var split := lerpf(
 		WorldGenShellConfig.split_min,
 		WorldGenShellConfig.split_max,
@@ -87,20 +72,8 @@ static func _partitions(rect: Rect2, rng: RandomNumberGenerator, holder: Node2D)
 	var lower := { "pos": Vector2(across, (down + rect.end.y) * 0.5), "width": width }
 	var inner := { "pos": Vector2((across + rect.end.x) * 0.5, down), "width": width }
 	return [
-		_walls(
-			west,
-			WallFactory.openings_for(west, [upper, lower]),
-			"Partition West",
-			holder,
-			[rect],
-		),
-		_walls(
-			east,
-			WallFactory.openings_for(east, [upper, inner]),
-			"Partition East",
-			holder,
-			[rect, west],
-		),
+		building.add_room(west, [upper, lower], "Partition West"),
+		building.add_room(east, [upper, inner], "Partition East"),
 	]
 
 

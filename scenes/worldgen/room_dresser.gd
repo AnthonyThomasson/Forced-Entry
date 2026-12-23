@@ -9,8 +9,8 @@ class_name RoomDresser
 ##   - A neon tube along the foot of one wall in about every other room (GeneralCatalog `neon_tube`,
 ##     cyan or magenta).
 ##   - Wear: 0-3 clusters a room (more in a big one), each handed to the Objects domain's
-##     WearFactory with the free stretch of wall it is by, which decides and draws its marks on the
-##     floor and that wall.
+##     BuildingWalls (`add_wear`) with the free stretch of wall it is by, which decides and draws
+##     its marks on the floor and that wall.
 ## Every room draws from RNGs of its own, seeded by the run's seed and the room's key, so dressing
 ## never shifts the shared RNG: a seed keeps its furniture layout. Tuning: WorldGenDressConfig /
 ## wear_* / clutter_* / neon_tube_*.
@@ -128,27 +128,22 @@ static func solids_of(site: RoomSite) -> Array:
 	return site.solids.filter(func(s: Rect2) -> bool: return s.intersects(rect))
 
 
-## Lay `site`'s wear (its room's rect in `parent`'s space) on its floor `floor_definition`: 0-3
-## clusters by walls, corners and its solid furniture, each with the free stretch of wall it is by
-## (not across a doorway: `doors` `{ pos, width }`), built by the Objects domain's WearFactory under
-## `parent`. Returns the clusters, `[{ pos, layer }]` (`layer` the room's wear node), or `[]` for a
-## room left bare.
-static func wear(site: RoomSite, floor_definition: Dictionary, doors: Array, parent: Node) -> Array:
+## Lay `site`'s wear on its room's floor and walls: 0-3 clusters by walls, corners and its solid
+## furniture, each with the free stretch of wall it is by (not across a doorway: `doors`
+## `{ pos, width }`), built by the Objects domain through `site.building`, which the room's walls
+## were added to. Returns the clusters, `[{ pos, layer }]` (`layer` the room's wear node), or `[]`
+## for a room left bare.
+static func wear(site: RoomSite, doors: Array) -> Array:
 	var rect: Rect2 = site.room["rect"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([site.run_seed, site.room["key"], "wear"])
 	var clusters := _wear_clusters(site, rng, _wear_count(rect, rng), doors)
 	if clusters.is_empty():
 		return []
-	var plan := WearPlan.new()
-	plan.floor_definition = floor_definition
-	plan.wall_thickness = site.wall_thickness
-	plan.clusters = clusters
-	var layer := WearFactory.spawn(
+	var layer := site.building.add_wear(
 		rect,
-		plan,
+		clusters,
 		(site.room["key"] as String).capitalize() + " Wear",
-		parent,
 	)
 	return clusters.map(
 		func(c: Dictionary) -> Dictionary: return { "pos": c["pos"], "layer": layer },

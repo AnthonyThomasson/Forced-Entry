@@ -1,11 +1,11 @@
 class_name HouseSpawner
 ## World Generation domain: builds a house from a HouseDefinitions floorplan: walls per room (via
-## the Objects domain's WallFactory, in the GeneralCatalog.WALL style, with every doorway opening
+## the Objects domain's BuildingWalls, in the GeneralCatalog.WALL style, with every doorway opening
 ## cut into each wall it lies on), furniture per room (via RoomFurnisher), its clutter and neon
-## (RoomDresser) and each room's floor (via FloorFactory, the one its furnishing palette names);
-## then, once every room stands, each room's wear (RoomDresser, through WearFactory), the street
-## ring round the house (FloorFactory) and the street lamps along its front (ObjectFactory), clear
-## of its doorways, and each doorway's door (HouseDoors). The house is positioned so its front
+## (RoomDresser) and each room's floor (the one its furnishing palette names); then, once every
+## room stands, each room's wear (RoomDresser, through the same BuildingWalls), the street ring
+## round the house (FloorFactory) and the street lamps along its front (ObjectFactory), clear of
+## its doorways, and each doorway's door (HouseDoors). The house is positioned so its front
 ## entrance lands on a point. A plan may also carry `exit` openings (a back/side/garage door).
 
 ## Kept free of furniture on each side of a doorway opening (at least; a wide doorway's door reaches
@@ -150,17 +150,18 @@ static func _build_rooms(
 	rng: RandomNumberGenerator,
 ) -> Dictionary:
 	var blocked := _opening_clearances(rooms, openings, plan["wall_thickness"])
-	var placed := { "clutter": [], "items": [], "lobbies": [], "outlines": [] }
-	## Per room, for the wear pass: `[site, floor definition]`.
-	var dressing: Array = []
+	var placed := { "clutter": [], "items": [], "lobbies": [] }
+	var building := BuildingWalls.new(house, plan["wall_thickness"], GeneralCatalog.WALL)
+	var sites: Array[RoomSite] = []
 	for room in rooms:
-		var site := _site(room, plan["wall_thickness"], blocked, rng.seed)
-		dressing.append([site, _build_room(site, openings, rng, house, placed)])
+		var site := _site(room, building, plan["wall_thickness"], blocked, rng.seed)
+		_build_room(site, openings, rng, house, placed)
+		sites.append(site)
 	# Wear after every room stands, so a mark on a shared wall draws over both rooms' caps.
 	return {
 		"clutter": placed["clutter"],
 		"items": placed["items"],
-		"wear": _wear(dressing, openings, house),
+		"wear": _wear(sites, openings, house),
 		"lobbies": placed["lobbies"],
 	}
 
@@ -168,12 +169,14 @@ static func _build_rooms(
 ## A room of the plan as RoomFurnisher and RoomDresser read it (its furniture node not built yet).
 static func _site(
 	room: Dictionary,
+	building: BuildingWalls,
 	wall_thickness: float,
 	blocked: Array,
 	run_seed: int,
 ) -> RoomSite:
 	var site := RoomSite.new()
 	site.room = room
+	site.building = building
 	site.wall_thickness = wall_thickness
 	site.blocked = blocked
 	site.run_seed = run_seed
@@ -186,24 +189,17 @@ static func _site(
 ## their own RNG stream, appended to `placed["items"]`) under another, then its floor, the one
 ## its furnishing palette names. A room whose recipe is `bare` (the elevator lobby) is given no
 ## clutter or neon; if the recipe has `text`, that is laid on its floor as a stencil (appended to
-## `placed["lobbies"]`). Returns the floor's definition ({} for none).
+## `placed["lobbies"]`).
 static func _build_room(
 	site: RoomSite,
 	openings: Array,
 	rng: RandomNumberGenerator,
 	house: Node2D,
 	placed: Dictionary,
-) -> Dictionary:
+) -> void:
 	var rect: Rect2 = site.room["rect"]
 	var room_name := (site.room["key"] as String).capitalize()
-	var walls := RoomWalls.new()
-	walls.thickness = site.wall_thickness
-	walls.openings = WallFactory.openings_for(rect, openings)
-	# a wall two rooms share is built once, by the room built first
-	walls.seams = WallFactory.seams_for(rect, placed["outlines"])
-	placed["outlines"].append(rect)
-	walls.style = GeneralCatalog.WALL
-	WallFactory.spawn(rect, walls, room_name, house)
+	site.building.add_room(rect, openings, room_name)
 
 	site.furniture = Node2D.new()
 	site.furniture.name = room_name + " Furniture"
@@ -232,10 +228,9 @@ static func _build_room(
 	# The floor runs to the wall centerlines, so the walls cover the seams between rooms.
 	var floor_def: Dictionary = GeneralCatalog.FLOORS.get(palette.get("floor", ""), {})
 	if not floor_def.is_empty():
-		FloorFactory.spawn(rect, floor_def, room_name + " Floor", house, true)
+		site.building.add_floor(rect, floor_def, room_name + " Floor", true)
 	if recipe.has("text"):
 		placed["lobbies"].append(_lay_stencil(site, recipe["text"], room_name, house))
-	return floor_def
 
 
 ## Lay `text` as a floor stencil over `site`'s room, between the faces of its walls, under `house`:
@@ -261,13 +256,12 @@ static func _lay_stencil(
 	}
 
 
-## Each room's wear (`dressing`: `[site, floor definition]` per room, its walls cut short of
-## `openings`) laid under `house`, as `[{ room, pos, layer }]` (`pos` in world space).
-static func _wear(dressing: Array, openings: Array, house: Node2D) -> Array:
+## Each room's wear (`sites`, one per room, its walls cut short of `openings`) laid under `house`,
+## as `[{ room, pos, layer }]` (`pos` in world space).
+static func _wear(sites: Array[RoomSite], openings: Array, house: Node2D) -> Array:
 	var wear_world: Array = []
-	for entry: Array in dressing:
-		var site: RoomSite = entry[0]
-		for cluster: Dictionary in RoomDresser.wear(site, entry[1], openings, house):
+	for site in sites:
+		for cluster: Dictionary in RoomDresser.wear(site, openings):
 			wear_world.append({
 				"room": site.room["key"],
 				"pos": house.position + (cluster["pos"] as Vector2),

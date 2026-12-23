@@ -5,8 +5,8 @@ description: Use when writing, running or debugging a game test, adding a behavi
 
 # Testing domain (`scenes/testing/`, cases in `tests/`)
 
-A second composition root beside `main.gd`. It builds a test's world only through published interfaces (WorldGen, the
-Objects factories, the character scenes and controller contract, EventBus) and the root's `MatchBuilder` (interface 23),
+A second composition root beside `main.gd`. It builds a test's world only through published interfaces (WorldGen, Objects'
+`BuildingWalls` and factories, the character scenes and controller contract, EventBus) and the root's `MatchBuilder` (interface 23),
 so a test world is staged, bound and populated as Main's match is; it takes part in interface 13, lights the world
 through 20 and gives the human its stack radio and squads through 17 and 21. A test is a `GameTest` (declared world, run,
 asserted); the runner is gdUnit4: each folder's `*_suite.gd` wrapper plays that folder's tests as cases, native

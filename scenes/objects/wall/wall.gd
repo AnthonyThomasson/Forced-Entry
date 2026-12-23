@@ -2,10 +2,9 @@ extends Node2D
 ## Wall CONTROL layer (Objects domain). A hittable, deformable room-boundary entity, a plan handle
 ## (a `Node2D`: its place and turn are the plan's, in the group `&"walls"`): computes the wall
 ## centerline segments (with any doorways cut out), holds each segment's outline as polygons (the
-## 3D `WallTwin` is the body those become), and takes hits (deform + debris). Built by WallFactory
-## from a rect +
-## openings. The 3D render shows it (`wall_mesh.gd`), reading `wall_segments()` and
-## `wall_thickness` from this node.
+## 3D `WallTwin` is the body those become), and takes hits (deform + debris). Built by
+## BuildingWalls from a room's rect and doorways. The 3D render shows it (`wall_mesh.gd`), reading
+## `wall_segments()` and `wall_thickness` from this node.
 
 ## Segment `index` (into `wall_segments()`) has new colliders: its dents were rebuilt.
 signal segment_rebuilt(index: int)
@@ -39,10 +38,10 @@ const SEAM_EPSILON := 0.5
 ## Painter options, e.g. { "pattern": "plaster" }.
 @export var art_opts: Dictionary = {}
 ## Stretches of this wall's outline that a wall built before it already stands on, `{ side: Side,
-## from: float, to: float }` along the side from its start corner (`WallFactory.seams_for`). A
+## from: float, to: float }` along the side from its start corner (`BuildingWalls.add_room`). A
 ## segment inside one is still a segment (the doorways cut in it stay where they are) but builds no
 ## collider: the wall that owns the stretch has the one, in 2D and in 3D. The owner's thickness is
-## the shared stretch's, so walls built together are equally thick (`WallFactory.spawn` checks).
+## the shared stretch's: the walls of one building are equally thick.
 @export var seams: Array = []
 ## The wall's own ballistic surface rating (Objects owns its surface data, same as
 ## environment_object.gd): hard to shoot through.
@@ -61,12 +60,12 @@ var _seg_outlines := {}
 var _rebuild_queued := {}
 ## Segment index -> the cut queued with its rebuild (`ColliderCuts`).
 var _seg_cuts := {}
-## The room's wear node (`WearFactory.spawn` sets it: the room's `RoomWear`, in this wall's frame),
-## whose wall marks the 3D mesh stands on the segments' faces; null for a wall with none.
+## The room's wear node (`BuildingWalls.add_wear` sets it: the room's `RoomWear`, in this wall's
+## frame), whose wall marks the 3D mesh stands on the segments' faces; null for a wall with none.
 var wear: Node2D = null
 ## The wear of the neighbouring rooms whose marks lie on stretches of this wall that it owns (a
 ## stretch two rooms share is built here once, so the room that does not own it has its marks laid
-## on this wall): `WearFactory.spawn` fills it.
+## on this wall): `BuildingWalls.add_wear` fills it.
 var neighbour_wear: Array[Node2D] = []
 ## `_layout()` kept.
 var _layout_kept := {}

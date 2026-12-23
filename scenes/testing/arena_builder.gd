@@ -1,6 +1,6 @@
 extends RefCounted
-## Testing domain: a hand-built arena — one walled, floored room — made through the Objects
-## factories (interface 2) in the house's own wall style. Returns a Node2D annotated through
+## Testing domain: a hand-built arena — one walled, floored room — made through Objects'
+## `BuildingWalls` (interface 2) in the house's own wall style. Returns a Node2D annotated through
 ## `WorldGen.annotate_layout`, so NavBuilder and WorldGen.get_rooms work on it like on a house.
 
 
@@ -11,13 +11,12 @@ static func build(world: Dictionary, parent: Node) -> Node2D:
 	root.name = "Arena"
 	parent.add_child(root)
 	var rect: Rect2 = world["rect"]
+	var thickness := float(world.get("thickness", 12.0))
+	var building := BuildingWalls.new(root, thickness, WorldGen.wall_style())
 	var floor_def := WorldGen.floor_definition(String(world.get("floor", "oak_planks")))
 	if not floor_def.is_empty():
-		FloorFactory.spawn(rect, floor_def, "Arena Floor", root)
+		building.add_floor(rect, floor_def, "Arena Floor")
 	if world.get("walls", true):
-		var walls := RoomWalls.new()
-		walls.thickness = float(world.get("thickness", 12.0))
-		walls.style = WorldGen.wall_style()
-		WallFactory.spawn(rect, walls, "Arena Walls", root)
+		building.add_room(rect, [], "Arena Walls")
 	WorldGen.annotate_layout(root, [{ "key": "arena", "type": "arena", "rect": rect }])
 	return root

@@ -19,15 +19,26 @@
 	 `fade_under: true`: the 3D render fades it while a character stands under it: awning, glyph sign).
    - `ObjectFactory.spawn_on(definition: Dictionary, base: Node2D, offset: Vector2, parent: Node, opts) -> Node` — a small item (`ItemsCatalog`) set on `base`'s top, `offset` px from its origin; its body starts at `ObjectFactory.top_at(base, point) -> float` (px above the floor: a ray down against the twin space, so an item already there raises it) and settles asleep; `opts.rest_at` (px above the floor) sets where it is put down when the caller knows it, instead of the top (an emptied piece's carried item: `PieceCarries`, set by World-Gen's `RoomItems`) (`docs/stacked-items.md`).
    - `ObjectFactory.flat_top(base: Node2D) -> Dictionary` — `{ top: Rect2, raised: Array[Rect2] }` in `base`'s parent space: the rect of `base`'s main flat top (the widest part) and the rects of the parts that rise over it (a counter's backsplash); an item set against one leans on it, so World-Gen keeps an item's footprint inside `top` and off `raised`.
-   - `WallFactory.spawn(rect: Rect2, walls: RoomWalls, name, parent) -> Node` — `RoomWalls` (`objects/room_walls.gd`): `thickness`,
-	 `openings`, `seams` (stretches another room's wall stands on, `{ side, from, to }`), `style` (the cap's look: `art`, `color`,
-	 `art_opts`; empty = a flat gray line). A wall two rooms share is built once: the room built first owns it, the other's `Wall` keeps the
-	 stretch as a segment (doorways stay cut) with no collider, 2D or 3D, and no lintel over a doorway there (`Wall.has_segment`).
-   - `WallFactory.openings_for(rect: Rect2, doors: Array) -> Array` — the `{ pos, width }` doorways on `rect`'s walls, as `spawn` takes
-	 them (World-Gen and Testing's layouts use it). `Wall.Side` is the enum inside those `openings`.
-   - `WallFactory.seams_for(rect: Rect2, built: Array) -> Array` — the stretches of `rect`'s walls that run along a wall of one of `built` (the
-	 `Rect2` outlines of the walls built so far), as `RoomWalls.seams`: World-Gen's house rooms and district shells and Testing's layouts pass
-	 the rooms laid before.
+   - `BuildingWalls.new(parent: Node, thickness: float, style: Dictionary)` (`objects/building_walls.gd`) — one building's walls, floors and
+	 wear (a house, a district shell, Testing's arena or layout); `style` is the wall cap's look (`art`, `color`, `art_opts`; empty = a flat
+	 gray line). It holds its rooms itself, and buildings under one parent know nothing of one another. Rects are in `parent`'s space.
+	 - `BuildingWalls.add_room(rect: Rect2, doorways: Array, name) -> Node` — the room's `Wall`, with those of the `{ pos, width }` `doorways` that lie on
+	   it cut in. A wall two rooms share is built once: the room added first owns it, the other's `Wall` keeps the stretch as a segment
+	   (doorways stay cut) with no collider, 2D or 3D, and no lintel over a doorway there (`Wall.has_segment`).
+	 - `BuildingWalls.add_floor(rect: Rect2, definition: Dictionary, name, roofed := false) -> Node` — a room's floor (`FloorFactory.spawn`, below), before
+	   or after `add_room`, or with no walls at all.
+	 - `BuildingWalls.add_wear(rect: Rect2, clusters: Array, name) -> Node2D` — a room's wear (one node per room), added once every room and floor stands
+	   (a floor added after it gets no wear); a `rect` no `add_room` added asserts. `clusters`: `{ pos, wall, seed }` each (centre, the free stretch of wall `[a, b]` it is by or `[]`, the
+	   seed of its marks, in `parent`'s space). World-Gen places the clusters; Objects decides each one's marks from the room's floor
+	   definition and draws them.
+	   In the 3D render (27) the same marks are decals on the room's surfaces: the room's `Floor` and `Wall` get the node as their `wear`
+	   property, a wall that owns a shared stretch a mark lies on gets it in `neighbour_wear`, and the wear node (`RoomWear`) answers
+	   `floor_marks()` (`[texture, rect, kind]` each) and `wall_marks()` (`{ kind, v, at, dir, normal, length }` each: where a mark stands on
+	   the wall's centre line and which face it is on). Its `DecalLayer` takes a mark's `kind` (`add(texture, rect, kind)`) and answers
+	   `decals()`; the street's `StreetMarks` layer does too. Objects' meshes read them (`domain-objects/meshes.md`); World-Gen touches none
+	   of it.
+   - `WallFactory.openings_for(rect: Rect2, doors: Array) -> Array` — the `{ pos, width }` doorways on `rect`'s walls as `{ side, offset,
+	 width }` (World-Gen reads which walls a doorway is on). `Wall.Side` is the enum of `side`.
    - `FloorFactory.spawn(rect: Rect2, definition: Dictionary, name, parent) -> Node` — a room's floor or a piece of the street (no
 	 collider). Definition: `art`, `color`, `material`, `art_opts`, optionally `sound_surface` (false: registers no `SoundSurface`, the
 	 street), `marks` (the street's, interface 30:
@@ -40,12 +51,3 @@
 	 the words in stencil letters inside; painted upright on a canvas the size of the area (it reads the same however the building is
 	 turned), over the floors laid before it; the node joins the group `DecalFactory.STENCIL_GROUP`, which `ObjectMeshes.track(follower)`
 	 (Main's 3D view, Art's `MeshFollower`) shows as a decal. A tower's shadow is the sun's.
-   - `WearFactory.spawn(rect: Rect2, plan: WearPlan, name, parent) -> Node2D` — a room's wear (one node per room, built after the
-	 floors and walls). `WearPlan` (`objects/wear_plan.gd`): `floor_definition`, `wall_thickness`, `clusters` (`{ pos, wall, seed }`:
-	 centre, the free stretch of wall `[a, b]` it is by or `[]`, the seed of its marks, in `parent`'s space). World-Gen places the
-	 clusters; Objects decides each one's marks and draws them.
-	 In the 3D render (27) the same marks are decals on the room's surfaces: `spawn` also hands the room's `Floor` and `Wall` (those at
-	 `rect`'s corner in `parent`) the node as their `wear` property, and the wear node (`RoomWear`) answers `floor_marks()` (`[texture,
-	 rect, kind]` each) and `wall_marks()` (`{ kind, v, at, dir, normal, length }` each: where a mark stands on the wall's centre line and
-	 which face it is on). Its `DecalLayer` takes a mark's `kind` (`add(texture, rect, kind)`) and answers `decals()`; the street's
-	 `StreetMarks` layer does too. Objects' meshes read them (`domain-objects/meshes.md`); World-Gen touches none of it.
