@@ -39,7 +39,7 @@ A behaviour-agnostic event log. Writes with a `key` **supersede** the live event
 
 ## Orders (`perception_orders.gd`, `docs/leadership.md`)
 
-An `&"order"` naming the NPC from its own side becomes its live order (memory topic `order`, permanent, keyed `live`); a `cancel` ends it; `process` returns true when the order changed (the controller decides at once). A `go` replaces nothing: it latches `go: true` on the held `stack` order and returns false. `orders.held_room()` is the room a held stack is to enter, which the reflexes feed to `confinement.keep_out`. An `ambush` ends `done` on first contact (under fire or a hostile in sight; steps and callouts are no contact), run at the end of every `observe`.
+An `&"order"` for the NPC (codec `is_for`) is decoded once into a `SquadOrder` (21), its live order (memory `order` / `live`, permanent): `orders.current()`, null with none. A `cancel` ends it; `process` is true on a change (the controller decides at once). A `go` keeps the held `stack` order `released` (a new one) and is false. `orders.held_room()` is the room a held stack is to enter, for `confinement.keep_out`. An `ambush` ends `done` on first contact (under fire or a hostile in sight; steps and callouts are none), in `observe`.
 
 ## Confinement (`perception_confinement.gd`, `GLOSSARY.md` Confinement)
 

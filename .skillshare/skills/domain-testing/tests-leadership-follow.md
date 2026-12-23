@@ -7,7 +7,7 @@
 - `tests/_ai/follow_probe.gd` (`const Follow`): the spec's numbers as its own consts (`FOLLOW_GAP`, `FOLLOW_RING`, `LEASH`, …),
   so a test checks the spec and not the code; the band a follower keeps (`band_p50(i)`: the `i`-th follower's place in the
   file plus `BAND_LAG`, 45 px of walking lag, at the median); a member's reads (`brain_of`, `act`, `following`,
-  `walk_target`, `entry`); the radio (`raw_joins`, `raw_orders`, `calls_of`, `own_claims`, `first_call`, `clears`); and
+  `walk_target`, `entry`); the radio (`join_events`, `order_events`, `calls_of`, `own_claims`, `first_call`, `clears`); and
   `chase_hall`, the leash chase's world (`ai/combat/leash_no_chase` and its contrast `leash_free_chase`, which binds no
   squad).
 - The squad is the test's declared one (`s.squads` or `s.declared_match`), built and bound as a match's. A squad read that

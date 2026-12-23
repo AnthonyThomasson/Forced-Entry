@@ -62,11 +62,12 @@
       - A member carrying out an order (LD7) radios progress with `order_id` and `order_step` (`moving` / `in_position` / `done` /
         `refused`); allies leave such a call out of what they weigh, its squad (interface 21) keeps it as the member's latest step.
     - `&"order"`: a squad (`ai/team/squad.gd`, interface 21) posts one per order its leader gives: `{ id, leader, faction, to (recipient
-      characters), kind (defend_room / stack / go / ambush / cancel), frame (the `GameClock` frame it was issued on) }` plus kind-specific
-      keys (`room`, `opening`, `into`, `stack_at`, `split`, `mode`, `bang`, `wait_go`, `beyond`, `auto`, `pos`); the key set and the
-      resolution rules are `docs/leadership.md` LD5, LD9, LD13, LD14, LD24 (`join`). Range is unlimited: every AI controller named in
-      `to` of the same faction takes it and holds it until done, cancelled or replaced (never on a timer). Besides its leader's orders a
-      squad posts its own (rally joins, `go`, `cancel`, the defenders' ambush: interface 21).
+      characters), kind (defend_room / stack / go / ambush / cancel), frame (the `GameClock` issue frame) }` plus kind-specific
+      keys (`room`, `opening`, `into`, `stack_at`, `split`, `mode`, `bang`, `wait_go`, `beyond`, `auto`, `pos`). Read-only,
+      written by `SquadOrder`'s codec (21); the key set and the
+      resolution rules are `docs/leadership.md` LD5, LD9, LD13, LD14, LD24 (`join`). Range is unlimited: each AI controller in
+      `to` of the same faction takes it and holds it until done, cancelled or replaced (never on a timer). A squad also
+      posts its own (rally joins, `go`, `cancel`, ambush: 21).
     - `&"leader"`: a squad posts it when its leader dies and the next in line leads: `{ faction, leader, previous }` (`leader` null when
       nobody is left). Tests read it only.
     - `&"death"`: `CharacterHealth._die` posts `{ character, position }` (fading overhangs listen).

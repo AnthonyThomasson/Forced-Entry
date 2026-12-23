@@ -99,12 +99,12 @@ func _take_post(t: TestContext, a: Node) -> Node:
 	await t.seconds(0.5)
 	var order := Order.issue(squad, { "kind": Order.AMBUSH, "to": [a], "pos": CLICK })
 	if not t.require(
-			not order.is_empty(),
+			order != null,
 			"the squad posts the ambush order (issue of kind ambush returned %s)" % str(order),
 	):
 		return null
-	t.expect_eq(String(order.get("opening", "")), DOOR_ID, "on the hall doorway")
-	t.expect_eq(String(order.get("room", "")), "living_room", "from the living room")
+	t.expect_eq(order.opening(), DOOR_ID, "on the hall doorway")
+	t.expect_eq(order.room(), "living_room", "from the living room")
 	var brain := OrderBrain.brain(t, &"a")
 	if not t.require(
 			await t.until(func(): return OrderBrain.primitive(brain) == "ambush", 5.0),

@@ -59,7 +59,7 @@ func run(t: TestContext) -> void:
 		{ "kind": Order.STACK, "to": [a], "pos": BACK_SOUTH, "bang": false },
 	)
 	if not t.require(
-			not defend.is_empty() and not stack.is_empty(),
+			defend != null and stack != null,
 			"both squads post their orders (issue)",
 	):
 		return
@@ -68,7 +68,7 @@ func run(t: TestContext) -> void:
 	await _check_done(t, a, raid, stack)
 
 
-func _check_held(t: TestContext, d: Node, home: Node, defend: Dictionary) -> void:
+func _check_held(t: TestContext, d: Node, home: Node, defend: RefCounted) -> void:
 	var held := await t.until(
 		func(): return not Order.progress(t, "in_position", d).is_empty(),
 		25.0,
@@ -78,7 +78,7 @@ func _check_held(t: TestContext, d: Node, home: Node, defend: Dictionary) -> voi
 		var said: Dictionary = Order.progress(t, "in_position", d)[0]
 		t.expect_eq(
 			str(said.get("order_id", "")),
-			str(defend.get("id", "?")),
+			defend.id(),
 			"the callout names the order it is about",
 		)
 		t.check(
@@ -93,14 +93,14 @@ func _check_held(t: TestContext, d: Node, home: Node, defend: Dictionary) -> voi
 		)
 
 
-func _check_done(t: TestContext, a: Node, raid: Node, stack: Dictionary) -> void:
+func _check_done(t: TestContext, a: Node, raid: Node, stack: RefCounted) -> void:
 	var done := await t.until(func(): return not Order.progress(t, "done", a).is_empty(), 50.0)
 	t.check(done, "the invader radios done for its stack order")
 	if done:
 		var said: Dictionary = Order.progress(t, "done", a)[0]
 		t.expect_eq(
 			str(said.get("order_id", "")),
-			str(stack.get("id", "?")),
+			stack.id(),
 			"the callout names the order it is about",
 		)
 		t.check(

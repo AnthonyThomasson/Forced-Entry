@@ -81,15 +81,15 @@ func _check_own_claim(
 
 
 func _check_joined(t: TestContext, w: Dictionary, me: Node, members: Array, door: String) -> void:
-	var joins := Follow.raw_joins(t)
-	var to: Array = joins[0]["data"].get("to", []) if not joins.is_empty() else []
+	var joins := Follow.join_events(t)
+	var to: Array = joins[0]["order"].to() if not joins.is_empty() else []
 	t.check(
 		not joins.is_empty()
-			and String(joins[0]["data"].get("opening", "")) == door
+			and joins[0]["order"].opening() == door
 			and members.all(func(m): return to.has(m))
 			and not to.has(me),
 		"the squad gave both NPCs a join order on the back door (joins %s)"
-			% str(joins.map(func(e): return e["data"])),
+			% str(joins.map(func(e): return e["order"])),
 	)
 	for m: Node in members:
 		t.check(

@@ -114,9 +114,9 @@ func _stacked(t: TestContext, w: Dictionary, nodes: Array, squad: Node, door: St
 		return members.all(func(m): return Follow.first_call(t, m, "ready", door) < INF)
 	await t.until(ready, READY_WITHIN)
 	if not t.require(
-			Follow.first_call(t, me, "claim", door) < INF and not Follow.raw_joins(t).is_empty(),
+			Follow.first_call(t, me, "claim", door) < INF and not Follow.join_events(t).is_empty(),
 			"set-up: the human claimed the back door of its own and the squad posted the joins "
-				+ "(joins %s)" % str(Follow.raw_joins(t).map(func(e): return e["data"])),
+				+ "(joins %s)" % str(Follow.join_events(t).map(func(e): return e["order"])),
 	):
 		return false
 	return t.require(

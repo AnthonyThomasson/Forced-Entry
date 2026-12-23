@@ -9,11 +9,12 @@ extends Node2D
 ## marker.
 ##
 ## A decoupled observer like the stack markers: `watch(view)` takes the squad's `view()` callable
-## (`{ leader, members: [{ node, order, step }] }`, an order carrying its target point `pos`),
-## polled each frame; `set_selection(nodes)` is the command menu's selection. It reads the members
-## through the Character API only (`global_position`, `health.is_dead`). An order that is done is no
-## longer drawn; one the member refused is drawn in red. `PROCESS_MODE_ALWAYS`: the selection
-## changes while the menu holds the tree paused.
+## (`{ leader, members: [{ node, order, step }] }`, `order` the squad's typed order or null, read
+## duck-typed: `kind()`, `mode()`, `is_join()` and its target point `pos()`), polled each frame;
+## `set_selection(nodes)` is the command menu's selection. It reads the members through the
+## Character API only (`global_position`, `health.is_dead`). An order that is done is no longer
+## drawn; one the member refused is drawn in red. `PROCESS_MODE_ALWAYS`: the selection changes
+## while the menu holds the tree paused.
 
 const ORDER_COLOR := Color(0.45, 0.85, 1.0, 0.8)
 const REFUSED_COLOR := Color(1.0, 0.35, 0.3, 0.85)
@@ -24,8 +25,6 @@ const SELECTED_RADIUS := 22.0
 const FONT_SIZE := 16
 ## The dashes of the line from a member to its target (px).
 const DASH := 10.0
-## A stack order's mode for the squad's own rally (interface 21, `docs/leadership.md` LD24): a join.
-const JOIN_MODE := "join"
 
 ## The squad's `view()`; invalid = nothing watched.
 var _view: Callable
@@ -88,15 +87,15 @@ func _markers() -> Array:
 	var view: Dictionary = _view.call() if _view.is_valid() else {}
 	for row: Dictionary in view.get("members", []):
 		var member = row.get("node")
-		var order: Dictionary = row.get("order", {})
+		var order: RefCounted = row.get("order")
 		var step := String(row.get("step", ""))
 		if (not _alive(member)
-				or order.is_empty()
+				or order == null
 				or step == "done"
-				or not order.get("pos") is Vector2):
+				or order.pos() == Vector2.INF):
 			continue
 		out.append({
-			"kind": "order", "point": order["pos"], "node": member, "from": member.global_position,
+			"kind": "order", "point": order.pos(), "node": member, "from": member.global_position,
 			"label": _label_of(order, step, bool(row.get("held", false))),
 			"refused": step == "refused",
 		})
@@ -110,15 +109,14 @@ func _markers() -> Array:
 ## names its mode, quiet / stun / frag, and "hold" while it waits for the leader's go, `held` (the
 ## view row's, LD13): "Stack (frag, hold) · in position"; "Ambush · in position", LD15). A join, the
 ## stack the leader's own claim rallied the member into, is "Join stack · moving".
-func _label_of(order: Dictionary, step: String, held: bool) -> String:
+func _label_of(order: RefCounted, step: String, held: bool) -> String:
 	var what := "Defend"
-	match String(order.get("kind", "")):
+	match order.kind():
 		"stack":
-			var mode := String(order["mode"])
-			if mode == JOIN_MODE:
+			if order.is_join():
 				what = "Join stack"
 			else:
-				what = "Stack (%s%s)" % [mode, ", hold" if held else ""]
+				what = "Stack (%s%s)" % [order.mode(), ", hold" if held else ""]
 		"ambush":
 			what = "Ambush"
 	return what if step == "" else "%s · %s" % [what, step.replace("_", " ")]

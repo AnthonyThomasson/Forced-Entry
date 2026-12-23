@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(HELD)
 	if not t.require(Grenades.booms(t).is_empty(), "set-up: no grenade went off while held"):
 		return
-	if Rally.menu_go(t, "stun").is_empty():
+	if Rally.menu_go(t, "stun") == null:
 		return
 	await Rally.both_in(t, w, IN_WITHIN)
 	var booms := Grenades.booms(t, &"stun")

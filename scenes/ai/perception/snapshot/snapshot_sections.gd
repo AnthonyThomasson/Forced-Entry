@@ -6,6 +6,7 @@ extends RefCounted
 
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 const StackClaim = preload("res://scenes/ai/perception/stack/stack_claim.gd")
 ## `primary_id` with no hostile given full analysis.
 const NO_PRIMARY := -1
@@ -76,8 +77,10 @@ func situation_text(rooms: Array, dmg: float) -> String:
 ## the order's) / "... to ambush the doorway into the hall from the living room." (LD15; an
 ## exterior door's: "... to ambush the outside doorway of the kitchen from inside"). Empty with no
 ## order, so an NPC that holds none reads exactly what it read before.
-func order_text(order: Dictionary, rooms: Array, keep_out: String) -> String:
-	match String(order.get("kind", "")):
+func order_text(order: SquadOrder, rooms: Array, keep_out: String) -> String:
+	if order == null:
+		return ""
+	match order.kind():
 		"defend_room":
 			return _defend_order_text(order, rooms)
 		"stack":
@@ -89,8 +92,8 @@ func order_text(order: Dictionary, rooms: Array, keep_out: String) -> String:
 
 ## `order_text` of a `defend_room` order: "Your leader ordered you to defend the kitchen."; "" for a
 ## room it does not know.
-func _defend_order_text(order: Dictionary, rooms: Array) -> String:
-	var room := HouseRooms.by_key(rooms, String(order.get("room", "")))
+func _defend_order_text(order: SquadOrder, rooms: Array) -> String:
+	var room := HouseRooms.by_key(rooms, order.room())
 	if room.is_empty():
 		return ""
 	return "Your leader ordered you to defend the %s." % _v.room_name(room["type"])
@@ -100,13 +103,13 @@ func _defend_order_text(order: Dictionary, rooms: Array) -> String:
 ## for a join, with them; a stack still held for its leader's go (`keep_out` its room: no go on the
 ## order nor off the radio, the leader stepping in too), a join too, adds " when they give the go".
 ## "" for a room it does not know.
-func _stack_order_text(order: Dictionary, rooms: Array, keep_out: String) -> String:
-	var into := HouseRooms.by_key(rooms, String(order.get("into", "")))
+func _stack_order_text(order: SquadOrder, rooms: Array, keep_out: String) -> String:
+	var into := HouseRooms.by_key(rooms, order.into())
 	if into.is_empty():
 		return ""
-	var mode := String(order["mode"])
+	var mode := order.mode()
 	var held := " when they give the go" if keep_out == into["key"] else ""
-	if StackClaim.is_join(order):
+	if order.is_join():
 		# The leader's own stack (LD24): its team goes in with it.
 		return ("Your leader ordered you to go into the %s by its doorway with them%s."
 				% [_v.room_name(into["type"]), held])
@@ -119,11 +122,11 @@ func _stack_order_text(order: Dictionary, rooms: Array, keep_out: String) -> Str
 
 ## `order_text` of an `ambush` order: the doorway into the room beyond from the ordered room, or an
 ## exterior door's from inside. "" for a room it does not know.
-func _ambush_order_text(order: Dictionary, rooms: Array) -> String:
-	var room := HouseRooms.by_key(rooms, String(order.get("room", "")))
+func _ambush_order_text(order: SquadOrder, rooms: Array) -> String:
+	var room := HouseRooms.by_key(rooms, order.room())
 	if room.is_empty():
 		return ""
-	var beyond := HouseRooms.by_key(rooms, String(order.get("beyond", "")))
+	var beyond := HouseRooms.by_key(rooms, order.beyond())
 	if beyond.is_empty():
 		return (("Your leader ordered you to ambush the outside doorway of the %s from "
 				+ "inside.") % _v.room_name(room["type"]))

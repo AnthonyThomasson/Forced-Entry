@@ -87,7 +87,7 @@ func _ordered(t: TestContext, pace: RefCounted, npc: Node) -> void:
 		t,
 		pace,
 		"an order through the squad",
-		func(): t.require(not Order.issue(squad, request).is_empty(), "the squad posts the order"),
+		func(): t.require(Order.issue(squad, request) != null, "the squad posts the order"),
 	)
 
 

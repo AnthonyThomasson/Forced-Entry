@@ -52,13 +52,13 @@ func _frame(t: TestContext) -> void:
 	if (_joined == 1 and not _ordered
 			and not Entry.calls(t, "claim", &"joiner").is_empty()):
 		_ordered_at = t.time
-		_ordered = not Order.issue(
+		_ordered = Order.issue(
 			t.world.squad(&"invader"),
 			{
 				"kind": Order.STACK, "to": [t.actor(&"ordered")], "pos": Order.BACK_SOUTH,
 				"bang": true,
 			},
-		).is_empty()
+		) != null
 
 
 func _premises(t: TestContext, tally: Array) -> void:

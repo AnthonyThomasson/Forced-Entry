@@ -408,7 +408,7 @@ static func _set_up_menu(
 		return false
 	var squad_view := {
 		"leader": lead,
-		"members": members.map(func(n): return { "node": n, "order": {}, "step": "" }),
+		"members": members.map(func(n): return { "node": n, "order": null, "step": "" }),
 	}
 	menu.setup({
 		"rooms": t.rooms, "teammates": mates, "view": func(): return squad_view,

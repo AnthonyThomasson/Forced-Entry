@@ -59,7 +59,7 @@ func run(t: TestContext) -> void:
 func _confinement(territorial: bool, center: Vector2, radius: float) -> RefCounted:
 	var c: RefCounted = Confinement.new()
 	c.rooms = [HALL, KITCHEN]
-	c.refresh(territorial, {}, center, radius)
+	c.refresh(territorial, null, center, radius)
 	return c
 
 

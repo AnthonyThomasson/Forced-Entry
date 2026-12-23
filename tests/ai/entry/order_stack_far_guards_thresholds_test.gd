@@ -63,13 +63,13 @@ func run(t: TestContext) -> void:
 		squad,
 		{ "kind": Order.STACK, "to": [t.actor(&"a")], "pos": CLICK, "bang": false },
 	)
-	if not t.require(not order.is_empty(), "the squad posts the order (issue)"):
+	if not t.require(order != null, "the squad posts the order (issue)"):
 		return
 	if not t.require(
-			String(order.get("opening", "")) == ORDERED
-				and String(order.get("into", "")) == "kitchen",
+			order.opening() == ORDERED
+				and order.into() == "kitchen",
 			"the order is for the kitchen–hall doorway, into the kitchen (premise; %s into %s)"
-				% [order.get("opening"), order.get("into")],
+				% [order.opening(), order.into()],
 	):
 		return
 	var a := t.actor(&"a")

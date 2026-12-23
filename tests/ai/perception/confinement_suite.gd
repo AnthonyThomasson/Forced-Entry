@@ -16,13 +16,14 @@ extends UnitSuite
 ## #127's keep-out), never worked out the way the code does.
 
 const Confinement := preload("res://scenes/ai/perception/perception_confinement.gd")
+const Codec := preload("res://scenes/ai/perception/squad_order_codec.gd")
 ## Two rooms side by side, sharing the wall at x = 100: the hall west of it, the kitchen east.
 const HALL := { "key": "hall", "type": "hall", "rect": Rect2(0, 0, 100, 100) }
 const KITCHEN := { "key": "kitchen", "type": "kitchen", "rect": Rect2(100, 0, 100, 100) }
 const IN_HALL := Vector2(50, 50)
 const IN_KITCHEN := Vector2(150, 50)
 const OUTSIDE := Vector2(300, 50)
-## A defend order for the hall, as a squad posts one (LD5).
+## What a squad says in a defend order for the hall (LD5), for the codec to build it from.
 const DEFEND_HALL := { "id": "o1", "kind": "defend_room", "room": "hall" }
 
 
@@ -56,11 +57,12 @@ func test_only_a_defend_order_names_a_room() -> void:
 		{ "id": "o3", "kind": "stack", "opening": "door_1", "into": "hall" },
 	]:
 		var c := _confinement(false, order, Vector2.INF, 0.0)
+		var kind: String = Codec.decode(Codec.encode(order)).kind()
 		assert_bool(c.confines()).override_failure_message(
-			"a %s order confines nothing" % order["kind"],
+			"a %s order confines nothing" % kind,
 		).is_false()
 		assert_bool(c.allows(IN_KITCHEN)).override_failure_message(
-			"a %s order: the next room is allowed" % order["kind"],
+			"a %s order: the next room is allowed" % kind,
 		).is_true()
 
 
@@ -144,7 +146,7 @@ func test_an_option_is_judged_where_it_acts_from_else_its_point() -> void:
 func test_a_copy_is_frozen_against_a_later_refresh() -> void:
 	var c := _confinement(true, DEFEND_HALL, Vector2(50, 50), 30.0)
 	var frozen = c.copy()
-	c.refresh(false, {}, Vector2.INF, 0.0)
+	c.refresh(false, null, Vector2.INF, 0.0)
 	assert_bool(c.allows(OUTSIDE)).override_failure_message(
 		"premise: the live one, refreshed with no rule, allows outside",
 	).is_true()
@@ -195,7 +197,7 @@ func test_a_held_stacks_room_inside_the_territory() -> void:
 func test_a_copy_and_the_view_carry_the_keep_out() -> void:
 	var c := _confinement(false, {}, Vector2.INF, 0.0, "kitchen")
 	var frozen = c.copy()
-	c.refresh(false, {}, Vector2.INF, 0.0, "")
+	c.refresh(false, null, Vector2.INF, 0.0, "")
 	assert_bool(c.allows(IN_KITCHEN)).override_failure_message(
 		"premise: the live one, refreshed with no keep-out, allows the kitchen",
 	).is_true()
@@ -214,14 +216,14 @@ func test_a_copy_and_the_view_carry_the_keep_out() -> void:
 ## it keeps out of (`keep_out`).
 func _confinement(
 	territorial: bool,
-	order: Dictionary,
+	order_says: Dictionary,
 	center: Vector2,
 	radius: float,
 	keep_out := "",
 ) -> RefCounted:
 	var c: RefCounted = Confinement.new()
 	c.rooms = [HALL, KITCHEN]
-	c.refresh(territorial, order, center, radius, keep_out)
+	c.refresh(territorial, Codec.decode(Codec.encode(order_says)), center, radius, keep_out)
 	return c
 
 

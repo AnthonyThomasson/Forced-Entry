@@ -526,6 +526,14 @@ _Avoid_: me dict, reservation (the human's E16 slot is one stack member's claim)
 
 ### Squads and orders
 
+**Squad order**:
+What a leader told the members it names to do (defend a room, stack on a doorway, ambush it, cancel, go): a `SquadOrder`
+(`scenes/ai/perception/squad_order.gd`), made only by the side's `Squad`, carried on `&"order"` and changed by nobody; a
+go gives its holder a new one (`released`). Why a member's order ended is that member's own record, not part of it
+(`docs/leadership.md` LD5).
+_Avoid_: command (what the human picks in the command menu), request (what a leader asks the squad to order), order
+dictionary
+
 **Attack doorway**:
 The doorway into the AI defender leader's room that an attack from a threat its side's radio placed comes through: the
 last doorway on the shortest way, doorway to doorway, from the threat's room (outside counting as a room) into the

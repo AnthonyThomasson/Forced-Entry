@@ -47,14 +47,14 @@ func _done(t: TestContext) -> bool:
 func _frame(t: TestContext) -> void:
 	var squad: Node = t.world.squad(&"invader")
 	if not _ordered and t.time > 0.3:
-		_ordered = not Order.stack_order(
+		_ordered = Order.stack_order(
 			squad, ids().map(func(id): return t.actor(id)), Order.BACK_NORTH, "quiet", true,
-		).is_empty()
+		) != null
 	var door: String = Entry.BACK["id"]
 	if _ordered and _ready_at == INF and Order.all_called(t, ids(), "ready", door):
 		_ready_at = t.time
 	if _ready_at != INF and not _went and t.time > _ready_at + HOLD_S:
-		_went = not Order.go(squad, Order.BACK_NORTH).is_empty()
+		_went = Order.go(squad, Order.BACK_NORTH) != null
 
 
 func _premises(t: TestContext, tally: Array) -> void:

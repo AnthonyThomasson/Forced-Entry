@@ -62,7 +62,7 @@ func run(t: TestContext) -> void:
 		"quiet",
 		true,
 	)
-	if not t.require(not order.is_empty(), "the squad posts the held stack order (issue)"):
+	if not t.require(order != null, "the squad posts the held stack order (issue)"):
 		return
 	var markers: Node2D = (load(OrderMenu.ORDER_MARKERS_SCRIPT) as GDScript).new()
 	t.world.add_child(markers)

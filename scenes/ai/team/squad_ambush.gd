@@ -18,6 +18,7 @@ extends RefCounted
 const AttackDoor := preload("res://scenes/ai/team/attack_door.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 
 ## The squad it belongs to.
 var squad: Node
@@ -68,10 +69,10 @@ func hear(data: Dictionary, free: Array) -> void:
 	var to := _recipients(free, leader)
 	if to.is_empty() or (again and to.size() < SquadAmbushConfig.min_recipients):
 		return
-	var order: Dictionary = squad.issue({
+	var order: SquadOrder = squad.issue({
 		"kind": "ambush", "to": to, "opening": opening, "room": room,
 	})
-	if not order.is_empty():
+	if order != null:
 		_last_door = opening
 		_ordered_at = GameClock.seconds()
 

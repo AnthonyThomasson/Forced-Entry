@@ -63,7 +63,7 @@ func run(t: TestContext) -> void:
 ## test ended).
 func _give_order(t: TestContext, squad: Node, trooper: Node) -> bool:
 	var given := Order.issue(squad, { "kind": Order.DEFEND, "to": [trooper], "room": "kitchen" })
-	if not t.require(not given.is_empty(), "the squad posts the order (issue)"):
+	if not t.require(given != null, "the squad posts the order (issue)"):
 		return false
 	var brain := TestContext.controller_of(trooper, &"current_act")
 	return t.require(
@@ -105,9 +105,9 @@ func _check_orders_stand(t: TestContext, squad: Node, npcs: Array) -> void:
 	var trooper: Node = npcs[2]
 	var brain := TestContext.controller_of(trooper, &"current_act")
 	await t.seconds(2.0)
-	var kept: Dictionary = Order.member_view(squad, trooper).get("order", {})
+	var kept: RefCounted = Order.member_view(squad, trooper).get("order")
 	t.check(
-		String(kept.get("kind", "")) == Order.DEFEND and String(kept.get("room", "")) == "kitchen",
+		kept != null and kept.kind() == Order.DEFEND and kept.room() == "kitchen",
 		"the trooper's order stands in the squad's view (%s)" % str(kept),
 	)
 	t.check(
@@ -120,13 +120,13 @@ func _check_orders_stand(t: TestContext, squad: Node, npcs: Array) -> void:
 		{ "kind": Order.DEFEND, "to": [trooper], "room": "living_room" },
 	)
 	t.check(
-		newer.get("leader") == sergeant,
-		"a later order is given by the new leader (%s)" % _name(newer.get("leader")),
+		newer != null and newer.leader() == sergeant,
+		"a later order is given by the new leader (%s)" % str(newer),
 	)
 	await t.seconds(1.0)
-	var now: Dictionary = Order.member_view(squad, trooper).get("order", {})
+	var now: RefCounted = Order.member_view(squad, trooper).get("order")
 	t.check(
-		String(now.get("room", "")) == "living_room",
+		now != null and now.room() == "living_room",
 		"the later order replaces the standing one (%s)" % str(now),
 	)
 	# The order's own params (`debug_state()["order"]`): the trooper's walk into the house is

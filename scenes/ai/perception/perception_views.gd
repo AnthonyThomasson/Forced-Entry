@@ -10,6 +10,7 @@ extends RefCounted
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 ## The longest (game ms, `GameClock`) a decision waits for the avoid map its routes are measured on
 ## (`routes_ready`).
 const WARM_CAP_MS := 3000
@@ -142,14 +143,14 @@ func _stack_room() -> String:
 		return _held_room
 	_held_room_frame = frame
 	_held_room = ""
-	var held: Dictionary = perception.orders.current()
-	if not ordered or str(held.get("kind", "")) != "stack":
+	var held: SquadOrder = perception.orders.current()
+	if not ordered or held == null or held.kind() != "stack":
 		return _held_room
-	var opening := str(held.get("opening", ""))
+	var opening := held.opening()
 	for m in perception.entry.stack(opening).team:
-		if m["order_id"] == str(held.get("id", "")) and StackClaim.in_slot(m["step"]):
+		if m["order_id"] == held.id() and StackClaim.in_slot(m["step"]):
 			_held_room = str(
-				perception.entry.geometry(opening, str(held.get("into", ""))).get("from", "")
+				perception.entry.geometry(opening, held.into()).get("from", "")
 			)
 			break
 	return _held_room

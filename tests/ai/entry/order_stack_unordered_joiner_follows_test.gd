@@ -73,7 +73,7 @@ func run(t: TestContext) -> void:
 			"bang": true,
 		},
 	)
-	if not t.require(not order.is_empty(), "the squad posts the order (issue)"):
+	if not t.require(order != null, "the squad posts the order (issue)"):
 		return
 	var ordered_at := await _first_ordered_claim(t)
 	if not t.require(ordered_at < INF, "the ordered member claims the back door under the order"):

@@ -11,6 +11,7 @@ extends UnitSuite
 
 const SnapshotSections := preload("res://scenes/ai/perception/snapshot/snapshot_sections.gd")
 const SnapshotVocab := preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
+const Codec := preload("res://scenes/ai/perception/squad_order_codec.gd")
 ## The house the orders name: the kitchen behind the back door.
 const ROOMS := [{ "key": "kitchen", "type": "kitchen", "rect": Rect2(0, 0, 200, 200) }]
 ## A human leader's rally's join (LD24, D38): held for its leader's go.
@@ -41,19 +42,24 @@ func _sections() -> SnapshotSections:
 	return out
 
 
+## The sentence for the order that says `fields`, `keep_out` the room its held stack keeps out of.
+func _text(fields: Dictionary, keep_out: String) -> String:
+	return _sections().order_text(Codec.decode(Codec.encode(fields)), ROOMS, keep_out)
+
+
 func test_a_held_join_reads_its_go_to_come() -> void:
-	assert_str(_sections().order_text(JOIN, ROOMS, "kitchen")).is_equal(JOIN_HELD)
+	assert_str(_text(JOIN, "kitchen")).is_equal(JOIN_HELD)
 
 
 func test_a_join_whose_leader_stepped_in_reads_no_go_to_come() -> void:
 	# The leader crossed: its stack is no longer held, though no go reached the order memory.
-	assert_str(_sections().order_text(JOIN, ROOMS, "")).is_equal(JOIN_GONE)
+	assert_str(_text(JOIN, "")).is_equal(JOIN_GONE)
 
 
 func test_a_held_ordered_stack_reads_its_go_to_come() -> void:
-	assert_str(_sections().order_text(HELD, ROOMS, "kitchen")).is_equal(HELD_HELD)
+	assert_str(_text(HELD, "kitchen")).is_equal(HELD_HELD)
 
 
 func test_a_held_ordered_stack_whose_leader_stepped_in_reads_no_go_to_come() -> void:
 	# LD13's stepped-in go (D14): the leader's crossing released the stack off the radio.
-	assert_str(_sections().order_text(HELD, ROOMS, "")).is_equal(HELD_GONE)
+	assert_str(_text(HELD, "")).is_equal(HELD_GONE)

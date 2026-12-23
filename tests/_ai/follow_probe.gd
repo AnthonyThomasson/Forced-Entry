@@ -15,6 +15,7 @@ extends RefCounted
 
 const Order := preload("res://tests/_ai/order_probe.gd")
 const Stack := preload("res://tests/_ai/stack_probe.gd")
+const Codec := preload("res://scenes/ai/perception/squad_order_codec.gd")
 ## The follow file (px): the first follower stands this far back along the leader's trail...
 const FOLLOW_GAP := 55.0
 ## ... and each next one this much further.
@@ -117,11 +118,17 @@ static func entry(c: Node) -> Dictionary:
 	return b.debug_entry() if b != null else {}
 
 
-## The raw `&"order"` events (`{ topic, data, time }`) of kind `kind` (any when ""), oldest first.
-static func raw_orders(t: TestContext, kind := "") -> Array:
-	return t.events.filter(func(e): return (
-		e["topic"] == &"order" and (kind == "" or String(e["data"].get("kind", "")) == kind)
-	))
+## The `&"order"` events of kind `kind` (any when ""), each `{ order, time, event }` (`order` the
+## `SquadOrder` it says, `event` the raw `{ topic, data, time }`), oldest first.
+static func order_events(t: TestContext, kind := "") -> Array:
+	var out: Array = []
+	for e: Dictionary in t.events:
+		if e["topic"] != &"order":
+			continue
+		var order := Codec.decode(e["data"])
+		if kind == "" or order.kind() == kind:
+			out.append({ "order": order, "time": e["time"], "event": e })
+	return out
 
 
 ## The raw entry callouts (`{ topic, data, time }`) of step `step` (any when "") from character
@@ -135,11 +142,9 @@ static func calls_of(t: TestContext, who: Node, step := "") -> Array:
 	))
 
 
-## The raw `&"order"` events of kind `stack` and mode `join`, oldest first.
-static func raw_joins(t: TestContext) -> Array:
-	return raw_orders(t, Order.STACK).filter(
-		func(e): return String(e["data"].get("mode", "")) == JOIN,
-	)
+## The `&"order"` events of kind `stack` and mode `join` (as `order_events`), oldest first.
+static func join_events(t: TestContext) -> Array:
+	return order_events(t, Order.STACK).filter(func(e): return e["order"].mode() == JOIN)
 
 
 ## The raw entry claims `who` made of its own (no `order_id`: no order behind them), oldest first.

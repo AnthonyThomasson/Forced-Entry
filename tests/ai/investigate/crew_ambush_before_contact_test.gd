@@ -62,11 +62,11 @@ func run(t: TestContext) -> void:
 		return
 	var crew: Array = CREW.map(func(id): return t.actor(id))
 	var order := await _ordered(t, d1)
-	if order.is_empty():
+	if order == null:
 		return
-	t.expect_eq(String(order.get("opening", "")), FRONT_DOOR, "of the front door")
-	t.expect_eq(String(order.get("room", "")), "living_room", "from the leader's room")
-	t.expect_eq(Order.names(order.get("to", [])), ["d1", "d2"], "to the leader and the next member")
+	t.expect_eq(order.opening(), FRONT_DOOR, "of the front door")
+	t.expect_eq(order.room(), "living_room", "from the leader's room")
+	t.expect_eq(Order.names(order.to()), ["d1", "d2"], "to the leader and the next member")
 	var posted := func():
 		_pace(t)
 		return [&"d1", &"d2"].all(
@@ -87,15 +87,15 @@ func run(t: TestContext) -> void:
 
 
 ## Walk the invader up and down its lane until the leader takes INVESTIGATE – STAY and the squad
-## orders an ambush: the order, or {} when the test ended (a set-up finding).
-func _ordered(t: TestContext, lead: Node2D) -> Dictionary:
+## orders an ambush: the order, or null when the test ended (a set-up finding).
+func _ordered(t: TestContext, lead: Node2D) -> RefCounted:
 	if not await _stayed(t, lead):
-		return {}
+		return null
 	var ordered := func():
 		_pace(t)
 		return not Order.ambushes(t).is_empty()
 	if not t.require(await t.until(ordered, 3.0), "the leader orders an ambush"):
-		return {}
+		return null
 	return Order.ambushes(t)[0]
 
 

@@ -245,7 +245,7 @@ func test_the_snapshot_stays_as_built_across_the_jobs_life() -> void:
 func test_an_order_it_cannot_carry_out_is_refused_and_replaces_the_confinement_copy() -> void:
 	StaticLedger.override(DecisionBudget, &"cost_refusal", 1)
 	_perception.confinement.label = "the ordered room"  # the order's room
-	_perception.orders.held = { "id": 9 }
+	_perception.orders.held = Builds.held("9")
 	_perception.order_options = []  # no option built for it
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()
@@ -256,7 +256,7 @@ func test_an_order_it_cannot_carry_out_is_refused_and_replaces_the_confinement_c
 	_perception.confinement.label = "the whole house"  # the refresh drops the order's room
 	_frame += 1
 	_job.advance()
-	assert_array(_perception.orders.ended).is_equal([[9, "refused"]])
+	assert_array(_perception.orders.ended).is_equal([["9", "refused"]])
 	assert_bool(_job.last.snapshot.facts()["ordered"]).is_false()
 	assert_int(_planner.begun).is_equal(1)
 	assert_str(_planner.snapshot.confinement().label).is_equal("the whole house")
@@ -316,7 +316,7 @@ func test_an_order_taken_during_the_build_is_not_refused_on_a_snapshot_made_with
 	_perception.order_options = []
 	assert_bool(_job.request(false)).is_true()  # no order held as the build starts
 	_job.advance()
-	_perception.orders.held = { "id": 4 }  # one arrives while the build waits
+	_perception.orders.held = Builds.held("4")  # one arrives while the build waits
 	for i in 4:
 		_frame += 1
 		_job.advance()
@@ -326,7 +326,7 @@ func test_an_order_taken_during_the_build_is_not_refused_on_a_snapshot_made_with
 
 func test_a_carried_out_order_leaves_the_snapshot_as_built() -> void:
 	_perception.confinement.label = "the ordered room"
-	_perception.orders.held = { "id": 9 }
+	_perception.orders.held = Builds.held("9")
 	_perception.order_options = [{ "id": "go" }]
 	assert_bool(_job.request(false)).is_true()
 	_job.advance()

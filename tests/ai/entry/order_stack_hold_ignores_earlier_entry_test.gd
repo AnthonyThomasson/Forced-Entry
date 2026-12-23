@@ -76,12 +76,12 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.3)
 	var order := Order.stack_order(squad, members, Order.BACK_NORTH, "quiet", true)
 	if not t.require(
-			not order.is_empty() and order.get("wait_go") == true,
+			order != null and order.wait_go() == true,
 			"the squad posts the held order (issue: %s)" % str(order),
 	):
 		return
 	if not t.require(
-			String(order.get("into", "")) == into,
+			order.into() == into,
 			"set-up: the order goes into the %s, the room the cover claim holds" % into,
 	):
 		return
@@ -137,7 +137,7 @@ func _holds(t: TestContext, squad: Node, members: Array) -> bool:
 ## False when the go was not posted.
 func _go_then_in(t: TestContext, squad: Node, members: Array, door: String) -> bool:
 	var go := Order.go(squad, Order.BACK_NORTH)
-	if not t.require(not go.is_empty(), "the leader's go is posted (issue of kind go)"):
+	if not t.require(go != null, "the leader's go is posted (issue of kind go)"):
 		return false
 	var go_at := t.time
 	t.check(

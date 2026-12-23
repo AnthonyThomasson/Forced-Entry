@@ -106,11 +106,11 @@ func _clear_time(t: TestContext, into: String) -> float:
 
 ## Checks the lead's claim gave the trooper a join order and it went to the stack by it.
 func _check_join(t: TestContext, w: Dictionary, trooper: Node, opening: String) -> void:
-	var joins := Follow.raw_joins(t)
+	var joins := Follow.join_events(t)
 	t.check(
-		joins.any(func(e): return (e["data"].get("to", []) as Array).has(trooper)),
+		joins.any(func(e): return e["order"].to().has(trooper)),
 		"the lead's claim on %s gave the trooper a join order (joins %s)"
-			% [opening, str(joins.map(func(e): return e["data"]))],
+			% [opening, str(joins.map(func(e): return e["order"]))],
 	)
 	t.check(
 		FollowWatch.took(w, trooper, "order"),

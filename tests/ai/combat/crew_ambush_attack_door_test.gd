@@ -69,13 +69,13 @@ func run(t: TestContext) -> void:
 	var at := await _first_ambush(t, d1)
 	if at.is_empty():
 		return
-	var order: Dictionary = at["order"]
-	t.expect_eq(String(order.get("opening", "")), HALL_DOOR, "of the hall's doorway")
-	t.expect_eq(String(order.get("room", "")), "living_room", "from the leader's room")
-	t.expect_eq(Order.names(order.get("to", [])), ["d1", "d2"], "to the leader and the next member")
+	var order: RefCounted = at["order"]
+	t.expect_eq(order.opening(), HALL_DOOR, "of the hall's doorway")
+	t.expect_eq(order.room(), "living_room", "from the leader's room")
+	t.expect_eq(Order.names(order.to()), ["d1", "d2"], "to the leader and the next member")
 	var d3 := t.actor(&"d3")
 	t.check(
-		Order.member_view(squad, d3).get("order", {}).is_empty() and squad.follows(d3),
+		Order.member_view(squad, d3).get("order") == null and squad.follows(d3),
 		"d3, the last spawned of three, is the rear guard: no order, it follows",
 	)
 	var spotter: Node = at["spotter"]
@@ -117,8 +117,8 @@ func _first_ambush(t: TestContext, lead: Node2D) -> Dictionary:
 		return not Order.ambushes(t).is_empty()
 	if not t.require(await t.until(ordered, 3.0), "the leader orders an ambush"):
 		return {}
-	var order: Dictionary = Order.ambushes(t)[0]
-	var room_then: String = rooms.get(order.get("frame", -1), "<no sample>")
+	var order: RefCounted = Order.ambushes(t)[0]
+	var room_then: String = rooms.get(order.frame(), "<no sample>")
 	if not t.require(
 			room_then == "living_room",
 			"set-up: the leader was still in the living room on the order's frame (%s)"

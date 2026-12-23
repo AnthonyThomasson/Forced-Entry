@@ -59,7 +59,7 @@ func run(t: TestContext) -> void:
 		"frag",
 		true,
 	)
-	if not t.require(not order.is_empty(), "the squad posts the held frag stack order (issue)"):
+	if not t.require(order != null, "the squad posts the held frag stack order (issue)"):
 		return
 	if not t.require(
 			await t.until(func(): return Order.all_called(t, IDS, "ready", door), 30.0),
@@ -94,7 +94,7 @@ func _held(t: TestContext) -> bool:
 func _check_go(t: TestContext, squad: Node) -> void:
 	var go := Order.go(squad, Order.BACK_NORTH)
 	if not t.require(
-			not go.is_empty(),
+			go != null,
 			"the leader's go is posted (issue of kind go returned %s)" % str(go),
 	):
 		return

@@ -98,24 +98,24 @@ func _wait_clear(
 func _check_join(t: TestContext, nodes: Array, opening: String, claimed_at: float) -> void:
 	var lead: Node = nodes[0]
 	var members: Array = nodes.slice(1)
-	var joins := Follow.raw_joins(t)
+	var joins := Follow.join_events(t)
 	t.check(
 		joins.size() == 1,
 		"the squad issued one join order (%d: %s)"
-			% [joins.size(), str(joins.map(func(e): return e["data"]))],
+			% [joins.size(), str(joins.map(func(e): return e["order"]))],
 	)
 	if not joins.is_empty():
-		var order: Dictionary = joins[0]["data"]
-		var to: Array = order.get("to", [])
+		var order: RefCounted = joins[0]["order"]
+		var to: Array = order.to()
 		t.check(
 			members.all(func(m): return to.has(m)) and not to.has(lead),
 			"the join order went to both others, not the lead (to %s)"
 				% str(to.map(func(n): return Follow.name_of(n))),
 		)
 		t.check(
-			String(order.get("opening", "")) == opening and float(joins[0]["time"]) >= claimed_at,
+			order.opening() == opening and float(joins[0]["time"]) >= claimed_at,
 			"on the lead's doorway %s, after its claim at %.2f s (order on %s at %.2f s)"
-				% [opening, claimed_at, order.get("opening", ""), float(joins[0]["time"])],
+				% [opening, claimed_at, order.opening(), float(joins[0]["time"])],
 		)
 
 

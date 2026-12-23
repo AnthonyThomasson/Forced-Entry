@@ -13,20 +13,21 @@ extends Node
 ##
 ## **Orders (LD5).** `issue(request)` turns what a leader asks for
 ## (`{ kind, to, pos?, room?, bang? }`, the command menu's plain dict) into an order in the AI's
-## terms and posts it as `&"order"` `{ id, leader, faction, to, kind, ... }`: `defend_room` names
-## its `room` (a key, or the room under `pos`); `stack` names the doorway nearest `pos` within its
-## width (`opening`) and the room it goes into (`into`), the stack forming on the side of the wall
-## plane `pos` lies on (an exterior door always goes into the house), on the side of the door `pos`
-## lies on along the wall (`stack_at`, the click) or, for a click on the opening itself, both
+## terms, a `SquadOrder` (`ai/perception/squad_order.gd`: only the squad issues one and nobody
+## writes it), and posts it as `&"order"` `{ id, leader, faction, to, kind, ... }`: `defend_room`
+## names its `room` (a key, or the room under `pos`); `stack` names the doorway nearest `pos` within
+## its width (`opening`) and the room it goes into (`into`), the stack forming on the side of the
+## wall plane `pos` lies on (an exterior door always goes into the house), on the side of the door
+## `pos` lies on along the wall (`stack_at`, the click) or, for a click on the opening itself, both
 ## (`split`), quiet or with a stun or a frag first (`mode`: `quiet` / `stun` / `frag`, from the
 ## request's `mode`, else its `bang`: true is a stun; `bang` is kept, true for any mode but quiet),
 ## going in when ready or holding for the leader's go (`wait_go`, LD13); `cancel` ends what the
 ## recipients were told. `go` (LD13) releases the held stack at the doorway nearest `pos`: it goes
 ## to every living member holding a held stack order there, whatever the request's `to` (D13), and
-## does not replace those orders (they stay held, released: `view()` marks them `go`); when the
-## leader that gave a held order dies, the squad releases it itself (a `go` with `auto: true`, D12).
-## `ambush` (LD15) names the doorway nearest `pos` and the room on the side of its wall plane the
-## click lies on (`room`; an exterior door: the house's room, D17). A `defend_room`, `stack` or
+## does not replace those orders (they stay held, released: `view()` shows them `released`); when
+## the leader that gave a held order dies, the squad releases it itself (a `go` with `auto: true`,
+## D12). `ambush` (LD15) names the doorway nearest `pos` and the room on the side of its wall plane
+## the click lies on (`room`; an exterior door: the house's room, D17). A `defend_room`, `stack` or
 ## `ambush` order also carries its target point, `pos` (the room's centre, the doorway's), which the
 ## order markers draw. No `to` means every living member but the leader. Range is unlimited: the
 ## recipients take it off the bus, wherever they are. `resolve(request)` is the same resolution,
@@ -73,6 +74,9 @@ const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 ## The entry claim's wire format and step lists (scenes/ai/perception/stack/).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
+## The order and its codec (scenes/ai/perception/).
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
+const SquadOrderCodec := preload("res://scenes/ai/perception/squad_order_codec.gd")
 const SquadAmbush := preload("res://scenes/ai/team/squad_ambush.gd")
 const SquadFollow := preload("res://scenes/ai/team/squad_follow.gd")
 const SquadStacks := preload("res://scenes/ai/team/squad_stacks.gd")
@@ -102,13 +106,14 @@ var _rooms: Array = []
 var _leader: Node = null
 ## The human leader, when the human leads (it keeps the lead while it lives).
 var _human: Node = null
-## Member instance id -> the order it holds (the posted dict).
+## Member instance id -> the order it holds (a `SquadOrder`).
 var _orders := {}
 ## Member instance id -> the latest `order_step` it radioed about that order.
 var _steps := {}
 ## Orders posted so far (each order's id counts on from it).
 var _issued := 0
-## The ids of the held stack orders a go released (LD13, D12): order id -> true.
+## The held stack orders a go released (LD13, D12): order id -> the mode that go named ("" for
+## none, and for a go read off the radio).
 var _released := {}
 ## Every stack the side is forming (LD18): the side's entry claims heard and the doorway geometry
 ## they are laid by (squad_stacks.gd).
@@ -195,8 +200,9 @@ func follow_spot(member: Node) -> Vector2:
 ## What the squad looks like now, for observers (the order markers, the command menu, the stack
 ## markers, the leaders overlay):
 ## `{ leader, members: [{ node, order, step, held, follow_spot }], stacks, trail, leash }`, `order`
-## being the order the member holds ({} for none, and once it is done; a held stack released by a go
-## carries `go: true`), `step` its latest progress on it ("" for none; `done` with no order held
+## being the `SquadOrder` the member holds (null for none, and once it is done; a held stack a go
+## released is shown `released`, its `go()` true), `step` its latest progress on it ("" for none;
+## `done` with no order held
 ## once it is done) and `held` whether that order is a stack waiting for the leader's go
 ## (`_waits_for_go`, LD13), `follow_spot` its spot when it follows (`Vector2.INF` when not);
 ## `stacks` every stack the side is forming (`stacks.now()`); `trail` the leader's trail (oldest
@@ -207,11 +213,11 @@ func view() -> Dictionary:
 		if not is_instance_valid(m):
 			continue
 		var id := m.get_instance_id()
-		var order: Dictionary = _orders.get(id, {})
+		var order: SquadOrder = _orders.get(id)
 		var held := _waits_for_go(order)
-		if _released.has(str(order.get("id", ""))):
-			order = order.duplicate()
-			order["go"] = true  # A held stack the leader said go to (LD13): still held, released.
+		if order != null and _released.has(order.id()):
+			# A held stack the leader said go to (LD13): still held.
+			order = order.released(_released[order.id()])
 		rows.append({
 			"node": m,
 			"order": order,
@@ -230,9 +236,9 @@ func view() -> Dictionary:
 
 ## Turn a leader's request (`{ kind, to, pos?, room?, bang?, mode?, wait_go? }`) into an order and
 ## post it as `&"order"` (a go's `mode`, one of `MODES`, is the mode a held rally goes in, D38).
-## Returns the order posted, or {} when there is nothing to post (no living recipient, an unknown
+## Returns the order posted, or null when there is nothing to post (no living recipient, an unknown
 ## room or doorway, an unknown kind, a go where no held stack waits).
-func issue(request: Dictionary) -> Dictionary:
+func issue(request: Dictionary) -> SquadOrder:
 	if String(request.get("kind", "")) == GO:
 		return _go(request)
 	var to: Array = []
@@ -242,57 +248,58 @@ func issue(request: Dictionary) -> Dictionary:
 	if (request.get("to", []) as Array).is_empty():
 		to = _members.filter(func(m): return alive(m) and m != _leader)
 	if to.is_empty():
-		return {}
+		return null
 	var kind := String(request.get("kind", ""))
-	var order := { "leader": _leader, "faction": _faction, "to": to, "kind": kind }
+	var fields := { "leader": _leader, "faction": _faction, "to": to, "kind": kind }
 	match kind:
 		DEFEND, STACK, AMBUSH:
 			var at := resolve(request)
 			if at.is_empty():
-				return {}
-			order.merge(at)
+				return null
+			fields.merge(at)
 			if kind == STACK:
 				var mode := String(request.get("mode", ""))
 				if not MODES.has(mode):
 					# A bare `bang` request: a grenade first is a stun.
 					mode = "stun" if bool(request.get("bang", false)) else "quiet"
-				order["mode"] = mode
-				order["bang"] = mode != "quiet"
-				order["wait_go"] = bool(request.get("wait_go", false))
+				fields["mode"] = mode
+				fields["wait_go"] = bool(request.get("wait_go", false))
 		CANCEL:
 			pass
 		_:
-			return {}
-	return _post_order(order)
+			return null
+	return _post_order(fields)
 
 
 ## The leader's go request (`{ kind: "go", pos, mode? }`) posted (`_release`) to the held stacks at
-## the doorway it names, with its `mode` when it names one of `MODES` (D38); {} with none there.
-func _go(request: Dictionary) -> Dictionary:
+## the doorway it names, with its `mode` when it names one of `MODES` (D38); null with none there.
+func _go(request: Dictionary) -> SquadOrder:
 	var at := resolve(request)
 	if at.is_empty():
-		return {}
+		return null
 	if MODES.has(String(request.get("mode", ""))):
 		at["mode"] = String(request["mode"])
 	return _release(_held_at(String(at["opening"])), at, false)
 
 
-## Give `order` (`{ leader, faction, to, kind, ... }`) its id and the physics frame it is issued on
-## (`frame`, `GameClock.frame()`: a held stack's go read off the human's claim counts only a
-## crossing begun since, D14), keep it as what each of its `to` holds (a `cancel` ends what they
-## held), and post it as `&"order"`. Returns it.
-func _post_order(order: Dictionary) -> Dictionary:
+## Give the order `fields` say (`{ leader, faction, to, kind, ... }`) its id and the physics frame
+## it is issued on (`frame`, `GameClock.frame()`: a held stack's go read off the human's claim
+## counts only a crossing begun since, D14), keep it as what each of its `to` holds (a `cancel` ends
+## what they held), and post it as `&"order"`. Returns it.
+func _post_order(fields: Dictionary) -> SquadOrder:
 	_issued += 1
-	order["id"] = "%s_%d" % [_faction, _issued]
-	order["frame"] = GameClock.frame()
-	for m: Node in order["to"]:
+	fields["id"] = "%s_%d" % [_faction, _issued]
+	fields["frame"] = GameClock.frame()
+	var data := SquadOrderCodec.encode(fields)
+	var order := SquadOrderCodec.decode(data)
+	for m: Node in order.to():
 		var id := m.get_instance_id()
-		if order["kind"] == CANCEL:
+		if order.kind() == CANCEL:
 			_orders.erase(id)
 		else:
 			_orders[id] = order
 		_steps.erase(id)
-	EventBus.post(&"order", order)
+	EventBus.post(&"order", data)
 	return order
 
 
@@ -331,10 +338,12 @@ func resolve(request: Dictionary) -> Dictionary:
 
 ## Whether `order` is a stack that waits for the leader's go and no go has released yet (LD13): not
 ## the squad's own `go`, nor one heard off the radio (`_latch_go`), each kept in `_released`.
-func _waits_for_go(order: Dictionary) -> bool:
-	return (String(order.get("kind", "")) == STACK
-			and bool(order.get("wait_go", false))
-			and not _released.has(str(order["id"])))
+## False for no order (null).
+func _waits_for_go(order: SquadOrder) -> bool:
+	return (order != null
+			and order.kind() == STACK
+			and order.wait_go()
+			and not _released.has(order.id()))
 
 
 ## Keep as released (`_released`) every held stack at doorway `opening` its claims now say had its
@@ -345,11 +354,12 @@ func _waits_for_go(order: Dictionary) -> bool:
 func _latch_go(opening: String) -> void:
 	var stack: RefCounted = stacks.ledger.stack(opening)
 	var held := _held_at(opening)
-	for id in held:
+	for id: String in held:
+		var order: SquadOrder = held[id]
 		# A join's claims carry no order id: its rally's go is read by the join's frame (D38).
-		var order_id := "" if StackClaim.is_join(held[id]) else str(id)
-		if stack.released(order_id, str(held[id]["into"]), int(held[id]["frame"])):
-			_released[str(id)] = true
+		var order_id := "" if order.is_join() else id
+		if stack.released(order_id, order.into(), order.frame()):
+			_released[id] = ""
 
 
 ## The held stack orders at doorway `opening` that no go has released yet (LD13): order id -> the
@@ -357,9 +367,9 @@ func _latch_go(opening: String) -> void:
 func _held_at(opening: String) -> Dictionary:
 	var out := {}
 	for m: Node in _members:
-		var held: Dictionary = _orders.get(m.get_instance_id(), {}) if is_instance_valid(m) else {}
-		if alive(m) and _waits_for_go(held) and String(held.get("opening", "")) == opening:
-			out[str(held["id"])] = held
+		var held: SquadOrder = _orders.get(m.get_instance_id()) if is_instance_valid(m) else null
+		if alive(m) and _waits_for_go(held) and held.opening() == opening:
+			out[held.id()] = held
 	return out
 
 
@@ -367,29 +377,30 @@ func _held_at(opening: String) -> Dictionary:
 ## (`{ opening, pos, mode? }`, `mode` the one a held rally goes in, D38): posted to every living
 ## member holding one of them, `auto` when the squad
 ## gives it because their leader is dead (D12). The stack orders stay held (a go is latched, never a
-## replacement); `view()` marks them released. Returns the go posted, or {} when nobody holds one.
-func _release(held: Dictionary, at: Dictionary, auto: bool) -> Dictionary:
+## replacement); `view()` marks them released. Returns the go posted, or null when nobody holds one.
+func _release(held: Dictionary, at: Dictionary, auto: bool) -> SquadOrder:
 	var holds := func(m):
 		if not alive(m):
 			return false
-		var order := _orders.get(m.get_instance_id(), {}) as Dictionary
-		return held.has(str(order.get("id", "")))
+		var order: SquadOrder = _orders.get(m.get_instance_id())
+		return order != null and held.has(order.id())
 	var to: Array = _members.filter(holds)
 	if to.is_empty():
-		return {}
+		return null
 	for id in held:
-		_released[id] = true
+		_released[id] = str(at.get("mode", ""))
 	_issued += 1
-	var go := {
+	var fields := {
 		"id": "%s_%d" % [_faction, _issued], "leader": _leader, "faction": _faction, "to": to,
 		"kind": GO, "opening": at["opening"], "pos": at["pos"], "frame": GameClock.frame(),
 	}
 	if at.has("mode"):
-		go["mode"] = at["mode"]
+		fields["mode"] = at["mode"]
 	if auto:
-		go["auto"] = true
-	EventBus.post(&"order", go)
-	return go
+		fields["auto"] = true
+	var data := SquadOrderCodec.encode(fields)
+	EventBus.post(&"order", data)
+	return SquadOrderCodec.decode(data)
 
 
 ## The room a defend request names: its `room` key, else the room under its `pos`; "" when neither
@@ -498,14 +509,15 @@ func _on_died(member: Node) -> void:
 	# Doorway id -> the held stack orders the dead member gave there, not yet released.
 	var orphaned := {}
 	for m: Node in _members:
-		var held: Dictionary = _orders.get(m.get_instance_id(), {}) if is_instance_valid(m) else {}
-		if (held.get("leader") == member
-				and bool(held.get("wait_go", false))
-				and not _released.has(str(held.get("id", "")))):
-			var at := String(held["opening"])
+		var held: SquadOrder = _orders.get(m.get_instance_id()) if is_instance_valid(m) else null
+		if (held != null
+				and held.leader() == member
+				and held.wait_go()
+				and not _released.has(held.id())):
+			var at := held.opening()
 			if not orphaned.has(at):
-				orphaned[at] = { "orders": {}, "pos": held["pos"] }
-			orphaned[at]["orders"][str(held["id"])] = held
+				orphaned[at] = { "orders": {}, "pos": held.pos() }
+			orphaned[at]["orders"][held.id()] = held
 	for at in orphaned:
 		_release(orphaned[at]["orders"], { "opening": at, "pos": orphaned[at]["pos"] }, true)
 
@@ -514,18 +526,21 @@ func _on_died(member: Node) -> void:
 ## members holding a `defend_room` or an `ambush` order, or a join of `previous`'s rally (D38: a
 ## rally goes in only on its leader's go, which a dead leader never gives), so each follows it.
 func _take_over(previous: Node) -> void:
-	_cancel_held(func(held: Dictionary): return (
-		held.get("kind") in [DEFEND, AMBUSH]
-		or (StackClaim.is_join(held) and held.get("leader") == previous)
+	_cancel_held(func(held: SquadOrder): return (
+		held.kind() in [DEFEND, AMBUSH]
+		or (held.is_join() and held.leader() == previous)
 	))
 
 
 ## Post one `cancel` from the leader to the living members whose held order `holds` (called with it)
 ## accepts; nothing when none does.
 func _cancel_held(holds: Callable) -> void:
-	var to: Array = _members.filter(
-		func(m): return alive(m) and holds.call(_orders.get(m.get_instance_id(), {})),
-	)
+	var accepted := func(m):
+		if not alive(m):
+			return false
+		var held: SquadOrder = _orders.get(m.get_instance_id())
+		return held != null and holds.call(held)
+	var to: Array = _members.filter(accepted)
 	if not to.is_empty():
 		_post_order({ "leader": _leader, "faction": _faction, "to": to, "kind": CANCEL })
 
@@ -545,10 +560,10 @@ func _on_event(topic: StringName, data: Dictionary) -> void:
 	if step == "" or not speaker is Node or not is_instance_valid(speaker):
 		return
 	var id: int = speaker.get_instance_id()
-	var held: Dictionary = _orders.get(id, {})
-	if not held.is_empty() and str(held.get("id", "")) == str(data.get("order_id", "")):
+	var held: SquadOrder = _orders.get(id)
+	if held != null and held.id() == str(data.get("order_id", "")):
 		_steps[id] = step
-		if step == "done" or (step == "refused" and StackClaim.is_join(held)):
+		if step == "done" or (step == "refused" and held.is_join()):
 			# (A join refused, no slot for it, is over too: the member follows again.)
 			_orders.erase(id)
 
@@ -587,24 +602,23 @@ func _rally(claim: Dictionary) -> void:
 				return
 			_rallied[key] = true
 			var to: Array = _follow.followers().filter(
-				func(m): return (_orders.get(m.get_instance_id(), {}) as Dictionary).is_empty(),
+				func(m): return not _orders.has(m.get_instance_id()),
 			)
 			if to.is_empty():
 				return
 			_post_order({
 				"leader": _leader, "faction": _faction, "to": to, "kind": STACK,
-				"opening": opening, "into": claim["into"], "pos": door,
-				"split": false, "mode": JOIN, "bang": false,
+				"opening": opening, "into": claim["into"], "pos": door, "mode": JOIN,
 				# The human leader's rally is held for its go (D38); an AI leader takes the point.
 				"wait_go": bool(claim["human"]),
 			})
 		"abort":
 			if not _rallied.erase(key):
 				return
-			_cancel_held(func(held: Dictionary): return (
-				StackClaim.is_join(held)
-				and held.get("opening") == opening
-				and held.get("leader") == _leader
+			_cancel_held(func(held: SquadOrder): return (
+				held.is_join()
+				and held.opening() == opening
+				and held.leader() == _leader
 			))
 
 
@@ -626,7 +640,7 @@ func _free() -> Array:
 		alive(m)
 		and _npcs.has(m.get_instance_id())
 		and (
-			(_orders.get(m.get_instance_id(), {}) as Dictionary).is_empty()
+			not _orders.has(m.get_instance_id())
 			or _steps.get(m.get_instance_id(), "") == "refused"
 		)
 	))

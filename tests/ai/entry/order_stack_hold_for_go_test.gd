@@ -52,11 +52,11 @@ func run(t: TestContext) -> void:
 		"quiet",
 		true,
 	)
-	if not t.require(not order.is_empty(), "the squad posts the order (issue)"):
+	if not t.require(order != null, "the squad posts the order (issue)"):
 		return
 	t.check(
-		order.get("wait_go") == true,
-		"the order is held for go (wait_go %s)" % str(order.get("wait_go")),
+		order.wait_go() == true,
+		"the order is held for go (wait_go %s)" % order.wait_go(),
 	)
 	if not await _stack_forms(t, door):
 		return
@@ -131,7 +131,7 @@ func _holds(t: TestContext) -> bool:
 func _go_then_cross(t: TestContext, squad: Node, door: String) -> void:
 	var go := Order.go(squad, Order.BACK_NORTH)
 	if not t.require(
-			not go.is_empty(),
+			go != null,
 			"the leader's go is posted (issue of kind go returned %s)" % str(go),
 	):
 		return

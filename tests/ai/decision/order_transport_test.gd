@@ -121,7 +121,7 @@ func _check_replaced(t: TestContext, a: Node, b: Node, boss: Node) -> void:
 	# that it is on the walk to the order again waits.
 	t.check(OrderBrain.ordered(b), "the other recipient still decides with `ordered`")
 	t.check(
-		String(OrderBrain.held(b).get("room", "")) == "kitchen",
+		OrderBrain.held(b) != null and OrderBrain.held(b).room() == "kitchen",
 		"the other recipient keeps the first order (%s)" % str(OrderBrain.held(b)),
 	)
 	t.check(

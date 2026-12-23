@@ -66,7 +66,7 @@ func run(t: TestContext) -> void:
 		"quiet",
 		true,
 	)
-	if not t.require(not order.is_empty(), "the squad posts the held stack order (issue)"):
+	if not t.require(order != null, "the squad posts the held stack order (issue)"):
 		return
 	var walk := await _watch(t, a)
 	if not t.require(

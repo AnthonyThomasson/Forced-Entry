@@ -7,6 +7,13 @@ extends RefCounted
 
 const FakeSnapshot := preload("res://tests/_ai/job_fake_snapshot.gd")
 const PrepareSteps := preload("res://scenes/ai/perception/snapshot/prepare_steps.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
+const Codec := preload("res://scenes/ai/perception/squad_order_codec.gd")
+
+
+## A held order of id `id`, built by the codec.
+static func held(id: String) -> SquadOrder:
+	return Codec.decode(Codec.encode({ "id": id }))
 
 
 ## A confinement stand-in: the live one reads `label`, a copy keeps what it was when copied.
@@ -23,13 +30,13 @@ class FakeConfinement:
 ## The held order, and what was done to it.
 class FakeOrders:
 	extends RefCounted
-	var held := {}
+	var held: SquadOrder
 	var ended: Array = []
 
-	func current() -> Dictionary:
+	func current() -> SquadOrder:
 		return held
 
-	func end(id: int, why: String) -> void:
+	func end(id: String, why: String) -> void:
 		ended.append([id, why])
 
 

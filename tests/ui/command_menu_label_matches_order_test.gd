@@ -85,16 +85,16 @@ func _check_click(t: TestContext, menu: Node, squad: Node, got: Array, click: Ve
 		return
 	var order := Order.issue(squad, got[asked])
 	if not t.check(
-			not order.is_empty(),
+			order != null,
 			"the squad posts the order for the click at %s" % str(click),
 	):
 		return
-	var into := _type_of(t, String(order.get("into", "")))
+	var into := _type_of(t, order.into())
 	t.expect_eq(
 		label,
 		"Stack into the %s (quiet)" % into,
 		"the click at %s: the label names the room the order goes into (%s)"
-			% [str(click), order.get("into")],
+			% [str(click), order.into()],
 	)
 
 

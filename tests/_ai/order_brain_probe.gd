@@ -25,9 +25,9 @@ static func ordered(b: Node) -> bool:
 
 
 ## The order the NPC holds now (its perception's, whatever its running leaf is: a reaction in
-## between leaves it held), `{}` with none.
-static func held(b: Node) -> Dictionary:
-	return (b.get("_perception").orders.current() as Dictionary) if b != null else {}
+## between leaves it held), a `SquadOrder`, null with none.
+static func held(b: Node) -> RefCounted:
+	return (b.get("_perception").orders.current() as RefCounted) if b != null else null
 
 
 ## How many decision walks the NPC has started.

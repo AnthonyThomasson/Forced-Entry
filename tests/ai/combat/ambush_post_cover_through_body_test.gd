@@ -79,7 +79,7 @@ func run(t: TestContext) -> void:
 		t.world.squad(&"household"),
 		{ "kind": Order.AMBUSH, "to": [a], "opening": DOOR_ID, "room": "living_room" },
 	)
-	if not t.require(not order.is_empty(), "the squad posts the ambush order (%s)" % [order]):
+	if not t.require(order != null, "the squad posts the ambush order (%s)" % [order]):
 		return
 	var brain := OrderBrain.brain(t, &"a")
 	if not t.require(

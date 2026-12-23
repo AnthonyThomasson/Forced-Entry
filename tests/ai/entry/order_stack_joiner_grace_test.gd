@@ -80,7 +80,7 @@ func run(t: TestContext) -> void:
 		"quiet",
 		false,
 	)
-	if not t.require(not order.is_empty(), "the squad posts the stack order (issue)"):
+	if not t.require(order != null, "the squad posts the stack order (issue)"):
 		return
 	t.actor(&"lead").health.take_damage(1.0e9)
 	if not t.require(

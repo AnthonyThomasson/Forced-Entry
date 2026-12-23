@@ -129,9 +129,9 @@ func _check_no_rally(t: TestContext, w: Dictionary, me: Node, mate: Node) -> voi
 			% str(Follow.own_claims(t, me).map(func(e): return e["data"].get("opening"))),
 	)
 	t.check(
-		Follow.raw_joins(t).is_empty(),
+		Follow.join_events(t).is_empty(),
 		"the squad gave no join order (joins %s)"
-			% str(Follow.raw_joins(t).map(func(e): return e["data"])),
+			% str(Follow.join_events(t).map(func(e): return e["order"])),
 	)
 	t.check(
 		Follow.first_call(t, mate, "claim", door) == INF,

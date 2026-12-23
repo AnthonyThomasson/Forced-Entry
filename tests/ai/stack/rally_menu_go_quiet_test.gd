@@ -55,7 +55,7 @@ func run(t: TestContext) -> void:
 	):
 		return
 	await t.seconds(HELD)
-	if Rally.menu_go(t, "quiet").is_empty():
+	if Rally.menu_go(t, "quiet") == null:
 		return
 	await Rally.both_in(t, w, IN_WITHIN)
 	t.check(

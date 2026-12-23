@@ -53,7 +53,7 @@ func run(t: TestContext) -> void:
 			"bang": true,
 		},
 	)
-	if not t.require(not order.is_empty(), "the squad posts the order (issue)"):
+	if not t.require(order != null, "the squad posts the order (issue)"):
 		return
 	await t.frames(2)
 	for id in IDS:

@@ -12,6 +12,7 @@ const Primitive := preload("res://scenes/ai/behavior/primitives/primitive.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 ## What its parts reach: the body, perception, locomotion, combat, watch.
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
+const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 
 ## The behaviour it belongs to.
 var behavior: Node
@@ -109,9 +110,9 @@ func primed() -> bool:
 ## (`AgentPerception.orders.current`).
 func live() -> bool:
 	var task: RunningLeaf = behavior.task
+	var held: SquadOrder = host.perception.orders.current()
 	return (task.params.has("order_id")
-			and str(host.perception.orders.current().get("id", ""))
-					== str(task.params["order_id"]))
+			and held != null and held.id() == str(task.params["order_id"]))
 
 
 ## Note step `step` of the order the running leaf carries out (its `order_id`), once until the next
