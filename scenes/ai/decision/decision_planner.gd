@@ -80,9 +80,9 @@ func setup(decision: NpcDecisionTuning, perception: Node) -> void:
 	_client.answered.connect(_on_answered)
 	_client.failed.connect(_on_failed)
 	_nodes = {}
+	var overrides: Dictionary = decision.node_overrides
 	for id in DecisionTree.NODES:
 		var node: Dictionary = DecisionTree.NODES[id].duplicate(true)
-		var overrides: Dictionary = decision.node_overrides
 		var over = overrides.get(id, overrides.get(String(id)))
 		if over is Dictionary:
 			node.merge(over, true)
