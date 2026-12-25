@@ -7,12 +7,13 @@ extends Node
 ## conditioned on the path chosen so far ("Decided so far: COMBAT on Intruder → FLANK."). A level
 ## with a single option is taken without asking.
 ##
-## It owns the decision POLICY as data: which nodes are offered (`requires` facts, `disabled_nodes`,
-## and, inside a `confine` subtree, the options the snapshot's confinement allows), where a walk
-## starts (`entry_rules` — e.g. under fire → straight to combat) and which state sections Von sees
-## per level. It never builds knowledge (the snapshot comes from perception) and never interprets a
-## leaf (behaviour runs it). A branch is offered only when its subtree still holds a leaf, so a walk
-## never dead-ends.
+## It owns the decision POLICY as data, and works it out itself from the NPC's decision tuning and
+## its perception's `follows` (`setup`, `apply_config`): which nodes are offered (`requires` facts,
+## `disabled_nodes`, and, inside a `confine` subtree, the options the snapshot's confinement
+## allows), where a walk starts (`entry_rules` — e.g. under fire → straight to combat) and which
+## state sections Von sees per level. It never builds knowledge (the snapshot comes from
+## perception) and never interprets a leaf (behaviour runs it). A branch is offered only when its
+## subtree still holds a leaf, so a walk never dead-ends.
 
 ## The walk finished: `leaf` = { path, labels, primitive, params }.
 signal decided(leaf: Dictionary)
@@ -27,16 +28,20 @@ const DecisionClient := preload("res://scenes/ai/decision/decision_client.gd")
 ## The walk in flight (`_walk`).
 const DecisionWalk := preload("res://scenes/ai/decision/decision_walk.gd")
 
-# --- Config fields the controller copies from the NPC's tuning before setup(). ---
-## Node ids never offered for this NPC (e.g. &"idle" for one that hunts instead of doing chores).
-var disabled_nodes: Array[StringName] = []
-## Per-node field overrides merged over the tree's defaults: { node_id: { field: value } }.
-var node_overrides: Dictionary = {}
+# --- The policy, worked out from the NPC's tuning (`apply_config`). ---
+## The NPC's decision tuning (`NpcDecisionTuning`), kept at `setup`: the policy reads from it.
+var _decision: NpcDecisionTuning
+## The NPC's perception, kept at `setup`, for whether it follows its leader (`follows`); null for a
+## planner made by hand, which follows no one.
+var _perception: Node
+## Node ids never offered for this NPC: the tuning's `disabled_nodes`, then &"idle" for one that
+## pursues hostiles, and the chores (&"investigate", &"search", &"idle") for a follower.
+var _disabled: Array[StringName] = []
 ## Ordered fact → start node: the first rule whose fact holds (and whose node has a leaf) starts the
 ## walk.
-var entry_rules: Dictionary = {}
+var _rules: Dictionary = {}
 ## Take a level's only option without asking Von.
-var skip_single_option: bool = true
+var _skip_single := true
 ## Whether a decision job runs the walk's pieces (`step`, one level each, when its budget allows),
 ## instead of each following on by itself as it is ready (a hand-made walk, a test).
 var driven := false
@@ -61,10 +66,14 @@ var _walk := DecisionWalk.new()
 var _resume := Callable()
 
 
-## Build the Von transport (its own child, asking `decision`'s `server_url` with its `model`) and
-## the tree with this NPC's overrides. The controller calls this once, in the tree, after setting
-## the config fields.
-func setup(decision: NpcDecisionTuning) -> void:
+## Build the Von transport (its own child, asking `decision`'s `server_url` with its `model`), the
+## tree with `decision`'s `node_overrides` baked in, and the policy (`apply_config`). It keeps
+## `decision`, the NPC's own tuning node, and `perception`, whose `follows` says whether the NPC
+## follows a leader (null: a planner made by hand, which follows no one). Called once, by the
+## controller, or by a test that walks a planner of its own.
+func setup(decision: NpcDecisionTuning, perception: Node) -> void:
+	_decision = decision
+	_perception = perception
 	_client = DecisionClient.new()
 	_client.configure(decision.server_url, decision.model, 3.0)
 	add_child(_client)
@@ -73,10 +82,51 @@ func setup(decision: NpcDecisionTuning) -> void:
 	_nodes = {}
 	for id in DecisionTree.NODES:
 		var node: Dictionary = DecisionTree.NODES[id].duplicate(true)
-		var over = node_overrides.get(id, node_overrides.get(String(id)))
+		var overrides: Dictionary = decision.node_overrides
+		var over = overrides.get(id, overrides.get(String(id)))
 		if over is Dictionary:
 			node.merge(over, true)
 		_nodes[id] = node
+	apply_config()
+
+
+## Work the decision policy out again from what `setup` was handed: the tuning's `disabled_nodes`,
+## `entry_rules` and `skip_single_option`, as the tuning stands now, and whether the perception
+## follows now. An order is carried out unless the NPC is shot at or fighting (the tuning's rules
+## come first), and comes before `hostile_known`, which would otherwise hide it whenever any
+## hostile is known (`docs/leadership.md` LD6). Pursuing hostiles disables IDLE and starts a walk at
+## COMBAT once a hostile is known; a follower picks no goal of its own, so INVESTIGATE, SEARCH and
+## IDLE go and a walk starts at FOLLOW after the fight and order rules (LD20). A rule the tuning has
+## for a fact is kept, its key a String or a StringName. The controller calls this at each claimed
+## decision, so the policy is fixed between decisions and a tunable retuned at runtime takes effect
+## at the next.
+func apply_config() -> void:
+	var disabled: Array[StringName] = []
+	disabled.assign(_decision.disabled_nodes)
+	var rules := _decision.entry_rules.duplicate()
+	_add_rule(rules, &"ordered", &"order")
+	if _decision.pursue_hostiles:
+		_disable(disabled, [&"idle"])
+		_add_rule(rules, &"hostile_known", &"combat")
+	_skip_single = _decision.skip_single_option
+	if _perception != null and _perception.follows:
+		_disable(disabled, [&"investigate", &"search", &"idle"])
+		_add_rule(rules, &"follows", &"follow")
+	_disabled = disabled
+	_rules = rules
+
+
+## Add the rule `fact` → `node` to `rules` unless one is there for `fact` already.
+func _add_rule(rules: Dictionary, fact: StringName, node: StringName) -> void:
+	if not rules.has(fact) and not rules.has(String(fact)):
+		rules[fact] = node
+
+
+## Add each of `ids` to `disabled` unless it is there.
+func _disable(disabled: Array[StringName], ids: Array) -> void:
+	for id in ids:
+		if not disabled.has(id):
+			disabled.append(id)
 
 
 ## The driven NPC's name, for the transport's log lines (known once the controller has its
@@ -99,10 +149,10 @@ func current_entry() -> StringName:
 ## whether that node has options — a cheap check the controller uses to decide whether a new
 ## situation should interrupt the walk in flight.
 func entry_for(facts: Dictionary) -> StringName:
-	for fact in entry_rules:
-		var start := StringName(entry_rules[fact])
+	for fact in _rules:
+		var start := StringName(_rules[fact])
 		if (_nodes.has(start)
-				and not disabled_nodes.has(start)
+				and not _disabled.has(start)
 				and bool(facts.get(String(fact), false))):
 			return start
 	return &"root"
@@ -126,8 +176,8 @@ func begin(snapshot: Snapshot, continuing: bool = true) -> void:
 	_walk.need = {}
 	snapshot.arm(false)  # Whatever an earlier walk of it noted is not this one's.
 	_entry = &"root"
-	for fact in entry_rules:
-		var start := StringName(entry_rules[fact])
+	for fact in _rules:
+		var start := StringName(_rules[fact])
 		if _requires_ok([StringName(fact)]) and _available(start, false):
 			_entry = start
 			break
@@ -250,7 +300,7 @@ func _step() -> void:
 			_fail_walk()
 		return
 	_mark_current_plan()
-	if _walk.offered.size() == 1 and skip_single_option and not _must_ask(node):
+	if _walk.offered.size() == 1 and _skip_single and not _must_ask(node):
 		_walk.levels.append({
 			"node": String(_walk.node), "offered": _criteria(), "auto": true, "ms": 0,
 		})
@@ -413,7 +463,7 @@ func _offers(id: StringName) -> Dictionary:
 ## Whether node `id` may be offered: present, not disabled, its facts hold, and its subtree holds a
 ## leaf.
 func _available(id: StringName, confine: bool) -> bool:
-	if not _nodes.has(id) or disabled_nodes.has(id):
+	if not _nodes.has(id) or _disabled.has(id):
 		return false
 	var node: Dictionary = _nodes[id]
 	if not _requires_ok(node.get("requires", [])):

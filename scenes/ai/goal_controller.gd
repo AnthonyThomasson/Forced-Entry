@@ -8,9 +8,9 @@ extends Node
 ## the behaviour sub-domain. It is the single authoring surface: `goal` and every tunable, the
 ## tunables in its `Tuning` child's topic nodes (`tuning`, `scenes/ai/tuning/`), so a defender or
 ## invader preset is all data on this one node, read by the sub-domains it builds (perception's
-## `apply_config(tuning)`, the behaviour's `setup`, the planner's `setup`) — and read again each
-## decision, so a tunable retuned at runtime (a behaviour test, the dev command server) takes effect
-## without a rebuild.
+## `apply_config(tuning)`, the behaviour's `setup`, the planner's `setup(tuning.decision,
+## perception)`) — and read again each decision, so a tunable retuned at runtime (a behaviour test,
+## the dev command server) takes effect without a rebuild.
 ##
 ## The three sub-domains it builds (see `domain-ai`; the fourth, DEBUG (debug/),
 ## is the draw-only overlays, children of the NPC that read this node's `debug_*` getters):
@@ -115,13 +115,12 @@ func _ready() -> void:
 	_perception = AgentPerception.new()
 	add_child(_perception)
 	_perception.setup()
-	# THINK: the planner that walks the decision tree, through the Von transport it builds.
-	# node_overrides is baked into the tree at setup() (construction-time only); the rest of the
-	# planner's config is applied by _apply_config(), which turns the policy primitives into tree
-	# config (pursuit starts at COMBAT once a hostile is known and never idles).
+	# THINK: the planner that walks the decision tree, through the Von transport it builds. It is
+	# handed the decision tuning and the perception once and works its own policy out from them
+	# (its `apply_config`, called by _apply_config() at each claimed decision).
 	var planner := DecisionPlanner.new()
-	planner.node_overrides = tuning.decision.node_overrides
 	add_child(planner)
+	planner.setup(tuning.decision, _perception)
 	# ACT: the behaviour sub-domain (owns its own locomotion). It reads the world via perception and
 	# falls back to a steady stance when no decision can be had.
 	_behavior = Behavior.new()
@@ -137,7 +136,6 @@ func _ready() -> void:
 	_job.ongoing = _behavior.ongoing
 	_job.refresh = _reflexes.refresh_confinement
 	_apply_config()
-	planner.setup(tuning.decision)
 	planner.decided.connect(_on_decided)
 	planner.failed.connect(_behavior.fallback)
 	EventBus.posted.connect(_on_event)
@@ -159,40 +157,14 @@ func _notification(what: int) -> void:
 ## every tunable lives in a topic node of its `tuning` — and this is where they reach the
 ## sub-modules: the perception takes the hub (`apply_config(tuning)`), reads its own tunables and
 ## the snapshot's live and sets its modules' from it, the behaviour and its modules read it live
-## (handed in at `setup`) and take the squad (`apply_config(squad)`), and the planner's config is
-## worked out here. It only SETS config on already-built sub-domains (never rebuilds), so it is safe
-## to call each decision: a tunable retuned at runtime (e.g. by the dev command server for a
-## behaviour test) takes effect on the next one.
+## (handed in at `setup`) and take the squad (`apply_config(squad)`), and the planner works its own
+## policy out of the decision tuning and the perception it was handed (`apply_config()`). It only
+## SETS config on already-built sub-domains (never rebuilds), so it is safe to call each decision: a
+## tunable retuned at runtime (e.g. by the dev command server for a behaviour test) takes effect on
+## the next one.
 func _apply_config() -> void:
 	_perception.apply_config(tuning)
-	# The pursuit primitive becomes planner config: pursuit disables IDLE and starts a walk at
-	# COMBAT once a hostile is known. Where it may fight is the perception's confinement, which the
-	# reflexes refresh each tick.
-	var disabled: Array[StringName] = []
-	disabled.assign(tuning.decision.disabled_nodes)
-	var rules := tuning.decision.entry_rules.duplicate()
-	# An order (docs/leadership.md LD6) is carried out unless the NPC is shot at or fighting (the
-	# fight rules above come first); it comes before `hostile_known`, which would otherwise hide it
-	# whenever any hostile is known.
-	if not rules.has(&"ordered") and not rules.has("ordered"):
-		rules[&"ordered"] = &"order"
-	if tuning.decision.pursue_hostiles:
-		if not disabled.has(&"idle"):
-			disabled.append(&"idle")
-		if not rules.has(&"hostile_known") and not rules.has("hostile_known"):
-			rules[&"hostile_known"] = &"combat"
-	_job.planner.skip_single_option = tuning.decision.skip_single_option
-	# A follower picks no goal of its own (LD20): it follows its leader after the fight and order
-	# rules.
-	var lead: Node2D = _reflexes.leader_followed()
-	if lead != null:
-		for id in [&"investigate", &"search", &"idle"]:
-			if not disabled.has(id):
-				disabled.append(id)
-		if not rules.has(&"follows") and not rules.has("follows"):
-			rules[&"follows"] = &"follow"
-	_job.planner.disabled_nodes = disabled
-	_job.planner.entry_rules = rules
+	_job.planner.apply_config()
 	_behavior.apply_config(squad)
 
 

@@ -20,6 +20,7 @@ const NPCS := {
 }
 ## The facts a start node is read from, in the order the sweep counts through them (bit by bit).
 const FACTS: Array[String] = ["under_fire", "engaged", "ordered", "hostile_known", "follows"]
+const DecisionPlanner := preload("res://scenes/ai/decision/decision_planner.gd")
 ## The ORDER node's one option, as the snapshot's `order` group offers it.
 const ORDER_OPTION := {
 	"id": "order", "label": "ORDER", "desc": "Do as your leader says", "params": {},
@@ -319,6 +320,83 @@ func _walk_order(controller: Node) -> Array:
 	assert_bool(planner.is_pending()).is_false()
 	assert_str(planner.debug_state()["entry"]).is_equal("order")
 	return planner.debug_state()["levels"].duplicate(true)
+
+
+## A planner made by hand, with no controller (`setup(decision, null)`), over the default tuning
+## `tuning` hands back as `[planner, decision]`; `mutate` may retune the decision first.
+func _by_hand(perception: Node = null, mutate := Callable()) -> Array:
+	var hub := NpcTuning.defaults()
+	add_child(auto_free(hub))
+	if mutate.is_valid():
+		mutate.call(hub.decision)
+	var planner: Node = auto_free(DecisionPlanner.new())
+	add_child(planner)
+	planner.setup(hub.decision, perception)
+	return [planner, hub.decision]
+
+
+func test_a_planner_set_up_by_hand_starts_by_the_tunings_rules() -> void:
+	var planner: Node = _by_hand()[0]
+	assert_str(str(planner.entry_for({ "under_fire": true }))).is_equal("combat")
+	assert_str(str(planner.entry_for({ "engaged": true }))).is_equal("combat")
+	assert_str(str(planner.entry_for({ "ordered": true }))).is_equal("order")
+	assert_str(str(planner.entry_for({ "hostile_known": true }))).is_equal("combat")
+	assert_str(str(planner.entry_for({ "follows": true }))).is_equal("root")
+	assert_str(str(planner.entry_for({}))).is_equal("root")
+
+
+func test_a_planner_set_up_by_hand_takes_a_retuned_policy() -> void:
+	var planner: Node = _by_hand(null, func(d: NpcDecisionTuning) -> void:
+		d.pursue_hostiles = false
+		d.disabled_nodes = [&"order"]
+		d.entry_rules = { &"engaged": &"reload_quiet" })[0]
+	assert_str(str(planner.entry_for({ "hostile_known": true }))).is_equal("root")
+	assert_str(str(planner.entry_for({ "ordered": true }))).is_equal("root")
+	assert_str(str(planner.entry_for({ "engaged": true }))).is_equal("reload_quiet")
+	assert_str(str(planner.entry_for({ "under_fire": true }))).is_equal("root")
+
+
+func test_a_planner_set_up_by_hand_is_not_a_follower() -> void:
+	var planner: Node = _by_hand(null)[0]
+	planner.apply_config()
+	assert_str(str(planner.entry_for({ "follows": true }))).is_equal("root")
+
+
+func test_a_planner_follows_when_the_perception_it_was_set_up_with_does() -> void:
+	var perception: FollowingPerception = auto_free(FollowingPerception.new())
+	perception.follows = true
+	var planner: Node = _by_hand(perception)[0]
+	assert_str(str(planner.entry_for({ "follows": true }))).is_equal("follow")
+	assert_str(str(planner.entry_for({ "hostile_known": true, "follows": true })))\
+			.is_equal("combat")
+
+
+func test_a_planner_reads_the_perception_and_the_tuning_again_only_at_apply_config() -> void:
+	var perception: FollowingPerception = auto_free(FollowingPerception.new())
+	var made := _by_hand(perception)
+	var planner: Node = made[0]
+	var decision: NpcDecisionTuning = made[1]
+	perception.follows = true
+	decision.pursue_hostiles = false
+	assert_str(str(planner.entry_for({ "follows": true }))).is_equal("root")
+	assert_str(str(planner.entry_for({ "hostile_known": true }))).is_equal("combat")
+	planner.apply_config()
+	assert_str(str(planner.entry_for({ "follows": true }))).is_equal("follow")
+	assert_str(str(planner.entry_for({ "hostile_known": true }))).is_equal("root")
+
+
+func test_a_planner_bakes_the_tunings_node_overrides_in_at_setup() -> void:
+	var planner: Node = _by_hand(null, func(d: NpcDecisionTuning) -> void:
+		d.node_overrides = { &"flank": { "label": "SIDESTEP" }, "combat": { "label": "FIGHT" } })[0]
+	assert_str(planner.label_of(&"flank")).is_equal("SIDESTEP")
+	assert_str(planner.label_of(&"combat")).is_equal("FIGHT")
+	assert_str(planner.label_of(&"order")).is_equal("ORDER")
+
+
+## A perception stand-in: only whether the NPC follows its leader.
+class FollowingPerception:
+	extends Node
+	var follows := false
 
 
 ## A squad stand-in: only the leader a follower keeps with.

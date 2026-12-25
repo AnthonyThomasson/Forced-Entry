@@ -621,7 +621,7 @@ leads within the frame and decides on its own, not FOLLOW; the trooper's spot co
 own and goes in).
 
 **LD20. The FOLLOW node.** A follower picks no goal of its own: while it follows, INVESTIGATE, SEARCH and IDLE are disabled for it and the
-controller adds the entry rule `follows → follow`, after the fight rules, ORDER and `hostile_known` (LD6). FOLLOW is a root leaf
+planner adds the entry rule `follows → follow` (from the perception's `follows`, at each claimed decision), after the fight rules, ORDER and `hostile_known` (LD6). FOLLOW is a root leaf
 (`requires` `follows` and `!ordered`, primitive `follow`): with no fight, no order and no hostile known, the walk starts there and takes it
 without asking Von. The `follow` primitive keeps the member to the spot the squad gives it (LD21) and asks for no decision on the cadence
 (`Behavior.wants_decision` is false for it); a decision comes only when one is forced (a hostile seen, a hit or shots landing by it, an

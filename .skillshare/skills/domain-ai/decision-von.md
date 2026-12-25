@@ -4,7 +4,7 @@ Files in `scenes/ai/decision/`: `decision_client.gd`, `decision_stub.gd`, `decis
 
 ## Client (`decision_client.gd`)
 
-The planner's child; `DecisionPlanner.setup(tuning.decision)` builds it and configures it from `tuning.decision` (`server_url`, `model`: `NpcDecisionTuning` owns the endpoint and the model, the client keeps no defaults). `ask(state, instructions, options)` POSTs ONE `choice` question to `/v1/systemone`.
+The planner's child; `DecisionPlanner.setup(tuning.decision, perception)` builds it and configures it from `tuning.decision` (`server_url`, `model`: `NpcDecisionTuning` owns the endpoint and the model, the client keeps no defaults). `ask(state, instructions, options)` POSTs ONE `choice` question to `/v1/systemone`.
 
 - `answered(pick, probabilities)` carries the argmax `choice` when it is an offered id, else the highest-probability offered id: a stale or foreign id can never be chosen. Von's distributions are flat, so taking the top pick rather than sampling keeps the NPC decisive.
 - `failed()` fires for a request that could not start, a transport failure, a non-200, a malformed answer or no offered id. A transport failure and an HTTP error are reported as different faults: a 4xx/5xx prints the server's own `{"detail": …}` (`error_detail`, which the launcher's warning reuses), never "unreachable". An identical failure is logged once per client; a success clears that.

@@ -178,8 +178,7 @@ func _walk(t: TestContext, snap: Snapshot, rules: Array) -> Dictionary:
 	StaticLedger.override(DecisionStub, &"requests", [])
 	var planner: Node = DecisionPlanner.new()
 	t.world.add_child(planner)
-	planner.entry_rules = { &"hostile_known": &"combat" }
-	planner.setup(_tuning(t))
+	planner.setup(_tuning(t), null)
 	var out := {}
 	planner.decided.connect(func(leaf: Dictionary) -> void: out.merge(leaf))
 	planner.begin(snap, false)
