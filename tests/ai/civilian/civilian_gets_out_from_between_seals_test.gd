@@ -57,7 +57,7 @@ func _ground(at: Transform2D, stretches: Array) -> CivilianGround:
 	return ground
 
 
-## What `MatchBuilder` places no one by.
+## What `MatchCivilians` places no one by.
 func _where_it_is_shut_in(t: TestContext, at: Transform2D) -> void:
 	var ground := _ground(at, [NEAR, FAR])
 	t.check(Controller.shut_in(ground, at.origin), "shut in between the seals")

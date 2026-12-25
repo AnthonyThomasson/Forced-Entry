@@ -40,7 +40,7 @@ func walk_on(ground: CivilianGround, walk_seed: int, spots: Spots = null) -> voi
 
 
 ## Whether one standing at `at` on `ground` (see `walk_on`) is shut in between what is solid. For
-## `MatchBuilder`, which places none there.
+## `MatchCivilians`, which places none there.
 static func shut_in(ground: CivilianGround, at: Vector2) -> bool:
 	var walk := Walk.new()
 	walk.setup(ground, 0)

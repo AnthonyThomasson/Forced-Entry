@@ -21,7 +21,7 @@ from tools.coverage.tests.support import TempDir, clean_env, copy_setup, git
 ROOT = Path(__file__).resolve().parents[2]
 HOOK = ROOT / ".githooks" / "commit-msg"
 
-OPUS = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+OPUS = "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 HAIKU = "Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>"
 
 
@@ -80,7 +80,7 @@ class CommitMsgTests(unittest.TestCase):
             second = repo.short()
             r = repo.hook(message("Third", HAIKU))
             self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-            for text in ("Claude Haiku 5.5", "Claude Opus 5.5", first, second, OPUS, "rebase"):
+            for text in ("Claude Haiku 5.5", "Claude Opus 5.6", first, second, OPUS, "rebase"):
                 self.assertIn(text, r.stderr)
 
     def recipe(self, stderr: str) -> str:
@@ -113,7 +113,7 @@ class CommitMsgTests(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             log = git(repo.root, "log", "--format=%B", "main..work")
             self.assertNotIn("Haiku", log)
-            self.assertEqual(log.count("Claude Opus 5.5 <"), 3,
+            self.assertEqual(log.count("Claude Opus 5.6 <"), 3,
                              "each earlier Claude commit reworded, the merge's included\n" + log)
             self.assertIn("side.txt", git(repo.root, "ls-files"), "the merge is kept")
             self.assert_passes(repo.hook(message("Next", OPUS)))
@@ -123,7 +123,7 @@ class CommitMsgTests(unittest.TestCase):
             repo = self.repo(d)
             repo.commit("a.txt", message("First", OPUS))
             repo.commit("b.txt", message("Second", HAIKU))
-            for mine in (OPUS, "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"):
+            for mine in (OPUS, "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>"):
                 with self.subTest(mine=mine):
                     r = repo.hook(message("Third", mine))
                     self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
@@ -156,7 +156,7 @@ class CommitMsgTests(unittest.TestCase):
             repo = self.repo(d)
             r = repo.hook(message("Both", OPUS, HAIKU))
             self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-            self.assertIn("Claude Opus 5.5", r.stderr)
+            self.assertIn("Claude Opus 5.6", r.stderr)
             self.assertIn("Claude Haiku 5.5", r.stderr)
 
     def test_commented_and_scissored_lines_are_not_the_message(self):
