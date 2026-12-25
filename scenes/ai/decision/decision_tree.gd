@@ -3,9 +3,9 @@ extends RefCounted
 ## level, top-down: a broad MODE (combat / investigate / search / idle), then within it a TACTIC,
 ## then a concrete OPTION (a place to move to, a position to fight from, an object to use) that ends
 ## in one behaviour PRIMITIVE. The planner (decision_planner.gd) walks it, one Von `choice` request
-## per level; this file only describes the shape and the words Von reads. Per NPC, the controller
-## can disable nodes, merge per-node overrides, and pick the entry node by situation (e.g. under
-## fire → combat).
+## per level; this file only describes the shape and the words Von reads. Per NPC, the planner
+## disables nodes, merges per-node overrides and picks the entry node by situation (e.g. under
+## fire → combat), from the NPC's decision tuning (`DecisionPlanner.setup`, `apply_config`).
 ##
 ## Node fields (all optional except where noted):
 ##   label     — short tag shown in the path ("COMBAT"); also prefixes the HUD status.
@@ -67,8 +67,9 @@ const NODES := {
 	},
 	&"order": {
 		# What the NPC's leader ordered it to do (docs/leadership.md LD6): one option, the order
-		# itself, so it is taken without asking Von. The controller's entry rule `ordered -> order`
-		# starts a walk here, after the fight rules. Its option names the primitive it runs
+		# itself, so it is taken without asking Von. The planner's entry rule `ordered -> order`
+		# (`DecisionPlanner.apply_config`) starts a walk here, after the fight rules of the NPC
+		# tuning. Its option names the primitive it runs
 		# (`defend`, or an `entry` for a stack), which wins over this node's own.
 		"label": "ORDER",
 		"desc": "Your leader gave you an order ({summary})",
@@ -78,8 +79,9 @@ const NODES := {
 	},
 	&"follow": {
 		# A squad member keeps with its leader (the squad's `follows`): a leaf, taken without asking
-		# Von. The controller's entry rule `follows -> follow` starts a walk here, after the fight
-		# and order rules, and turns INVESTIGATE, SEARCH and IDLE off for a follower.
+		# Von. The planner's entry rule `follows -> follow` (`DecisionPlanner.apply_config`) starts
+		# a walk here, after the fight and order rules, and the planner turns INVESTIGATE, SEARCH
+		# and IDLE off for a follower.
 		"label": "FOLLOW",
 		"desc": "You follow your squad's leader",
 		"requires": [&"follows", &"!ordered"],

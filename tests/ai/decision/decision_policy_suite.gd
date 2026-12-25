@@ -1,11 +1,9 @@
 extends UnitSuite
 ## Native unit suite (pure logic): the decision planner's POLICY (#314), where a walk starts and
-## which nodes it offers, as an NPC's tuning and its following give it. The pins that build each
-## preset's NPC as a match does (its scene in the tree, so its controller sets the planner up) were
-## written against the goal controller's own rules before they moved into the planner, and are green
-## on both sides of the move; the policy is read only through `entry_for` and the walk's
-## `debug_state`, never off the planner's fields. The tests that make a planner by hand
-## (`setup(decision, perception)`, no controller) need the new `setup`.
+## which nodes it offers, as an NPC's tuning and its following give it, for each preset's NPC built
+## as a match builds it (its scene in the tree, so its controller sets the planner up) and for
+## planners made by hand. The policy is read only through `entry_for` and the walk's `debug_state`,
+## never off the planner's fields.
 ##
 ## The rules (`docs/leadership.md` LD6, LD20): the tuning's `entry_rules` first (under fire or
 ## engaged, straight to COMBAT), then an order (`ordered`, ORDER) unless the tuning has its own
