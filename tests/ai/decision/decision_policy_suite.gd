@@ -2,8 +2,10 @@ extends UnitSuite
 ## Native unit suite (pure logic): the decision planner's POLICY (#314), where a walk starts and
 ## which nodes it offers, as an NPC's tuning and its following give it, for each preset's NPC built
 ## as a match builds it (its scene in the tree, so its controller sets the planner up) and for
-## planners made by hand. The policy is read only through `entry_for` and the walk's `debug_state`,
-## never off the planner's fields.
+## planners made by hand. It also pins `skip_single_option` (a level's lone option is taken unasked
+## unless the tuning says ask, from the next claimed decision) and the tuning's `node_overrides`,
+## baked in at `setup`. The policy is read only through `entry_for`, `label_of` and the walk's
+## `debug_state`, never off the planner's fields.
 ##
 ## The rules (`docs/leadership.md` LD6, LD20): the tuning's `entry_rules` first (under fire or
 ## engaged, straight to COMBAT), then an order (`ordered`, ORDER) unless the tuning has its own

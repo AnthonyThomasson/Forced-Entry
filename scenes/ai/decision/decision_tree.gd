@@ -5,7 +5,8 @@ extends RefCounted
 ## in one behaviour PRIMITIVE. The planner (decision_planner.gd) walks it, one Von `choice` request
 ## per level; this file only describes the shape and the words Von reads. Per NPC, the planner
 ## disables nodes, merges per-node overrides and picks the entry node by situation (e.g. under
-## fire → combat), from the NPC's decision tuning (`DecisionPlanner.setup`, `apply_config`).
+## fire → combat), from the NPC's decision tuning and its perception's `follows`
+## (`DecisionPlanner.setup`, `apply_config`).
 ##
 ## Node fields (all optional except where noted):
 ##   label     — short tag shown in the path ("COMBAT"); also prefixes the HUD status.

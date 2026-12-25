@@ -18,18 +18,18 @@ The pieces: `general/game_clock.gd` (the pausable clock every AI timer reads), `
 `SquadAmbushConfig`, `ai/team/squad_ambush_config.gd`), `goal_controller.gd`
 (the order intake, the progress radio, the squad's follow reads, the confinement it refreshes each beat (a frame the NPC senses on, one in
 two, `docs/gaze-and-fire.md` "The beat"), `npc_reflexes.gd` `refresh_confinement`, with the leash for a follower holding no order, and the
-leash break; its radio part, `npc_comms.gd`, the
-INVESTIGATE callout's `lead_pos`; its reflexes part's `prime`, the primed ambusher), `agent_perception.gd` (its `orders` part, `perception_orders.gd`: the live order, its end, the ambush's end on contact; its `views` part, `perception_views.gd`: `_stack_room`; its `sight` part, `perception_sight.gd`: a primed
-ambusher's sight every frame; the `follows` fact), `entry/entry_posts.gd` (`defend_spot`, `ambush_spot`, the post
-shielded from an entry's grenade), `entry/entry_landings.gd` (where an entry's grenade lands, the one rule its thrower aims by and an
-ambush post is shielded by), `stack/` (`stack_layout.gd`'s `slots`, `door_stack.gd`'s `layout` and `released`), the snapshot
-(`snapshot_orders.gd` `group`, `snapshot_options.gd` `lead_group`'s `lead_pos`, `snapshot_sections.gd` `order_text`), the perception's
-`confinement` (`perception_confinement.gd`: the ordered room and the leash, frozen into the snapshot), the decision tree's `order` and
-`follow` nodes, `decision/decision_planner.gd` (the `ordered → order` and `follows → follow` entry rules, `apply_config`; its confinement
-filter), the behaviour's `defend`, `ambush` and `follow` primitives (their modules in `behavior/primitives/`; `behavior_fight.gd` and
-`combat.gd` ask the confinement)
-and its ordered stack and joins (`entry.gd`: the hold for go, the frag entry, a join run as the member's own entry; the entry guard in
-`behavior_entries.gd`, and the perception's `views.ordered` and `views._seen_empty`), and the human's `PlayerStack` (`ai/team/player_stack.gd`) in a held
+leash break; its radio part, `npc_comms.gd`, the INVESTIGATE callout's `lead_pos`; its reflexes part's `prime`, the primed ambusher),
+`agent_perception.gd` (its `orders` part, `perception_orders.gd`: the live order, its end, the ambush's end on contact; its `views` part,
+`perception_views.gd`: `_stack_room`; its `sight` part, `perception_sight.gd`: a primed ambusher's sight every frame; the `follows` fact),
+`entry/entry_posts.gd` (`defend_spot`, `ambush_spot`, the post shielded from an entry's grenade), `entry/entry_landings.gd` (where an
+entry's grenade lands, the one rule its thrower aims by and an ambush post is shielded by), `stack/` (`stack_layout.gd`'s `slots`,
+`door_stack.gd`'s `layout` and `released`), the snapshot (`snapshot_orders.gd` `group`, `snapshot_options.gd` `lead_group`'s `lead_pos`,
+`snapshot_sections.gd` `order_text`), the perception's `confinement` (`perception_confinement.gd`: the ordered room and the leash, frozen
+into the snapshot), the decision tree's `order` and `follow` nodes, `decision/decision_planner.gd` (the `ordered → order` and
+`follows → follow` entry rules, `apply_config`; its confinement filter), the behaviour's `defend`, `ambush` and `follow` primitives (their
+modules in `behavior/primitives/`; `behavior_fight.gd` and `combat.gd` ask the confinement) and its ordered stack and joins (`entry.gd`:
+the hold for go, the frag entry, a join run as the member's own entry; the entry guard in `behavior_entries.gd`, and the perception's
+`views.ordered` and `views._seen_empty`), and the human's `PlayerStack` (`ai/team/player_stack.gd`) in a held
 stack, as the leader a stack waits for (LD17) and as the leader's own claim (LD24). The match builder (`match_builder.gd`, `MatchBuilder`,
 for Main's match and the Testing world alike) builds the squads and the squad-leaders overlay (`squads_over`: `build_squads`,
 `bind_squad`, the leader overlay; the defenders' roster's `ambush_attacks`, LD29) and places the invader team in one group (`match_spawner.gd` `spawn_invader_team`, LD27); Main builds, when the
