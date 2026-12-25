@@ -51,6 +51,8 @@ static func _clutter_requests() -> Array:
 	var out: Array = []
 	for key: String in ArrangementDefinitions.clutter_keys():
 		var definition := ObjectDefinitions.get_definition(key)
+		if definition.is_empty():
+			continue
 		out.append_array(ObjectPrewarm.clutter(definition, _clutter_sizes(definition["size"])))
 	return out
 

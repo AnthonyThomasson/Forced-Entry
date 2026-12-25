@@ -1,6 +1,6 @@
 extends GameTest
 ## The district's pre-warm (`DistrictPrewarm`, #318) asks for as many distinct textures of each
-## painter as it was measured to, for the furniture, the structure and the streets, so a change to
+## painter as pinned, for the furniture, the structure and the streets, so a change to
 ## how the requests are put together cannot silently drop (or add) any. The numbers move with the
 ## catalogue, the house and tower plans and the road tunables.
 
@@ -25,7 +25,7 @@ const COUNTS := {
 
 func describe() -> Dictionary:
 	return {
-		"name": "The pre-warm asks for the textures it was measured to",
+		"name": "The pre-warm asks for the textures as pinned",
 		"description": "The distinct furniture, structure and street requests of DistrictPrewarm, "
 			+ "by painter, are as many as pinned.",
 		"tags": ["worldgen", "art", "prewarm"],
