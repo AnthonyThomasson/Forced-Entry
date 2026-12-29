@@ -5,7 +5,8 @@ extends GameTest
 ## far for its height to hide anyone, at the 80 degree pitch a wall 17 px away) stays whole, a tall
 ## piece fades but a low one is never looked at, spectating fades around every focus, a fade comes
 ## and goes over `WallFadeConfig.fade_time` without a pop, a rebuilt segment or a piece built again
-## keeps its fade, and a still view writes nothing. The camera's back direction at yaw 0 is +z (the
+## keeps its fade, a still view writes nothing, and a dead focus, a real character too, fades
+## nothing. The camera's back direction at yaw 0 is +z (the
 ## screen's down), at 180 it is -z; the expected numbers are the spec's (reach `radius` px, a wall's
 ## height over the camera's tangent: 96 over tan 80 is 16.9 px; a wall must overlap the character's
 ## 28 px width to fade), not the fade's own arithmetic.
@@ -51,6 +52,9 @@ func configure(s: TestSetup) -> void:
 	s.set_static(WallFadeConfig, &"radius", 40.0)
 	s.set_static(WallFadeConfig, &"fade_time", 0.25)
 	s.set_static(WallFadeConfig, &"faded_amount", 0.25)
+	s.arena(Rect2(0, 0, 400, 300))
+	s.switch(&"nav.rebake", false)
+	s.actor(&"focus", &"puppet", Vector2(200, 150))
 
 
 func run(t: TestContext) -> void:
@@ -419,20 +423,42 @@ func _only_the_registered_kind_splits_or_hangs(t: TestContext) -> void:
 		mesh.free()
 
 
-## A focus its kind says is dead is looked after no more; the walls in its line come back.
+## A focus its kind says is dead is looked after no more; the wall in its line comes back. Once
+## with a made-up kind, once with a real character claimed by Character's own.
 func _a_dead_focus_fades_nothing(t: TestContext) -> void:
+	var mortal := PlanProbe.handle()
+	mortal.set_meta(&"down", false)
+	t.world.add_child(mortal)
+	var down := func() -> void: mortal.set_meta(&"down", true)
+	await _fades_until_dead(t, "a made-up mortal", mortal, _register_mortal, down)
+	var puppet := t.actor(&"focus")
+	var kill := func() -> void: puppet.health.take_damage(1.0e9)
+	await _fades_until_dead(t, "a character", puppet, CharacterMeshes.register, kill)
+
+
+## A kind of body that is dead while its `down` meta says so.
+func _register_mortal(registry: MeshRegistry) -> void:
+	var kind := BodyKind.new(&"mortal", func(body: Node) -> bool: return body.has_meta(&"down"))
+	kind.dead = func(body: Node) -> bool: return body.get_meta(&"down")
+	registry.add(kind)
+	registry.builders[&"mortal"] = func(_body: Node2D) -> Node3D: return Node3D.new()
+
+
+## `focus` behind a wall, carried by a mirror that knows what `register` tells it, in a fade that
+## listens to that mirror: the wall fades while it lives and is whole again after `kill`.
+func _fades_until_dead(
+	t: TestContext,
+	who: String,
+	focus: Node2D,
+	register: Callable,
+	kill: Callable,
+) -> void:
 	var view := SubViewport.new()
 	view.own_world_3d = true
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
 	view.add_child(mirror)
-	var kind := BodyKind.new(&"mortal", func(body: Node) -> bool: return body.has_meta(&"down"))
-	kind.dead = func(body: Node) -> bool: return body.get_meta(&"down")
-	mirror.registry.add(kind)
-	mirror.registry.builders[&"mortal"] = func(_body: Node2D) -> Node3D: return Node3D.new()
-	var focus := PlanProbe.handle()
-	focus.set_meta(&"down", false)
-	t.world.add_child(focus)
+	register.call(mirror.registry)
 	var fade := WallFade.new()
 	view.add_child(fade)
 	fade.listen(mirror)
@@ -440,16 +466,20 @@ func _a_dead_focus_fades_nothing(t: TestContext) -> void:
 	camera.targets = [focus]
 	view.add_child(camera)
 	fade.source = camera
-	var piece := _piece(view, "seen", Vector3(0, 0, 28), Vector3(40, 70, 40))
-	fade.watch(piece, 500, true)
+	var wall := StandInWall.new()
+	wall.specs = [{ "at": focus.global_position + Vector2(0, 12), "len": 200.0 }]
+	view.add_child(wall)
+	var part := wall.put(0)
+	fade.watch(wall, 500, false, _wall_traits())
 	mirror.carry(t.world)
 	await t.seconds(0.6)
-	var part := piece.get_child(0)
-	if not t.require(shown(part) < 0.5, "premise: the live focus fades the piece in its way"):
+	if not t.require(mirror.kind_of(focus) != null, "premise: the mirror carries %s" % who):
 		return
-	focus.set_meta(&"down", true)
+	if not t.require(shown(part) < 0.5, "premise: %s, alive, fades the wall in its way" % who):
+		return
+	kill.call()
 	await t.seconds(0.6)
-	t.expect_near(shown(part), 1.0, 0.001, "a dead focus fades nothing")
+	t.expect_near(shown(part), 1.0, 0.001, "%s, dead, fades nothing" % who)
 
 
 ## A wall leaving the tree takes its units out of the grid and the count.
