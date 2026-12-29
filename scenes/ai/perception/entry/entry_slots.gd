@@ -9,7 +9,7 @@ extends RefCounted
 
 ## The entry geometry this part is one of, handed in at the call (never held: it holds the part).
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
-const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const AgentDoorViews := preload("res://scenes/ai/perception/agent_door_views.gd")
 ## How far (px) past the jamb the first slot of a file stands.
 const SLOT_JAMB := 18.0
@@ -109,7 +109,7 @@ func lay(
 	# The room the stack stands in (a zero rect: the open, outside the house).
 	g["from_room"] = c["from_rect"]
 	g["from_depth"] = (INF if (c["from_rect"] as Rect2).size == Vector2.ZERO
-			else AgentEntry.wall_length(c["from_rect"], g["pos"], g["out"]))
+			else HouseRooms.wall_length(c["from_rect"], g["pos"], g["out"]))
 	if _has_wall_spot(entry, c, false):
 		_lay_wall(entry, g, c, bands, from == "" or dead_end)
 	elif _has_wall_spot(entry, c, true):
@@ -294,7 +294,7 @@ func _has_wall_spot_on(entry: AgentEntry, c: Dictionary, s: int, with_views: boo
 	var along: Vector2 = (c["along"] as Vector2) * s
 	var reach := OUTDOOR_REACH
 	if c["from"] != "":
-		reach = AgentEntry.wall_length(
+		reach = HouseRooms.wall_length(
 			c["from_rect"],
 			pos + out * entry.wall_standoff,
 			along,
@@ -339,7 +339,7 @@ func _band(entry: AgentEntry, c: Dictionary, s: int, step: float) -> Array:
 	var along: Vector2 = (c["along"] as Vector2) * s
 	var reach := OUTDOOR_REACH
 	if c["from"] != "":
-		reach = AgentEntry.wall_length(c["from_rect"], pos, along)
+		reach = HouseRooms.wall_length(c["from_rect"], pos, along)
 	var band: Array = []
 	var lateral: float = c["half"] + AgentEntry.SLOT_BODY
 	while lateral <= reach:
@@ -515,7 +515,7 @@ func _slot_ok(c: Dictionary, p: Vector2, with_views: bool, open: bool, routed :=
 	var lateral := absf(rel.dot(c["along"]))
 	var outward := rel.dot(c["out"])
 	var on_axis_or_funnel: bool = (
-		lateral < AgentEntry.SLOT_BODY or StackClaim.in_funnel(outward, lateral, c["half"])
+		lateral < AgentEntry.SLOT_BODY or HouseRooms.in_funnel(outward, lateral, c["half"])
 	)
 	if open and on_axis_or_funnel:
 		return false
@@ -561,15 +561,15 @@ func _reached(c: Dictionary, p: Vector2) -> bool:
 	return ok
 
 
-## Whether `p` stands in the fatal funnel of a doorway other than `c`'s (`StackClaim.in_funnel`:
-## within its width, grown by `margin` past its jambs, and `StackClaim.FUNNEL_DEPTH` of its wall
+## Whether `p` stands in the fatal funnel of a doorway other than `c`'s (`HouseRooms.in_funnel`:
+## within its width, grown by `margin` past its jambs, and `HouseRooms.FUNNEL_DEPTH` of its wall
 ## plane).
 func _in_other_funnel(entry: AgentEntry, c: Dictionary, p: Vector2, margin := 0.0) -> bool:
 	for f: Dictionary in _door_frames(entry):
 		if f["id"] == c["id"]:
 			continue
 		var rel: Vector2 = p - (f["pos"] as Vector2)
-		if StackClaim.in_funnel(rel.dot(f["out"]), rel.dot(f["along"]), f["half"], margin):
+		if HouseRooms.in_funnel(rel.dot(f["out"]), rel.dot(f["along"]), f["half"], margin):
 			return true
 	return false
 
@@ -613,7 +613,7 @@ func _door_frames(entry: AgentEntry) -> Array:
 ## The frame of the way through doorway `o` into room `rect` (`_door_frames`).
 func _door_frame(entry: AgentEntry, o: Dictionary, rect: Rect2) -> Dictionary:
 	var pos: Vector2 = o["pos"]
-	var out := -AgentEntry.normal_into(rect, pos)
+	var out := -HouseRooms.normal_into(rect, pos)
 	var along := out.orthogonal()
 	var half := float(o.get("width", 80.0)) * 0.5
 	var jamb_a := pos - along * half
@@ -623,7 +623,7 @@ func _door_frame(entry: AgentEntry, o: Dictionary, rect: Rect2) -> Dictionary:
 	)
 	var quad := PackedVector2Array([jamb_a, ends[0], ends[1], jamb_b])
 	return {
-		"id": AgentEntry.opening_id(o),
+		"id": HouseRooms.opening_id(o),
 		"pos": pos,
 		"half": half,
 		"out": out,
@@ -916,7 +916,7 @@ func _tail_grid(entry: AgentEntry, tc: Dictionary) -> Array:
 func _tail_floor_ok(entry: AgentEntry, tc: Dictionary, p: Vector2, lat: float, o: float) -> bool:
 	return (p.distance_to(tc["pos"]) <= TAIL_REACH
 			and absf(lat) >= AgentEntry.SLOT_BODY
-			and not StackClaim.in_funnel(o, lat, float(tc["half"]))
+			and not HouseRooms.in_funnel(o, lat, float(tc["half"]))
 			and NavBuilder.snap(tc["map"], p).distance_to(p) <= SLOT_SNAP
 			and _in_stack_side(entry, tc, p)
 			and not _in_other_funnel(entry, tc, p))

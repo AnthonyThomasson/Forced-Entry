@@ -10,6 +10,7 @@ extends RefCounted
 ## The rest turns what it returns into plain JSON values and compares them with the capture's,
 ## numbers within `TOLERANCE`.
 
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const ENTRY_SCRIPT := "res://scenes/ai/perception/agent_entry.gd"
 ## How near a number must be to the captured one (px, or a unit vector's part).
 const TOLERANCE := 0.01
@@ -36,7 +37,7 @@ static func ways_of(
 	var out := {}
 	for o: Dictionary in openings:
 		for k in o.get("rooms", []):
-			var id := String(script.opening_id(o))
+			var id := String(HouseRooms.opening_id(o))
 			var into := String(k)
 			var way: Dictionary = (entry.geometry(id, into, map, space) as Dictionary).duplicate()
 			way["view"] = entry.views.door_view(id, into, map, space)

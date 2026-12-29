@@ -48,6 +48,7 @@ extends RefCounted
 ## The entry claim's wire format, step lists and slot distances (perception's stack module).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const EntryWorld := preload("res://scenes/ai/behavior/entry/entry_world.gd")
 const EntryClaim := preload("res://scenes/ai/behavior/entry/entry_claim.gd")
@@ -339,7 +340,7 @@ func debug_view() -> Dictionary:
 			"out": state.geo["out"],
 			"along": state.geo["along"],
 			"room": state.geo["room"],
-			"funnel": StackClaim.FUNNEL_DEPTH,
+			"funnel": HouseRooms.FUNNEL_DEPTH,
 		},
 		"opening": state.opening, "into": state.into, "phase": state.phase, "role": role,
 		"slot": state.member.slot, "side": state.member.side, "place": state.member.place,

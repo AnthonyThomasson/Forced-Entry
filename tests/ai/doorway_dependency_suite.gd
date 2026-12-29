@@ -1,0 +1,124 @@
+extends UnitSuite
+## Native unit suite (source text): which files the doorway code loads. The stack code depends on
+## the doorway geometry and views, never the other way, so no file of `perception/stack/` is loaded
+## by a doorway file, directly or through another file; and the walking constants' leaf
+## (`walk_model.gd`) loads neither side. A file loads what it preloads, loads or extends by path,
+## and the script of every `class_name` it names; comments and strings name nothing.
+
+const PERCEPTION := "res://scenes/ai/perception/"
+const STACK_DIR := PERCEPTION + "stack/"
+const PARTS_DIR := PERCEPTION + "entry/"
+const ENTRY := PERCEPTION + "agent_entry.gd"
+const VIEWS := PERCEPTION + "agent_door_views.gd"
+const WALK_MODEL := PERCEPTION + "walk_model.gd"
+## A string (group 1) or a comment (group 2) of GDScript.
+const TEXT := "(\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*')|(#[^\\n]*)"
+## A load by path: the path in group 1.
+const LOAD := "(?:\\bpreload\\(|\\bload\\(|\\bextends\\s)\\s*[\"']([^\"']+)[\"']"
+## A name that may be a global class's.
+const NAME := "\\b[A-Z]\\w*"
+
+
+## The doorway code: the geometry, its parts and the views.
+func _doorway_files() -> Array:
+	var files: Array = [ENTRY, VIEWS]
+	for file in DirAccess.get_files_at(PARTS_DIR):
+		if file.ends_with(".gd"):
+			files.append(PARTS_DIR + file)
+	return files
+
+
+## The files of the stack code.
+func _stack_files() -> Array:
+	return Array(DirAccess.get_files_at(STACK_DIR)).filter(
+		func(file: String) -> bool: return file.ends_with(".gd")
+	).map(func(file: String) -> String: return STACK_DIR + file)
+
+
+## Every file `roots` load, directly or through another, the roots among them: path -> the chain of
+## paths from a root to it.
+func _loaded_by(roots: Array) -> Dictionary:
+	var classes := {}
+	for c: Dictionary in ProjectSettings.get_global_class_list():
+		classes[String(c["class"])] = String(c["path"])
+	var chains := {}
+	var queue: Array = []
+	for root: String in roots:
+		chains[root] = [root]
+		queue.append(root)
+	while not queue.is_empty():
+		var path: String = queue.pop_front()
+		for next: String in _loads_of(path, classes):
+			if not chains.has(next):
+				chains[next] = chains[path] + [next]
+				queue.append(next)
+	return chains
+
+
+## The files the file at `path` loads itself: a script's by its source (`classes`: global class
+## name -> script path), any other resource's by the engine's list.
+func _loads_of(path: String, classes: Dictionary) -> Array:
+	if not path.ends_with(".gd"):
+		return Array(ResourceLoader.get_dependencies(path)).map(
+			func(d: String) -> String: return d.get_slice("::", d.get_slice_count("::") - 1)
+		)
+	var source := FileAccess.get_file_as_string(path)
+	assert_str(source).override_failure_message("%s can be read" % path).is_not_empty()
+	var code := _without(source, false)
+	var out: Array = []
+	for hit in RegEx.create_from_string(LOAD).search_all(code):
+		var named := hit.get_string(1)
+		out.append(named if named.contains("://") else path.get_base_dir().path_join(named))
+	for hit in RegEx.create_from_string(NAME).search_all(_without(code, true)):
+		if classes.has(hit.get_string()):
+			out.append(classes[hit.get_string()])
+	return out
+
+
+## `source` without its comments, and without its strings too when `strings`.
+func _without(source: String, strings: bool) -> String:
+	var kept := ""
+	var from := 0
+	for hit in RegEx.create_from_string(TEXT).search_all(source):
+		if hit.get_string(2) == "" and not strings:
+			continue
+		kept += source.substr(from, hit.get_start() - from)
+		from = hit.get_end()
+	return kept + source.substr(from)
+
+
+## The chains of `chains` that end in one of `files`, each as "a.gd -> b.gd".
+func _reaching(chains: Dictionary, files: Array) -> Array:
+	var out: Array = []
+	for file: String in files:
+		if chains.has(file):
+			out.append(" -> ".join(
+				(chains[file] as Array).map(func(p: String) -> String: return p.get_file())
+			))
+	return out
+
+
+func test_premise_the_walk_follows_preloads_and_class_names() -> void:
+	# The stack code loads the doorway geometry, and the sight ray only by its class name.
+	var chains := _loaded_by([STACK_DIR + "door_stack.gd"])
+	assert_array(chains.keys()).contains([ENTRY, PARTS_DIR + "entry_landings.gd"])
+	assert_array(chains.keys()).contains(["res://scenes/general/sight_ray.gd"])
+	assert_array(_stack_files()).contains([STACK_DIR + "door_stack.gd"])
+
+
+func test_the_doorway_code_loads_no_stack_file() -> void:
+	var found := _reaching(_loaded_by(_doorway_files()), _stack_files())
+	assert_array(found).override_failure_message(
+		"the doorway code loads stack code: %s" % "; ".join(found)
+	).is_empty()
+
+
+func test_the_walk_model_loads_neither_side() -> void:
+	var there := FileAccess.file_exists(WALK_MODEL)
+	assert_bool(there).override_failure_message("the walk model is at %s" % WALK_MODEL).is_true()
+	if not there:
+		return
+	var found := _reaching(_loaded_by([WALK_MODEL]), _doorway_files() + _stack_files())
+	assert_array(found).override_failure_message(
+		"the walk model loads %s" % "; ".join(found)
+	).is_empty()

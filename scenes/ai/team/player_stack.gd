@@ -33,6 +33,7 @@ extends Node
 ## steers the character.
 
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 ## The entry claim's wire format, step lists and slot distances, and the claims heard on the radio
 ## (scenes/ai/perception/stack/).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
@@ -274,7 +275,9 @@ func _ask_side(stack: RefCounted, n: int) -> void:
 		return
 	var world := _char.get_world_2d()
 	reservation.member.ask(
-		_entry.stack_side_from(stack, pos, NavWorld.map_in(world), TwinSpace.space_in(world)),
+		StackLayout.stack_side_from(
+			stack, _entry, pos, NavWorld.map_in(world), TwinSpace.space_in(world),
+		),
 		now,
 	)
 
@@ -413,7 +416,7 @@ func _step_at(pos: Vector2) -> String:
 	if (outward < -StackClaim.THROUGH_DEPTH
 			and lateral < float(reservation.geo["width"]) * 0.5 + StackClaim.THROUGH_DEPTH):
 		return "in"
-	if StackClaim.in_funnel(outward, lateral, float(reservation.geo["width"]) * 0.5):
+	if HouseRooms.in_funnel(outward, lateral, float(reservation.geo["width"]) * 0.5):
 		return "going_in"
 	var spot: Vector2 = reservation.member.settle(_stack())["point"]
 	var d := pos.distance_to(spot)

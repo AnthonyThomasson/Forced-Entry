@@ -9,6 +9,7 @@ extends RefCounted
 
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
+const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
 
 ## The perception it belongs to.
 var perception: Node
@@ -99,11 +100,12 @@ func side_of(geo: Dictionary, p: Vector2) -> int:
 
 ## The side of a doorway the NPC stacks on from where it stands in `door_stack` (`stack()`): the
 ## team's, unless its way there crosses the doorway's view, then its own (a split stack, see
-## agent_entry.gd `stack_side_from`).
+## stack/stack_layout.gd `stack_side_from`).
 func stack_side(door_stack: RefCounted) -> int:
 	var world: World2D = perception._character.get_world_2d()
-	return doorways.stack_side_from(
+	return StackLayout.stack_side_from(
 		door_stack,
+		doorways,
 		perception._character.global_position,
 		NavWorld.map_in(world),
 		TwinSpace.space_in(world),

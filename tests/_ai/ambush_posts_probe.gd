@@ -4,14 +4,15 @@ extends RefCounted
 ## preload("res://tests/_ai/ambush_posts_probe.gd")`.
 ##
 ## The posts are read through the published entry geometry (`agent_entry.gd`, loaded by path, as
-## `slots_probe.gd` reads it): `new()`, `set_house(openings, rooms)`, `opening_id(o)`,
-## `geometry(id, into, map, space)` and `posts.ambush_spot(entry, g, place, map, space)`, the body's
-## crouched height handed to its `posts` as the perception hands it in (`crouch`), and no body (so
-## the geometry keeps its own ranking, not the one the NPCs on the map share). The capture
+## `slots_probe.gd` reads it): `new()`, `set_house(openings, rooms)`, `geometry(id, into, map,
+## space)` and `posts.ambush_spot(entry, g, place, map, space)`, the body's crouched height handed
+## to its `posts` as the perception hands it in (`crouch`), and no body (so the geometry keeps its
+## own ranking, not the one the NPCs on the map share). The capture
 ## beside each test holds the full ranking (every post's grenade landings counted, each member its
 ## own): for every doorway of the house, laid from each room it joins, every member `nth` of an
 ## order to `count` (1 to `MAX_COUNT`), the post `ambush_spot` gave (`[x, y, seen]`, `[]` for none).
 
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const ENTRY_SCRIPT := "res://scenes/ai/perception/agent_entry.gd"
 ## The largest order a capture holds: past the hidden posts of a side, the later members fall to
 ## posts seen from outside, where the ranks below `seen` still decide.
@@ -31,7 +32,7 @@ static func posts_of(t: TestContext) -> Dictionary:
 	var ways: Array = []
 	for o: Dictionary in t.world.openings:
 		for k in o.get("rooms", []):
-			ways.append(entry.geometry(String(script.opening_id(o)), String(k), map, space))
+			ways.append(entry.geometry(String(HouseRooms.opening_id(o)), String(k), map, space))
 	var out := {}
 	for g: Dictionary in ways:
 		for count in range(1, MAX_COUNT + 1):

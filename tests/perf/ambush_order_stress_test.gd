@@ -15,7 +15,6 @@ extends GameTest
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const OrderBrain := preload("res://tests/_ai/order_brain_probe.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const CREW := 3
 ## Test seconds before the window: the house's doorways are laid (`AgentEntry.warm_geometry`) and
 ## the crew has made its first decisions.
@@ -100,6 +99,6 @@ func _interior_doorway(openings: Array, room: String) -> String:
 	for o: Dictionary in openings:
 		var joins := HouseRooms.joins(o)
 		if joins.size() == 2 and joins.has(room):
-			ids.append(AgentEntry.opening_id(o))
+			ids.append(HouseRooms.opening_id(o))
 	ids.sort()
 	return "" if ids.is_empty() else String(ids[0])

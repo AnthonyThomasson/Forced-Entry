@@ -81,14 +81,14 @@ has heard leave free; two claims made on the same frame settle by distance, the 
 cross; the human's claim among them, settled the same way, since it radios the frame and spot it claimed on as any member does, E16), each clear of the one in front (`tuning.entry_geometry.stack_spacing`, 44 px: outside
 the footprint a body on the next slot keeps clear around it, so no slot is a spot inside a teammate), none in the doorway's line of
 sight. The file forms on one side of the door, unless a member would have to cross the doorway's view to get there (E19). A member
-walks into its slot along the wall from a point past it (`APPROACH_LEAD`, 60 px), which stops a body's clearance (`Locomotion.PASS_CLEARANCE`,
+walks into its slot along the wall from a point past it (`APPROACH_LEAD`, 60 px), which stops a body's clearance (`WalkModel.PASS_CLEARANCE`,
 32 px) short of the next slot along its side a teammate claims, re-planned as claims come in, so the walk into a slot never aims at a
 teammate's body (`Entry.claim.approach_lead`). A member walks round the teammates already in the stack (the human among them), stops short of one on its own slot and takes a
 free spot beside it, and gives way to one walking across the way its walk still goes (`domain-ai` (`behavior-locomotion.md`), Locomotion). When a body seals the only way to where a phase
 walks and stays, the member re-plans within a few seconds rather than waiting on it: on to its next point the hold does not seal (the
 point it was walking to is dropped, and with it each next one at the slot or whose plain way passes the body holding it, `entry.gd`
 `approach.drop_sealed`; test `ai/entry/entry_held_walks_unsealed_waypoint`). With none left, and on a walk straight into the slot, it walks on into the slot unless the slot is sealed, by a body between the member
-and its slot, not on it (one standing within `Locomotion.PASS_CLEARANCE` of the slot is Locomotion's body on the goal: the walk goes on and ends
+and its slot, not on it (one standing within `WalkModel.PASS_CLEARANCE` of the slot is Locomotion's body on the goal: the walk goes on and ends
 at a free spot beside it, test `ai/movement/npc_dest_taken_stops_nearby`): its plain way passes that body and no way reaches it with the holder and every other body at rest the member sees, or saw within half a second,
 standing in the way at body width, teammates of this stack still at `claim` (on their way) left out: no route on the plan map that ends at
 the slot, or short of it by a last stretch walked straight and clear of those bodies, as a walk goes into a slot between two taken ones
@@ -115,7 +115,7 @@ within `MOVE_UP_REACH` (66 px) whose holder is not there yet: its claim still at
 (its last radioed position), not the human, not moving up itself and the only one claiming it; the slot must lie on this member's side once
 the two swap and be reached by a short plain walk (at most 1.5 x the straight line plus 32 px). It waits while the latecomer's way to the
 slot it would take runs through the step: the latecomer may be within `MOVE_UP_REACH` + a step (`MOVE_UP_MARGIN`, 132 px in all) of that
-slot, and its straight way from there passes the vacancy closer than a body's clearance (`Locomotion.PASS_CLEARANCE`), or the two meet
+slot, and its straight way from there passes the vacancy closer than a body's clearance (`WalkModel.PASS_CLEARANCE`), or the two meet
 mid-swap, each a stride off the other's slot, and the stack jams. Where the latecomer may be is a worst-case bound: its newest known place,
 seen or radioed, brought nearer by its age x its walking pace (`Entry.claim._latecomer_crosses`). It is the crossing that makes it wait, not
 the distance alone: a latecomer coming up behind the mover on the same lane follows it in (tests `stack_move_up_waits_for_near_latecomer`,
@@ -484,7 +484,7 @@ take both sides together, the other side's front man counting as ready once its 
 the human is given a slot on the side it stands on when the way to the team's side would cross the view (E16). A stack whose members all
 arrive from one side is one-sided and behaves as E1 to E17 say. Why: walking across the door to reach the stack is the funnel crossed
 outside it (E15, E18); the criss-cross is how real teams enter from both sides of a door, each man covering the half of the room the other
-cannot see, and the crossing paths keep each entrant's sector clear of the other's. In the code, `AgentEntry.stack_side_from` takes the
+cannot see, and the crossing paths keep each entrant's sector clear of the other's. In the code, `StackLayout.stack_side_from` takes the
 team's side (`StackLayout.stack_side`, `scenes/ai/perception/stack/stack_layout.gd`: the point's, else the side whose wall holds more of the file against it (E21), else its own) unless `cuts_view` says the member's plain route there
 starts outside the doorway's view (E18) and crosses the door's axis inside it (a walk that starts in the view, or goes round it, does not
 split the stack); `StackLayout.place` is a member's place in its side's file (its slot less the claims ahead of it on the other side), and
@@ -495,7 +495,7 @@ Test: `entry_split_stack_criss_cross` (two invaders at the Terrace house's back 
 **E20. Every slot in the stack's room.** Every slot of a stack, both sides and every row, lies in the room on the stack side of the
 doorway's wall (at an exterior door, outdoors: outside every room of the house and out from the wall): never across a wall, round a
 corner or in another room. It is on the navmesh, reached from the stack side by a route that does not go through the doorway, and out of
-every other doorway's fatal funnel (its width, `StackClaim.FUNNEL_DEPTH` 40 px either side of its wall) and view (E18). The file is sought in a band
+every other doorway's fatal funnel (its width, `HouseRooms.FUNNEL_DEPTH` 40 px either side of its wall) and view (E18). The file is sought in a band
 beside the door: from a body (`SLOT_BODY`, 14 px) past the jamb to the stack room's corner (outdoors `OUTDOOR_REACH`, 320 px), and 14 to
 110 px out from the wall plane (`SLOT_OUT_MIN` / `SLOT_OUT_MAX`; within `ROW1_DEPTH`, 50 px, a slot is against the wall, past it a step
 out); it is the most bodies that band holds `tuning.entry_geometry.stack_spacing` apart, against the wall first, nearest the door first. Where the rule
@@ -695,7 +695,7 @@ Interpretations and the game's own rules, where the sources leave a choice:
   claims, `slot_for`, the barrier, the follow rule) reads it like any teammate's, so `entry.gd` has no case for a human but one: its
   claims say `human`, and no member moves up into that slot (E2), nor does the human move up, nor throw the stack's grenade; while the
   human leads its side's squad they say `leader` too (`docs/leadership.md` LD17). Its side comes from the same
-  `AgentEntry.stack_side_from` (E19) and `DoorStack.settle` (E21), its slot's point too (E20). `view()` gives the markers the doorway,
+  `StackLayout.stack_side_from` (E19) and `DoorStack.settle` (E21), its slot's point too (E20). `view()` gives the markers the doorway,
   the slots (`DoorStack.layout`, each where it stands, on either side) and which is the human's.
 
 ## Sources

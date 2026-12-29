@@ -11,10 +11,11 @@ const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_voca
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const AgentSuspicion = preload("res://scenes/ai/perception/agent_suspicion.gd")
 const StackMember := preload("res://scenes/ai/perception/stack/stack_member.gd")
+const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
 const GroupBuild := preload("res://scenes/ai/perception/snapshot/group_build.gd")
 const SnapshotLeadMemo = preload("res://scenes/ai/perception/snapshot/snapshot_lead_memo.gd")
 ## How far (px) out of its held room's doorway a held stack's member is back on its stack's side
-## (`_held_back_point`): past the doorway's funnel (`StackClaim.FUNNEL_DEPTH`, 40 px), where its
+## (`_held_back_point`): past the doorway's funnel (`HouseRooms.FUNNEL_DEPTH`, 40 px), where its
 ## stack stands.
 const HELD_BACK := 48.0
 
@@ -358,7 +359,7 @@ func _held_back_point(ctx: DecisionContext) -> Vector2:
 	if o.is_empty() or not rect.has_area():
 		return Vector2.INF
 	var pos: Vector2 = o["pos"]
-	return pos - _views.normal_into(rect, pos) * HELD_BACK
+	return pos - HouseRooms.normal_into(rect, pos) * HELD_BACK
 
 
 ## The order retreat spots are offered in: out of every threat's sight first, then with cover close
@@ -728,7 +729,7 @@ func _entry_pick(
 	member.id = ctx.self_id
 	member.begin(GameClock.frame(), self_pos)
 	member.ask(
-		_entry.stack_side_from(stack, self_pos, ctx.map, ctx.space),
+		StackLayout.stack_side_from(stack, _entry, self_pos, ctx.map, ctx.space),
 		stack.team_side(self_pos),
 	)
 	var at: Dictionary = member.claim(stack)

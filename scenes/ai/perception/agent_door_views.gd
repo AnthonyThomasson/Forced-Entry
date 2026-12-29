@@ -81,31 +81,11 @@ func set_house(openings: Array, rooms: Array) -> void:
 	_avoided_for = []
 
 
-## The stable id of doorway `o` ("door_<x>_<y>", its rounded world position): what the snapshot's
-## options, the behaviour and the radio call it.
-static func opening_id(o: Dictionary) -> String:
-	var p: Vector2 = o["pos"]
-	return "door_%d_%d" % [roundi(p.x), roundi(p.y)]
-
-
-## The unit normal pointing into `rect` from the edge door `pos` lies on (the nearest edge). Also
-## read, through `AgentEntry.normal_into`, by the entry geometry and the squad (`ai/team/squad.gd`),
-## which tells which side of a doorway's wall a leader clicked.
-static func normal_into(rect: Rect2, pos: Vector2) -> Vector2:
-	var edges := [
-		[absf(pos.x - rect.position.x), Vector2.RIGHT],
-		[absf(pos.x - rect.end.x), Vector2.LEFT],
-		[absf(pos.y - rect.position.y), Vector2.DOWN],
-		[absf(pos.y - rect.end.y), Vector2.UP],
-	]
-	edges.sort_custom(func(a, b): return a[0] < b[0])
-	return edges[0][1]
-
-
-## The house's doorway whose `opening_id` is `id`, or `{}` (the entry geometry asks it too).
+## The house's doorway whose `HouseRooms.opening_id` is `id`, or `{}` (the entry geometry asks it
+## too).
 func opening_of(id: String) -> Dictionary:
 	for o in _openings:
-		if opening_id(o) == id:
+		if HouseRooms.opening_id(o) == id:
 			return o
 	return {}
 
@@ -181,7 +161,7 @@ func _step_threshold(
 				continue
 			var d := walked + step
 			if best.is_empty() or d < best["dist"]:
-				best = { "opening": opening_id(o), "into": into, "dist": d }
+				best = { "opening": HouseRooms.opening_id(o), "into": into, "dist": d }
 	return best
 
 
@@ -192,7 +172,7 @@ func _crossing(o: Dictionary, into: String, a: Vector2, b: Vector2) -> float:
 	if room.size == Vector2.ZERO:
 		return INF
 	var pos: Vector2 = o["pos"]
-	var inward := normal_into(room, pos)
+	var inward := HouseRooms.normal_into(room, pos)
 	var sa := (a - pos).dot(inward)
 	var sb := (b - pos).dot(inward)
 	if sa >= 0.0 or sb < 0.0:
@@ -515,16 +495,16 @@ func avoided(
 	for o in _openings:
 		for k in o.get("rooms", []):
 			var into := str(k)
-			var own := entering == "%s>%s" % [opening_id(o), into]
+			var own := entering == "%s>%s" % [HouseRooms.opening_id(o), into]
 			if not own and (into == here_key or (pass_clear.is_valid() and pass_clear.call(into))):
 				continue
-			var poly := door_view(opening_id(o), into, map, space)
+			var poly := door_view(HouseRooms.opening_id(o), into, map, space)
 			if poly.is_empty():
 				continue
-			keys.append("%s>%s" % [opening_id(o), into])
+			keys.append("%s>%s" % [HouseRooms.opening_id(o), into])
 			holes.append(poly)
 			views.append({
-				"id": opening_id(o),
+				"id": HouseRooms.opening_id(o),
 				"into": into,
 				"poly": poly,
 				"joins": HouseRooms.joins(o),
@@ -594,7 +574,7 @@ func _build_view(
 	space: PhysicsDirectSpaceState3D,
 ) -> PackedVector2Array:
 	var pos: Vector2 = opening["pos"]
-	var out := -normal_into(rect, pos)
+	var out := -HouseRooms.normal_into(rect, pos)
 	var along := out.orthogonal()
 	var half := float(opening.get("width", 80.0)) * 0.5
 	var jambs := [pos - along * half, pos + along * half]
@@ -702,7 +682,7 @@ func _outside_of(from: Vector2, key: String) -> Vector2:
 	for o in _openings:
 		if not HouseRooms.joins(o).has(key):
 			continue
-		var inward := normal_into(room, o["pos"])
+		var inward := HouseRooms.normal_into(room, o["pos"])
 		var depth := (from - (o["pos"] as Vector2)).dot(inward)
 		var across := absf((from - (o["pos"] as Vector2)).dot(inward.orthogonal()))
 		if depth <= DOORWAY_DEPTH and across <= float(o.get("width", 80.0)) * 0.5:

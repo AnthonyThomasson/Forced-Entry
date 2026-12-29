@@ -235,6 +235,27 @@ static func stack_side(g: Dictionary, claims: Array, self_pos: Vector2) -> int:
 	return AgentEntry.side_of(g, self_pos)
 
 
+## The side a member standing at `from` stacks on in `stack` (a doorway's `DoorStack`) (E19): the
+## team's side (`DoorStack.team_side`), unless its way to the first slot on it crosses the doorway's
+## view (`doorways.cuts_view`): then its own side, and the stack is split across the door.
+static func stack_side_from(
+	stack: RefCounted,
+	doorways: AgentEntry,
+	from: Vector2,
+	map: RID,
+	space: PhysicsDirectSpaceState3D,
+) -> int:
+	var g: Dictionary = stack.geometry
+	var team_side: int = stack.team_side(from)
+	var own := AgentEntry.side_of(g, from)
+	var first := point(g, [], 1, side_for(g, [], 1, team_side))
+	if own == team_side or first == Vector2.INF:
+		return team_side
+	if not doorways.cuts_view(g, from, first, map, space):
+		return team_side
+	return own
+
+
 ## The members of a stack (`members`: claims with `id`, `slot` and `side`, this member's own among
 ## them) in the order they cross (E6, E19): by slot on a one-sided stack; on a split one the point
 ## (the lowest slot), then the front man of the other side, then the sides take turns, each side's

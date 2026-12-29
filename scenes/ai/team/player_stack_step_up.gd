@@ -5,7 +5,7 @@ extends RefCounted
 ## stack (a node, so no reference cycle) for the human, the house's doorways, the doorways the human
 ## declined and the doorway geometry.
 
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const PlayerStack := preload("res://scenes/ai/team/player_stack.gd")
 
 ## The stack it belongs to.
@@ -33,7 +33,7 @@ func stepped(stacking_now: Dictionary) -> Dictionary:
 	for o: Dictionary in stack._openings:
 		var door: Vector2 = o["pos"]
 		var half := float(o.get("width", 80.0)) * 0.5
-		var id := AgentEntry.opening_id(o)
+		var id := HouseRooms.opening_id(o)
 		if (pos.distance_to(door) > half + PlayerStack.STEP_UP_REACH * 2.0
 				or stacking_now.has(id)
 				or stack._barred.has(id)):

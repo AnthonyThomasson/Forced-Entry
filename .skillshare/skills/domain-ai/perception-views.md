@@ -2,7 +2,7 @@
 
 E18 (`docs/tactical-entry.md`): a walk keeps out of the view out of every doorway into a room not yet clear, so an NPC does not stroll across a line a hostile may be watching. The behaviour's entry guard (`behavior_entries.gd`, `entry.md`) acts on what this part reports. Tunables: `tuning.entry_guard` (`door_view_depth`, `door_avoid_ratio`, `door_avoid_slack`, `pass_clear_time`); views are avoided only where `tuning.entry.enabled` and `tuning.entry_guard.enabled` are.
 
-The perception builds one `AgentDoorViews`, hands it to its `AgentEntry` (`cuts_view` reads it) and to the snapshot. `AgentEntry.opening_id` / `normal_into` forward to it so the views never preload `agent_entry.gd`. `views` (the part) is the one perception part another sub-domain holds: `behavior/locomotion/loco_doors.gd` preloads `perception_views.gd` to type `doors.views`, which `Behavior.setup` hands over, and asks it `walk_route` and `walk_enters`.
+The perception builds one `AgentDoorViews`, hands it to its `AgentEntry` (`cuts_view` reads it) and to the snapshot. The views load no other part of the doorway code and nothing of the stack's: a doorway's id and the way into a room from it are `HouseRooms`' (`perception-entry.md`). `views` (the part) is the one perception part another sub-domain holds: `behavior/locomotion/loco_doors.gd` preloads `perception_views.gd` to type `doors.views`, which `Behavior.setup` hands over, and asks it `walk_route` and `walk_enters`.
 
 ## The view
 

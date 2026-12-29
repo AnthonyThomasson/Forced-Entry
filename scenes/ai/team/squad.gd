@@ -68,7 +68,6 @@ extends Node
 ## `callout_ttl` (handed in by `setup`) and laid on the navigation map and physics space of the
 ## world the squad itself is in (its viewport's `World2D`).
 
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 ## The room lookups over the house's rooms the perception shares (which room a point lies in, the
 ## room with a key, the rooms a doorway joins and the room beyond it).
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
@@ -442,7 +441,7 @@ func _door_for(pos: Vector2) -> Dictionary:
 		return {}
 	var door: Vector2 = best["pos"]
 	var first: Rect2 = HouseRooms.by_key(_rooms, joins[0]).get("rect", Rect2())
-	var into_first := AgentEntry.normal_into(first, door)
+	var into_first := HouseRooms.normal_into(first, door)
 	# The click on the first room's side of the wall: the stack forms there and goes into the other
 	# (an exterior door's one room is both).
 	var on_first: bool = joins.size() == 1 or (pos - door).dot(into_first) > 0.0
@@ -471,7 +470,7 @@ func _ambush_door(request: Dictionary) -> Dictionary:
 func _door_of(o: Dictionary, from: String) -> Dictionary:
 	var beyond: Variant = HouseRooms.beyond(o, from)
 	var into := from if beyond == null or beyond == "" else String(beyond)
-	return { "opening": AgentEntry.opening_id(o), "pos": o["pos"], "into": into, "from": from }
+	return { "opening": HouseRooms.opening_id(o), "pos": o["pos"], "into": into, "from": from }
 
 
 ## The leader by the rule (LD3): the human while it leads and lives; else the living member of the
@@ -652,9 +651,9 @@ func _opening_pos(opening: String) -> Vector2:
 	return Vector2.INF if o.is_empty() else o["pos"]
 
 
-## The house's doorway whose id (`AgentEntry.opening_id`) is `opening`, or {}.
+## The house's doorway whose id (`HouseRooms.opening_id`) is `opening`, or {}.
 func _opening(opening: String) -> Dictionary:
 	for o: Dictionary in _openings:
-		if AgentEntry.opening_id(o) == opening:
+		if HouseRooms.opening_id(o) == opening:
 			return o
 	return {}

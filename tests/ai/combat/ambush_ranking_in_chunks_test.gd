@@ -11,6 +11,7 @@ extends GameTest
 ## `stale`, and begun again on the new house it is the one made whole there. No actors: each ranking
 ## is made on an entry geometry of its own, with no NPC.
 
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const ENTRY_SCRIPT := "res://scenes/ai/perception/agent_entry.gd"
 const SEED := 7
 const PLAN := "garage_home"
@@ -41,7 +42,7 @@ func run(t: TestContext) -> void:
 	var with_posts := 0
 	for o: Dictionary in t.world.openings:
 		for k in o.get("rooms", []):
-			var id := String(script.opening_id(o))
+			var id := String(HouseRooms.opening_id(o))
 			var want := _ranking(t, entries[0], id, String(k), entries[0].posts.AMBUSH_WHOLE)
 			if want.is_empty():
 				continue
@@ -65,7 +66,7 @@ func run(t: TestContext) -> void:
 ## new house is the whole one the new house has.
 func _house_changes_mid_ranking(t: TestContext, script: GDScript) -> void:
 	var o: Dictionary = t.world.openings[0]
-	var id := String(script.opening_id(o))
+	var id := String(HouseRooms.opening_id(o))
 	var into := String((o.get("rooms", []) as Array)[0])
 	var entry := _entry(t, script)
 	var work := _begun(t, entry, id, into)

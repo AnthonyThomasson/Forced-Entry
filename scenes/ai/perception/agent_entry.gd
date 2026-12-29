@@ -5,10 +5,11 @@ extends RefCounted
 ## single file against the wall on either side, the pie arc a point man sweeps from, and the four
 ## corners of the room behind, each tagged hard (unseen from just outside the threshold) or soft.
 ## The claims on an opening and the stack they make are the stack module's (`stack/`: `StackClaim`,
-## `ClaimLedger`, `DoorStack`), which lays its slots in this geometry.
+## `ClaimLedger`, `DoorStack`), which lays its slots in this geometry; it depends on the geometry,
+## which loads none of it.
 ##
 ## Each doorway's VIEW and the walk that keeps out of the views are `agent_door_views.gd` (`views`),
-## which a split stack reads (`cuts_view`, `docs/tactical-entry.md` E19).
+## which a split stack is judged by (`cuts_view`, `docs/tactical-entry.md` E19).
 ##
 ## Three parts, built once with it, each handed the geometry at the call and holding nothing of it:
 ## `posts` (where an ordered defender or ambusher stands, entry/entry_posts.gd), `slots` (where a
@@ -24,7 +25,6 @@ const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const WalkModel := preload("res://scenes/ai/perception/walk_model.gd")
 const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
 const AgentDoorViews := preload("res://scenes/ai/perception/agent_door_views.gd")
-const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
 const EntrySlots := preload("res://scenes/ai/perception/entry/entry_slots.gd")
 const EntryPosts := preload("res://scenes/ai/perception/entry/entry_posts.gd")
 const EntryLayouts := preload("res://scenes/ai/perception/entry/entry_layouts.gd")
@@ -91,12 +91,6 @@ func set_house(openings: Array, rooms: Array) -> void:
 	slots.frames = []
 
 
-## The stable id of doorway `o` ("door_<x>_<y>", its rounded world position): what the snapshot's
-## options, the behaviour and the radio call it (`AgentDoorViews.opening_id`).
-static func opening_id(o: Dictionary) -> String:
-	return AgentDoorViews.opening_id(o)
-
-
 ## The doorways an NPC standing in room `here_key` ("" = outside) can go through into a room: an
 ## outer door from outside, any door of its room into the room on the far side. Each
 ## `{ id, into, pos, width, front }`.
@@ -107,7 +101,7 @@ func entries_from(here_key: String) -> Array:
 		if into == null or into == "":
 			continue
 		out.append({
-			"id": opening_id(o), "into": into, "pos": o["pos"],
+			"id": HouseRooms.opening_id(o), "into": into, "pos": o["pos"],
 			"width": float(o.get("width", 80.0)), "front": bool(o.get("front", false)),
 		})
 	return out
@@ -121,7 +115,7 @@ func room_doorways(room_key: String) -> Array:
 	for o in _openings:
 		if HouseRooms.joins(o).has(room_key):
 			out.append({
-				"id": opening_id(o),
+				"id": HouseRooms.opening_id(o),
 				"pos": o["pos"],
 				"width": float(o.get("width", 80.0)),
 			})
@@ -268,9 +262,9 @@ func warm_geometry(map: RID, space: PhysicsDirectSpaceState3D) -> void:
 	var tuning := str(inputs)
 	for o in _openings:
 		for k in o.get("rooms", []):
-			if not shared.has("%s|%s>%s" % [tuning, opening_id(o), k]):
+			if not shared.has("%s|%s>%s" % [tuning, HouseRooms.opening_id(o), k]):
 				EntryLayouts.warmed_frame = frame
-				geometry(opening_id(o), str(k), map, space)
+				geometry(HouseRooms.opening_id(o), str(k), map, space)
 				return
 	layouts.warm_done_in = shared
 	layouts.warm_done_for = inputs
@@ -286,18 +280,21 @@ func _build(
 ) -> Dictionary:
 	var pos: Vector2 = opening["pos"]
 	var rect: Rect2 = room["rect"]
-	var out := -normal_into(rect, pos)
+	var out := -HouseRooms.normal_into(rect, pos)
 	var along := out.orthogonal()
-	var wall := { 1: wall_length(rect, pos, along), -1: wall_length(rect, pos, -along) }
+	var wall := {
+		1: HouseRooms.wall_length(rect, pos, along),
+		-1: HouseRooms.wall_length(rect, pos, -along),
+	}
 	var g := {
-		"id": opening_id(opening), "into": str(room["key"]), "pos": pos,
+		"id": HouseRooms.opening_id(opening), "into": str(room["key"]), "pos": pos,
 		"width": float(opening.get("width", 80.0)), "out": out, "along": along, "wall": wall,
 		"side": _longer_side(wall),
 	}
 	_lay_rows(g, map)
 	g["corners"] = _corners(g, rect, map, space)
 	g["room"] = rect
-	g["depth"] = wall_length(rect, pos, -out)
+	g["depth"] = HouseRooms.wall_length(rect, pos, -out)
 	g["capacity"] = (SHORT_ROOM_CAPACITY
 			if minf(rect.size.x, rect.size.y) < short_room
 			else MAX_SLOTS)
@@ -406,22 +403,6 @@ static func views_layout(g: Dictionary, count: int, side: int) -> Array:
 	return per[clampi(count, 1, per.size()) - 1] if not per.is_empty() else []
 
 
-## The unit normal pointing into `rect` from the edge door `pos` lies on (the nearest edge;
-## `AgentDoorViews.normal_into`). Also read by the squad (`ai/team/squad.gd`), which tells which
-## side of a doorway's wall a leader clicked.
-static func normal_into(rect: Rect2, pos: Vector2) -> Vector2:
-	return AgentDoorViews.normal_into(rect, pos)
-
-
-## How far (px) room `rect` runs from door `pos` toward the axis `dir` (to its edge that way): along
-## the wall, how much of it there is to that side's corner; along the door's axis, the room's depth
-## (`geometry`'s `depth` and `from_depth`). The slot rules read it too (`EntrySlots`).
-static func wall_length(rect: Rect2, pos: Vector2, dir: Vector2) -> float:
-	if absf(dir.x) > 0.5:
-		return (rect.end.x - pos.x) if dir.x > 0.0 else (pos.x - rect.position.x)
-	return (rect.end.y - pos.y) if dir.y > 0.0 else (pos.y - rect.position.y)
-
-
 ## Whether the line `from` → `to` is clear for sight (over low cover; walls and tall furniture block
 ## it), the rids `exclude` looked through.
 func _sees(
@@ -439,25 +420,6 @@ func _sees(
 ## The side of the door (1 / -1 along its wall) point `p` is on.
 static func side_of(g: Dictionary, p: Vector2) -> int:
 	return 1 if (p - (g["pos"] as Vector2)).dot(g["along"]) >= 0.0 else -1
-
-
-## The side a member standing at `from` stacks on in `stack` (a doorway's `DoorStack`,
-## stack/door_stack.gd) (E19): the team's side (`team_side`), unless its way to the first slot on it
-## crosses the doorway's view (`cuts_view`): then its own side, and the stack is split across the
-## door.
-func stack_side_from(
-	stack: RefCounted,
-	from: Vector2,
-	map: RID,
-	space: PhysicsDirectSpaceState3D,
-) -> int:
-	var g: Dictionary = stack.geometry
-	var team_side: int = stack.team_side(from)
-	var own := side_of(g, from)
-	var first := StackLayout.point(g, [], 1, StackLayout.side_for(g, [], 1, team_side))
-	if own == team_side or first == Vector2.INF or not cuts_view(g, from, first, map, space):
-		return team_side
-	return own
 
 
 ## Whether the walk from `from` to `to` crosses the view of doorway `g` (E19): it starts outside the

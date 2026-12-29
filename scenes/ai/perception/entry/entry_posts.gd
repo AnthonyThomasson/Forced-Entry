@@ -9,6 +9,7 @@ extends RefCounted
 
 ## The entry geometry this part is one of, handed in at the call (never held: it holds the part).
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 ## Where the ambush posts every NPC on a map shares are kept (`EntryLayouts.per_map`).
 const EntryLayouts := preload("res://scenes/ai/perception/entry/entry_layouts.gd")
 const AgentThrow := preload("res://scenes/ai/perception/agent_throw.gd")
@@ -140,7 +141,7 @@ func _defend_frame(
 	lone: bool,
 ) -> Dictionary:
 	var pos: Vector2 = d["pos"]
-	var into := AgentEntry.normal_into(rect, pos)
+	var into := HouseRooms.normal_into(rect, pos)
 	var along := into.orthogonal()
 	var first := _first_side(rect, pos, along)
 	return {
@@ -223,8 +224,8 @@ func _offset_point(f: Dictionary, at: Array) -> Vector2:
 
 ## The side (1 / -1 along `along`) with more of room `rect`'s wall from door `pos`, 1 when even.
 func _first_side(rect: Rect2, pos: Vector2, along: Vector2) -> int:
-	return (1 if AgentEntry.wall_length(rect, pos, along)
-			>= AgentEntry.wall_length(rect, pos, -along) else -1)
+	return (1 if HouseRooms.wall_length(rect, pos, along)
+			>= HouseRooms.wall_length(rect, pos, -along) else -1)
 
 
 ## A candidate defend spot near `raw` in frame `f` (`_defend_frame`, `_ambush_ranking`: its `room`
@@ -254,7 +255,7 @@ func _defend_candidate(
 	var cover: Dictionary = {}
 	for d in f["doors"]:
 		var pos: Vector2 = d["pos"]
-		var into := AgentEntry.normal_into(f["room"], pos)
+		var into := HouseRooms.normal_into(f["room"], pos)
 		var off := p - pos
 		if (absf(off.dot(into.orthogonal())) < float(d["width"]) * 0.5 + DEFEND_BODY
 				and off.dot(into) < DEFEND_FUNNEL_DEPTH):

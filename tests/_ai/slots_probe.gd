@@ -9,15 +9,15 @@ extends RefCounted
 ## furniture (`NavBuilder.furniture_holes`) and the other doorways' views and funnels (the test's
 ## own copies, `door_view_probe.gd` / `entry_probe.gd`). Only WHERE the slots are is read from the
 ## AI, through the published entry geometry (`agent_entry.gd`, loaded by path as `PlayerStack` uses
-## it): `new()`, `set_house(openings, rooms)`, `opening_id(o)`, `geometry(id, into, map, space)` and
-## the one rule for where a stack of N stands, `StackLayout.slots(g, count, side)` ->
-## `[{ n, point, side, row }]`.
+## it): `new()`, `set_house(openings, rooms)`, `geometry(id, into, map, space)` and the one rule for
+## where a stack of N stands, `StackLayout.slots(g, count, side)` -> `[{ n, point, side, row }]`.
 ##
 ## This one holds that seam, a way in's frame, the world a sweep judges in and the spec's numbers.
 ## The rules for one point are `slot_rules_probe.gd` (`SlotRules`), the faults a slot, a stack or a
 ## short wall's chain breaks `slot_faults_probe.gd` (`SlotFaults`), and rule 6's ways in and what
 ## each holds `slot_capacity_probe.gd` (`SlotCapacity`).
 
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const ENTRY_SCRIPT := "res://scenes/ai/perception/agent_entry.gd"
 ## The stack's layout rules, whose `slots` lays a stack out.
 const STACK_LAYOUT_SCRIPT := "res://scenes/ai/perception/stack/stack_layout.gd"
@@ -69,9 +69,9 @@ static func entry_geometry(openings: Array, rooms: Array) -> RefCounted:
 	return e
 
 
-## The id the AI gives opening `o` (`AgentEntry.opening_id`).
+## The id the AI gives opening `o` (`HouseRooms.opening_id`).
 static func _opening_id(o: Dictionary) -> String:
-	return String((load(ENTRY_SCRIPT) as GDScript).opening_id(o))
+	return String(HouseRooms.opening_id(o))
 
 
 ## Where a stack of `count` going in by geometry `g` stands, its point on side `side` (1 / -1 along

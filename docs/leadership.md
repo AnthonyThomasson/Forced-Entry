@@ -996,8 +996,8 @@ The cases the behaviours above cite as D1 to D38.
 | A member stands in its slot within, and steps back in when further off than | 6 px | `StackClaim.SLOT_REACH` |
 | A member in its slot looks for a lower slot to move up into every | 0.25 s | `EntryClaim.MOVE_UP_EVERY` |
 | ... within (1.5 x the stack's spacing) | 66 px | `EntryClaim.MOVE_UP_REACH` (`Entry.SPOT_SPACING` 44) |
-| ... by a plain walk no longer than 1.5 x the straight line plus | 32 px | `Locomotion.PASS_CLEARANCE` |
-| A walk round resting bodies may end this far short, the rest walked on the plain map | 64 px | `Locomotion`'s `crowd.LAST_LEG` |
+| ... by a plain walk no longer than 1.5 x the straight line plus | 32 px | `WalkModel.PASS_CLEARANCE` |
+| A walk round resting bodies may end this far short, the rest walked on the plain map | 64 px | `WalkModel.LAST_LEG` |
 | A walk held short of a body re-plans once the steering map shows the body this far off it, or after | 16 px, 2 s | `Locomotion`'s `crowd.CARVED_GAP`, `CARVE_WAIT` |
 | An unordered joiner is waited for, from when every recipient stands in its slot | 6 s | `tuning.entry.ready_timeout` |
 | The human's slot is withdrawn once its walk back to the doorway is longer than | 450 px (300 x 1.5) | `PlayerStack.reserve_range` x `leave_factor` |
