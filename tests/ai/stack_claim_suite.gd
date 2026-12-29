@@ -9,6 +9,7 @@ extends UnitSuite
 ## worked out the way the code does: a field a claim does not say means what the rule says it means
 ## (a member that says nothing of its bang never holds a stack back, E17), not what a table holds.
 
+const DoorwayBuilder := preload("res://tests/_ai/doorway_builder.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 const ClaimLedger := preload("res://scenes/ai/perception/stack/claim_ledger.gd")
 const StackRadio := preload("res://tests/_ai/stack_radio_probe.gd")
@@ -169,7 +170,7 @@ func test_the_claims_and_stack_laid_stand_across_frames_until_a_claim_comes_or_g
 	var mate := StackRadio.speaker(self)
 	var other := StackRadio.speaker(self)
 	var ledger := _ledger()
-	var geometry := { "into": "hall", "id": "o_1" }
+	var geometry := DoorwayBuilder.way({ "into": "hall", "id": "o_1" })
 	ledger.hear(StackRadio.callout(mate, { "opening": "o_1", "slot": 1, "entry_step": "claim" }))
 	var first: Array = ledger.claims("o_1")
 	var stack: RefCounted = ledger.stack("o_1", geometry)
@@ -185,7 +186,10 @@ func test_the_claims_and_stack_laid_stand_across_frames_until_a_claim_comes_or_g
 	assert_float(first[0]["age"]).override_failure_message(
 		"the age moves on with the frames: %f then %f" % [age, first[0]["age"]],
 	).is_greater(age)
-	var relaid: RefCounted = ledger.stack("o_1", { "into": "hall", "id": "o_1" })
+	var relaid: RefCounted = ledger.stack(
+		"o_1",
+		DoorwayBuilder.way({ "into": "hall", "id": "o_1" }),
+	)
 	assert_bool(is_same(relaid, stack)).override_failure_message(
 		"a geometry laid again is another stack",
 	).is_false()
@@ -202,7 +206,7 @@ func test_a_claim_that_lapses_leaves_the_laid_claims_and_stack_laid_again() -> v
 	var mate := StackRadio.speaker(self)
 	var ledger := ClaimLedger.new()
 	ledger.setup({ "faction": &"invader", "range": 0.0, "ttl": 0.05 })
-	var geometry := { "into": "hall", "id": "o_1" }
+	var geometry := DoorwayBuilder.way({ "into": "hall", "id": "o_1" })
 	ledger.hear(StackRadio.callout(mate, { "opening": "o_1", "slot": 1, "entry_step": "claim" }))
 	assert_array(ledger.claims("o_1")).has_size(1)
 	var stack: RefCounted = ledger.stack("o_1", geometry)
@@ -222,7 +226,7 @@ func test_a_speaker_freed_or_dead_is_dropped_the_next_frame_and_the_stack_laid_a
 	var gone: Node = auto_free(StackRadio.Speaker.new())
 	add_child(gone)
 	var ledger := _ledger()
-	var geometry := { "into": "hall", "id": "o_1" }
+	var geometry := DoorwayBuilder.way({ "into": "hall", "id": "o_1" })
 	ledger.hear(StackRadio.callout(mate, { "opening": "o_1", "slot": 1, "entry_step": "claim" }))
 	ledger.hear(StackRadio.callout(gone, { "opening": "o_1", "slot": 2, "entry_step": "claim" }))
 	assert_array(ledger.claims("o_1")).has_size(2)
@@ -251,7 +255,7 @@ func test_a_speaker_freed_or_dead_is_dropped_the_next_frame_and_the_stack_laid_a
 func test_setup_lays_the_claims_and_stack_again() -> void:
 	var mate := StackRadio.speaker(self)
 	var ledger := _ledger()
-	var geometry := { "into": "hall", "id": "o_1" }
+	var geometry := DoorwayBuilder.way({ "into": "hall", "id": "o_1" })
 	ledger.hear(StackRadio.callout(mate, { "opening": "o_1", "slot": 1, "entry_step": "claim" }))
 	var claims: Array = ledger.claims("o_1")
 	var stack: RefCounted = ledger.stack("o_1", geometry)

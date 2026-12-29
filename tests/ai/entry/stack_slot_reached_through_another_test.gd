@@ -109,7 +109,7 @@ func _spots(t: TestContext, f: Dictionary, map: RID) -> Dictionary:
 	if not t.require(entry != null, "set-up: the AI's entry geometry is there"):
 		return {}
 	var space := TwinSpace.space_of(t.world)
-	var g: Dictionary = entry.geometry(f["id"], f["room_key"], map, space)
+	var g: RefCounted = entry.geometry(f["id"], f["room_key"], map, space)
 	var slots: Array = Slots.layout(g, STACK, 1)["slots"]
 	if not t.require(
 		slots.size() == STACK,

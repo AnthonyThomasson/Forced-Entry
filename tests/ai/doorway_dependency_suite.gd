@@ -10,6 +10,8 @@ const STACK_DIR := PERCEPTION + "stack/"
 const PARTS_DIR := PERCEPTION + "entry/"
 const ENTRY := PERCEPTION + "agent_entry.gd"
 const VIEWS := PERCEPTION + "agent_door_views.gd"
+## What the geometry is: the typed way in and the ground its stack stands on.
+const TYPES := [PERCEPTION + "doorway_geometry.gd", PERCEPTION + "stack_ground.gd"]
 const WALK_MODEL := PERCEPTION + "walk_model.gd"
 ## A string (group 1) or a comment (group 2) of GDScript.
 const TEXT := "(\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*')|(#[^\\n]*)"
@@ -19,9 +21,9 @@ const LOAD := "(?:\\bpreload\\(|\\bload\\(|\\bextends\\s)\\s*[\"']([^\"']+)[\"']
 const NAME := "\\b[A-Z]\\w*"
 
 
-## The doorway code: the geometry, its parts and the views.
+## The doorway code: the geometry, its types, its parts and the views.
 func _doorway_files() -> Array:
-	var files: Array = [ENTRY, VIEWS]
+	var files: Array = [ENTRY, VIEWS] + TYPES
 	for file in DirAccess.get_files_at(PARTS_DIR):
 		if file.ends_with(".gd"):
 			files.append(PARTS_DIR + file)

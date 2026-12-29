@@ -211,7 +211,8 @@ func _refuse(entry: Entry) -> void:
 ## not one of the stack's open floor or tail past what the wall holds (rule 6): those are walked to
 ## by the plain way, not along the wall.
 func on_wall() -> bool:
-	return state.member.slot <= int(state.geo.get("wall_n", state.member.slot))
+	var ground := state.geo.ground()
+	return not ground.laid() or state.member.slot <= ground.wall_n()
 
 
 ## Whether this NPC is one of the stack's tail (E20's fallback): it holds the room it came by as
@@ -224,8 +225,8 @@ func tail() -> bool:
 ## nearest slot farther along this side that a teammate claims by `WalkModel.PASS_CLEARANCE` (a
 ## body standing there is passed no closer than that).
 func approach_lead(entry: Entry, door_stack: RefCounted) -> float:
-	var door: Vector2 = state.geo["pos"]
-	var along: Vector2 = state.geo["along"]
+	var door: Vector2 = state.geo.pos()
+	var along: Vector2 = state.geo.along()
 	var target_lat := absf((state.member.point - door).dot(along))
 	var at_most := APPROACH_LEAD
 	for m in door_stack.points(me(entry)):

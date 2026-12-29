@@ -215,8 +215,8 @@ func _sweep(t: TestContext, where: Dictionary, found: Dictionary) -> int:
 	}
 	var read := 0
 	for f: Dictionary in w["frames"]:
-		var g: Dictionary = entry.geometry(f["id"], f["room_key"], where["map"], where["space"])
-		if g.is_empty():
+		var g: RefCounted = entry.geometry(f["id"], f["room_key"], where["map"], where["space"])
+		if g == null:
 			(found["offences"] as Array).append({
 				"house": where["label"], "door": "%s>%s" % [f["id"], f["room_key"]], "side": 0,
 				"n": 0, "count": 0, "point": Vector2.INF, "rule": "geometry",
@@ -235,7 +235,7 @@ func _sweep(t: TestContext, where: Dictionary, found: Dictionary) -> int:
 ## capacity, spots, lays }` (its `way_kind`; its words for the messages; what it holds, on a dead
 ## end or a short wall; its wall spots on a `views` way in; `lays`: "<side> <count>" -> layout),
 ## noted in `sweep.kinds`.
-func _way(sweep: Dictionary, f: Dictionary, g: Dictionary) -> Dictionary:
+func _way(sweep: Dictionary, f: Dictionary, g: RefCounted) -> Dictionary:
 	var w: Dictionary = sweep["w"]
 	var door := "%s>%s" % [f["id"], f["room_key"]]
 	var kind := SlotCapacity.way_kind(w, f)

@@ -91,7 +91,7 @@ func _house_changes_mid_ranking(t: TestContext, script: GDScript) -> void:
 ## The ranking of doorway `id` into `into` by `entry`, begun.
 func _begun(t: TestContext, entry: RefCounted, id: String, into: String) -> Dictionary:
 	var map: RID = NavWorld.map_of(t.world)
-	var g: Dictionary = entry.geometry(id, into, map, TwinSpace.space_of(t.world))
+	var g: RefCounted = entry.geometry(id, into, map, TwinSpace.space_of(t.world))
 	return entry.posts.ambush_start(entry, g, map)
 
 
@@ -118,8 +118,8 @@ func _ranking(
 ) -> Dictionary:
 	var map: RID = NavWorld.map_of(t.world)
 	var space := TwinSpace.space_of(t.world)
-	var g: Dictionary = entry.geometry(id, into, map, space)
-	if g.is_empty():
+	var g: RefCounted = entry.geometry(id, into, map, space)
+	if g == null:
 		return {}
 	var work: Dictionary = entry.posts.ambush_start(entry, g, map)
 	var steps := 0

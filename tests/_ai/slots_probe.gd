@@ -77,7 +77,7 @@ static func _opening_id(o: Dictionary) -> String:
 ## Where a stack of `count` going in by geometry `g` stands, its point on side `side` (1 / -1 along
 ## the wall), read through the published rule `StackLayout.slots(g, count, side)`:
 ## `{ slots: [{ n, point, side, row }] }`.
-static func layout(g: Dictionary, count: int, side: int) -> Dictionary:
+static func layout(g: RefCounted, count: int, side: int) -> Dictionary:
 	var raw = (load(STACK_LAYOUT_SCRIPT) as GDScript).call("slots", g, count, side)
 	var published: Array = []
 	for s in (raw if raw is Array else []):

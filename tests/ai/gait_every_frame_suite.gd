@@ -4,6 +4,7 @@ extends UnitSuite
 ## leaves the NPC on its beat, and each clause set alone wakes it. Dropping any one clause from the
 ## function fails the case that sets only it.
 
+const DoorwayBuilder := preload("res://tests/_ai/doorway_builder.gd")
 const BehaviorHost := preload("res://scenes/ai/behavior/behavior_host.gd")
 const Gait := preload("res://scenes/ai/behavior/behavior_gait.gd")
 const EntryPrimitive := preload("res://scenes/ai/behavior/primitives/entry.gd")
@@ -87,7 +88,7 @@ func test_a_guards_detour_wakes_an_entry_approach_wherever_it_is() -> void:
 func test_an_entry_with_no_doorway_read_yet_wakes_it() -> void:
 	assert_bool(_wakes(func(b):
 		b.task.primitive = &"entry"
-		b.entry_run.entry.state.geo = {}
+		b.entry_run.entry.state.geo = null
 	)).is_true()
 
 
@@ -154,7 +155,7 @@ class FakeEntry:
 
 	func _init() -> void:
 		state.phase = "approach"
-		state.geo = { "pos": DOORWAY }
+		state.geo = DoorwayBuilder.way({ "pos": DOORWAY })
 
 
 ## The character and the locomotion the gait reads (both nodes): where it stands, its stun and the

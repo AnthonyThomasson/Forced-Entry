@@ -7,6 +7,7 @@ extends RefCounted
 ## else: what it needs of the entry and of its other parts is handed in at the call (`entry`),
 ## so no reference cycle forms.
 
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 ## The entry this part is one of, handed in at the call (never held: it holds the part).
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const Watch := preload("res://scenes/ai/behavior/watch.gd")
@@ -71,7 +72,7 @@ func note_seen(entry: Entry) -> void:
 		unseen.erase(p)
 	if not points.is_empty():
 		entry.pie.seen_fraction = 1.0 - float(unseen.size()) / float(points.size())
-	var corners: Array = state.geo["corners"]
+	var corners: Array = state.geo.corners()
 	var unseen_corners: Array = []
 	for i in corners.size():
 		if not corners_seen.get(i, false):
@@ -106,7 +107,7 @@ func start_cross(entry: Entry, team: Array) -> void:
 ## other side from its own (on the door's wall, else any hard one there, else the near one): on a
 ## split stack, the side the point came from. Later members take a spot inside, off the axis.
 func _corner_for(entry: Entry, order: int, split := false) -> Vector2:
-	var corners: Array = state.geo["corners"]
+	var corners: Array = state.geo.corners()
 	if order == 0:
 		if split:
 			return _pick_corner(corners, -state.member.side, true)
@@ -116,10 +117,10 @@ func _corner_for(entry: Entry, order: int, split := false) -> Vector2:
 		return _pick_corner(corners, own, false)
 	if order == 1:
 		return _pick_corner(corners, -state.member.side, true)
-	var door: Vector2 = state.geo["pos"]
-	return world.loco.reachable(door - (state.geo["out"] as Vector2) * 90.0
-			+ (state.geo["along"] as Vector2) * state.member.side
-				* (float(state.geo["width"]) * 0.5 + Entry.SPOT_SPACING * (order - 1)))
+	var door: Vector2 = state.geo.pos()
+	return world.loco.reachable(door - state.geo.out() * 90.0
+			+ state.geo.along() * state.member.side
+				* (state.geo.width() * 0.5 + Entry.SPOT_SPACING * (order - 1)))
 
 
 ## The corner on side `on`: on the door's own wall first (a hard one when `hard_first`), else a hard
@@ -150,9 +151,9 @@ func tick_cross(entry: Entry, delta: float) -> void:
 		var to_corner: Vector2 = corner - world.character.global_position
 		world.character.movement.move_input = to_corner.normalized()
 	look_toward(_across_from(corner), delta, 3.0)
-	var rel: Vector2 = world.character.global_position - (state.geo["pos"] as Vector2)
-	var through: bool = (rel.dot(state.geo["out"]) < -StackClaim.THROUGH_DEPTH
-			and absf(rel.dot(state.geo["along"])) > float(state.geo["width"]) * 0.5)
+	var rel: Vector2 = world.character.global_position - state.geo.pos()
+	var through: bool = (rel.dot(state.geo.out()) < -StackClaim.THROUGH_DEPTH
+			and absf(rel.dot(state.geo.along())) > state.geo.width() * 0.5)
 	if (through
 			or state.clock > CROSS_CAP
 			or world.character.global_position.distance_to(corner) <= Entry.WAYPOINT_REACH):
@@ -162,7 +163,7 @@ func tick_cross(entry: Entry, delta: float) -> void:
 
 ## Where to look from a corner: across the room, at the far side opposite it.
 func _across_from(p: Vector2) -> Vector2:
-	var room: Rect2 = state.geo["room"]
+	var room: Rect2 = state.geo.room()
 	return room.get_center() * 2.0 - p
 
 
@@ -215,16 +216,16 @@ func cleared_by_team(team: Array) -> bool:
 ## side this NPC is on, looking through it.
 func watch_doors() -> Array:
 	var out: Array = []
-	var room: Rect2 = (state.geo["room"] as Rect2).grow(-COVER_INSET)
+	var room: Rect2 = state.geo.room().grow(-COVER_INSET)
 	for d in world.perception.entry.watch_doors(state.into, state.opening):
-		var g: Dictionary = world.perception.entry.geometry(d["id"], d["into"])
-		if g.is_empty():
+		var g: DoorwayGeometry = world.perception.entry.geometry(d["id"], d["into"])
+		if g == null:
 			continue
-		var pos: Vector2 = g["pos"]
-		var back: Vector2 = g["out"]  # Away from the room beyond: into the cleared room.
-		var along: Vector2 = g["along"]
+		var pos := g.pos()
+		var back := g.out()  # Away from the room beyond: into the cleared room.
+		var along := g.along()
 		var lean := 1.0 if (world.character.global_position - pos).dot(along) >= 0.0 else -1.0
-		var spot := pos + back * COVER_DEPTH + along * lean * (float(g["width"]) * 0.5 + 20.0)
+		var spot := pos + back * COVER_DEPTH + along * lean * (g.width() * 0.5 + 20.0)
 		spot = world.loco.reachable(spot.clamp(room.position, room.end))
 		out.append({ "id": d["id"], "into": d["into"], "pos": pos, "spot": spot,
 			"aim": pos + (pos - spot).normalized() * 300.0 })

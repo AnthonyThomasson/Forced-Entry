@@ -7,8 +7,8 @@ extends RefCounted
 ## `AgentPerception`, it holds it (a node, so no reference cycle) for the body, the memory and its
 ## sibling parts.
 
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
 
 ## The perception it belongs to.
@@ -24,9 +24,9 @@ func _init(npc_perception: Node) -> void:
 
 
 ## The geometry of going through doorway `opening_id` into room `into` (see agent_entry.gd
-## `geometry`): the door's frame, the stack slots and pie arc on either side, and the room's corners
-## tagged hard or soft. {} when unknown.
-func geometry(opening_id: String, into: String) -> Dictionary:
+## `geometry`): the door's frame, the stack's ground and pie arc on either side, and the room's
+## corners tagged hard or soft. null when unknown.
+func geometry(opening_id: String, into: String) -> DoorwayGeometry:
 	return doorways.geometry(
 		opening_id,
 		into,
@@ -89,13 +89,7 @@ func room_doorways(room_key: String) -> Array:
 ## "" it has no geometry: only what the claims alone answer (`team`, `claimed`, `stacking`,
 ## `going_in`, `released`, `crossing`, `order_claim`) may be asked of it.
 func stack(opening_id: String, into := "") -> RefCounted:
-	return ledger.stack(opening_id, geometry(opening_id, into) if into != "" else {})
-
-
-## The side of a doorway (`geo` from `geometry()`) point `p` is on, 1 / -1 along its wall: the radio
-## claims' `side` (see agent_entry.gd `side_of`).
-func side_of(geo: Dictionary, p: Vector2) -> int:
-	return AgentEntry.side_of(geo, p)
+	return ledger.stack(opening_id, geometry(opening_id, into) if into != "" else null)
 
 
 ## The side of a doorway the NPC stacks on from where it stands in `door_stack` (`stack()`): the
@@ -115,5 +109,5 @@ func stack_side(door_stack: RefCounted) -> int:
 ## Whether point `p` is ground a stack going in by `geo` (a doorway's geometry) may walk on to its
 ## slot (`AgentEntry.slots.on_stack_side`: on the stack side, in its room, out of every other
 ## doorway's funnel).
-func on_stack_side(geo: Dictionary, p: Vector2) -> bool:
+func on_stack_side(geo: DoorwayGeometry, p: Vector2) -> bool:
 	return doorways.slots.on_stack_side(doorways, geo, p)

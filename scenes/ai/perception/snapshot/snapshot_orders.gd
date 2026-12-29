@@ -7,6 +7,7 @@ extends RefCounted
 ## and calls it from `build()`. The order and the rooms are those of the decision's context it is
 ## handed (`decision_context.gd`).
 
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
@@ -109,13 +110,13 @@ func _stack_order_option(ctx: DecisionContext, order: SquadOrder, rooms: Array) 
 	var into := HouseRooms.by_key(rooms, order.into())
 	if into.is_empty():
 		return {}
-	var g: Dictionary = _entry.geometry(
+	var g: DoorwayGeometry = _entry.geometry(
 		order.opening(),
 		String(into["key"]),
 		ctx.map,
 		ctx.space,
 	)
-	if g.is_empty():
+	if g == null:
 		return {}
 	if order.is_join():
 		# The leader's own stack (LD24, D10): the member's own entry, joining it (no side, no mode
@@ -190,10 +191,10 @@ func ambush_work(ctx: DecisionContext) -> Dictionary:
 	var room := HouseRooms.by_key(rooms, order.room())
 	if room.is_empty():
 		return {}
-	var g: Dictionary = _entry.geometry(
+	var g: DoorwayGeometry = _entry.geometry(
 		order.opening(), String(room["key"]), ctx.map, ctx.space,
 	)
-	if g.is_empty():
+	if g == null:
 		return {}
 	var work: Dictionary = _entry.posts.ambush_start(_entry, g, ctx.map)
 	return {} if work.has("ranking") else work
@@ -238,7 +239,7 @@ func _ambush_order_option(ctx: DecisionContext, order: SquadOrder, rooms: Array)
 ## would take (`DoorStack.order_place`), after the living recipients of the order named before it in
 ## `to` and after every claim on the doorway from anyone else (the radio), so a dead end's extras
 ## are known before anyone claims (E20).
-func _has_place(order: SquadOrder, g: Dictionary, ctx: DecisionContext) -> bool:
+func _has_place(order: SquadOrder, g: DoorwayGeometry, ctx: DecisionContext) -> bool:
 	var to: Array = order.to().filter(
 		func(m): return is_instance_valid(m) and not ("health" in m and m.health.is_dead),
 	)

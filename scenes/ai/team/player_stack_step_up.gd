@@ -5,6 +5,7 @@ extends RefCounted
 ## stack (a node, so no reference cycle) for the human, the house's doorways, the doorways the human
 ## declined and the doorway geometry.
 
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const PlayerStack := preload("res://scenes/ai/team/player_stack.gd")
 
@@ -39,13 +40,13 @@ func stepped(stacking_now: Dictionary) -> Dictionary:
 				or stack._barred.has(id)):
 			continue
 		for key in o.get("rooms", []):
-			var geo: Dictionary = stack._entry.geometry(
+			var geo: DoorwayGeometry = stack._entry.geometry(
 				id, str(key), NavWorld.map_in(world), TwinSpace.space_in(world),
 			)
-			if geo.is_empty() or not stack._entry.slots.on_stack_side(stack._entry, geo, pos):
+			if geo == null or not stack._entry.slots.on_stack_side(stack._entry, geo, pos):
 				continue
-			var out := (pos - door).dot(geo["out"])
-			var lateral := absf((pos - door).dot(geo["along"]))
+			var out := (pos - door).dot(geo.out())
+			var lateral := absf((pos - door).dot(geo.along()))
 			if (out > 0.0
 					and out <= PlayerStack.STEP_UP_REACH
 					and lateral >= half

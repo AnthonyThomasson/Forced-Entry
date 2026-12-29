@@ -32,6 +32,7 @@ extends Node
 ## `view()` is what the UI's stack markers draw. Observation and radio only: it never moves or
 ## steers the character.
 
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 ## The entry claim's wire format, step lists and slot distances, and the claims heard on the radio
@@ -157,7 +158,7 @@ func join(side_squad: Node, claims_own: bool) -> void:
 ## its holder's side of the door: both sides on a split stack, E19; a free one on the human's side),
 ## `mine` (the human's slot) and `step` (its own radio step).
 func view() -> Dictionary:
-	if reservation.opening == "" or reservation.geo.is_empty():
+	if reservation.opening == "" or reservation.geo == null:
 		return {}
 	var slots: Array = _stack().layout(_me()).map(
 		func(sl):
@@ -165,7 +166,7 @@ func view() -> Dictionary:
 	)
 	return {
 		"opening": reservation.opening,
-		"door": reservation.geo["pos"],
+		"door": reservation.geo.pos(),
 		"slots": slots,
 		"mine": reservation.member.slot,
 		"step": reservation.member.step,
@@ -204,10 +205,10 @@ func _look_for_team() -> void:
 		stacking_now[id] = true
 		if _barred.has(id):
 			continue
-		var geo: Dictionary = _entry.geometry(id, at["into"], map, space)
-		if geo.is_empty():
+		var geo: DoorwayGeometry = _entry.geometry(id, at["into"], map, space)
+		if geo == null:
 			continue
-		var dist := _walk_distance(geo["pos"])
+		var dist := _walk_distance(geo.pos())
 		if dist <= reserve_range and dist < best_dist:
 			best_dist = dist
 			best = { "id": id, "into": at["into"], "geo": geo, "stack": _ledger.stack(id, geo) }
@@ -249,7 +250,13 @@ func _claim_own(stacking_now: Dictionary) -> void:
 ## `geo`) leaves free, claiming now from where it stands, on the side it stands on unless its way
 ## there crosses the doorway's view (E19), and radio the claim: its `own` claim (LD24) or a slot in
 ## an allied stack (E16).
-func _reserve(id: String, into: String, geo: Dictionary, stack: RefCounted, own := false) -> void:
+func _reserve(
+	id: String,
+	into: String,
+	geo: DoorwayGeometry,
+	stack: RefCounted,
+	own := false,
+) -> void:
 	reservation.opening = id
 	reservation.into = into
 	reservation.geo = geo
@@ -321,7 +328,7 @@ func _leaves(stack: RefCounted, due: bool) -> bool:
 	var step := reservation.member.step
 	if (due
 			and step != "in"
-			and _walk_distance(reservation.geo["pos"]) > reserve_range * leave_factor):
+			and _walk_distance(reservation.geo.pos()) > reserve_range * leave_factor):
 		_withdraw("abort")
 		return true
 	if (not (stack.stacking() or stack.team.any(func(m): return m["step"] == "in"))
@@ -409,14 +416,14 @@ func _step_at(pos: Vector2) -> String:
 	var step := reservation.member.step
 	if step == "in":
 		return "in"
-	var door: Vector2 = reservation.geo["pos"]
-	var out: Vector2 = reservation.geo["out"]
+	var door := reservation.geo.pos()
+	var out := reservation.geo.out()
 	var outward := (pos - door).dot(out)
 	var lateral := absf((pos - door).dot(out.orthogonal()))
 	if (outward < -StackClaim.THROUGH_DEPTH
-			and lateral < float(reservation.geo["width"]) * 0.5 + StackClaim.THROUGH_DEPTH):
+			and lateral < reservation.geo.width() * 0.5 + StackClaim.THROUGH_DEPTH):
 		return "in"
-	if HouseRooms.in_funnel(outward, lateral, float(reservation.geo["width"]) * 0.5):
+	if HouseRooms.in_funnel(outward, lateral, reservation.geo.width() * 0.5):
 		return "going_in"
 	var spot: Vector2 = reservation.member.settle(_stack())["point"]
 	var d := pos.distance_to(spot)

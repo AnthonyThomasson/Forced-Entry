@@ -5,6 +5,7 @@ extends RefCounted
 ## same the NPCs build; `now()` is `view()["stacks"]`. It holds its squad (a node, so no reference
 ## cycle) for the world the stacks are laid on.
 
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const ClaimLedger := preload("res://scenes/ai/perception/stack/claim_ledger.gd")
 
@@ -52,22 +53,22 @@ func _stacks() -> Array:
 	var out: Array = []
 	for at: Dictionary in ledger.openings_stacking():
 		var g := _geometry(at["opening"], at["into"])
-		if g.is_empty():
+		if g == null:
 			continue
 		out.append({
 			"opening": at["opening"],
 			"into": at["into"],
-			"door": g["pos"],
+			"door": g.pos(),
 			"slots": ledger.stack(at["opening"], g).layout(),
 		})
 	return out
 
 
 ## The entry geometry of doorway `opening` into room `into`, on the world the squad is in: its
-## viewport's `World2D`, the one its members stand in ({} when none is known, or the squad is not in
-## the tree).
-func _geometry(opening: String, into: String) -> Dictionary:
+## viewport's `World2D`, the one its members stand in (null when none is known, or the squad is not
+## in the tree).
+func _geometry(opening: String, into: String) -> DoorwayGeometry:
 	if not squad.is_inside_tree():
-		return {}
+		return null
 	var world := squad.get_viewport().find_world_2d()
 	return entry.geometry(opening, into, NavWorld.map_in(world), TwinSpace.space_in(world))

@@ -136,12 +136,12 @@ func _keep_to_slot(entry: Entry, team: Array, delta: float) -> void:
 		world.character.movement.move_input = Vector2.ZERO
 	if _covers_rear(entry, team):
 		entry.sweep.look_toward(
-			spot + (state.geo["along"] as Vector2) * state.member.side * 300.0,
+			spot + state.geo.along() * state.member.side * 300.0,
 			delta,
 			3.0,
 		)
 	else:
-		entry.sweep.look_toward(state.geo["pos"], delta)
+		entry.sweep.look_toward(state.geo.pos(), delta)
 
 
 ## Hold in the slot, ready, instead of taking a turn at the door: a member that holds outside a
@@ -239,7 +239,7 @@ func _covers_rear(entry: Entry, team: Array) -> bool:
 ## and keeps holding once the room has been called clear. With nobody ahead and the room not cleared
 ## (they died or gave it up) it is not held back, and takes the lead.
 func _holds_outside(entry: Entry) -> bool:
-	if members_before(entry).size() < int(state.geo.get("capacity", 99)):
+	if members_before(entry).size() < state.geo.capacity():
 		return false
 	return _security_held_at >= 0.0 or not members_ahead(entry).is_empty()
 
@@ -374,6 +374,6 @@ func _waits_for_stun(entry: Entry, team: Array) -> bool:
 ## first time it is asked and kept (`pie.skipped`): the door the point opens on its way in does not
 ## bring the pie back for the other side's front man, who follows the point instead.
 func _skips_pie(entry: Entry) -> bool:
-	if not entry.pie.skipped and world.loco.leaves.shuts_view_at(state.geo["pos"]):
+	if not entry.pie.skipped and world.loco.leaves.shuts_view_at(state.geo.pos()):
 		entry.pie.skipped = true
 	return entry.pie.skipped

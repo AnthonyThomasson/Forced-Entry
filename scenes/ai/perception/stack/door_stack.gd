@@ -18,18 +18,18 @@ extends RefCounted
 ## it never changes the claims it was built from.
 
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
 
-## The doorway's geometry ({} when only the claims are asked about).
-var geometry := {}
+## The doorway's geometry (null when only the claims are asked about).
+var geometry: DoorwayGeometry
 ## The claims on the doorway, lowest slot first (shared with the ledger: never changed here).
 var team: Array = []
 ## The reads kept for a member (`_kept_read`): key -> `[me, read]`.
 var _kept := {}
 
 
-func _init(g := {}, claims: Array = []) -> void:
+func _init(g: DoorwayGeometry = null, claims: Array = []) -> void:
 	geometry = g
 	team = claims
 
@@ -117,7 +117,7 @@ func layout(me := {}) -> Array:
 			holder[int(m["slot"])] = m
 	var lead := int(me.get("want", 0))
 	if lead == 0:
-		lead = StackLayout.stack_side(geometry, members, geometry["pos"])
+		lead = StackLayout.stack_side(geometry, members, geometry.pos())
 	var out: Array = []
 	for n in range(1, top + 1):
 		var m: Dictionary = holder.get(n, {})
@@ -131,10 +131,7 @@ func layout(me := {}) -> Array:
 			"n": n, "point": at["point"], "holder": int(m.get("id", 0)), "held": not m.is_empty(),
 			"there": not m.is_empty() and StackClaim.in_slot(str(m.get("step", ""))),
 			"mine": not m.is_empty() and (bool(m.get("me", false)) or bool(m.get("human", false))),
-			"side": on if StackLayout.on_wall(
-				geometry,
-				n,
-			) else AgentEntry.side_of(geometry, at["point"]),
+			"side": on if StackLayout.on_wall(geometry, n) else geometry.side_of(at["point"]),
 			"row": int(at["row"]),
 		})
 	return out

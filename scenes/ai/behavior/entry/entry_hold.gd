@@ -83,13 +83,13 @@ func _hold_rear_or_done(entry: Entry, spare := false) -> void:
 	# A spot of its own: the slots take turns either side of the doorway, each pair a body's
 	# clearance further along the wall, counted from the point's side, the same for every member (a
 	# split stack's members stacked on either side, E19).
-	var door: Vector2 = state.geo["pos"]
+	var door: Vector2 = state.geo.pos()
 	var rank := maxi(state.member.slot - 1, 0)
 	var first := entry.claim.lead_side if entry.claim.lead_side != 0 else state.member.side
 	var on := first if rank % 2 == 0 else -first
-	rear_spot = world.loco.reachable(door - (state.geo["out"] as Vector2) * 30.0
-			+ (state.geo["along"] as Vector2) * on
-				* (float(state.geo["width"]) * 0.5 + 24.0
+	rear_spot = world.loco.reachable(door - state.geo.out() * 30.0
+			+ state.geo.along() * on
+				* (state.geo.width() * 0.5 + 24.0
 					+ Entry.SPOT_SPACING * floorf(rank / 2.0)))
 	entry.approach.set_phase("rear")
 	entry.radio.say(entry, "rear")
@@ -163,7 +163,7 @@ func tick_rear(entry: Entry, team: Array, delta: float) -> void:
 	else:
 		world.character.movement.move_input = Vector2.ZERO
 	entry.sweep.look_toward(
-		(state.geo["pos"] as Vector2) + (state.geo["out"] as Vector2) * 300.0,
+		state.geo.pos() + state.geo.out() * 300.0,
 		delta,
 		3.0,
 	)

@@ -10,6 +10,8 @@ extends RefCounted
 ## The entry geometry this part is one of, handed in at the call (never held: it holds the part).
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
+const StackGround := preload("res://scenes/ai/perception/stack_ground.gd")
 const AgentDoorViews := preload("res://scenes/ai/perception/agent_door_views.gd")
 ## How far (px) past the jamb the first slot of a file stands.
 const SLOT_JAMB := 18.0
@@ -60,11 +62,11 @@ var frames: Array = []
 ## Whether point `p` is ground a stack going in by `g` may walk on its way to a slot (E20): on the
 ## stack side of the doorway's wall, in the room the stack stands in (or out in the open), and with
 ## a body there clear of every other doorway's funnel (by `SLOT_BODY` past its jambs).
-func on_stack_side(entry: AgentEntry, g: Dictionary, p: Vector2) -> bool:
+func on_stack_side(entry: AgentEntry, g: DoorwayGeometry, p: Vector2) -> bool:
+	var ground := g.ground()
 	var c := {
-		"id": g["id"], "pos": g["pos"], "out": g["out"], "along": g["along"],
-		"half": float(g["width"]) * 0.5, "from": str(g.get("from", "")),
-		"from_rect": g.get("from_room", Rect2()),
+		"id": g.id(), "pos": g.pos(), "out": g.out(), "along": g.along(),
+		"half": g.width() * 0.5, "from": ground.from(), "from_rect": ground.from_room(),
 	}
 	return (_in_stack_side(entry, c, p)
 			and not _in_other_funnel(entry, c, p, AgentEntry.SLOT_BODY))
@@ -73,13 +75,13 @@ func on_stack_side(entry: AgentEntry, g: Dictionary, p: Vector2) -> bool:
 # --- Where a stack stands (E20 to E22) -----------------------------------------------------------
 
 
-## Lay out where a stack going in by `g` (built for `opening`) stands, the one rule every stack
-## reads (`StackLayout.slots`, `side_for`, `point`): E20, every slot in the room (or the outdoor
-## area) on the stack side of the doorway's wall, on the navmesh, reached from the stack side
-## without going through the doorway, out of every other doorway's view and funnel; E21, a side's
-## file runs along the wall to the room's corner, the other side next, then a second file a step
-## out; E22, a slot on solid furniture is skipped (the navmesh is carved round the piece). Sets
-## `kind` and its layout on `g`:
+## Lay out where a stack going in by `rec` (the record `AgentEntry._build` is gathering, built for
+## `opening`) stands, the one rule every stack reads (`StackLayout.slots`, `side_for`, `point`):
+## E20, every slot in the room (or the outdoor area) on the stack side of the doorway's wall, on the
+## navmesh, reached from the stack side without going through the doorway, out of every other
+## doorway's view and funnel; E21, a side's file runs along the wall to the room's corner, the other
+## side next, then a second file a step out; E22, a slot on solid furniture is skipped (the navmesh
+## is carved round the piece). Sets `kind` and its layout on `rec`:
 ## - `wall` (a spot against the wall beside the door out of every other doorway's view,
 ##   `_has_wall_spot`): `files` { 1: [..], -1: [..] }, each side's file nearest the door first
 ##   (`{ point, row }`, row 1 against the wall, then row 2 a step out): the most bodies the wall
@@ -95,27 +97,27 @@ func on_stack_side(entry: AgentEntry, g: Dictionary, p: Vector2) -> bool:
 ## door's wall (INF outside).
 func lay(
 	entry: AgentEntry,
-	g: Dictionary,
+	rec: Dictionary,
 	opening: Dictionary,
 	map: RID,
 	space: PhysicsDirectSpaceState3D,
 ) -> void:
-	var from := _other_room(opening, str(g["into"]))
-	var c := _stack_context(entry, g, from, map, space)
+	var from := _other_room(opening, str(rec["into"]))
+	var c := _stack_context(entry, rec, from, map, space)
 	var dead_end := from != "" and entry.room_doorways(from).size() <= 1
 	var bands := { 1: _band(entry, c, 1, WALL_GRID), -1: _band(entry, c, -1, WALL_GRID) }
-	g["wall_n"] = 0
-	g["from"] = from
+	rec["wall_n"] = 0
+	rec["from"] = from
 	# The room the stack stands in (a zero rect: the open, outside the house).
-	g["from_room"] = c["from_rect"]
-	g["from_depth"] = (INF if (c["from_rect"] as Rect2).size == Vector2.ZERO
-			else HouseRooms.wall_length(c["from_rect"], g["pos"], g["out"]))
+	rec["from_room"] = c["from_rect"]
+	rec["from_depth"] = (INF if (c["from_rect"] as Rect2).size == Vector2.ZERO
+			else HouseRooms.wall_length(c["from_rect"], rec["pos"], rec["out"]))
 	if _has_wall_spot(entry, c, false):
-		_lay_wall(entry, g, c, bands, from == "" or dead_end)
+		_lay_wall(entry, rec, c, bands, from == "" or dead_end)
 	elif _has_wall_spot(entry, c, true):
-		_lay_views(entry, g, c, bands, from == "" or dead_end)
+		_lay_views(entry, rec, c, bands, from == "" or dead_end)
 	else:
-		_lay_open(g, c, dead_end)
+		_lay_open(rec, c, dead_end)
 
 
 ## The key of the room doorway `opening` joins other than `key` (the last such it lists), or "" for
@@ -128,38 +130,38 @@ func _other_room(opening: Dictionary, key: String) -> String:
 	return other
 
 
-## What laying the stack of entry `g` reads (`lay`), the stack standing in room `from` (""
+## What laying the stack of entry `rec` reads (`lay`), the stack standing in room `from` (""
 ## for outside): `{ id, pos, out, along, half, from, from_rect, map, space, start, reach }`, `start`
 ## the navmesh point `SLOT_REACH_OUT` out from the wall plane its slots are reached from, `reach`
 ## the cache of `_reached`, `entry` the entry geometry, for the call (`_slot_ok`, `_overflow` and
 ## `_open_floor` read it there).
 func _stack_context(
 	entry: AgentEntry,
-	g: Dictionary,
+	rec: Dictionary,
 	from: String,
 	map: RID,
 	space: PhysicsDirectSpaceState3D,
 ) -> Dictionary:
 	return {
-		"id": g["id"], "pos": g["pos"], "out": g["out"], "along": g["along"],
-		"half": float(g["width"]) * 0.5, "from": from, "from_rect": entry.views.room_rect(from),
+		"id": rec["id"], "pos": rec["pos"], "out": rec["out"], "along": rec["along"],
+		"half": float(rec["width"]) * 0.5, "from": from, "from_rect": entry.views.room_rect(from),
 		"map": map, "space": space,
 		"start": NavBuilder.snap(
 			map,
-			(g["pos"] as Vector2) + (g["out"] as Vector2) * SLOT_REACH_OUT,
+			(rec["pos"] as Vector2) + (rec["out"] as Vector2) * SLOT_REACH_OUT,
 		),
 		"reach": {},
 		"entry": entry,
 	}
 
 
-## Lay a `wall` stack on `g` (`lay`) from its wall bands `bands` (`_band`, per side): each
+## Lay a `wall` stack on `rec` (`lay`) from its wall bands `bands` (`_band`, per side): each
 ## side's file the most bodies its spots out of every other doorway's view hold (`_pack`), on the
 ## finer grid when that is short of a full stack, then the overflow (`_overflow`, `capped` for none
 ## past the open floor).
 func _lay_wall(
 	entry: AgentEntry,
-	g: Dictionary,
+	rec: Dictionary,
 	c: Dictionary,
 	bands: Dictionary,
 	capped: bool,
@@ -177,27 +179,27 @@ func _lay_wall(
 	for s in [1, -1]:
 		row1[s] = (files[s] as Array).filter(func(f): return f["row"] == 1).size()
 		laid.append_array((files[s] as Array).map(func(f): return f["point"]))
-	g["kind"] = "wall"
-	g["files"] = files
-	g["row1"] = row1
-	g["slots"] = {
+	rec["kind"] = "wall"
+	rec["files"] = files
+	rec["row1"] = row1
+	rec["slots"] = {
 		1: files[1].map(func(f): return f["point"]),
 		-1: files[-1].map(func(f): return f["point"]),
 	}
-	g["wall_n"] = mini(AgentEntry.MAX_SLOTS, laid.size())
+	rec["wall_n"] = mini(AgentEntry.MAX_SLOTS, laid.size())
 	if row1[1] != row1[-1]:
-		g["side"] = 1 if row1[1] > row1[-1] else -1
+		rec["side"] = 1 if row1[1] > row1[-1] else -1
 	# A short wall's overflow: the same room's open floor, then the tail; none outdoors or from a
 	# room with no other doorway.
-	_overflow(g, c, laid, capped, true)
+	_overflow(rec, c, laid, capped, true)
 
 
-## Lay a `views` stack on `g` (`lay`) from its wall bands `bands`: the layouts of the spots
+## Lay a `views` stack on `rec` (`lay`) from its wall bands `bands`: the layouts of the spots
 ## seen from the fewest other doorways (`_views_lays`, on the finer grid when short of a full
-## stack), the slots of a full stack from the side `g` stacks on, then the overflow past them.
+## stack), the slots of a full stack from the side `rec` stacks on, then the overflow past them.
 func _lay_views(
 	entry: AgentEntry,
-	g: Dictionary,
+	rec: Dictionary,
 	c: Dictionary,
 	bands: Dictionary,
 	capped: bool,
@@ -212,21 +214,17 @@ func _lay_views(
 				-1: _band(entry, c, -1, AgentEntry.SLOT_STEP),
 			},
 		)
-	g["kind"] = "views"
-	g["views_lays"] = lays
-	var layout := AgentEntry.views_layout(
-		g,
-		AgentEntry.MAX_SLOTS,
-		int(g["side"]) if int(g["side"]) != 0 else 1,
-	)
-	g["slots"] = {
+	rec["kind"] = "views"
+	rec["views_lays"] = lays
+	var layout := StackGround.pick_layout(lays, AgentEntry.MAX_SLOTS, int(rec["side"]))
+	rec["slots"] = {
 		1: layout.filter(func(x): return x["side"] == 1).map(func(x): return x["point"]),
 		-1: layout.filter(func(x): return x["side"] == -1).map(func(x): return x["point"]),
 	}
-	g["wall_n"] = layout.size()
+	rec["wall_n"] = layout.size()
 	# Past what the fewest-seen spots hold, the same chain as a short wall's (rule 6).
 	_overflow(
-		g,
+		rec,
 		c,
 		(lays[1][AgentEntry.MAX_SLOTS - 1] as Array).map(func(x): return x["point"]),
 		capped,
@@ -234,20 +232,21 @@ func _lay_views(
 	)
 
 
-## Lay an `open_floor` stack on `g` (`lay`), a `dead_end` one when `dead_end`: no wall slots,
+## Lay an `open_floor` stack on `rec` (`lay`), a `dead_end` one when `dead_end`: no wall slots,
 ## its slots the overflow's (`seq`), each on the side of the door it lies on.
-func _lay_open(g: Dictionary, c: Dictionary, dead_end: bool) -> void:
-	g["kind"] = "dead_end" if dead_end else "open_floor"
-	_overflow(g, c, [], dead_end, false)
-	var seq: Array = g["seq"]
+func _lay_open(rec: Dictionary, c: Dictionary, dead_end: bool) -> void:
+	rec["kind"] = "dead_end" if dead_end else "open_floor"
+	_overflow(rec, c, [], dead_end, false)
+	var seq: Array = rec["seq"]
 	var point_of := func(x): return x["point"]
-	g["slots"] = {
-		1: seq.filter(func(x): return AgentEntry.side_of(g, x["point"]) == 1).map(point_of),
-		-1: seq.filter(func(x): return AgentEntry.side_of(g, x["point"]) == -1).map(point_of),
+	var side_of := func(x): return DoorwayGeometry.side_from(rec["pos"], rec["along"], x["point"])
+	rec["slots"] = {
+		1: seq.filter(func(x): return side_of.call(x) == 1).map(point_of),
+		-1: seq.filter(func(x): return side_of.call(x) == -1).map(point_of),
 	}
 
 
-## Where the members of a stack going in by `g` stand past the `wall_n` the wall holds (`laid`,
+## Where the members of a stack going in by `rec` stand past the `wall_n` the wall holds (`laid`,
 ## their points; rule 6, E20's fallback): `seq`, slots on the stack side's open floor (off the
 ## door's axis and out of its funnel, `stack_spacing` from the wall's slots), then the tail's
 ## (`tail_from` on: the members the room cannot hold, holding in the room they came by at its
@@ -257,20 +256,20 @@ func _lay_open(g: Dictionary, c: Dictionary, dead_end: bool) -> void:
 ## overflow, and that of a `views` way in past the spots it holds (`strict`), keeps off its wall
 ## band and out of every other doorway's view too, and takes the most its open floor holds before
 ## the tail.
-func _overflow(g: Dictionary, c: Dictionary, laid: Array, capped: bool, strict: bool) -> void:
+func _overflow(rec: Dictionary, c: Dictionary, laid: Array, capped: bool, strict: bool) -> void:
 	var entry: AgentEntry = c["entry"]
-	var wanted := AgentEntry.MAX_SLOTS - int(g["wall_n"])
+	var wanted := AgentEntry.MAX_SLOTS - int(rec["wall_n"])
 	var open_slots: Array = (_open_floor(c, capped or strict, laid, wanted, strict)
 			if wanted > 0
 			else [])
 	var seq: Array = open_slots.map(func(p): return { "point": p, "row": 1 })
-	g["tail_from"] = int(g["wall_n"]) + seq.size() + 1
+	rec["tail_from"] = int(rec["wall_n"]) + seq.size() + 1
 	if not capped and wanted > open_slots.size():
 		seq.append_array(_tail_spots(entry, c, laid + open_slots).map(
 			func(p): return { "point": p, "row": 1 },
 		))
-	g["seq"] = seq
-	g["capped"] = capped
+	rec["seq"] = seq
+	rec["capped"] = capped
 
 
 ## Whether the wall beside the door of `c` has a spot against it (a body's standoff from it, give or

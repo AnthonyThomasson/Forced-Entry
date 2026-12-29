@@ -92,7 +92,7 @@ func _premises(t: TestContext, tally: Array) -> void:
 ## `bad`; `tally` counts the entries checked, those with claims on their doorway and those with a
 ## mode set, a hold, a held read true and an order claim (each tallied apart).
 func _check(entry: RefCounted, bad: Array[String], tally: Array) -> void:
-	if entry.state.phase in ["", "done"] or entry.state.geo.is_empty():
+	if entry.state.phase in ["", "done"] or entry.state.geo == null:
 		return
 	tally[0] += 1
 	var me: Dictionary = entry.claim.me(entry)

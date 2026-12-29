@@ -13,6 +13,7 @@ extends RefCounted
 
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 const DoorStack := preload("res://scenes/ai/perception/stack/door_stack.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 
 ## The side whose claims it hears.
 var faction: StringName = &""
@@ -103,17 +104,15 @@ func claims(opening: String) -> Array:
 	return out
 
 
-## The stack at the doorway of geometry `g` (agent_entry.gd `geometry`; {} for the claims alone, on
-## doorway `opening`): a `DoorStack` of its claims, built at most once a frame (or again once a
+## The stack at the doorway of geometry `g` (agent_entry.gd `geometry`; null for the claims alone,
+## on doorway `opening`): a `DoorStack` of its claims, built at most once a frame (or again once a
 ## claim is heard).
-func stack(opening: String, g := {}) -> RefCounted:
+func stack(opening: String, g: DoorwayGeometry = null) -> RefCounted:
 	var team := claims(opening)
-	var into: String = str(g.get("into", ""))
+	var into := g.into() if g != null else ""
 	var of_opening: Dictionary = _stacks.get(opening, {})
 	var held: RefCounted = of_opening.get(into)
-	if (held != null
-			and is_same(held.team, team)
-			and (is_same(held.geometry, g) or (g.is_empty() and held.geometry.is_empty()))):
+	if held != null and is_same(held.team, team) and held.geometry == g:
 		return held
 	held = DoorStack.new(g, team)
 	of_opening[into] = held

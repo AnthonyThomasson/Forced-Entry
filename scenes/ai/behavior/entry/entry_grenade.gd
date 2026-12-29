@@ -328,13 +328,13 @@ func _plan_bang(entry: Entry) -> Plan:
 ## step out in front of the door (`BANG_STEP_OUT` from the wall, `BANG_STEP_ALONG` of its width
 ## along it, toward the stack's side first).
 func _bang_spots() -> Array:
-	var door: Vector2 = state.geo["pos"]
-	var out: Vector2 = state.geo["out"]
-	var along: Vector2 = state.geo["along"]
+	var door: Vector2 = state.geo.pos()
+	var out: Vector2 = state.geo.out()
+	var along: Vector2 = state.geo.along()
 	var spots: Array = [state.member.point]
 	for share: float in BANG_STEP_ALONG:
 		spots.append(world.loco.reachable(door + out * BANG_STEP_OUT
-				+ along * state.member.side * float(state.geo["width"]) * share))
+				+ along * state.member.side * state.geo.width() * share))
 	return spots
 
 
@@ -350,9 +350,9 @@ func _bang_target_ok(target: Vector2, grenade_kind: StringName, slots: Array) ->
 ## Take the bang's plan: thrown from `spot` at `target`, walked to out from the slot first (clear
 ## of the member ahead of it), then along.
 func _take_bang(spot: Vector2, target: Vector2) -> void:
-	var door: Vector2 = state.geo["pos"]
-	var out: Vector2 = state.geo["out"]
-	var along: Vector2 = state.geo["along"]
+	var door: Vector2 = state.geo.pos()
+	var out: Vector2 = state.geo.out()
+	var along: Vector2 = state.geo.along()
 	_bang_target = target
 	_bang_route = [
 		world.loco.reachable(door + out * maxf(BANG_STEP_OUT, (spot - door).dot(out))
@@ -453,7 +453,7 @@ func _bang_back(entry: Entry, delta: float) -> void:
 		world.loco.move_to(spot, StackClaim.SLOT_REACH)
 	else:
 		world.character.movement.move_input = Vector2.ZERO
-	entry.sweep.look_toward(state.member.point + (state.geo["out"] as Vector2) * 300.0, delta, 3.0)
+	entry.sweep.look_toward(state.member.point + state.geo.out() * 300.0, delta, 3.0)
 
 
 ## Whether a burst in the room being entered ends a wait: the perception notes every burst
@@ -467,7 +467,7 @@ func note_burst() -> void:
 	if (state.secure
 			or burst.is_empty()
 			or int(burst["frame"]) <= _burst_seen
-			or not (state.geo.get("room", Rect2()) as Rect2).has_point(burst["position"])):
+			or not state.geo.room().has_point(burst["position"])):
 		return
 	if not burst.get("team", false):
 		return
@@ -491,7 +491,7 @@ func note_burst_before() -> void:
 	_burst_seen = int(burst["frame"])
 	if (state.secure
 			or not burst.get("team", false)
-			or not (state.geo.get("room", Rect2()) as Rect2).has_point(burst["position"])):
+			or not state.geo.room().has_point(burst["position"])):
 		return
 	var age := (float(GameClock.frame() - int(burst["frame"]))
 			/ float(Engine.physics_ticks_per_second))

@@ -34,13 +34,13 @@ static func posts_of(t: TestContext) -> Dictionary:
 		for k in o.get("rooms", []):
 			ways.append(entry.geometry(String(HouseRooms.opening_id(o)), String(k), map, space))
 	var out := {}
-	for g: Dictionary in ways:
+	for g: RefCounted in ways:
 		for count in range(1, MAX_COUNT + 1):
 			for nth in count:
 				var at: Dictionary = entry.posts.ambush_spot(
 					entry, g, Vector2i(nth, count), map, space,
 				)
-				out["%s>%s#%d/%d" % [g["id"], g["into"], nth, count]] = (
+				out["%s>%s#%d/%d" % [g.id(), g.into(), nth, count]] = (
 					[]
 					if at.is_empty()
 					else [(at["spot"] as Vector2).x, (at["spot"] as Vector2).y, at["seen"]]

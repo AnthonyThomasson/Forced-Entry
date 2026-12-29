@@ -7,6 +7,7 @@ extends RefCounted
 ## already takes (`f["entry"]`, set by `_ambush_ranking`), which dies with the call. The two public
 ## calls take the member's place in its order as one `Vector2i` (x which post, y of how many).
 
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 ## The entry geometry this part is one of, handed in at the call (never held: it holds the part).
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
@@ -297,25 +298,25 @@ static func _low_cover(
 ## hidden wherever within `AMBUSH_SLACK` of the post the ambusher stops. Members alternate sides of
 ## the axis (member `nth`: the side with more wall first), and two on one side stand
 ## `AMBUSH_SPACING` apart. `{ spot, door_pos, seen }`: `door_pos` is the doorway's centre, where its
-## gun goes, `seen` how many of those slots and pie steps see the post (0: hidden). {} for an empty
+## gun goes, `seen` how many of those slots and pie steps see the post (0: hidden). {} for a null
 ## `g` (a doorway or room it does not know), or no post.
 func ambush_spot(
 	entry: AgentEntry,
-	g: Dictionary,
+	g: DoorwayGeometry,
 	place: Vector2i,
 	map: RID,
 	space: PhysicsDirectSpaceState3D,
 ) -> Dictionary:
 	var nth := place.x
 	var count := place.y
-	if g.is_empty():
+	if g == null:
 		return {}
 	var bodies := _bodies()
 	var ranking := _ambush_ranking(entry, g, map, space, bodies)
 	var posts: Array = ranking["posts"]
 	if posts.is_empty():
 		return {}
-	var first := _first_side(g["room"], g["pos"], g["along"])
+	var first := _first_side(g.room(), g.pos(), g.along())
 	var taken: Array = []
 	var pick := {}
 	for k in mini(nth, maxi(count - 1, 0)) + 1:
@@ -328,7 +329,7 @@ func ambush_spot(
 		if pick.is_empty():
 			return {}
 		taken.append(pick["spot"])
-	return { "spot": pick["spot"], "door_pos": g["pos"], "seen": pick["seen"] }
+	return { "spot": pick["spot"], "door_pos": g.pos(), "seen": pick["seen"] }
 
 
 ## Of the ambush posts `open` (of `ranking`, `_ambush_ranking`), the best for a member on side
@@ -384,7 +385,7 @@ func _expose(ranking: Dictionary, c: Dictionary, space: PhysicsDirectSpaceState3
 ## entry's grenades land (`_bang_landings`), the lines of sight passed through `bodies` (`_bodies`).
 func _ambush_ranking(
 	entry: AgentEntry,
-	g: Dictionary,
+	g: DoorwayGeometry,
 	map: RID,
 	space: PhysicsDirectSpaceState3D,
 	bodies: Array,
@@ -396,7 +397,7 @@ func _ambush_ranking(
 
 
 ## `ambush_begin` for a build's piece, the characters' bodies read as `ambush_spot` reads them.
-func ambush_start(entry: AgentEntry, g: Dictionary, map: RID) -> Dictionary:
+func ambush_start(entry: AgentEntry, g: DoorwayGeometry, map: RID) -> Dictionary:
 	return ambush_begin(entry, g, map, _bodies())
 
 
@@ -405,10 +406,10 @@ func ambush_start(entry: AgentEntry, g: Dictionary, map: RID) -> Dictionary:
 ## the candidate offsets a chunk at a time and ends with `ranking` in it. The same ranking whatever
 ## the chunk, and kept (as `_ambush_ranking` keeps it) when the last chunk is done.
 func ambush_begin(
-	entry: AgentEntry, g: Dictionary, map: RID, bodies: Array = []
+	entry: AgentEntry, g: DoorwayGeometry, map: RID, bodies: Array = []
 ) -> Dictionary:
-	var room_key := String(g["into"])
-	var key := "%s>%s" % [g["id"], room_key]
+	var room_key := g.into()
+	var key := "%s>%s" % [g.id(), room_key]
 	if cache.has(key):
 		return { "ranking": cache[key] }
 	# Only an NPC's ranking (its body known: every body under its world root looked through) is
@@ -419,12 +420,12 @@ func ambush_begin(
 		cache[key] = EntryLayouts.per_map(_shared, map)[shared_key]
 		return { "ranking": cache[key] }
 	var f := {
-		"id": g["id"],
-		"pos": g["pos"],
-		"width": float(g["width"]),
-		"into": -(g["out"] as Vector2),
-		"along": g["along"],
-		"room": g["room"],
+		"id": g.id(),
+		"pos": g.pos(),
+		"width": g.width(),
+		"into": -g.out(),
+		"along": g.along(),
+		"room": g.room(),
 		"doors": entry.room_doorways(room_key),
 		"entry": entry,
 		"bodies": bodies,
@@ -502,7 +503,7 @@ func _ambush_post(
 ## grenade, `AgentThrow.reach_of`): kind -> `{ landings, radius, reach }`, `radius` its danger
 ## radius and `reach` how near furniture must be to shield a body from it (a stun's flash), from the
 ## grenade's own numbers (`GrenadeConfig.stats_of`).
-func _bang_landings(g: Dictionary) -> Dictionary:
+func _bang_landings(g: DoorwayGeometry) -> Dictionary:
 	var thrower := AgentThrow.new()
 	var out := {}
 	for kind: StringName in BANG_KINDS:
@@ -571,11 +572,11 @@ func _bodies() -> Array:
 
 ## Who could see an ambush post of entry geometry `g` from outside: its `lookouts`, then each side's
 ## slots and pie steps (side 1 first).
-func _observers_of(g: Dictionary) -> Array:
-	var observers: Array = (g["lookouts"] as Array).duplicate()
+func _observers_of(g: DoorwayGeometry) -> Array:
+	var observers: Array = g.lookouts().duplicate()
 	for side in [1, -1]:
-		observers.append_array(g["slots"][side])
-		observers.append_array(g["pie"][side])
+		observers.append_array(g.ground().slots()[side])
+		observers.append_array(g.pie()[side])
 	return observers
 
 

@@ -3,6 +3,12 @@ extends RefCounted
 ## houses to a capture (`ai/entry/doorway_geometry_capture`; not a test itself): `const
 ## DoorwayCapture := preload("res://tests/_ai/doorway_capture_probe.gd")`.
 ##
+## The capture was taken when a geometry was a dictionary: it also holds `wall` (the room's wall
+## either side of the door) and `spacing` (the slot spacing), which no code reads and the typed
+## geometry does not have. `ways_of` leaves them out of what it reads and `check_house` out of the
+## captured ways (`DROPPED`); the JSON is as captured. What `wall` decided, the ground's `side`, is
+## still compared.
+##
 ## `ways_of` is the ONE ADAPTER to the code that lays doorways: everything the capture holds is read
 ## through it, so a change of the owner or of the types changes only that function and never the
 ## capture. It reads the published entry geometry (`agent_entry.gd`, loaded by path, as
@@ -18,13 +24,24 @@ const TOLERANCE := 0.01
 const ROUNDING := 0.001
 ## How many differences a failed check names.
 const NAMED := 8
+## The captured fields the typed geometry does not have.
+const DROPPED := ["wall", "spacing"]
+## The geometry's reads and its ground's, each under the name the capture holds it by.
+const FIELDS := [
+	"id", "into", "pos", "width", "out", "along", "room", "depth", "capacity", "corners", "pie",
+	"lookouts",
+]
+const GROUND_FIELDS := ["kind", "files", "row1", "slots", "side"]
+## The ground's reads only a ground laid on a baked map has.
+const LAID_FIELDS := ["wall_n", "seq", "tail_from", "capped", "from", "from_room", "from_depth"]
 
 # --- The adapter ----------------------------------------------------------------------------------
 
 
 ## Every way into a room through every doorway of a house: "<opening id>><room key>" ->
 ## `{ <geometry field>: value, ..., view }`, each field under the name the capture holds it by and
-## only those the way has, `view` the polygon seen out of the doorway from inside that room.
+## only those the way has (`LAID_FIELDS` for a laid one, `views_lays` for a `views` one), `view` the
+## polygon seen out of the doorway from inside that room.
 static func ways_of(
 	openings: Array,
 	rooms: Array,
@@ -39,9 +56,25 @@ static func ways_of(
 		for k in o.get("rooms", []):
 			var id := String(HouseRooms.opening_id(o))
 			var into := String(k)
-			var way: Dictionary = (entry.geometry(id, into, map, space) as Dictionary).duplicate()
+			var way := _fields_of(entry.geometry(id, into, map, space))
 			way["view"] = entry.views.door_view(id, into, map, space)
 			out["%s>%s" % [id, into]] = way
+	return out
+
+
+## What geometry `g` and its ground say, by name.
+static func _fields_of(g: RefCounted) -> Dictionary:
+	var out := {}
+	for field: String in FIELDS:
+		out[field] = g.call(field)
+	var ground: RefCounted = g.call(&"ground")
+	for field: String in GROUND_FIELDS:
+		out[field] = ground.call(field)
+	if ground.call(&"laid"):
+		for field: String in LAID_FIELDS:
+			out[field] = ground.call(field)
+	if ground.call(&"kind") == "views":
+		out["views_lays"] = ground.call(&"views_lays")
 	return out
 
 
@@ -123,6 +156,10 @@ static func check_house(
 	expected: Dictionary,
 ) -> void:
 	var got: Dictionary = plain(ways)
+	expected = expected.duplicate(true)
+	for way: Dictionary in expected.values():
+		for field: String in DROPPED:
+			way.erase(field)
 	var keys := got.keys()
 	keys.sort()
 	var want_keys := expected.keys()

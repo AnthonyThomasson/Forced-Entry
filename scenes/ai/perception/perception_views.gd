@@ -9,6 +9,7 @@ extends RefCounted
 ## sibling parts.
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 ## The longest (game ms, `GameClock`) a decision waits for the avoid map its routes are measured on
@@ -149,9 +150,8 @@ func _stack_room() -> String:
 	var opening := held.opening()
 	for m in perception.entry.stack(opening).team:
 		if m["order_id"] == held.id() and StackClaim.in_slot(m["step"]):
-			_held_room = str(
-				perception.entry.geometry(opening, held.into()).get("from", "")
-			)
+			var way: DoorwayGeometry = perception.entry.geometry(opening, held.into())
+			_held_room = way.ground().from() if way != null else ""
 			break
 	return _held_room
 

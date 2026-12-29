@@ -4,8 +4,8 @@ extends RefCounted
 ## investigate, which room to search or explore and which furniture to use. Options are places and
 ## things, never verbs; each carries the facts that tell it from its siblings. A pure read of the
 ## event memory, the tactics geometry, the shared vocabulary and the decision's context it is handed
-## (`decision_context.gd`). `agent_snapshot.gd` calls it.
-## The grenade throws are `snapshot_throws.gd`'s and the leader's order `snapshot_orders.gd`'s.
+## (`decision_context.gd`). `agent_snapshot.gd` calls it. The grenade throws are
+## `snapshot_throws.gd`'s and the leader's order `snapshot_orders.gd`'s.
 
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
@@ -719,8 +719,8 @@ func _entry_pick(
 		if _memory.age_of(&"cleared_room", "key", into) <= _v.tuning.memory.search_ttl:
 			return {}  # Cleared lately: nothing to clear.
 		status = "unsearched"
-	var g: Dictionary = _entry.geometry(e["id"], into, ctx.map, ctx.space)
-	if g.is_empty():
+	var g: RefCounted = _entry.geometry(e["id"], into, ctx.map, ctx.space)
+	if g == null:
 		return {}
 	# The slot and side its entry's `begin` would take, claiming now from where it stands, by a
 	# stack member of its own (`StackMember.claim`), the side asked for its own from there.

@@ -10,6 +10,7 @@ extends UnitSuite
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 const DoorStack := preload("res://scenes/ai/perception/stack/door_stack.gd")
 const StackRadio := preload("res://tests/_ai/stack_radio_probe.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 ## The frame the same-frame claims below are made on.
 const FRAME := 100
 ## The frame the held stack order "7" below was issued on.
@@ -573,15 +574,15 @@ func _assert_modes(cases: Dictionary) -> void:
 
 
 ## The probe's plain doorway (`StackRadio.door`).
-func _door() -> Dictionary:
+func _door() -> DoorwayGeometry:
 	return StackRadio.door()
 
 
 ## `_door()` as a dead end holding three: its wall's first two slots and one on its open floor.
-func _dead_end() -> Dictionary:
-	return _door().merged({
+func _dead_end() -> DoorwayGeometry:
+	return StackRadio.door({
 		"capped": true, "wall_n": 2, "seq": [{ "point": Vector2(0, 120), "row": 1 }],
-	}, true)
+	})
 
 
 ## Whether `claims` on `_door()` say the held stack under order "7", issued on `ORDER_FRAME`, going
