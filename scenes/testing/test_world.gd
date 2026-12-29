@@ -47,7 +47,7 @@ var openings: Array:
 var squads: Dictionary:
 	get:
 		return match_handle.squads if match_handle != null else {}
-## The human leader's stack radio (`MatchBuilder.bind_player`) with those squads, or null.
+## The human leader's stack radio (`Squads.build`) with those squads, or null.
 var player_stack: Node:
 	get:
 		return match_handle.player_stack if match_handle != null else null
@@ -106,7 +106,7 @@ func build(setup: TestSetup) -> void:
 	# The civilian actors are set walking as a match's are, their walks drawn from the world's seed.
 	var civilians := actors.values().filter(
 		func(actor: Node) -> bool:
-			return actor != null and actor.get("faction") == MatchBuilder.CIVILIAN_FACTION,
+			return actor != null and actor.get("faction") == Factions.CIVILIAN,
 	)
 	MatchCivilians.populate(match_handle, 0, int(world.get("seed", 0)), civilians)
 	if setup.match_spec is Dictionary:
@@ -189,21 +189,16 @@ func _build_squads(setup: TestSetup) -> void:
 		else:
 			human = MatchHuman.new()
 			human.node = node
-			var defending: bool = node.get("faction") == MatchBuilder.DEFENDER_FACTION
-			human.side = &"defender" if defending else &"invader"
 			human.lead = true
-	var spec := SquadsSpec.new()
-	spec.members = members
-	spec.openings = openings
-	spec.rooms = rooms
-	spec.human = human
-	spec.claim_ttl = float(
-		(setup.squads_spec as Dictionary).get("claim_ttl", MatchBuilder.CLAIM_TTL_OF_NPCS),
+	var claim_ttl := float(
+		(setup.squads_spec as Dictionary).get("claim_ttl", Squads.CLAIM_TTL_OF_NPCS),
 	)
 	MatchBuilder.squads_over(
 		match_handle,
-		spec,
+		members,
+		human,
 		bool(_overlay_flags.get(OVERLAY_REGISTRY.LEADERS, false)),
+		claim_ttl,
 	)
 
 

@@ -5,13 +5,9 @@ extends RefCounted
 ## agent's memory as `&"hostile"` events (`{ id, reason }`), so hostility persists and decays like
 ## any other knowledge. The same rules serve every NPC: a defender is "hostile on trespass + on
 ## attack", an invader "hostile on sight". Allies (same faction, or a listed one) are never hostile,
-## and nor is a civilian (`CIVILIAN_FACTION`), whatever it does.
+## and nor is a civilian (`Factions.CIVILIAN`), whatever it does.
 ## The perception sets the four rules from the NPC's tuning (`tuning.hostility`: `on_sight`,
 ## `on_trespass`, `on_attack`, `ttl`).
-
-## The civilians' faction, the one declaration of it (their scene's tag; Main reads it as
-## `MatchBuilder.CIVILIAN_FACTION`).
-const CIVILIAN_FACTION := &"civilian"
 
 ## Every non-allied character seen is hostile.
 var on_sight: bool
@@ -61,12 +57,12 @@ func is_ally(f: StringName) -> bool:
 
 ## Whether `f` is the civilians' faction: never hostile, on no side.
 func is_civilian(f: StringName) -> bool:
-	return f == CIVILIAN_FACTION
+	return f == Factions.CIVILIAN
 
 
 ## Whether character `body` is a civilian, by its faction.
 static func is_civilian_body(body: Object) -> bool:
-	return body != null and body.get("faction") == CIVILIAN_FACTION
+	return body != null and body.get("faction") == Factions.CIVILIAN
 
 
 ## Whether character `id` is currently remembered as hostile.

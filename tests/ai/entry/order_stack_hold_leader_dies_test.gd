@@ -7,7 +7,7 @@ extends GameTest
 ## human, to stack on the Terrace house's back door from its north side. They form and hold; 5 s
 ## later the leader is killed (`take_damage`), the squad passes the lead on, and the stack goes in
 ## on its own, with no go from anyone.
-## The squad is built and bound the way Main builds it (`s.squads`, `MatchBuilder.build_squads`).
+## The squad is built and bound the way Main builds it (`s.squads`, `Squads.build`).
 ## Scripted Von, down: the members' own decisions hold steady, so what they do is the order's alone.
 
 const Entry := preload("res://tests/_ai/entry_probe.gd")

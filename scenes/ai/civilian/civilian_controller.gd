@@ -1,3 +1,4 @@
+class_name CivilianController
 extends Node
 ## AI domain: a civilian's controller (interface 7), the second sanctioned AI controller beside the
 ## GoalController: no brain, and not in the group `npc_controllers`, so nothing that reads an NPC's

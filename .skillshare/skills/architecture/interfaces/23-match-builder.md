@@ -8,7 +8,7 @@
       does not name), `human` (`{ node, side, lead, at }`: the human's character, `&"defender"` / `&"invader"`, whether it leads its side's
       squad, an optional start; `{}` none), `civilians` (`CIVILIANS_BY_WORLD`, -1: 100 in a district, else none; a count: that many), `wait_nav` (true), `spawn_clearance` (20), `invader_margin` (80), `front_step` (px out of the front door, along its way out, an invading human with no `at` starts; 0: where it stands; a human defender ignores it. Main: `run.entrance_distance`), `overlays` (`{ show_<x>:
       bool }` by `OverlayRegistry` flag; a flag not named starts off). Side loadouts: `INVADER_LOADOUT` (a stun, a frag, helmet, shirt, plate
-      carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Factions: `DEFENDER_FACTION` (`household`), `INVADER_FACTION` (`invader`), `CIVILIAN_FACTION` (AI's `AgentHostility.CIVILIAN_FACTION`: no side, never hostile).
+      carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Faction ids: `Factions` (11). The NPC and civilian scenes: AI's `NpcScenes` (7).
     - **The handle**, a typed `MatchHandle` (read by field, never by string key), 15 fields: `world`; `house` (where the match is
       fought) with its `rooms` and `openings`; `district` (null for a lone house); `site_rooms` (the site's every room); `nav` (9);
       `twins` (29); `combatants` (spawn order, the human last); `civilians` (never in `combatants`, armed or squads); `squads` (faction
@@ -28,28 +28,22 @@
         its side (faction, start, drawn just above the site); civilians
         (`MatchCivilians.populate`); the combatants armed, styled and ranked (`arm`); `squads_over`; every overlay but the holes (the
         stage's) started through `set_overlay` (scope `all`) by the spec's `overlays`; the human watched (`PlayerView.watch`, 25).
-    - **Entering, once:** `enter(handle, character, at)` places `character` at world point `at`, binds it (`bind_npc`), then adds it
-      under `handle.world`, in that order. Its `entry_point` is the front entrance for an invader (ZERO in a house with none), ZERO
-      for a defender.
-    - **The bind rule:** `bind_npc(npc, rooms, openings, entry_point := Vector2.ZERO)` hands the NPC's controller (group
-      `npc_controllers`, 7) its `rooms`, `openings` and, when given, `entry_point`, **before the NPC joins the tree**.
-      `bind_squad(npc, squad, stack := null, own_claims := false)` (21), `bind_player(player, rooms, openings) -> Node` (17)
-      and `callout_ttl_of(members) -> float` (21) are the squad's and the human's.
+    - **Entering, once:** `enter(handle, character, at)` places `character` at world point `at`, hands its controller the site
+      (`enter_site`, 7), then adds it under `handle.world`, in that order. The site is a `SiteInfo` of the handle's `rooms` and
+      `openings` and the front entrance; which side heads for it is the AI's.
     - **Civilians, once:** `MatchCivilians.populate(handle, count, match_seed, placed := [], clearance := 20.0) -> Array` stands `count`
-      new ones outside (negative: the default; none where the civilian controller's `shut_in(ground, at)` says), records them in
-      `handle.civilians`, dresses them, and hands them and the `placed` ones `walk_on(ground, seed, spots)` (`domain-ai`
+      new ones outside (negative: the default; none where `CivilianController.shut_in(ground, at)` says), records them in
+      `handle.civilians`, dresses them, and hands them and the `placed` ones `walk_on(ground, seed, spots: CivilianHideSpots)` (`domain-ai`
       (`civilian.md`); ground: 1). Returns the new ones (`domain-main` (`placement.md`)).
     - **Arming and squads:**
       - `arm(characters, match_spec)`: each by its faction's side loadout through `LoadoutConfig.apply` (6), the guns drawn from `seed` XOR
         `LOADOUT_SEED_SALT`.
       - `style(characters, match_spec) -> Array`: one `apply` style per character, from `seed` XOR `STYLE_SEED_SALT` (`docs/outfits.md`;
         ranks: `domain-main`). Read off `CharacterStyleConfig.styles`, `styles_of(faction)`.
-      - `build_squads(world, squads_spec: SquadsSpec, stack := null) -> Dictionary`. `SquadsSpec` (`scenes/squads_spec.gd`): `members` (the
-        combatants), `openings`, `rooms`, `human` (a `MatchHuman`; null: none), `claim_ttl` := `CLAIM_TTL_OF_NPCS` (any negative value =
-        `callout_ttl_of` the side). One `Squad` per faction (21); the roster's `ambush_attacks` is set for the defenders' side only (LD29).
-      - `squads_over(handle, squads_spec, leaders := false)`: the human gets its stack radio (`bind_player`), then `build_squads` and
-        the squad-leaders overlay (shown when `leaders`), both under `handle.world`; fills `handle.squads`, `player_stack`,
-        `leader_overlay`; returns nothing.
+      - `squads_over(handle, members, human: MatchHuman, leaders := false, claim_ttl := Squads.CLAIM_TTL_OF_NPCS)`, the route of
+        matches and test worlds: `Squads.build` (21, `squads-build.md`) over `members` and the handle's site, then the squad-leaders
+        overlay (shown when `leaders`), both under `handle.world`; fills `handle.squads`, `player_stack`, `leader_overlay`; returns
+        nothing. The `human`'s character must be one of `members` (`squads-build.md`).
     - **Overlay routing, once:** `set_overlay(handle, flag, on, scope, extra := [])`: `NAV_HOLES` to `nav.show_holes`, `LEADERS`
       to `leader_overlay.show_leaders`, any other non-global flag to the handle's `combatants` plus the caller's `extra` NPCs. `PERF`
       is the caller's own (22). `set_overlay_scope(handle, flags, scope, extra := [])` applies `flags` at once to the same NPCs. Both go

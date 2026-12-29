@@ -2,7 +2,7 @@ extends GameTest
 ## LD24 and D24: a rally's `join` goes only to the members holding no order. A puppet stands in for
 ## the human leader of a squad of three invader NPCs, built and bound the way Main builds it with
 ## "Lead the team" on (the human handed to `Squad.setup` as `human`, its `PlayerStack` attached as
-## `MatchBuilder.bind_player` attaches it and handed the squad by `MatchBuilder.bind_squad`). The
+## `Squads.build` attaches it and joins it to the squad). The
 ## human orders the teammate standing by the front door to defend the living room, as the command
 ## menu asks it (`Squad.issue`), then walks up beside the bare Terrace house's back door, where
 ## nobody is stacking: its stack radio claims a slot of its own and the squad rallies the team

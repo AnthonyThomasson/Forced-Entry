@@ -4,7 +4,7 @@ extends GameTest
 ## a threat its side's radio places outside its leader's room by a doorway, order no ambush.
 ##
 ## Mechanism test (scripted): the radio calls are the test's own, posted by an NPC member of each
-## side. Squads declared as a match builds them (`s.squads`, `MatchBuilder.build_squads`), the
+## side. Squads declared as a match builds them (`s.squads`, `Squads.build`), the
 ## defenders' led by a household puppet standing in for the human (`human`). Over the bare Terrace
 ## house: the defenders in the living room's west end, the invaders in the kitchen's east end, the
 ## wall between them hiding each side from the other. Premise switches: every NPC's

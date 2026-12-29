@@ -52,7 +52,7 @@ Behaviour (how a chosen option is run)
 - `entry.md` — `entry.gd`, `entry/`, `entry_run.gd` and the entry guard in `behavior_entries.gd`: the tactical entry through a doorway, alone or as a team over the radio (stack, pie, bang, cross, corners, clear, rear security), the guard's detours, slots, ordered and held stacks. Then `entry-run.md` for starting, ending or pausing an entry.
 
 Team and debug
-- `team.md` — `scenes/ai/team/`: the human's place in an AI entry stack (`PlayerStack`), each side's squad (`Squad`), its leader, orders, following, rally and the defenders' ambush rule (`docs/leadership.md`).
+- `team.md` — `scenes/ai/team/`: the squads' build (`Squads.build`), what each side does (`SquadSides`), the human's stack (`PlayerStack`), each side's `Squad`: leader, orders, following, rally, the defenders' ambush rule (`docs/leadership.md`).
 - `debug.md` — editing `scenes/ai/debug/`: the vision cone, action label, path, tactics, search and behaviour overlays, and the controller's observer getters.
 - `debug-words.md` — the overlays' words: `text_in_world`, the brain's `brain_labels`, `card_lines()` for the spectator's detail card, `drawn_texts()` and `BrainDebug.drawn()` for tests.
 
@@ -65,7 +65,7 @@ ORDER (auto-picked) → COMBAT (engage, flank, grenade, advance, melee, reload, 
 
 ## The two presets
 
-Spawned by `MatchBuilder.populate` (Main's `run.defender_count` / `run.invader_count`, default 1 each) and bound before they join the tree (`MatchBuilder.bind_npc`: the house's rooms and openings, an invader's front entrance); a test world binds its NPC actors the same way.
+`NpcScenes`, placed by `MatchBuilder.populate` (`run.defender_count` / `run.invader_count`, default 1 each). Each gets its site before the tree (`enter_site`: rooms, openings, an invader's front entrance), a test world's NPCs too.
 - **Defender** — `npc_defender.tscn` (faction `household`): `tuning.hostility.on_trespass` + `on_attack`, `tuning.decision.defend_territory` (combat options stay inside the house), familiar with the house. Dropped at a clear spot in a random room.
 - **Invader** — `npc_invader.tscn`, an inherited scene overriding only data (faction `invader`): `on_sight`, not territorial, unfamiliar with the house (learns rooms by sight, is offered unexplored areas by direction), `tuning.entry.enabled` on (`docs/tactical-entry.md`). The match's invader team spawns in one group away from and to the side of the front door, on a side drawn from the house seed (`match_spawner.gd` `spawn_invader_team`, LD27), and follows its leader as a squad. A quiet stack that carries a stun listens at the stack before the pie (`tuning.entry.listen_time`, E17).
 

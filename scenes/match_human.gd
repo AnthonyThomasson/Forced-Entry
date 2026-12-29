@@ -1,8 +1,8 @@
 class_name MatchHuman
 extends RefCounted
 ## A match's human (interface 23), part of the composition root: the typed form of the match spec's
-## `human`, which `MatchBuilder` reads once (`MatchHandle.human`, `SquadsSpec.human`). A match or a
-## set of squads with no human holds null in its place.
+## `human`, which `MatchBuilder` reads once (`MatchHandle.human`). A match with no human holds null
+## in its place.
 
 ## The human's character.
 var node: Node2D = null

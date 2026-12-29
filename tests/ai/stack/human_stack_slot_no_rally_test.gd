@@ -4,7 +4,7 @@ extends GameTest
 ## `PlayerStack` reserves it a place in an allied stack) is not its own claim: the human's other
 ## claims are E16's. A puppet stands in for the human leader of a squad of three invader NPCs (the
 ## human handed to `Squad.setup` as `human`, its `PlayerStack` attached as
-## `MatchBuilder.bind_player` attaches it and handed the squad by `MatchBuilder.bind_squad`). It
+## `Squads.build` attaches it and joins it to the squad). It
 ## orders `a` and `b` to stack quietly north of the bare Terrace house's back door; standing near
 ## it, it is reserved a slot in that stack and steps into it. The third teammate, `f`, holds no
 ## order and follows the human close by: no `join` is posted, and `f` takes no slot at the back
@@ -80,7 +80,7 @@ func _leads_with_radio(
 		me: Node,
 		follower: Node,
 ) -> bool:
-	if not t.require(stack != null, "the human has a stack radio (MatchBuilder.bind_player)"):
+	if not t.require(stack != null, "the human has a stack radio (Squads.build)"):
 		return false
 	return t.require(
 		squad.leader() == me and squad.follows(follower),

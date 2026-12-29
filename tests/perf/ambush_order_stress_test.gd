@@ -55,7 +55,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var crew: Array = t.world.match_handle.combatants
-	var squad: Node = t.world.squad(MatchBuilder.DEFENDER_FACTION)
+	var squad: Node = t.world.squad(Factions.HOUSEHOLD)
 	if not t.require(
 			crew.size() == CREW and squad != null and squad.leader() != null,
 			"premise: a crew of %d with its squad and an AI leader (%d)" % [CREW, crew.size()],

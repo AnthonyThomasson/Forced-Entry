@@ -46,7 +46,7 @@ func run(t: TestContext) -> void:
 	if not t.require(
 			squad != null
 				and npcs.all(func(n): return TestContext.controller_of(n).get("squad") == squad),
-			"the match hands each NPC its squad (MatchBuilder.bind_squad)",
+			"the match hands each NPC its squad (Squads.build)",
 	):
 		return
 	if not t.require(squad.leader() == npcs[0], "the lead leads before it dies (premise)"):

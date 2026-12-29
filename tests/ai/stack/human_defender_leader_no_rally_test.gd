@@ -99,7 +99,7 @@ func _mate(t: TestContext, built: MatchHandle, me: Node) -> Node:
 	var stack: Node = built.player_stack
 	if not t.require(
 			stack != null and stack.get_parent() == me and stack.get("squad") == squad,
-			"premise: the human has its stack radio (bind_player), handed its squad (bind_squad)",
+			"premise: the human has its stack radio, joined to its squad (Squads.build)",
 	):
 		return null
 	return mate

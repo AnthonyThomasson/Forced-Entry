@@ -23,7 +23,7 @@ Autoloads (`project.godot`): `Keybinds`, `Despawner`, `EventBus`, `GameClock`, p
 | `command_server.gd` | dev command server |
 | `pointer.gd`, `faded_twins.gd` | `Pointer` (26; `pointer.md`), `FadedTwins` (which twins the wall fade holds faded: Art writes, Pointer reads; 27) |
 | `ground_layer.gd` | `GroundLayer`: flat 3D overlays (`camera3d.md`) |
-| `physics_layers.gd`, `view_layers.gd` | shared ids |
+| `factions.gd`, `physics_layers.gd`, `view_layers.gd` | shared ids |
 | `world_rng.gd` | each world's random stream and its characters' spawn order (`world-rng.md`) |
 | `weighted_pick.gd`, `match_verdict.gd`, `sight_ray.gd`, `seen_area.gd` | shared helpers (`helpers.md`) |
 | `body_heights.gd`, `plan_space.gd` | `BodyHeights` (real posture heights, 42.3 px a metre), `PlanSpace` (plan `Vector2` <-> 3D): `heights.md` |
@@ -33,6 +33,7 @@ Autoloads (`project.godot`): `Keybinds`, `Despawner`, `EventBus`, `GameClock`, p
 
 ## Shared ids
 
+- `Factions` holds the faction ids (`HOUSEHOLD`, `INVADER`, `CIVILIAN`); code names them, never the literal.
 - `PhysicsLayers` holds the twin 3D space's layer bits (`TWIN_WORLD`, `TWIN_VEHICLE`, `TWIN_CHARACTER`, `TWIN_WALKOVER`, the masks `TWIN_ALL` / `TWIN_BLOCKS` / `TWIN_SURFACES`, `twins.md`); every ray and sweep reads one (add a layer here, never a magic number). No 2D layer exists: every sim root is a plan handle (`Node2D`).
 - `ViewLayers` holds the visibility bits that say what the player's view may remember (`helpers.md`).
 

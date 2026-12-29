@@ -32,11 +32,11 @@ only (the browser also calls it to list the switches).
     with its side's loadout (`MatchBuilder.arm`). Retune a gun for one test with `set_static(GunConfig, "guns", copy)`.
   - `set_props(id, child, props)` sets a child's exports; a key as an indexed path reaches an NPC's tunables
     (`{ "tuning:entry:enabled": true }`, interface 7); the look is the `Wardrobe` child's (`rank`, `look_seed`, `style`).
-  - An NPC actor joins by the match's own rule (`MatchBuilder.enter`), bound before it joins the tree (the house's `rooms` and
+  - An NPC actor joins by the match's own rule (`MatchBuilder.enter`), handed the site before it joins the tree (the house's `rooms` and
     `openings`; an invader's front entrance as its `entry_point`, none in a world without one).
 - **Squads:** `squads(opts)` builds one squad per faction over the setup's actors, in declaration order, as a match
   builds its own (`MatchBuilder.squads_over`), with the squad-leaders overlay. `opts.human` names an actor that leads its
-  faction's squad as the human does (handed its stack radio through `MatchBuilder.bind_player`). `opts.claim_ttl` is how
+  faction's squad as the human does (given its stack radio by `Squads.build`). `opts.claim_ttl` is how
   long a squad keeps its members' entry claims; by default the NPCs' `tuning.radio.callout_ttl`, which is 0 over puppets
   alone, so a squad of puppets keeps no claim unless `claim_ttl` names one. A world that declares no squads has none.
 - **A whole match:** `declared_match(overrides)` populates one over the staged world as Main does

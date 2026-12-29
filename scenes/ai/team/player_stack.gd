@@ -1,7 +1,7 @@
 extends Node
 ## AI domain · TEAM — the human's place in an AI stack (`docs/tactical-entry.md` E16). A child of
-## the human's character (the match builder attaches it with `attach`, as it hands an NPC its
-## `rooms` and `openings`): it listens to the same `&"callout"` radio the NPCs use, and when an
+## the human's character (`Squads.build` attaches it with `attach`, over the `rooms` and `openings`
+## the NPCs are handed): it listens to the same `&"callout"` radio the NPCs use, and when an
 ## allied team is stacking at a doorway near the human it reserves the human the first free slot
 ## there, on the team's side of the door or, when its way there would cross the doorway's view, on
 ## the side the human stands on (a split stack, E19), the way an NPC claims one: a `callout` with
@@ -19,8 +19,8 @@ extends Node
 ## is left stacking, or when the AI ahead is through and the human has not crossed within
 ## `go_timeout`; it is finished with `done` once through and nobody waits behind it.
 ##
-## When the human leads its side's squad (`squad`, handed in as an NPC is handed its own:
-## `MatchBuilder.bind_squad`), its claims say so (`leader: true`, `docs/leadership.md` LD17): a
+## When the human leads its side's squad (`squad`, joined as an NPC joins its own: `join`), its
+## claims say so (`leader: true`, `docs/leadership.md` LD17): a
 ## stack it ordered waits for it as for an ordered member, until it stands in its slot. Leading a
 ## squad with another living member on the invaders' side (`own_claims`, D29), it also claims of
 ## its own (LD24, D27): stepping up to a doorway nobody stacks at (standing `STEP_UP_TIME` against
@@ -77,7 +77,7 @@ const STEP_UP_TIME := 0.5
 ## The human's side's squad (`ai/team/squad.gd`), when it has one: its `leader()` is asked.
 var squad: Node = null
 ## Whether the human, leading its squad, claims of its own at a doorway it steps up to (LD24, D29):
-## set by its composer (`MatchBuilder.bind_squad`) for the invaders' side only, so a human defender
+## set with the squad (`join`) for the invaders' side only (`SquadSides`), so a human defender
 ## leader's step-ups rally nobody. Off unless set.
 var own_claims := false
 ## The human's character (the parent).
@@ -142,6 +142,13 @@ static func attach(character: Node, rooms: Array, openings: Array) -> Node:
 	stack._openings = openings
 	character.add_child(stack)
 	return stack
+
+
+## Join the human's side's squad `side_squad`, with `claims_own`: whether, leading it, the human
+## claims of its own at a doorway (`own_claims`, D29).
+func join(side_squad: Node, claims_own: bool) -> void:
+	squad = side_squad
+	own_claims = claims_own
 
 
 ## The reservation as data for the markers (`{}` with none): `opening`, `door`, `slots`

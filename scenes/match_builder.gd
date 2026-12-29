@@ -9,9 +9,10 @@ extends RefCounted
 ## interface 9, started, when asked, once its maps answer with this house; the 3D view lights the
 ## world, not the stage), and `populate` (each side placed through the match spawner, the human
 ## joined, the civilians brought in by `MatchCivilians.populate`, everyone armed, styled and ranked,
-## one squad per side and the squad-leaders overlay over them). `enter` is the one way an NPC comes
-## into a match: placed, handed the house (`bind_npc`) and only then added to the tree. `bind_squad`
-## / `bind_player` / `callout_ttl_of` are the squad's and the human's (interfaces 17, 21).
+## one squad per side and the squad-leaders overlay over them, `squads_over`). `enter` is the one
+## way an NPC comes into a match: placed, handed the site (the controller's `enter_site`) and only
+## then added to the tree. The AI is handed facts and no property of it is written here: what each
+## side does is its own (`Squads.build`, `SquadSides`).
 ## `set_overlay` is the one rule a debug overlay's toggle reaches a match by (interface 22).
 ## `spec_from_setup` reads the setup window's choices into a spec, `random_spec` draws an endless
 ## run's next one.
@@ -19,17 +20,6 @@ extends RefCounted
 
 ## NPC placement for one match (where defenders and invaders start; see match_spawner.gd).
 const MATCH_SPAWNER := preload("res://scenes/match_spawner.gd")
-## One side's squad: its leader, succession and the orders its leader gives (`docs/leadership.md`,
-## interface 21).
-const SQUAD := preload("res://scenes/ai/team/squad.gd")
-const AGENT_HOSTILITY := preload("res://scenes/ai/perception/agent_hostility.gd")
-## Faction tags the two NPC scenes carry (authored on the scenes); a human joining a side takes its
-## tag so that side's NPCs treat them as an ally.
-const DEFENDER_FACTION := &"household"
-const INVADER_FACTION := &"invader"
-## The civilians' faction, authored on their scene: on no side, so no squad, arming or verdict
-## counts them, and no NPC ever takes one as hostile (`AgentHostility`).
-const CIVILIAN_FACTION := AGENT_HOSTILITY.CIVILIAN_FACTION
 ## The spec's `civilians` that stands for as many as the world has:
 ## `MatchCivilians.DISTRICT_CIVILIANS` in a district, none in a lone house (any negative value). A
 ## count the spec names is placed in either.
@@ -55,18 +45,12 @@ const INVADER_LOADOUT := {
 ## default, a random gun with its own magazine and spares, no grenades, and
 ## `LoadoutConfig.default_outfit`'s plain clothes (a t-shirt, jeans and shoes).
 const DEFENDER_LOADOUT := {}
-## The human's side of the entry radio: it reserves the human a slot in an AI stack near it
-## (`docs/tactical-entry.md` E16).
-const PLAYER_STACK := preload("res://scenes/ai/team/player_stack.gd")
 ## The debug overlay table (UI): the flags `overlays` and `set_overlay` name.
 const OVERLAY_REGISTRY := preload("res://scenes/ui/overlays/overlay_registry.gd")
 ## The squad-leaders debug overlay (UI, `docs/leadership.md` LD12): a crown over each side's leader.
 const LEADER_OVERLAY := preload("res://scenes/ui/overlays/leader_overlay.gd")
 ## The keys of a side's loadout the setup window chooses (its per-side config, beside `count`).
 const SETUP_LOADOUT_KEYS := ["weapon", "magazine", "spares", "stuns", "frags", "outfit"]
-## The `claim_ttl` (`SquadsSpec`) that `build_squads` and `squads_over` read as "as long as the
-## side's NPCs keep a callout" (`callout_ttl_of`): any negative value.
-const CLAIM_TTL_OF_NPCS := -1.0
 
 
 ## A match spec: `overrides` over the defaults. `seed` (the house's, which also pins the placement,
@@ -184,20 +168,19 @@ static func build(match_spec: Dictionary, world: Node2D) -> MatchHandle:
 ## Populate the staged match `handle` (the handle `stage` returned) by `match_spec`: the defenders,
 ## each at a clear spot in a random room (or at the side's `at` points), then the invader team in
 ## one group outside the house (round the human's start when the human invades), each NPC brought in
-## by `enter` (an invader heading for the front entrance first); the human joined to its side (its
-## faction, and its start: the spec's `human.at`, else for a defender a clear spot in a random room)
-## under the world, just above the house; the civilians stood on the sidewalks outside, dressed and
-## set walking (`MatchCivilians.populate`); everyone armed, styled and ranked (`arm`); the squads
-## over them (`squads_over`: the human's stack radio, one squad per side and the squad-leaders
-## overlay, shown as the spec's `overlays` says); every other debug overlay but the navigation holes
-## (the stage's) started as the spec's `overlays` says (`set_overlay`: a flag it does not name off).
-## Placement draws from one RNG seeded with the spec's `seed`, so a pinned seed pins the match. The
-## human is watched last (`PlayerView.watch`, interface 25: the view of what it sees, drawn for the
-## player; none without a human, nor while `VisionConfig.enabled` is off). Fills and returns
-## `handle`: `human` (the spec's, null with none), `combatants` (every character in the match in
-## spawn order, the human last), `civilians` (never among them, nor armed, styled with a side or in
-## a squad), `squads`, `player_stack`, `leader_overlay` and `view`. Null for a handle torn down
-## (null, or its world freed).
+## by `enter`; the human joined to its side (its faction, and its start: the spec's `human.at`, else
+## for a defender a clear spot in a random room) under the world, just above the house; the
+## civilians stood on the sidewalks outside, dressed and set walking (`MatchCivilians.populate`);
+## everyone armed, styled and ranked (`arm`); the squads over them (`squads_over`: the human's stack
+## radio, one squad per side and the squad-leaders overlay, shown as the spec's `overlays` says);
+## every other debug overlay but the navigation holes (the stage's) started as the spec's `overlays`
+## says (`set_overlay`: a flag it does not name off). Placement draws from one RNG seeded with the
+## spec's `seed`, so a pinned seed pins the match. The human is watched last (`PlayerView.watch`,
+## interface 25: the view of what it sees, drawn for the player; none without a human, nor while
+## `VisionConfig.enabled` is off). Fills and returns `handle`: `human` (the spec's, null with none),
+## `combatants` (every character in the match in spawn order, the human last), `civilians` (never
+## among them, nor armed, styled with a side or in a squad), `squads`, `player_stack`,
+## `leader_overlay` and `view`. Null for a handle torn down (null, or its world freed).
 static func populate(handle: MatchHandle, match_spec: Dictionary) -> MatchHandle:
 	if handle == null or not is_instance_valid(handle.world):
 		return null
@@ -249,7 +232,7 @@ static func _place_sides(
 	_place_side(
 		spawner,
 		match_spec["defenders"],
-		MATCH_SPAWNER.DEFENDER_SCENE,
+		NpcScenes.DEFENDER,
 		"Defender",
 		func(count: int) -> void:
 			for i in count:
@@ -258,7 +241,7 @@ static func _place_sides(
 	_place_side(
 		spawner,
 		match_spec["invaders"],
-		MATCH_SPAWNER.INVADER_SCENE,
+		NpcScenes.INVADER,
 		"Invader",
 		func(count: int) -> void:
 			spawner.spawn_invader_team(
@@ -277,12 +260,8 @@ static func _place_sides(
 ## `overlays` say (`set_overlay`: a flag it does not name off).
 static func _finish(handle: MatchHandle, match_spec: Dictionary) -> void:
 	var overlays: Dictionary = match_spec["overlays"]
-	var squads_spec := SquadsSpec.new()
-	squads_spec.members = handle.combatants
-	squads_spec.openings = handle.openings
-	squads_spec.rooms = handle.rooms
-	squads_spec.human = handle.human
-	squads_over(handle, squads_spec, bool(overlays.get(OVERLAY_REGISTRY.LEADERS, false)))
+	var leaders := bool(overlays.get(OVERLAY_REGISTRY.LEADERS, false))
+	squads_over(handle, handle.combatants, handle.human, leaders)
 	for flag in OVERLAY_REGISTRY.defaults():
 		if flag != OVERLAY_REGISTRY.NAV_HOLES and flag != OVERLAY_REGISTRY.LEADERS:
 			var on := bool(overlays.get(flag, false))
@@ -321,18 +300,6 @@ static func _step_out_front(handle: MatchHandle, step: float) -> void:
 		human.at = (door["pos"] as Vector2) + (door["out"] as Vector2) * step
 
 
-## The world point of the front entrance among `openings` (`WorldGen.get_openings`), or ZERO when
-## the house has none.
-static func _front_entrance(openings: Array) -> Vector2:
-	return MATCH_SPAWNER.front_opening(openings).get("pos", Vector2.ZERO)
-
-
-## Where an NPC of `faction` heads first while outside every room (`bind_npc`'s `entry_point`): an
-## invader the front entrance among `openings` (`_front_entrance`), a defender nowhere (ZERO).
-static func _entry_point_for(faction: Variant, openings: Array) -> Vector2:
-	return Vector2.ZERO if faction == DEFENDER_FACTION else _front_entrance(openings)
-
-
 ## Arm `characters` (the match's combatants, the human included) with their side's loadout from
 ## `match_spec` (`defenders` / `invaders` `loadout`, by each one's faction) through
 ## `LoadoutConfig.apply`: the chosen gun with its magazine and spares, or for "random" one gun drawn
@@ -346,7 +313,7 @@ static func arm(characters: Array, match_spec: Dictionary) -> void:
 	var styles := style(characters, match_spec)
 	for i in characters.size():
 		var character: Node = characters[i]
-		var defending: bool = character.get("faction") == DEFENDER_FACTION
+		var defending: bool = character.get("faction") == Factions.HOUSEHOLD
 		var side: Dictionary = match_spec["defenders" if defending else "invaders"]
 		var gun := LoadoutConfig.apply(character, side["loadout"], rng, styles[i])
 		if gun != &"":
@@ -367,8 +334,8 @@ static func style(characters: Array, match_spec: Dictionary) -> Array:
 	match_spec = spec(match_spec)
 	var looks := RandomNumberGenerator.new()
 	looks.seed = int(match_spec["seed"]) ^ STYLE_SEED_SALT
-	var units := styles_of(INVADER_FACTION)
-	var crews := styles_of(DEFENDER_FACTION)
+	var units := styles_of(Factions.INVADER)
+	var crews := styles_of(Factions.HOUSEHOLD)
 	var unit: StringName = (units[looks.randi() % units.size()]
 			if not units.is_empty()
 			else CharacterStyleConfig.default_style)
@@ -377,7 +344,7 @@ static func style(characters: Array, match_spec: Dictionary) -> Array:
 	var rank := 1 if lead != null else 2
 	var out: Array = []
 	for character in characters:
-		var defending: bool = character.get("faction") == DEFENDER_FACTION
+		var defending: bool = character.get("faction") == Factions.HOUSEHOLD
 		var drawn := drawn_style(looks, unit, crews, defending)
 		if not defending and lead != null and character == lead:
 			drawn["rank"] = 2
@@ -394,7 +361,7 @@ static func _leading_invader(characters: Array, match_spec: Dictionary) -> Node:
 	if (human != null
 			and human.lead
 			and characters.has(human.node)
-			and human.node.get("faction") == INVADER_FACTION):
+			and human.node.get("faction") == Factions.INVADER):
 		return human.node
 	return null
 
@@ -430,51 +397,8 @@ static func styles_of(faction: StringName) -> Array[StringName]:
 	return out
 
 
-## One squad per side over `squads_spec`'s `members` (in spawn order), the house's `openings` and
-## `rooms`, under `world`, each member handed its own (`bind_squad`; `docs/leadership.md` LD3): the
-## leader by the squad's rule (rank, then spawn order), so after `arm` has ranked the unit; the
-## human's side is led by the human when `squads_spec.human` (a `MatchHuman`; null: none) says
-## `lead`. The human is handed its squad through `stack`, its stack radio, with `own_claims` on the
-## invaders' side only (D29), and the defenders' squad runs the ambush rule (`ambush_attacks`,
-## `squad_ambush.gd`). Each squad keeps its members' claims `claim_ttl` s, or, at
-## `CLAIM_TTL_OF_NPCS`, as long as the side's NPCs keep a callout (`callout_ttl_of`). Returns the
-## squads by faction.
-static func build_squads(world: Node, squads_spec: SquadsSpec, stack: Node = null) -> Dictionary:
-	var squads := {}
-	var human := squads_spec.human
-	var human_node: Node = _node_of(human)
-	for faction in [DEFENDER_FACTION, INVADER_FACTION]:
-		var members: Array = squads_spec.members.filter(
-			func(c): return is_instance_valid(c) and c.get("faction") == faction,
-		)
-		if members.is_empty():
-			continue
-		var squad: Node = SQUAD.new()
-		squad.name = "Squad_%s" % faction
-		world.add_child(squad)
-		var roster := SquadRoster.new()
-		roster.faction = faction
-		roster.members = members
-		roster.human = (human_node
-				if human_node != null and human.lead and members.has(human_node)
-				else null)
-		var ttl := squads_spec.claim_ttl
-		roster.claim_ttl = ttl if ttl >= 0.0 else callout_ttl_of(members)
-		roster.ambush_attacks = faction == DEFENDER_FACTION
-		squad.setup(roster, squads_spec.openings, squads_spec.rooms)
-		for member in members:
-			bind_squad(
-				member,
-				squad,
-				stack if stack != null and member == human_node else null,
-				faction == INVADER_FACTION,
-			)
-		squads[faction] = squad
-	return squads
-
-
 ## The squad-leaders debug overlay (`docs/leadership.md` LD12) of the squads `squads` (by faction,
-## as `build_squads` returns them) under `world`: a `LeaderOverlay` watching every squad's `view()`,
+## as `Squads.build` returns them) under `world`: a `LeaderOverlay` watching every squad's `view()`,
 ## hidden until `set_overlay` shows it. Returned, for the match handle's `leader_overlay`.
 static func _build_leader_overlay(world: Node, squads: Dictionary) -> Node2D:
 	var overlay: Node2D = LEADER_OVERLAY.new()
@@ -626,88 +550,51 @@ static func _build_site(match_spec: Dictionary, world: Node2D) -> Dictionary:
 	}
 
 
-## The squads of the match `handle` over `squads_spec` (its `members`, a match's characters in
-## spawn order after `arm` has ranked them, and the house's `openings` and `rooms`): its `human`
-## (leading its side when it says `lead`; null: none) first handed its stack radio (`bind_player`),
-## then one squad per side under the handle's `world` (`build_squads`, each keeping its members'
-## claims `claim_ttl` s, or, at `CLAIM_TTL_OF_NPCS`, as long as its NPCs keep a callout) and the
+## The squads of the match `handle` over `members` (a match's characters in spawn order, after
+## `arm` has ranked them) and its house: `Squads.build` with the handle's site and the `human`
+## (null: none; it leads its side when it says `lead`), each squad keeping its members' claims
+## `claim_ttl` s (`Squads.CLAIM_TTL_OF_NPCS`: as long as its NPCs keep a callout), then the
 ## squad-leaders overlay over them (`_build_leader_overlay`), shown when `leaders`. Fills the
 ## handle's `squads`, `player_stack` (null with no human) and `leader_overlay`. `populate` ends with
 ## it, and the Testing world builds the squads a test declares through it.
-static func squads_over(handle: MatchHandle, squads_spec: SquadsSpec, leaders := false) -> void:
-	var human_node := _node_of(squads_spec.human)
-	handle.player_stack = (bind_player(human_node, squads_spec.rooms, squads_spec.openings)
-			if human_node != null
-			else null)
-	handle.squads = build_squads(handle.world, squads_spec, handle.player_stack)
+static func squads_over(
+	handle: MatchHandle,
+	members: Array,
+	human: MatchHuman,
+	leaders := false,
+	claim_ttl := Squads.CLAIM_TTL_OF_NPCS,
+) -> void:
+	var built := Squads.build(
+		handle.world, members, _site_info(handle), _squad_human(human), claim_ttl,
+	)
+	handle.squads = built.squads
+	handle.player_stack = built.player_stack
 	handle.leader_overlay = _build_leader_overlay(handle.world, handle.squads)
 	set_overlay(handle, OVERLAY_REGISTRY.LEADERS, leaders, OVERLAY_REGISTRY.SCOPE_ALL)
 
 
 ## Bring `character` into the match `handle` at `at` (world space): the one way an NPC is placed,
-## bound and added. It is positioned first (a body added at the world origin and moved afterwards
-## overlaps whatever stands there for a moment, and the physics launches that piece, or the NPC,
-## across the map), then handed the house (`bind_npc`, with `_entry_point_for` its faction), then
-## added under the match's `world`, so its first tick already knows the house. A character with no
-## AI controller is only placed and added.
+## handed the site and added. It is positioned first (a body added at the world origin and moved
+## afterwards overlaps whatever stands there for a moment, and the physics launches that piece, or
+## the NPC, across the map), then its controller takes the site (`enter_site`, `_site_info`), then
+## it is added under the match's `world`, so its first tick already knows the house. A character
+## with no AI controller is only placed and added.
 static func enter(handle: MatchHandle, character: Node2D, at: Vector2) -> void:
 	character.position = handle.world.to_local(at)
-	var entry_point := _entry_point_for(character.get("faction"), handle.openings)
-	bind_npc(character, handle.rooms, handle.openings, entry_point)
+	var brain := _controller_of(character)
+	if brain != null:
+		brain.enter_site(_site_info(handle))
 	handle.world.add_child(character)
 
 
-## Hand an NPC's controller the house: its `rooms` (world-space rects), its `openings` (the
-## doorways, for tactical entry) and, when given, an `entry_point` it heads for first while outside
-## every room. Called BEFORE the NPC joins the tree, so its first tick already knows them; the
-## controller is found by the group `npc_controllers` (interface 7), authored on the scene so it
-## holds before the tree. An NPC with no such child is left alone.
-static func bind_npc(
-	npc: Node,
-	rooms: Array,
-	openings: Array,
-	entry_point := Vector2.ZERO,
-) -> void:
-	var brain := _controller_of(npc)
-	if brain == null:
-		return
-	brain.rooms = rooms
-	brain.openings = openings
-	if entry_point != Vector2.ZERO:
-		brain.entry_point = entry_point
-
-
-## Hand a member its side's squad (`ai/team/squad.gd`, `docs/leadership.md` LD3), as `bind_npc`
-## hands it the house: an NPC's controller's `squad`, found by the same contract, and the human's
-## `stack`, the stack radio `bind_player` returned for it (its `squad`, LD17), with `own_claims`
-## (LD24, D29: true for the invaders' side only, whose leader's own claim at a doorway rallies the
-## team).
-static func bind_squad(npc: Node, squad: Node, stack: Node = null, own_claims := false) -> void:
-	if stack != null and "squad" in stack:
-		stack.squad = squad
-		stack.own_claims = own_claims
-	var brain := _controller_of(npc)
-	if brain != null:
-		brain.squad = squad
-
-
-## How long the NPCs among `members` keep a callout they heard: the `tuning.radio.callout_ttl` of
-## the first one's controller (0 with no NPC among them). Handed to the side's squad
-## (`Squad.setup`), which keeps its members' entry claims as long.
-static func callout_ttl_of(members: Array) -> float:
-	for m in members:
-		if not (m is Node and is_instance_valid(m)):
-			continue
-		var brain := _controller_of(m)
-		if brain != null:
-			return float(brain.tuning.radio.callout_ttl)
-	return 0.0
-
-
-## Give the human the stack radio, as `bind_npc` hands an NPC its doorways: a `PlayerStack` child of
-## `player` that knows the house's `rooms` and `openings`. Returned, for the stack markers to watch.
-static func bind_player(player: Node, rooms: Array, openings: Array) -> Node:
-	return PLAYER_STACK.attach(player, rooms, openings)
+## The facts of the match `handle`'s house as the AI takes them: its rooms, its doorways and the
+## world point of its front entrance (ZERO with none).
+static func _site_info(handle: MatchHandle) -> SiteInfo:
+	var site := SiteInfo.new()
+	site.rooms = handle.rooms
+	site.openings = handle.openings
+	site.entrance = MATCH_SPAWNER.front_opening(handle.openings).get("pos", Vector2.ZERO)
+	return site
 
 
 ## Put the match's human in the staged match `handle` on its side: that side's faction (so its NPCs
@@ -719,7 +606,7 @@ static func _join(handle: MatchHandle, spawner: RefCounted, rng: RandomNumberGen
 	var human := handle.human
 	var node := human.node
 	var invading := _invading(human)
-	node.set("faction", INVADER_FACTION if invading else DEFENDER_FACTION)
+	node.set("faction", Factions.INVADER if invading else Factions.HOUSEHOLD)
 	if human.at != Vector2.INF:
 		node.global_position = human.at
 	elif not invading and not handle.rooms.is_empty():
@@ -753,6 +640,17 @@ static func _human_of(match_spec: Dictionary) -> MatchHuman:
 	if at is Vector2:
 		human.at = at
 	return human
+
+
+## `human` as the AI takes it, or null when there is none (or its character was freed).
+static func _squad_human(human: MatchHuman) -> SquadHuman:
+	var node := _node_of(human)
+	if node == null:
+		return null
+	var out := SquadHuman.new()
+	out.character = node
+	out.leads = human.lead
+	return out
 
 
 ## The character of `human`, or null when there is none (or it was freed).

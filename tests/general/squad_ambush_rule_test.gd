@@ -12,7 +12,7 @@ extends GameTest
 ## Mechanism test (scripted): the radio calls are the test's own, posted by a household puppet that
 ## is a squad member but no NPC (so never a recipient), and the cancels are the test's, issued as
 ## the leader's menu would. The crew is a real defender crew in the Terrace house's living room,
-## squads declared as a match builds them (`s.squads`, `MatchBuilder.build_squads`). Premise
+## squads declared as a match builds them (`s.squads`, `Squads.build`). Premise
 ## switches: the crew's `movement:speed` is 0, so the leader's room stays the living room while the
 ## rule is read, and Von is scripted (a crew left alone searches the house and walks the leader out
 ## of its room).

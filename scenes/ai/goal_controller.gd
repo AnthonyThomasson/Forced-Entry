@@ -63,18 +63,18 @@ const ZoneList := preload("res://scenes/ai/debug/zone_list.gd")
 ## NavigationAgent3D used for pathing (under the character's `NavAnchor`); set in the NPC scene.
 @export var nav_agent_path: NodePath
 
-## World-space room rects (`{ key, type, rect }`) from its composer (`MatchBuilder.bind_npc`) — the
-## sensor's map of the house.
+## World-space room rects (`{ key, type, rect }`) from its site (`enter_site`): the sensor's map of
+## the house.
 var rooms: Array = []
-## The house entrance in world space, injected by its composer (`MatchBuilder.bind_npc`) for NPCs
-## that start outside. Handed to the perception once (it offers "the front entrance" as a search
+## The house entrance in world space, taken from its site (`enter_site`) by an NPC whose side heads
+## for it while outside. Handed to the perception once (it offers "the front entrance" as a search
 ## option while outside).
 var entry_point: Vector2 = Vector2.ZERO
-## The house's doorways (`{ pos, width, front, exit, rooms }`) from its composer
-## (`MatchBuilder.bind_npc`), for tactical entry.
+## The house's doorways (`{ pos, width, front, exit, rooms }`) from its site (`enter_site`), for
+## tactical entry.
 var openings: Array = []
-## The NPC's side's squad (`ai/team/squad.gd`, `docs/leadership.md` LD3), handed in by its
-## composer (`MatchBuilder.bind_squad`): who leads it and who is in it. The orders themselves come
+## The NPC's side's squad (`ai/team/squad.gd`, `docs/leadership.md` LD3), which it joins (`join`):
+## who leads it and who is in it. The orders themselves come
 ## off the bus (`&"order"`), so an NPC with none still takes the ones that name it.
 var squad: Node = null
 ## The tactical point an observer asked to highlight on the tactics overlay (the spectator
@@ -197,6 +197,24 @@ func _on_event(topic: StringName, data: Dictionary) -> void:
 			and _character.global_position.distance_to(data.get("position", Vector2.INF))
 				<= _perception.hearing.footfall_reach()):
 		_comms.event_queue.append([topic, data])
+
+
+## Take the site its composer is bringing it into, BEFORE it joins the tree, so its first tick
+## already knows the house: the `rooms` and `openings`, and, when its side (read off the parent's
+## faction, `SquadSides`) heads for the front entrance and the site has one, that as its
+## `entry_point`. Needs no squad.
+func enter_site(site: SiteInfo) -> void:
+	rooms = site.rooms
+	openings = site.openings
+	var body := get_parent()
+	var faction: Variant = body.get("faction") if body != null else null
+	if site.entrance != Vector2.ZERO and SquadSides.heads_for_entrance(faction):
+		entry_point = site.entrance
+
+
+## Join its side's squad (`ai/team/squad.gd`, `docs/leadership.md` LD3; `Squads.build`).
+func join(side_squad: Node) -> void:
+	squad = side_squad
 
 
 ## Read-only: the goal as Von reads it, with `{gun}` filled in with the NPC's gun (before it has

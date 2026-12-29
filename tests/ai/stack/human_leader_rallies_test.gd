@@ -2,7 +2,7 @@ extends GameTest
 ## LD24 and D27 (with interface 17): the human leader's own claim rallies its team. A puppet stands
 ## in for the human leader of a squad of two invader NPCs, built and bound the way Main builds it
 ## with "Lead the team" on (the human handed to `Squad.setup` as `human`, its `PlayerStack` attached
-## as `MatchBuilder.bind_player` attaches it and handed the squad by `MatchBuilder.bind_squad`). The
+## as `Squads.build` attaches it and joins it to the squad). The
 ## human walks up beside the bare Terrace house's back door, where nobody is stacking: its stack
 ## radio claims a slot of its own (the human leads a squad with members), and the squad gives both
 ## NPCs a `join` order there. Both claim the back door and stand ready in the stack with the human.

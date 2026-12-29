@@ -9,7 +9,7 @@ extends GameTest
 ## Two stacks on the Terrace house (bare), both ordered by the human leader, quiet and go-when-ready
 ## (no hold for go: what holds them is the leader alone):
 ## - At the back door, north of it: `a` and `b`. The human, a puppet with the invader faction given
-## the stack radio the way Main gives it (`MatchBuilder.bind_player`) and leading the squad, is
+## the stack radio the way Main gives it (`Squads.build`) and leading the squad, is
 ## reserved
 ##   a slot, then dawdles 20 s in the garden within its reserve range but out of its slot: nobody
 ##   crosses. It steps into its slot: they go, after it is there.
@@ -17,7 +17,7 @@ extends GameTest
 ##   out of it (nobody crosses), then walks away beyond `reserve_range * leave_factor`: its claim is
 ##   withdrawn and that frees them, they go.
 ## The human leads the squad, built and bound as a match's (`s.squads`,
-## `MatchBuilder.build_squads`): its `PlayerStack` is handed the squad, so its claims are marked
+## `Squads.build`): its `PlayerStack` is handed the squad, so its claims are marked
 ## `leader: true`, as Main wires it.
 ##
 ## Scripted Von, down: the members' own decisions hold steady, so what they do is the order's alone.
@@ -80,7 +80,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var squad: Node = t.world.squad(&"invader")
 	var stack: Node = t.world.player_stack
-	if not t.require(stack != null, "the human has a stack radio (MatchBuilder.bind_player)"):
+	if not t.require(stack != null, "the human has a stack radio (Squads.build)"):
 		return
 	await t.seconds(0.3)
 

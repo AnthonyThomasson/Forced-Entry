@@ -5,15 +5,18 @@ The AI controller's surface, part of interface 7 (`interfaces/07-character-and-c
 **The AI controller** (`ai/goal_controller.gd`, orchestrating `domain-ai`'s sub-domains):
 - Its node in `ai/npc.tscn` authors the group `npc_controllers` (held before it joins the tree). HUDs find it
   as the NPC's child in that group (`hud_probe.gd`; a player's is never one).
-- The other sanctioned one is a civilian's (`ai/civilian/`, `docs/civilians.md`): brainless, outside that group, handed
-  its walk by `walk_on` (23).
+- The other sanctioned one is a civilian's (`CivilianController`, `ai/civilian/`, `docs/civilians.md`): brainless, outside
+  that group, handed its walk and its crowd's `CivilianHideSpots` by `walk_on` (23).
+- `NpcScenes` (`ai/npc_scenes.gd`: `DEFENDER`, `INVADER`, `CIVILIAN`) are the scenes a composer places.
 - Every NPC is one goal-driven agent: `ai/npc_defender.tscn` and `ai/npc_invader.tscn` inherit
   `ai/npc.tscn` (from the controller-less `character/character_base.tscn`) and differ only in scene data: `goal`
   and the tunables of its `tuning` (`NpcTuning`, `ai/tuning/`: the `Tuning` child, a node per topic, `tuning.<topic>.<name>`; a
   preset overrides them). A composer or test sets one by path (`set_indexed("tuning:entry:enabled", …)`)
   before it joins the tree.
-- A composer injects only `rooms`, `openings` and `entry_point` by `MatchBuilder.bind_npc`, before it joins the
-  tree (23), and its side's squad by `MatchBuilder.bind_squad` (21).
+- A composer brings an NPC in by `enter_site(site: SiteInfo)` (`rooms`, `openings`, `entrance`: `squads-build.md`) before it
+  joins the tree: the controller takes its `rooms`, `openings` and, when its side heads for the entrance, `entry_point` (23).
+  `Squads.build` then has it `join(squad)` (21). A composer may set tunables by path (above) but writes none of the
+  controller's own vars.
 - Observers: `current_act()` (live decision path ids, e.g. `combat/t_12/flank/side_left`), `debug_status()` (as labels),
   `debug_state() -> Dictionary` (deep: the command server's `ai` dump), `debug_zones() -> Array` (the spectator inspector's pick points;
   `debug_focus` rings one on the tactics overlay, `Vector2.INF` clears it), `known_contacts_for_display()`, and the overlays' `debug_*`

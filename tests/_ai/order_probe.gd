@@ -47,23 +47,30 @@ const BACK_HALF := 45.0
 # --- The squad (LD3, LD4, LD5) --------------------------------------------------------------------
 
 
-## Build and bind the squad of `faction` over `members` (spawn order, all of that faction) the way
-## Main builds a side's (`MatchBuilder.build_squads` under the world, over the test world's house),
-## `leader` its human leader or null (no `PlayerStack`). For the squads no setup declares: a test
-## with one squad per side declares them (`s.squads`, read with `t.world.squad`).
+## Build the squad of `faction` over `members` (spawn order) under the world by the build matches
+## use, `Squads.build`, over the test world's rooms and doorways, and return it (null with no member
+## of that side). `leader` is its human leader, one of the side, or null. A led squad here has no
+## `PlayerStack` (its leader's claims are the test's to make): the one the build gives the leader is
+## freed at once, before it runs a frame; one the leader already had (the world's) stays. For the
+## squads no setup declares: a test with one squad per side declares them (`s.squads`, read with
+## `t.world.squad`).
 static func squad(t: TestContext, faction: StringName, members: Array, leader: Node = null) -> Node:
-	var spec := SquadsSpec.new()
-	spec.members = members
-	spec.openings = t.world.get("openings") if t.world.get("openings") != null else []
-	spec.rooms = t.rooms
-	if leader != null:
-		spec.human = MatchHuman.new()
-		spec.human.node = leader
-		var defending: bool = leader.get("faction") == MatchBuilder.DEFENDER_FACTION
-		spec.human.side = &"defender" if defending else &"invader"
-		spec.human.lead = true
-	var built := MatchBuilder.build_squads(t.world, spec)
-	return built.get(faction)
+	var side: Array = members.filter(
+		func(c): return is_instance_valid(c) and c.get("faction") == faction,
+	)
+	var site := SiteInfo.new()
+	site.rooms = t.rooms
+	site.openings = t.world.openings
+	var human: SquadHuman = null
+	if side.has(leader):
+		human = SquadHuman.new()
+		human.character = leader
+		human.leads = true
+	var had_radio := leader != null and leader.has_node("PlayerStack")
+	var built := Squads.build(t.world, side, site, human)
+	if built.player_stack != null and not had_radio:
+		built.player_stack.free()
+	return built.squads.get(faction)
 
 
 ## `squad.issue(request)` (`{ kind, to, pos, room, bang }`, what the command menu emits): the

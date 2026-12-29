@@ -7,8 +7,8 @@ extends GameTest
 ## stack it stands in is still forming, its only other member at the bang.
 ##
 ## The whole AI pipeline with recorded Von answers; the human is a puppet with the invader faction,
-## given the stack radio and its squad the way a match gives them (`MatchBuilder.bind_player` and
-## `bind_squad`, through `s.squads`), leading the squad. The AI carries one stun (armed as Main arms
+## given the stack radio and its squad the way a match gives them (`Squads.build`,
+## through `s.squads`), leading the squad. The AI carries one stun (armed as Main arms
 ## a loadout): the premise of a stun entry.
 
 const Entry := preload("res://tests/_ai/entry_probe.gd")
@@ -45,7 +45,7 @@ func run(t: TestContext) -> void:
 	Grenade.arm(t.actor(&"a"), 1)
 	var squad: Node = t.world.squad(&"invader")
 	var stack: Node = t.world.player_stack
-	if not t.require(stack != null, "the human has a stack radio (MatchBuilder.bind_player)"):
+	if not t.require(stack != null, "the human has a stack radio (Squads.build)"):
 		return
 	await t.seconds(0.3)
 	if not await _reserved_in_stun_stack(t, squad, stack):

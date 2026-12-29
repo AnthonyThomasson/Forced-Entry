@@ -1,4 +1,5 @@
-11. **General → every domain: shared ids, `PhysicsLayers`, `GameClock`, `BodyHeights`, `PlanSpace`, shared rules**
+11. **General → every domain: shared ids, `Factions`, `PhysicsLayers`, `GameClock`, `BodyHeights`, `PlanSpace`, shared rules**
+    - `Factions` (`general/factions.gd`): the ids `HOUSEHOLD`, `INVADER`, `CIVILIAN` (on no side, never hostile).
     - `PhysicsLayers` (`general/physics_layers.gd`, static holder): there is no 2D layer (every sim root is a plan handle, 29); `TWIN_WORLD` (1), `TWIN_VEHICLE` (2), `TWIN_CHARACTER` (4), `TWIN_ROOF` (8, out of `TWIN_ALL`), `TWIN_WALKOVER` (32: a body lying flat within a step over: a fallen door's leaf, a small item (`ItemBody`); walkers and vehicles do not meet it) and `TWIN_ALL` are the twin 3D space's layers (29). Masks: `TWIN_ALL` lines, `TWIN_BLOCKS` what stops a mover (no walk-over), `TWIN_SURFACES` what lands rest on (world, vehicles, walk-over).
 	  Every ray and sweep reads the twin layers (29), never a number: Interaction's reach,
 	  `use.keep_clear_of`, a vehicle's door checks, the hand and leg queries, AI sight and line of fire, a grenade's flight, the bullet.
@@ -42,8 +43,8 @@
 	  `shoulder(posture)`, the hit-zone bands `zones(posture) -> [[zone, from, to], ...]` (`feet`, `legs`, `torso`, `head`, touching, feet up) and
 	  `zone_at(posture, height) -> StringName` (where a hit at that height falls), `sight_points(posture) -> PackedFloat32Array` (the heights sight looks at on a body: head at the eye,
 	  chest, hips; `SightRay`). The values are `BodyHeights.postures` (metres, tunable, `set_static`); the research is
-	  `docs/research/3d-cover-heights.md`. `height_share(posture)`: head top over the standing one's (the drawn scale). A bullet reads `posture.pose()`'s muzzle (a ducked body rises first: `posture.firing_pose`), the aim at a torso band and a hit's `zone_at`; sight the eye and `sight_points`; `BodyHeights.person_px` is
-	  its standing head top. Test: `tests/general/body_heights_test.gd`.
+	  `docs/research/3d-cover-heights.md`. `height_share(posture)`: head top over the standing one's (the drawn scale). `BodyHeights.person_px` is
+	  its standing head top; what a bullet and sight read: `domain-general` (`heights.md`).
     - `StaticLedger` (`general/static_ledger.gd`): `override`, `on_restore`, `mark`, `restore`, `put_back`, `arm`,
 	  `disarm`, `is_armed`. `domain-general` (`helpers.md`).
     - `PlanSpace` (`general/plan_space.gd`, static holder): the plan-space helper. A `Vector2` in the AI, world generation, navigation and most tests means plan space, the floor

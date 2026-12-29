@@ -18,7 +18,7 @@ extends GameTest
 ## AI's cover ends on its own clock (`tuning.entry.cover_time`) and its clear marks the room
 ## cleared, which changes what the ordered members do; the stack reads only the bus, so a puppet's
 ## claim is exactly what it hears from an AI. The squad is built in the run over the leader and the
-## three (`Order.squad`, through `MatchBuilder.build_squads`), not declared with `s.squads`: the
+## three (`Order.squad`, one side as `Squads.build` builds it), not declared with `s.squads`: the
 ## earlier entry's puppet is an invader too, and no member of the held stack's squad.
 
 const Entry := preload("res://tests/_ai/entry_probe.gd")

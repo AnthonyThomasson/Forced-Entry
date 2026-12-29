@@ -1,7 +1,7 @@
 13. **Testing → every domain** (a second composition root, like `main.gd`; the domain is `domain-testing`)
     `scenes/testing/` builds a test's world and drives it through the other interfaces only. Nothing depends on Testing.
     - **World:** WorldGen (1), or an arena / hand-laid layout from `BuildingWalls` and the object and door factories (2), staged by the
-      match builder (23): `MatchBuilder.stage` bakes the world's nav and waits until it is `settled` (9), before any actor enters. Each enters by `MatchBuilder.enter` (bound before the tree).
+      match builder (23): `MatchBuilder.stage` bakes the world's nav and waits until it is `settled` (9), before any actor enters. Each enters by `MatchBuilder.enter` (given the site first).
       `t.world.match_handle` is the staged `MatchHandle` (23), and the world's `house`, `district`, `rooms`,
       `openings`, `squads` and `player_stack` are read-only getters over it. `TestSetup.declared_match` runs `MatchBuilder.populate`
       over it; `TestSetup.squads` runs `MatchBuilder.squads_over` (read `t.world.squad(faction)`, `t.world.player_stack`). Civilian
@@ -11,7 +11,7 @@
     - **A district world:** `TestSetup.district(seed, plan := "", entrance := Vector2.ZERO)` declares `{ kind: "district", seed, plan,
       entrance }` (`--seed=N` pins its seed too). `MatchBuilder.stage`
       (23) generates (1) and bakes it. `t.world.district` is the district
-      root (else null); `t.world.house`, `rooms` and `openings` are the centre tower's, so every injected NPC is bound as in a
+      root (else null); `t.world.house`, `rooms` and `openings` are the centre tower's, so every NPC enters as in a
       house. A district world takes no placed objects (a `push_error`); the tower reads are `DistrictReads` (1). Pin parking: `worldgen.curbs`, `worldgen.loading`.
     - **Actors:** character scenes plus the controller contract (7): a puppet `ScriptedController` or `player_controller.gd` on
       `character/character_base.tscn`. `TestSetup.vehicle(id, kind, pos, rotation := 0.0, props := {})` instances

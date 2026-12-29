@@ -196,7 +196,7 @@ func _fit() -> void:
 func _title_text() -> String:
 	var side := OverlayRegistry.side_of(_npc.faction)
 	var rank := "—"
-	if _npc.faction == &"invader":
+	if _npc.faction == Factions.INVADER:
 		rank = RANKS[clampi(_npc.wardrobe.rank, 0, RANKS.size() - 1)]
 	var text := "%s · %s · %s" % [_npc.name, side, rank]
 	return text + " · DEAD" if _npc.health.is_dead else text
