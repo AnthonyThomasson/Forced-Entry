@@ -4,9 +4,12 @@ The doorway geometry a tactical entry (`docs/tactical-entry.md`; the phase machi
 
 ## Files
 
-- `agent_entry.gd` (`AgentEntry`) — `entries_from(room_key)` (the doorways out of the NPC's area), `watch_doors(room_key, exclude_id, is_cleared)` (what the team covers after clearing a room, E8), `geometry(id, into, map, space)` (`out`, `along`, `wall`, `side`, `slots`, `pie`, `lookouts`, `capacity`, the four corners `near` / `side` / `hard`), `cuts_view`, `slot_reach`, `room_doorways`. `lookouts` are the slots and pie points before snapping: what an ambush post is hidden from.
+- `agent_entry.gd` (`AgentEntry`) — `entries_from(room_key)` (the doorways out of the NPC's area), `watch_doors(room_key, exclude_id, is_cleared)` (what the team covers after clearing a room, E8), `geometry(id, into, map, space)` (a `DoorwayGeometry`, null for a doorway or room it does not know), `cuts_view`, `slot_reach`, `room_doorways`.
+- `doorway_geometry.gd` (`DoorwayGeometry`): one way in: the door's frame, room, `capacity`, `corners` (`near` / `side` / `hard`), `pie`, `lookouts` (the slots and pie points before snapping: what an ambush post is hidden from) and its stack's `ground()`.
+- `stack_ground.gd` (`StackGround`): where the stack stands. Before it is `laid()` on a baked map it reads as the defaults: every slot against the wall, no tail, the stack room unbounded.
 - `entry/entry_slots.gd` (`EntrySlots`, part `slots`): lays the stack slots. `entry/entry_layouts.gd` (`EntryLayouts`, part `layouts`): the caches. `entry/entry_posts.gd` (`EntryPosts`, part `posts`): defend and ambush posts. `entry/entry_landings.gd` (`EntryLandings`, static): where an entry's grenade lands. `entry/entry_body_maps.gd` (`EntryBodyMaps`, static): the avoid routes `slot_reach` carves bodies out of (`way_round`), their sets of bodies kept per map (`kept`) and shared by sets within `TOLERANCE`. Each part holds nothing of its entry; the entry is handed in at the call.
 - An `AgentEntry` built outside the perception (`PlayerStack`, `Squad`) makes its own `AgentVision` and `AgentDoorViews`. The team's published seam into it: `set_house`, `geometry`, `cuts_view`, `slots.on_stack_side`.
+- **Read only.** Neither type has a setter, and every array and dictionary they hand out is read-only, nested ones too (NPCs share them): `duplicate()` a list before changing it. Tests build one with no house by `tests/_ai/doorway_builder.gd`.
 
 ## Gotchas
 
