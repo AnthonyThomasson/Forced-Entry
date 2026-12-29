@@ -9,6 +9,7 @@ extends GameTest
 const WallProbe := preload("res://tests/_art/art_wall_probe.gd")
 const TABLE_AT := Vector2(260, 180)
 const CHAIR_AT := Vector2(520, 300)
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -33,10 +34,12 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.frames(5)
 	var mirror := _mirror(t)
-	mirror.builders[&"furniture:table"] = func(_body: Node2D) -> Node3D: return _named("TableMesh")
-	mirror.builders[MeshKinds.FURNITURE] = func(_body: Node2D) -> Node3D:
+	mirror.registry.builders[&"furniture:table"] = func(_body: Node2D) -> Node3D:
+		return _named("TableMesh")
+	mirror.registry.builders[MeshKinds.FURNITURE] = func(_body: Node2D) -> Node3D:
 		return _named("KindMesh")
-	mirror.builders[MeshKinds.FLOOR] = func(_floor: Node2D) -> Node3D: return _named("FloorMesh")
+	mirror.registry.builders[MeshKinds.FLOOR] = func(_floor: Node2D) -> Node3D:
+		return _named("FloorMesh")
 	mirror.carry(t.world)
 	await t.frames(3)
 	_check_keys(t, mirror)
@@ -50,6 +53,7 @@ func _mirror(t: TestContext) -> MeshCarrier:
 	view.own_world_3d = true
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
+	ArtKinds.register(mirror.registry)
 	view.add_child(mirror)
 	return mirror
 
@@ -154,19 +158,22 @@ func _check_group_before_follow(t: TestContext) -> void:
 	body.queue_free()
 
 
-## The finer key is for furniture alone: a wall that carries a `look.art` of "table" is never shown
-## by the table's builder.
+## The finer key is for furniture and floors alone: a wall that carries a `look.art` of "table" is
+## shown by the wall kind's builder, though one for the table's own key is there too.
 func _check_key_is_for_furniture(t: TestContext) -> void:
 	var wall := WallProbe.new()
 	t.world.add_child(wall)
 	wall.global_position = Vector2(400, 60)
 	var mirror := _mirror(t)
-	mirror.builders[&"furniture:table"] = func(_b: Node2D) -> Node3D: return _named("TableMesh")
+	mirror.registry.builders[&"furniture:table"] = func(_b: Node2D) -> Node3D:
+		return _named("TableMesh")
+	mirror.registry.builders[MeshKinds.WALL] = func(_b: Node2D) -> Node3D:
+		return _named("WallMesh")
 	mirror.carry(t.world)
 	await t.frames(3)
 	var own := mirror.proxies_of(wall)
-	t.check(
-		own.all(func(mesh: Node3D) -> bool: return _label(mesh) != "TableMesh"),
-		"a wall is not given a furniture mesh by the art id it carries",
+	t.expect_eq(
+		own.map(_label), ["WallMesh"],
+		"a wall is shown by the wall's builder, not by the furniture art id it carries",
 	)
 	wall.queue_free()

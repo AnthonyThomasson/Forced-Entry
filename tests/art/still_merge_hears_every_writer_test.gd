@@ -40,7 +40,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	_mirror = MeshCarrier.new()
-	ObjectMeshes.register(_mirror.builders)
+	ObjectMeshes.register(_mirror.registry)
 	t.world.add_child(_mirror)
 	_mirror.carry(t.world)
 	await t.seconds(2.0)

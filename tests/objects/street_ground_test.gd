@@ -3,7 +3,11 @@ extends GameTest
 ## `StreetGround`): a road floor (a `Floor` of art `street` whose kind is not the sidewalk) lies
 ## `ObjectStreetMeshConfig.kerb` px lower over its whole rect, as `StreetMesh` shows it; the
 ## sidewalk, a floor of another art and a spot off every rect lie at 0. Asserted at the seam Main
-## uses: `refresh` over a world's floors and `offset_at`.
+## uses (`refresh` over a world's floors and `offset_at`), and on the floors' twins, a road's slab
+## a kerb lower than the sidewalk's.
+
+const Floor := preload("res://scenes/objects/floor/floor.gd")
+const Probe := preload("res://tests/_general/twin_probe.gd")
 
 
 func describe() -> Dictionary:
@@ -41,21 +45,16 @@ func run(t: TestContext) -> void:
 	t.expect_eq(ground.offset_at(Vector2(2100, 650)), 0.0, "the sidewalk is the pavement")
 	t.expect_eq(ground.offset_at(Vector2(3100, 100)), 0.0, "another floor is level")
 	t.expect_eq(ground.offset_at(Vector2(-500, -500)), 0.0, "and off every rect, level")
+	await t.frames(3)
+	t.expect_near(Probe.top_at(t, Vector2(2100, 100)), drop, 0.1, "a road's slab lies a kerb lower")
+	t.expect_near(Probe.top_at(t, Vector2(2100, 650)), 0.0, 0.1, "the sidewalk's at the ground")
 
 
-## A floor of `art` with `opts` over `rect`, in the group the mirror finds floors by.
+## A floor of `art` with `opts` over `rect`.
 func _floor(t: TestContext, art: String, opts: Dictionary, rect: Rect2) -> void:
-	var node := FakeFloor.new()
+	var node := Floor.new()
 	node.art = art
 	node.art_opts = opts
 	node.size = rect.size
-	node.add_to_group(&"floors")
+	node.position = rect.position
 	t.world.add_child(node)
-	node.global_position = rect.position
-
-
-## A floor as the mirror reads one: its `art`, `art_opts` and `size`, in the group `floors`.
-class FakeFloor extends Node2D:
-	var art := ""
-	var art_opts := {}
-	var size := Vector2.ZERO

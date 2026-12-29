@@ -168,7 +168,7 @@ func _next(at: Vector2) -> Vector2:
 func run(t: TestContext) -> void:
 	await t.frames(5)
 	var mirror := _mirror(t)
-	ObjectMeshes.register(mirror.builders)
+	ObjectMeshes.register(mirror.registry)
 	ObjectMeshes.track(_follower)
 	_check_registered(t, mirror)
 	mirror.carry(t.world)
@@ -195,9 +195,12 @@ func run(t: TestContext) -> void:
 func _check_registered(t: TestContext, mirror: MeshCarrier) -> void:
 	for id: StringName in KINDS:
 		var key := MeshKinds.furniture_key(KINDS[id]["art"])
-		t.check(mirror.builders.has(key), "a builder is registered under %s" % key)
-		t.check(mirror.builders[key].is_valid(), "the builder of %s is callable" % key)
-	t.check(mirror.builders.has(MeshKinds.furniture_key("sofa")), "the sofa's is still there")
+		t.check(mirror.registry.builders.has(key), "a builder is registered under %s" % key)
+		t.check(mirror.registry.builders[key].is_valid(), "the builder of %s is callable" % key)
+	t.check(
+		mirror.registry.builders.has(MeshKinds.furniture_key("sofa")),
+		"the sofa's is still there",
+	)
 
 
 ## The rig of `body` when the mirror shows it by one (a `FurnitureRig`), else null (a proxy box).
@@ -507,7 +510,7 @@ func _check_half_scale(t: TestContext) -> void:
 	var since := StaticLedger.mark()
 	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var halved := _mirror(t)
-	ObjectMeshes.register(halved.builders)
+	ObjectMeshes.register(halved.registry)
 	halved.carry(t.world)
 	await t.frames(3)
 	for id: StringName in KINDS:
@@ -533,7 +536,7 @@ func _check_main(t: TestContext) -> void:
 	if t.require(view != null, "Main built the 3D view"):
 		for id: StringName in KINDS:
 			t.check(
-				view.carrier.builders.has(MeshKinds.furniture_key(KINDS[id]["art"])),
+				view.carrier.registry.builders.has(MeshKinds.furniture_key(KINDS[id]["art"])),
 				"Main's view registers the %s builder" % KINDS[id]["art"],
 			)
 		t.check(

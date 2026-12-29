@@ -45,6 +45,7 @@ const FLICKER_COLUMNS := 192
 const FLICKER_ROWS := 108
 ## A change of colour that counts (the sum of the channels' difference, of 1 each).
 const FLICKER_CHANGED := 0.06
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 var _window: SubViewport
 var _main: Node
@@ -508,7 +509,7 @@ func _hide_pieces_in(rect: Rect2) -> void:
 	for node: Node2D in PlanProbe.bodies_under(_world):
 		var body: Node = node
 		if (rect.grow(20.0).has_point(node.global_position)
-				and MeshKinds.kind_of(body) == MeshKinds.FURNITURE):
+				and ArtKinds.kind_of(body) == MeshKinds.FURNITURE):
 			node.visible = false
 
 

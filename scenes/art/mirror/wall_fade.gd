@@ -16,9 +16,10 @@ extends Node3D
 ## lookups and no writes; nothing is allocated per frame.
 ##
 ## What it fades it is told by the mirror: `listen(mirror)` takes every mesh a builder makes for a
-## wall, a door or a furniture body (`MeshCarrier.built`), whenever the builder was registered, and
-## `FadeBook` makes units of them (a wall's segments, or a piece's instances; a rebuilt segment or
-## a piece built again keeps its fade).
+## body whose kind fades (`MeshCarrier.built`, `BodyKind.fade`), whenever the builder was
+## registered, and `FadeBook` makes units of them (a wall's segments, or a piece's instances; a
+## rebuilt segment or a piece built again keeps its fade). It asks no body and no mesh anything
+## its kind does not say (`BodyKind`, `FadeTraits`).
 
 ## The camera rig (its yaw is the line's direction) and the sim's camera (it names the focus).
 var rig: CameraRig
@@ -34,6 +35,8 @@ var _book := FadeBook.new(grid, _listed)
 var _frame := 0
 var _probe := 0
 var _foci := PackedVector2Array()
+## The listened mirror: it says what kind each focus it carries is.
+var _mirror: MeshCarrier
 
 
 func _init() -> void:
@@ -51,29 +54,26 @@ func _process(delta: float) -> void:
 	step(delta, rig.yaw if rig != null else RenderConfig.yaw_degrees, _foci)
 
 
-## Take the meshes `carrier` builds for walls, doors and furniture from now on. Call it before the
+## Take the meshes `carrier` builds for bodies of a kind that fades from now on. Call it before the
 ## carrier starts: every builder, registered before or after, is then looked after.
 func listen(carrier: MeshCarrier) -> void:
+	_mirror = carrier
 	if not carrier.built.is_connected(on_built):
 		carrier.built.connect(on_built)
 
 
-## A builder made `mesh` for `body` (`MeshCarrier.built`): a wall, a door or a piece of furniture is
-## looked after, a movable one (a rigid body, a door: not a plain wall) polled for a move.
-func on_built(body: Node, mesh: Node3D) -> void:
-	var kind := MeshKinds.kind_of(body)
-	if kind == MeshKinds.WALL or kind == MeshKinds.DOOR or kind == MeshKinds.FURNITURE:
-		watch(
-			mesh,
-			body.get_instance_id(),
-			not body.is_in_group(TwinSpace.WALLS),
-		)
+## A builder made `mesh` for `body` of `kind` (`MeshCarrier.built`): one whose kind fades is looked
+## after, a movable one (a rigid body, a door: not a plain wall) polled for a move.
+func on_built(body: Node, mesh: Node3D, kind: BodyKind) -> void:
+	if kind.fade != null:
+		watch(mesh, body.get_instance_id(), kind.movable, kind.fade)
 
 
 ## Look after `mesh`, the 3D mesh of the body `key` (its instance id): from the next frame it is in
-## the tree. `movable` for a piece that can be shoved or swung.
-func watch(mesh: Node3D, key: int, movable := false) -> void:
-	_book.watch(mesh, key, movable)
+## the tree. `movable` for a piece that can be shoved or swung; `traits` as its kind's (null: one
+## piece).
+func watch(mesh: Node3D, key: int, movable := false, traits: FadeTraits = null) -> void:
+	_book.watch(mesh, key, movable, traits)
 
 
 ## How many units it keeps.
@@ -110,8 +110,14 @@ func _gather() -> void:
 	if not is_instance_valid(source) or not source.has_method(&"focus_targets"):
 		return
 	for target: Variant in source.call(&"focus_targets"):
-		if is_instance_valid(target) and not ("health" in target and target.health.is_dead):
+		if is_instance_valid(target) and not _is_dead(target as Node2D):
 			_foci.append((target as Node2D).global_position)
+
+
+## Whether the mirror's kind of `body` says it is dead.
+func _is_dead(body: Node2D) -> bool:
+	var kind := _mirror.kind_of(body) if is_instance_valid(_mirror) else null
+	return kind != null and kind.dead.is_valid() and kind.dead.call(body)
 
 
 ## Look at every unit filed in a cell the focus's reach touches, each once.

@@ -30,8 +30,7 @@ func _init(body: Node2D, row: Dictionary) -> void:
 		_seats[id] = null
 
 
-## How tall the vehicle stands (px): its roof, for a painter that does not know the kind
-## (`MeshKinds`, duck-typed).
+## How tall the vehicle stands (px): the height of its roof.
 func roof_height() -> float:
 	return float(VehicleMeshConfig.heights[vehicle.kind]["roof"])
 

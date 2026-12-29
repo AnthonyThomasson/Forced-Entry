@@ -24,6 +24,7 @@ const ZOOMS: Array[float] = [2.5, 6.0]
 const NEAR := 0.3
 ## The pixels of the edge's colour the picture must hold at least, per zoom 1 of the camera.
 const MIN_PIXELS := 12
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 var _mirror: MeshCarrier
 
@@ -130,6 +131,6 @@ func _monitor(world: Node) -> Node2D:
 ## Hide the proxies of every wall, so the picture shows what stands inside the rooms.
 func _hide_walls(world: Node) -> void:
 	for body: Node in PlanProbe.bodies_under(world):
-		if MeshKinds.kind_of(body) == MeshKinds.WALL:
+		if ArtKinds.kind_of(body) == MeshKinds.WALL:
 			for proxy in _mirror.proxies_of(body):
 				proxy.visible = false

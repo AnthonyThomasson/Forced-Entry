@@ -7,6 +7,7 @@ extends GameTest
 
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 const SIZE := Vector3(40, 70, 40)
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 var _built: Array = []
 
@@ -33,17 +34,24 @@ func run(t: TestContext) -> void:
 	t.world.add_child(view)
 	t.world.find_child("Arena Walls", true, false).free()  # only the bodies below are mirrored
 	var mirror := MeshCarrier.new()
+	ArtKinds.register(mirror.registry)
 	var fade := WallFade.new()
 	view.add_child(mirror)
 	view.add_child(fade)
 	fade.set_process(false)
 	fade.listen(mirror)
 	fade.listen(mirror)  # twice is once
-	mirror.built.connect(func(body: Node, mesh: Node3D) -> void: _built.append([body, mesh]))
+	var hand := WallFade.new()  # wired by hand: it never listens
+	view.add_child(hand)
+	hand.set_process(false)
+	mirror.built.connect(hand.on_built)
+	mirror.built.connect(
+		func(body: Node, mesh: Node3D, _kind: BodyKind) -> void: _built.append([body, mesh])
+	)
 	# every builder is registered after the fade started listening
-	mirror.builders[MeshKinds.FURNITURE] = _builder
-	mirror.builders[MeshKinds.WALL] = _builder
-	mirror.builders[MeshKinds.DOOR] = _builder
+	mirror.registry.builders[MeshKinds.FURNITURE] = _builder
+	mirror.registry.builders[MeshKinds.WALL] = _builder
+	mirror.registry.builders[MeshKinds.DOOR] = _builder
 	var bodies := {
 		"piece": _body(t, PlanProbe.handle(), "piece", Vector2(0, 24)),
 		"shoved": _body(t, PlanProbe.handle(), "shoved", Vector2(2000, 40)),
@@ -52,10 +60,14 @@ func run(t: TestContext) -> void:
 		"bare": _body(t, PlanProbe.handle(), "bare", Vector2(0, 1600)),
 	}
 	bodies["door"].add_to_group(&"doors")
+	for key: String in ["piece", "shoved", "bare"]:
+		bodies[key].add_to_group(TwinSpace.PIECES)
 	mirror.carry(t.world)
 	await t.frames(3)
 	fade.step(0.0, 0.0, PackedVector2Array())
-	_kept(t, fade, bodies)
+	_kept(t, mirror, fade, bodies)
+	hand.step(0.0, 0.0, PackedVector2Array())
+	t.expect_eq(hand.count(), 4, "a fade wired to `built` by hand keeps the same meshes")
 	for i in 14:
 		fade.step(0.05, 0.0, PackedVector2Array([Vector2(0, 0)]))
 	var part := mirror.proxies_of(bodies["piece"])[0].get_child(0) as GeometryInstance3D
@@ -64,7 +76,7 @@ func run(t: TestContext) -> void:
 
 
 ## What the fade kept of the bodies: walls, doors and furniture with a mesh, movable as they are.
-func _kept(t: TestContext, fade: WallFade, bodies: Dictionary) -> void:
+func _kept(t: TestContext, mirror: MeshCarrier, fade: WallFade, bodies: Dictionary) -> void:
 	t.check(_made_for(bodies["piece"]), "premise: a mesh was built for the furniture")
 	t.check(not _made_for(bodies["bare"]), "premise: none for the body whose builder gave null")
 	t.expect_eq(fade.count(), 4, "the furniture, shoved piece, wall and door are kept")
@@ -79,7 +91,8 @@ func _kept(t: TestContext, fade: WallFade, bodies: Dictionary) -> void:
 	t.world.add_child(walker)
 	walker.add_to_group(&"characters")
 	var orphan := _builder(walker)
-	fade.on_built(walker, orphan)  # not in the tree: only the kind is asked
+	# not in the tree: only the kind is asked
+	fade.on_built(walker, orphan, mirror.registry.kind_of(walker))
 	fade.step(0.0, 0.0, PackedVector2Array())
 	t.expect_eq(fade.count(), 4, "a character's mesh is not kept")
 	walker.remove_from_group(&"characters")
@@ -111,7 +124,7 @@ func _made_for(body: Node) -> bool:
 	return _built.any(func(pair: Array) -> bool: return pair[0] == body)
 
 
-## A body the mirror reads as a wall (it has a `wall_thickness`).
+## A body Objects' wall kind claims (it is in the group of walls).
 class StandInWall extends Node2D:
 	var wall_thickness := 8.0
 

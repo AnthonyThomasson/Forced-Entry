@@ -26,6 +26,7 @@ const CLEAR_REACH := 400.0
 const HEADINGS := 16
 ## Shots of the burst, fired one a frame while the picture is taken.
 const BURST := 40
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 ## The heading the shots fly along: the one from the character with the longest clear line at muzzle
 ## height (a level round meets a wall at once: a tracer needs room to fly through the picture).
@@ -203,7 +204,7 @@ func _save(t: TestContext, window: SubViewport, name: String) -> void:
 ## Hide the proxies of every wall, so the picture shows what stands inside the rooms.
 func _hide_walls(world: Node, mirror: MeshCarrier) -> void:
 	for body: Node in PlanProbe.bodies_under(world):
-		if MeshKinds.kind_of(body) in [MeshKinds.WALL, MeshKinds.DOOR]:
+		if ArtKinds.kind_of(body) in [MeshKinds.WALL, MeshKinds.DOOR]:
 			for proxy in mirror.proxies_of(body):
 				proxy.visible = false
 

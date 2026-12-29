@@ -2,15 +2,15 @@
 
 The full rules behind interface 27's hook; the how-to a mesh job follows is `meshes.md`.
 
-## `MeshCarrier.builders`: key -> `Callable(node) -> Node3D`
+## `MeshRegistry.builders`: key -> `Callable(node) -> Node3D`
 
-Set before `carry(root)`; Main's `main_view3d.gd` `_register_meshes()` calls each domain's `register(carrier.builders)` (Main knows every domain; Art imports none).
+Set before `carry(root)`; Main's `main_view3d.gd` `_register_meshes()` calls each domain's `register(carrier.registry)` (Main knows every domain; Art imports none), which adds its builders and `BodyKind`s.
 The node a builder returns is in **3D units** (Art's kit converts from px, `RenderConfig.unit` once), in the **body's frame**: its origin is the body's, and the
 carrier hangs it on the body's twin (`TwinSpace.twinned`), which stands and turns as the body does (a character's mesh is turned by the carrier: a 2D turn clockwise is `-angle` about +y); nothing writes it. A body with no twin (a non-solid piece) has it placed once, a child of the carrier.
 
-- **Keys.** The kinds `MeshKinds.WALL`, `DOOR`, `CHARACTER`, `VEHICLE`, `FURNITURE` (every `ObjectArt` piece), `FLOOR`. A finer key wins over its kind and is for furniture and floors alone:
-  `MeshKinds.furniture_key(art)` (`"furniture:table"`, read as the piece's `look.art`) and `MeshKinds.floor_key(art)` (a floor's `art`), so a furniture job registers per id. A body with
-  no key, or whose builder returns null, is shown by nothing (no stand-in box).
+- **Keys.** The kinds `MeshKinds.WALL`, `DOOR`, `CHARACTER`, `VEHICLE`, `FURNITURE` (every `ObjectArt` piece), `FLOOR`. A finer key wins over its kind; only the furniture and floor kinds answer one (`BodyKind.finer_key`):
+  `MeshKinds.furniture_key(art)` (`"furniture:table"`, read as the piece's `look.art`) and `MeshKinds.floor_key(art)` (a floor's `art`), so a furniture job registers per id. A body no kind claims,
+  with no builder, or whose builder returns null, is shown by nothing (no stand-in box).
 - **Floors** are not bodies: the builder gets the floor and returns its mesh in a frame whose origin is the floor's corner, carried on the floor's twin, once, when the space twins it.
 - **`track(node: Node2D, builder) -> Node3D` and `track_group(group, builder)` are the `MeshFollower`'s** (Main's view: floor stencils and lying items): `track` shows one node in the tree that is no physics body
   (a dropped item, a stencil) by the mesh `builder(node)` makes (null: nothing tracked), in a frame with the node's origin; `track_group` every node of `group` under the followed world, those already there
@@ -18,9 +18,9 @@ carrier hangs it on the body's twin (`TwinSpace.twinned`), which stands and turn
   while its `visible` is false, freed when it leaves the tree. A node is built once; a null builder leaves it unshown until `remirror`. A node must be in the group by the end of its `_ready`; one that joins
   later is taken up by `follower.remirror(node)`. While a group is tracked every `Node2D` that enters the tree is queued (a dictionary entry), so for hundreds of short-lived pieces a second (a casing, a spark)
   use `MeshNodes.batch` with a `MeshPool` (its places taken and given back, no hole; Projectile's `ShotLayer` does) instead of a node and a mesh each. `follower.md`.
-- Tests: `tests/art/mirror_mesh_hook_test.gd`, `mirror_hook_keys_test.gd`, `mirror_mesh_lifecycle_test.gd`, `mirror_follows_rebuilt_colliders_test.gd`.
+- Tests: `tests/art/mirror_mesh_hook_test.gd`, `mirror_hook_keys_test.gd`, `mirror_mesh_lifecycle_test.gd`, `mirror_follows_rebuilt_colliders_test.gd`, `art/mirror_registry`, `art/district_bodies_are_claimed`.
 
-**Still meshes** (`still_rows.gd`). A mesh with no `mirror_update`, turn or rider, of a body in none of `MirrorVisionConfig.seen_first` (nearly every piece of a district), is
+**Still meshes** (`still_rows.gd`). A mesh with no `mirror_update`, turn or rider, of a kind that is not `seen_first` (nearly every piece of a district), is
 not looked at each frame: the body's `visibility_changed`, `ViewLayers.CHANGED` or the mesh's `tree_exiting` wakes it for the full look, and it stays woken while the body is on `MOVING`, marked moving or out
 of the tree. A shown rule that depends on anything else needs its own signal there. Test: `tests/art/mirror_still_piece_shown_rules_test.gd`.
 
@@ -38,12 +38,12 @@ viewport camera reaches that sphere, asked again after the camera rig moves (`Me
 
 - **A mesh unique to one node** (a dented panel, a posed limb) is `MeshKit.build()` straight into `MeshNodes.instance`, freed with its node: only meshes many pieces share go through `MeshCache`
   (bounded by `MeshKitConfig.cache_limit`, the one asked for longest ago dropped), and a decal's material and texture go with its last decal.
-- **Death.** A carried body with a `health.died` signal has its mesh hidden and no longer looked at when it dies (it stays on its twin). A mesh node with `on_body_died(body: Node2D) -> bool` decides: true keeps it shown and
+- **Death.** A carried body whose kind has a `death_signal` has its mesh hidden and no longer looked at when it dies (it stays on its twin). A mesh node with `on_body_died(body: Node2D) -> bool` decides: true keeps it
   shown (and `mirror_update` running), so the same mesh can switch to a dead pose: Character's `BodyMesh` does, following the 2D ragdoll's joints. A separate set of parts is a group `track_group`ed by the follower with
   their own builder.
 - **Reparenting.** A tracked node (the follower's `track`, `track_group`) survives `reparent` or a `remove_child` and re-add: out of the tree its mesh is hidden and not followed; back in, shown and placed. Freed out
   of the tree, its mesh is freed with it; one kept out (a pool) keeps its hidden mesh and a row, so a pool is bounded. A queued-free node's mesh goes at once. A body (carried) that leaves the tree loses its mesh and gets a new one when it is twinned again.
-- **A seated character's mesh is hidden:** the carrier asks the body's `use.is_riding()` (duck-typed); no collision shape is read.
+- **A seated character's mesh is hidden:** the carrier asks its kind's `rides`; no collision shape is read.
 - **A moved body** is followed by its twin, which `TwinSpace` writes when the body moves (a rigid body, a character, a driven body: interface 29), so a bare node a script moves is followed only if it is a plan handle the space twins. A followed node is shown by its own `visible`, not `is_visible_in_tree`: under a hidden parent it stays shown, so hide the node itself (the 2D `World` is hidden in 3D, so the parent is hidden always).
 
 ## The vision hook

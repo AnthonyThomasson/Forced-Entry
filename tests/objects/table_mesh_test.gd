@@ -43,7 +43,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await t.frames(5)
 	var mirror := _mirror(t)
-	ObjectMeshes.register(mirror.builders)
+	ObjectMeshes.register(mirror.registry)
 	mirror.carry(t.world)
 	await t.frames(3)
 	var dining := t.object(&"dining")
@@ -72,7 +72,7 @@ func run(t: TestContext) -> void:
 	# At half scale, every length of the mesh halves (the one conversion is the kit's).
 	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var halved := _mirror(t)
-	ObjectMeshes.register(halved.builders)
+	ObjectMeshes.register(halved.registry)
 	halved.carry(t.world)
 	await t.frames(3)
 	var half := _mesh_of(halved, dining)
@@ -81,7 +81,7 @@ func run(t: TestContext) -> void:
 	# A retuned height is another mesh, not the cached one.
 	StaticLedger.override(ObjectMeshConfig, &"table_height", 40.0)
 	var taller := _mirror(t)
-	ObjectMeshes.register(taller.builders)
+	ObjectMeshes.register(taller.registry)
 	taller.carry(t.world)
 	await t.frames(3)
 	var tall := _mesh_of(taller, dining)
@@ -162,7 +162,7 @@ func _check_main(t: TestContext) -> void:
 	var view := main.get_node_or_null("View3D")
 	if t.require(view != null, "Main built the 3D view"):
 		t.check(
-			view.carrier.builders.has(MeshKinds.furniture_key("table")),
+			view.carrier.registry.builders.has(MeshKinds.furniture_key("table")),
 			"Main's view registers the table's builder",
 		)
 	await MainProbe.close(t, window)

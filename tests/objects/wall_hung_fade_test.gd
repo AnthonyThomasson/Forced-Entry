@@ -56,7 +56,7 @@ func run(t: TestContext) -> void:
 	view.add_child(_fade)
 	_fade.set_process(false)
 	_fade.listen(_mirror)
-	ObjectMeshes.register(_mirror.builders)
+	ObjectMeshes.register(_mirror.registry)
 	_mirror.carry(t.world)
 	await t.frames(3)
 	var walls := Probe.walls(_mirror, t.world, 400.0)

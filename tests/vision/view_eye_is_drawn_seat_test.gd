@@ -44,7 +44,7 @@ func run(t: TestContext) -> void:
 	view.world_3d = TwinSpace.of_world(t.world).find_world_3d()
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
-	VehicleMeshes.register(mirror.builders)
+	VehicleMeshes.register(mirror.registry)
 	view.add_child(mirror)
 	mirror.carry(t.world)
 	var eyes := PlayerView.watch(t.world, me)

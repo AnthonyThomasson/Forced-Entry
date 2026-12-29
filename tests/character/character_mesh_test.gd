@@ -64,7 +64,7 @@ func run(t: TestContext) -> void:
 	t.puppet(&"looks").aim_at(Vector2(2000, 250))
 	await t.seconds(1.2)
 	var mirror := _mirror(t)
-	CharacterMeshes.register(mirror.builders)
+	CharacterMeshes.register(mirror.registry)
 	mirror.carry(t.world)
 	await t.frames(3)
 	var east := _body_of(t, mirror, &"east")
@@ -491,7 +491,7 @@ func _check_scale(t: TestContext) -> void:
 	var since := StaticLedger.mark()
 	StaticLedger.override(RenderConfig, &"unit", 0.5)
 	var mirror := _mirror(t)
-	CharacterMeshes.register(mirror.builders)
+	CharacterMeshes.register(mirror.registry)
 	mirror.carry(t.world)
 	await t.frames(3)
 	var body := _body_of(t, mirror, &"east")
@@ -521,7 +521,7 @@ func _check_main(t: TestContext) -> void:
 	var view := main.get_node_or_null("View3D")
 	if t.require(view != null, "Main built the 3D view"):
 		t.check(
-			view.carrier.builders.has(MeshKinds.CHARACTER),
+			view.carrier.registry.builders.has(MeshKinds.CHARACTER),
 			"Main's view registers the character's builder",
 		)
 		var character: Node = PlanProbe.characters_under(built.world)[0]

@@ -48,7 +48,7 @@ func run(t: TestContext) -> void:
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
 	view.add_child(mirror)
-	ObjectMeshes.register(mirror.builders)
+	ObjectMeshes.register(mirror.registry)
 	mirror.carry(t.world)
 	var fresh := _lot(t, Vector2(2000, 0), LINES, false)
 	var other: Array[Rect2] = [Rect2(97, 40, 6, 240)]

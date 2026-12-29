@@ -53,7 +53,7 @@ func run(t: TestContext) -> void:
 	view.add_child(fade)
 	fade.set_process(false)
 	fade.listen(mirror)
-	ObjectMeshes.register(mirror.builders)
+	ObjectMeshes.register(mirror.registry)
 	mirror.carry(t.world)
 	await t.frames(3)
 	var back := Vector2(0, 1)  # at camera yaw 0 the camera is on +z, the screen's down

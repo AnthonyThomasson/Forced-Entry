@@ -5,7 +5,8 @@ extends GameTest
 ## far for its height to hide anyone, at the 80 degree pitch a wall 17 px away) stays whole, a tall
 ## piece fades but a low one is never looked at, spectating fades around every focus, a fade comes
 ## and goes over `WallFadeConfig.fade_time` without a pop, a rebuilt segment or a piece built again
-## keeps its fade, and a still view writes nothing. The camera's back direction at yaw 0 is +z (the
+## keeps its fade, a still view writes nothing, and a dead focus, a real character too, fades
+## nothing. The camera's back direction at yaw 0 is +z (the
 ## screen's down), at 180 it is -z; the expected numbers are the spec's (reach `radius` px, a wall's
 ## height over the camera's tangent: 96 over tan 80 is 16.9 px; a wall must overlap the character's
 ## 28 px width to fade), not the fade's own arithmetic.
@@ -25,6 +26,7 @@ const SEGMENTS := [
 	{ "name": "clears_shoulder", "at": Vector2(46, 12), "len": 30.0 },
 ]
 const THICK := 8.0
+const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 
 var _fade: WallFade
 var _wall: StandInWall
@@ -50,6 +52,9 @@ func configure(s: TestSetup) -> void:
 	s.set_static(WallFadeConfig, &"radius", 40.0)
 	s.set_static(WallFadeConfig, &"fade_time", 0.25)
 	s.set_static(WallFadeConfig, &"faded_amount", 0.25)
+	s.arena(Rect2(0, 0, 400, 300))
+	s.switch(&"nav.rebake", false)
+	s.actor(&"focus", &"puppet", Vector2(200, 150))
 
 
 func run(t: TestContext) -> void:
@@ -70,8 +75,10 @@ func run(t: TestContext) -> void:
 	_piece_built_again_keeps_its_fade(t)
 	_far_pieces_are_not_looked_at(t)
 	_a_moved_piece_is_found_where_it_went(t)
+	_only_the_registered_kind_splits_or_hangs(t)
 	_a_forgotten_wall_leaves_no_trace(t)
 	_a_faded_unit_casts_no_shadow(t)
+	await _a_dead_focus_fades_nothing(t)
 
 
 ## The stand-in wall, a tall piece and a low one in a world of their own, the fade stepped by hand.
@@ -87,11 +94,19 @@ func _build(t: TestContext) -> void:
 	view.add_child(_wall)
 	for i in SEGMENTS.size():
 		_wall.put(i)
-	_fade.watch(_wall, 1, false)
+	_fade.watch(_wall, 1, false, _wall_traits())
 	_tall = _piece(view, "tall", Vector3(0, 0, 28), Vector3(40, 70, 40))
 	_low = _piece(view, "low", Vector3(0, 0, 28), Vector3(40, 30, 40))
 	_fade.watch(_tall, 2, true)
 	_fade.watch(_low, 3, true)
+
+
+## What a kind tells the fade of the stand-in wall: its segments and when one is rebuilt.
+func _wall_traits() -> FadeTraits:
+	var traits := FadeTraits.new()
+	traits.segments = func(mesh: Node3D) -> Variant: return mesh.segments()
+	traits.segment_replaced = func(mesh: Node3D) -> Signal: return mesh.segment_replaced
+	return traits
 
 
 ## A piece of furniture: a mesh node at `at` holding one box instance of `size` standing on it.
@@ -380,6 +395,93 @@ func _a_moved_piece_is_found_where_it_went(t: TestContext) -> void:
 	t.check(_fade.grid.holds(piece), "and the grid has it there")
 
 
+## A mesh that looks like a segmented wall, or says of itself that it hangs, is neither unless the
+## kind it is watched for says so: one unit of all its instances, filed by its own place.
+func _only_the_registered_kind_splits_or_hangs(t: TestContext) -> void:
+	var before := _fade.count()
+	var view := _wall.get_parent()
+	var lookalike := StandInWall.new()
+	lookalike.specs = SEGMENTS
+	view.add_child(lookalike)
+	lookalike.put(0)
+	lookalike.put(1)
+	var sign_board := SaysItHangs.new()
+	view.add_child(sign_board)
+	var part := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(40, 70, 4)
+	part.mesh = box
+	part.position = Vector3(0, 35, 0)
+	sign_board.add_child(part)
+	_fade.watch(lookalike, 40, false)
+	_fade.watch(sign_board, 41, false)
+	step(0.0, 0.0, [])
+	t.expect_eq(_fade.count(), before + 2, "one unit each: no segments are read off a mesh")
+	t.check(_fade.grid.holds(_fade.unit_of(41)), "and nothing is hung off a mesh's own say")
+	for mesh: Node3D in [lookalike, sign_board]:
+		view.remove_child(mesh)
+		mesh.free()
+
+
+## A focus its kind says is dead is looked after no more; the wall in its line comes back. Once
+## with a made-up kind, once with a real character claimed by Character's own.
+func _a_dead_focus_fades_nothing(t: TestContext) -> void:
+	var mortal := PlanProbe.handle()
+	mortal.set_meta(&"down", false)
+	t.world.add_child(mortal)
+	var down := func() -> void: mortal.set_meta(&"down", true)
+	await _fades_until_dead(t, "a made-up mortal", mortal, _register_mortal, down)
+	var puppet := t.actor(&"focus")
+	var kill := func() -> void: puppet.health.take_damage(1.0e9)
+	await _fades_until_dead(t, "a character", puppet, CharacterMeshes.register, kill)
+
+
+## A kind of body that is dead while its `down` meta says so.
+func _register_mortal(registry: MeshRegistry) -> void:
+	var kind := BodyKind.new(&"mortal", func(body: Node) -> bool: return body.has_meta(&"down"))
+	kind.dead = func(body: Node) -> bool: return body.get_meta(&"down")
+	registry.add(kind)
+	registry.builders[&"mortal"] = func(_body: Node2D) -> Node3D: return Node3D.new()
+
+
+## `focus` behind a wall, carried by a mirror that knows what `register` tells it, in a fade that
+## listens to that mirror: the wall fades while it lives and is whole again after `kill`.
+func _fades_until_dead(
+	t: TestContext,
+	who: String,
+	focus: Node2D,
+	register: Callable,
+	kill: Callable,
+) -> void:
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	t.world.add_child(view)
+	var mirror := MeshCarrier.new()
+	view.add_child(mirror)
+	register.call(mirror.registry)
+	var fade := WallFade.new()
+	view.add_child(fade)
+	fade.listen(mirror)
+	var camera := Focuses.new()
+	camera.targets = [focus]
+	view.add_child(camera)
+	fade.source = camera
+	var wall := StandInWall.new()
+	wall.specs = [{ "at": focus.global_position + Vector2(0, 12), "len": 200.0 }]
+	view.add_child(wall)
+	var part := wall.put(0)
+	fade.watch(wall, 500, false, _wall_traits())
+	mirror.carry(t.world)
+	await t.seconds(0.6)
+	if not t.require(mirror.kind_of(focus) != null, "premise: the mirror carries %s" % who):
+		return
+	if not t.require(shown(part) < 0.5, "premise: %s, alive, fades the wall in its way" % who):
+		return
+	kill.call()
+	await t.seconds(0.6)
+	t.expect_near(shown(part), 1.0, 0.001, "%s, dead, fades nothing" % who)
+
+
 ## A wall leaving the tree takes its units out of the grid and the count.
 func _a_forgotten_wall_leaves_no_trace(t: TestContext) -> void:
 	var before := _fade.count()
@@ -431,3 +533,16 @@ class StandInWall extends Node3D:
 		var part := put(index)
 		segment_replaced.emit(index, part)
 		return part
+
+
+## A mesh that says of itself that it hangs on a wall.
+class SaysItHangs extends Node3D:
+	var hangs_on_wall := true
+
+
+## The sim's camera as the fade reads it: the foci it names.
+class Focuses extends Node:
+	var targets: Array[Node2D] = []
+
+	func focus_targets() -> Array[Node2D]:
+		return targets

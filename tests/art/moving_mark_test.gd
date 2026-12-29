@@ -10,6 +10,7 @@ extends GameTest
 
 const MOVER_AT := Vector2(300, 300)
 const TABLE_AT := Vector2(600, 300)
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -51,9 +52,10 @@ func _mirrored(t: TestContext) -> void:
 	view.own_world_3d = true
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
+	ArtKinds.register(mirror.registry)
 	var marked := func(_body: Node2D) -> Node3D: return MeshInstance3D.new()
-	mirror.builders[MeshKinds.CHARACTER] = marked
-	mirror.builders[MeshKinds.FURNITURE] = marked
+	mirror.registry.builders[MeshKinds.CHARACTER] = marked
+	mirror.registry.builders[MeshKinds.FURNITURE] = marked
 	view.add_child(mirror)
 	mirror.carry(t.world)
 	await t.frames(3)

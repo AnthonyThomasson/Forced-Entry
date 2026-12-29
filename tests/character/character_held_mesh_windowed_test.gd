@@ -24,6 +24,7 @@ const ZOOMS := [3.0, 1.0]
 ## Where the aim points from the character, toward the camera (the shots' south edge) and across it.
 const TOWARD := Vector2(1, 1)
 const ACROSS := Vector2(1, -1)
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -164,7 +165,7 @@ func _shoot(
 ## Hide the proxies of every wall, so the picture shows what stands inside the rooms.
 func _hide_walls(world: Node, mirror: MeshCarrier) -> void:
 	for body: Node in PlanProbe.bodies_under(world):
-		if MeshKinds.kind_of(body) in [MeshKinds.WALL, MeshKinds.DOOR]:
+		if ArtKinds.kind_of(body) in [MeshKinds.WALL, MeshKinds.DOOR]:
 			for proxy in mirror.proxies_of(body):
 				proxy.visible = false
 

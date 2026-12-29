@@ -1,34 +1,16 @@
 class_name MeshKinds
 extends RefCounted
-## Art domain, the kinds of body a mesh is built for and the key a builder is registered under (the
-## mesh hook of `MeshCarrier.builders`, interface 27): `kind_of` sorts a body by the group or
-## property its owning domain gives it (read duck-typed, so Art imports nothing from the domains
-## that own them), `furniture_key` and `floor_key` name a finer key for one art id, `art_of` reads
-## it. `row_of` makes the row the carrier keeps for a mesh.
+## Art domain, the names of the keys a mesh builder is registered under (`MeshRegistry.builders`,
+## interface 27): a kind's own, and `furniture_key` and `floor_key` for one art id. `row_of` makes
+## the row the carrier keeps for a mesh.
 
-## The kinds a body is sorted into (`kind_of`): the hook of `MeshCarrier.builders` is keyed by them.
+## The keys of the kinds the game's domains add.
 const WALL := &"wall"
 const DOOR := &"door"
 const CHARACTER := &"character"
 const VEHICLE := &"vehicle"
 const FURNITURE := &"furniture"
 const FLOOR := &"floor"
-
-
-## The kind of `body`: a floor, character, vehicle, door or wall by what it says it is (the group or
-## the property the owning domain gives it), else a piece of furniture.
-static func kind_of(body: Node) -> StringName:
-	if body.is_in_group(&"floors"):
-		return FLOOR
-	if body.is_in_group(&"characters"):
-		return CHARACTER
-	if body.is_in_group(&"vehicles"):
-		return VEHICLE
-	if body.is_in_group(&"doors"):
-		return DOOR
-	if body.get("wall_thickness") != null:
-		return WALL
-	return FURNITURE
 
 
 ## The hook key of the furniture painted by `art` (an `ObjectArt` id): a builder under it wins over
@@ -42,28 +24,14 @@ static func floor_key(art: String) -> StringName:
 	return StringName("%s:%s" % [FLOOR, art])
 
 
-## The art id of `node`, read duck-typed: a piece's `look.art`, a floor's `art`; "" for a node that
-## names none.
-static func art_of(node: Node) -> String:
-	var look: Variant = node.get("look")
-	if look is Object and (look as Object).get("art") is String:
-		return (look as Object).get("art")
-	var own: Variant = node.get("art")
-	return own if own is String else ""
-
-
-## The row of a mesh a domain's builder made for `body` (`MeshCarrier.builders`): `node` the mesh,
-## `body` the plan handle it shows, `rides` the body's `use` when it says whether it rides a vehicle
-## (while it does the mesh hides: `seated`), `update` the mesh's `mirror_update(body)` when it has
-## one (else an invalid `Callable`), `reach` its `mirror_reach()` likewise, `shown` whether it shows
-## now.
-static func row_of(body: Node2D, node: Node3D) -> Dictionary:
-	# a character's `use` says whether it rides a vehicle (a seated body has no mesh to show)
-	var use: Variant = body.get(&"use")
+## The row of a mesh a domain's builder made for `body`: `node` the mesh, `body` the plan handle it
+## shows, `kind` its `BodyKind` (what the carrier and `MirrorSight` decide by), `update` the mesh's
+## `mirror_update(body)` when it has one (else an invalid `Callable`), `reach` its `mirror_reach()`
+## likewise, `shown` whether it shows now.
+static func row_of(body: Node2D, node: Node3D, kind: BodyKind) -> Dictionary:
 	return {
 		"node": node, "body": body, "id": body.get_instance_id(), "shown": true,
-		"moving": false,
-		"rides": use if use is Object and (use as Object).has_method(&"is_riding") else null,
+		"moving": false, "kind": kind,
 		"update": Callable(node, &"mirror_update") if node.has_method(&"mirror_update")
 		else Callable(),
 		"reach": Callable(node, &"mirror_reach") if node.has_method(&"mirror_reach")
@@ -71,7 +39,7 @@ static func row_of(body: Node2D, node: Node3D) -> Dictionary:
 	}
 
 
-## Whether `row` is the mesh of a character seated in a vehicle (the vehicle's is the one shown).
+## Whether `row` is the mesh of a body that rides a vehicle now (the vehicle's is the one shown).
 static func seated(row: Dictionary) -> bool:
-	var rides: Variant = row.get("rides")
-	return rides != null and is_instance_valid(rides) and (rides as Object).call(&"is_riding")
+	var kind := row["kind"] as BodyKind
+	return kind.rides.is_valid() and kind.rides.call(row["body"])

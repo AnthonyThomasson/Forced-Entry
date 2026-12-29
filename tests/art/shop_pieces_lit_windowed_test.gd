@@ -88,6 +88,7 @@ const BARS := {
 	"shelf_aisle": { "bright": 1.9, "sat": 0.85, "lum": 0.02, "colour": 0.03 },
 	"cyberware_shelf": { "bright": 0.85, "sat": 1.3, "lum": 0.005, "colour": 0.015 },
 }
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 var _window: SubViewport
 var _camera: Camera2D
@@ -174,7 +175,7 @@ func _start(t: TestContext) -> MatchHandle:
 	_mirror = main.get_node("View3D").carrier
 	_world = built.world
 	for body: Node in PlanProbe.bodies_under(_world):
-		if MeshKinds.kind_of(body) == MeshKinds.WALL:
+		if ArtKinds.kind_of(body) == MeshKinds.WALL:
 			for proxy in _mirror.proxies_of(body):
 				proxy.visible = false
 	return built
@@ -373,7 +374,7 @@ func _widest_floor() -> Vector2:
 				best = rect
 	var bodies: Array[Vector2] = []
 	for body: Node in PlanProbe.bodies_under(_world):
-		if body is Node2D and MeshKinds.kind_of(body) != MeshKinds.FLOOR:
+		if body is Node2D and ArtKinds.kind_of(body) != MeshKinds.FLOOR:
 			bodies.append((body as Node2D).global_position)
 	var spot := best.get_center()
 	var room := -1.0

@@ -12,14 +12,14 @@ var _seen: Dictionary = {}
 
 ## Whether a thing the player's view does not show hides `body`'s mesh now: it moves and wholly lies
 ## outside the cone (a character the viewer's eye sees no point of included), or is one the view
-## shows only once it has been in the cone (`MirrorVisionConfig.seen_first`) and has not been yet.
-## `cache` is a dictionary of the drawer's own for this body (its row): it holds what is worked out
-## once. With no view (`SeenArea` holds no area) nothing is hidden.
-func hides(body: Node2D, cache: Dictionary) -> bool:
-	if unseen(body):
+## shows only once it has been in the cone (`BodyKind.seen_first`) and has not been yet.
+## `kind` is the body's `BodyKind` (null: the default rules). With no view (`SeenArea` holds no
+## area) nothing is hidden.
+func hides(body: Node2D, kind: BodyKind) -> bool:
+	if unseen(body, kind):
 		_seen.erase(body.get_instance_id())  # a thing that moves out of view is to be seen again
 		return true
-	return _not_yet_seen(cache, body)
+	return _not_yet_seen(body, kind)
 
 
 ## Forget that the thing of instance id `id` was seen (it was freed).
@@ -45,37 +45,28 @@ static func moves(body: Variant) -> bool:
 
 ## Whether `body` moves and wholly lies outside the cone the player sees now, or is a character in
 ## it that the viewer's eye sees no point of (ducked behind a sofa: `SeenArea.hides`): its reach is
-## a disc of `MirrorVisionConfig.moving_reach` px, a vehicle's `vehicle_reach`.
-func unseen(body: Node2D) -> bool:
+## a disc of its kind's `reach`.
+func unseen(body: Node2D, kind: BodyKind) -> bool:
 	if body.visibility_layer & ViewLayers.MOVING == 0:
 		return false
-	if not SeenArea.reaches(body.global_position, _reach(body)):
+	if not SeenArea.reaches(body.global_position, _reach(kind)):
 		return true
 	return SeenArea.hides(body)
 
 
 ## Whether `body` is shown only once seen and has not been (it is marked seen the frame the cone
 ## first reaches it).
-func _not_yet_seen(cache: Dictionary, body: Node2D) -> bool:
+func _not_yet_seen(body: Node2D, kind: BodyKind) -> bool:
 	var id := body.get_instance_id()
-	if _seen.has(id) or not SeenArea.active():
+	if kind == null or not kind.seen_first or _seen.has(id) or not SeenArea.active():
 		return false
-	if not cache.has("first"):
-		cache["first"] = MirrorVisionConfig.seen_first.any(
-			func(group: StringName) -> bool: return body.is_in_group(group)
-		)
-	if not cache["first"]:
-		return false
-	if SeenArea.reaches(body.global_position, _reach(body)):
+	if SeenArea.reaches(body.global_position, _reach(kind)):
 		_seen[id] = true
 		return false
 	return true
 
 
-## How far round its origin (px) a thing that moves reaches: a vehicle's is longer.
-func _reach(body: Node) -> float:
-	return (
-		MirrorVisionConfig.vehicle_reach
-		if body.is_in_group(&"vehicles")
-		else MirrorVisionConfig.moving_reach
-	)
+## How far round its origin (px) a thing of `kind` that moves reaches, as the kind says now.
+func _reach(kind: BodyKind) -> float:
+	var own: float = kind.reach.call() if kind != null and kind.reach.is_valid() else 0.0
+	return own if own > 0.0 else MirrorVisionConfig.moving_reach

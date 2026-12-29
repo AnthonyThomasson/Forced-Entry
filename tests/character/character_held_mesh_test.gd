@@ -62,7 +62,7 @@ func run(t: TestContext) -> void:
 		t.puppet(id).select_slot(7 if id == &"slot7" else 8)
 	await t.seconds(1.2)
 	var mirror := _mirror(t)
-	CharacterMeshes.register(mirror.builders)
+	CharacterMeshes.register(mirror.registry)
 	mirror.carry(t.world)
 	await t.frames(4)
 	_check_each_item(t, mirror)

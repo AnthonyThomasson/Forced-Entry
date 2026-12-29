@@ -136,6 +136,13 @@ func _car_seen_then_parked_out_of_view(t: TestContext) -> Node3D:
 	car.global_position = CAR_PARKED_AT
 	await t.frames(2)
 	t.check(not mesh.visible, "driving out of view it is hidden")
+	var since := StaticLedger.mark()
+	StaticLedger.override(VehicleArtConfig, &"view_reach", 1000.0)
+	await t.frames(2)
+	t.check(mesh.visible, "a reach retuned while the car is carried is read on the next look")
+	StaticLedger.put_back(since)
+	await t.frames(2)
+	t.check(not mesh.visible, "and put back")
 	ViewLayers.set_moving(car, false)
 	await t.frames(2)
 	t.check(not mesh.visible, "parked out of view it stays hidden: it must be reached again")
@@ -193,10 +200,12 @@ func _start_drawers(t: TestContext) -> void:
 	t.world.add_child(view)
 	_mirror = MeshCarrier.new()
 	view.add_child(_mirror)
-	CharacterMeshes.register(_mirror.builders)
-	ObjectMeshes.register(_mirror.builders)
-	# the hand-made car is no `Vehicle`: a plain mesh stands for it
-	_mirror.builders[MeshKinds.VEHICLE] = func(_body: Node2D) -> Node3D: return Node3D.new()
+	CharacterMeshes.register(_mirror.registry)
+	ObjectMeshes.register(_mirror.registry)
+	# the hand-made car is no `Vehicle`: it is claimed as one, and a plain mesh stands for it
+	VehicleMeshes.register_kinds(_mirror.registry)
+	_mirror.registry.builders[MeshKinds.VEHICLE] = func(_body: Node2D) -> Node3D:
+		return Node3D.new()
 	_follower = MeshFollower.new()
 	view.add_child(_follower)
 	ItemMeshes.register(_follower)

@@ -28,7 +28,7 @@ func run(t: TestContext) -> void:
 	view.own_world_3d = true
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
-	ObjectMeshes.register(mirror.builders)
+	ObjectMeshes.register(mirror.registry)
 	view.add_child(mirror)
 	mirror.carry(t.world)
 	await t.frames(5)

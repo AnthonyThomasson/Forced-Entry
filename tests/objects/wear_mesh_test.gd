@@ -80,7 +80,7 @@ func run(t: TestContext) -> void:
 	await t.frames(5)
 	var fade := WallFade.new()
 	var mirror := _mirror(t, fade)
-	ObjectMeshes.register(mirror.builders)
+	ObjectMeshes.register(mirror.registry)
 	ObjectMeshes.track(_follower)
 	_follower.follow(t.world)
 	mirror.carry(t.world)

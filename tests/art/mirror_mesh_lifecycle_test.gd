@@ -14,6 +14,7 @@ const ProbeTwins := preload("res://tests/_art/art_probe_twins.gd")
 const MeshProbe := preload("res://tests/_art/art_mesh_probe.gd")
 const WallProbe := preload("res://tests/_art/art_wall_probe.gd")
 const ReadyJoiner := preload("res://tests/_art/art_ready_group_probe.gd")
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 
 func describe() -> Dictionary:
@@ -37,11 +38,11 @@ func run(t: TestContext) -> void:
 	await t.frames(5)
 	ProbeTwins.install(t.world)
 	var mirror := _mirror(t)
-	mirror.builders[MeshKinds.FURNITURE] = func(body: Node2D) -> Node3D:
+	mirror.registry.builders[MeshKinds.FURNITURE] = func(body: Node2D) -> Node3D:
 		var probe := MeshProbe.new()
 		probe.survives_death = body.name == "Keeps"
 		return probe
-	mirror.builders[MeshKinds.WALL] = func(_body: Node2D) -> Node3D: return MeshProbe.new()
+	mirror.registry.builders[MeshKinds.WALL] = func(_body: Node2D) -> Node3D: return MeshProbe.new()
 	mirror.carry(t.world)
 	await t.frames(3)
 	await _check_update_hook(t, mirror)
@@ -56,8 +57,17 @@ func _mirror(t: TestContext) -> MeshCarrier:
 	view.own_world_3d = true
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
+	ArtKinds.register(mirror.registry)
+	mirror.registry.add(_mortal_kind())
 	view.add_child(mirror)
 	return mirror
+
+
+## The probe that dies: shown by the furniture builder, as a piece that can die.
+func _mortal_kind() -> BodyKind:
+	var kind := BodyKind.new(MeshKinds.FURNITURE, func(body: Node) -> bool: return body is Mortal)
+	kind.death_signal = func(body: Node) -> Signal: return body.health.died
+	return kind
 
 
 func _follower(t: TestContext) -> MeshFollower:

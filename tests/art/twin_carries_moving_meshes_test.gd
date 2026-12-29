@@ -74,7 +74,7 @@ func _view(t: TestContext) -> MeshCarrier:
 	view.world_3d = TwinSpace.of_world(t.world).find_world_3d()  # drawn in the twins' world
 	t.world.add_child(view)
 	var mirror := MeshCarrier.new()
-	ObjectMeshes.register(mirror.builders)
+	ObjectMeshes.register(mirror.registry)
 	view.add_child(mirror)
 	return mirror
 

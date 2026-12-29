@@ -90,11 +90,11 @@ const BODIES := &"plan_bodies"
 ## root's `_enter_tree`.
 const HARD := &"hard_bodies"
 ## The group of the plan handles of pieces of furniture and decor (Objects' `EnvironmentObject`, a
-## plain `Node2D`): what a bake's furniture holes, a carrier's moving rows and a vehicle's shoves
-## find a piece by. Joined in the piece's `_enter_tree`, beside `BODIES`.
+## plain `Node2D`): what a bake's furniture holes, Objects' mesh kind and a vehicle's shoves find a
+## piece by. Joined in the piece's `_enter_tree`, beside `BODIES`.
 const PIECES := &"pieces"
 ## The group of the walls (Objects' `Wall`, a plan handle that reports its segments): what a bake, a
-## blast and the wall fade find a wall by. Joined in the wall's `_enter_tree`.
+## blast and Objects' mesh kind find a wall by. Joined in the wall's `_enter_tree`.
 const WALLS := &"walls"
 ## The meta a twin carries: the 2D body it stands for.
 const OWNER_META := &"twin_owner"

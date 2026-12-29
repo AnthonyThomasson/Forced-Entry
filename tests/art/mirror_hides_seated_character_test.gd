@@ -12,6 +12,7 @@ const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const VehicleFrame := preload("res://tests/_vehicle/vehicle_frame_probe.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 
 var _mirror: MeshCarrier
 
@@ -42,8 +43,11 @@ func run(t: TestContext) -> void:
 	view.own_world_3d = true
 	t.world.add_child(view)
 	_mirror = MeshCarrier.new()
-	_mirror.builders[MeshKinds.CHARACTER] = func(_body: Node2D) -> Node3D: return Node3D.new()
-	_mirror.builders[MeshKinds.FURNITURE] = func(_body: Node2D) -> Node3D: return Node3D.new()
+	ArtKinds.register(_mirror.registry)
+	_mirror.registry.builders[MeshKinds.CHARACTER] = func(_body: Node2D) -> Node3D:
+		return Node3D.new()
+	_mirror.registry.builders[MeshKinds.FURNITURE] = func(_body: Node2D) -> Node3D:
+		return Node3D.new()
 	view.add_child(_mirror)
 	_mirror.carry(t.world)
 	await t.frames(3)
@@ -70,7 +74,8 @@ func run(t: TestContext) -> void:
 func _check_hidden(t: TestContext) -> void:
 	ProbeTwins.install(t.world)
 	var body := PlanProbe.handle()
-	body.add_to_group(TwinSpace.HARD)  # looked at each frame, as a door or a car is
+	body.add_to_group(TwinSpace.HARD)
+	body.add_to_group(TwinSpace.PIECES)  # claimed as furniture: looked at each frame
 	body.position = Vector2(700, 150)
 	t.world.add_child(body)
 	await t.frames(3)

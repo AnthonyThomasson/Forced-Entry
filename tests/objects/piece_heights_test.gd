@@ -211,7 +211,7 @@ func run(t: TestContext) -> void:
 	_cover_clears_a_duck(t)
 	await t.frames(5)
 	var mirror := _mirror(t)
-	ObjectMeshes.register(mirror.builders)
+	ObjectMeshes.register(mirror.registry)
 	ObjectMeshes.track(_follower)
 	_follower.follow(t.world)
 	mirror.carry(t.world)
