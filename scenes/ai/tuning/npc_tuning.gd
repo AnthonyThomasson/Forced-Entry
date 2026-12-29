@@ -7,7 +7,7 @@ class_name NpcTuning extends Node
 ## topics as node references, resolved as the NPC is instantiated, so they are there before it joins
 ## the tree.
 
-## How it decides (the planner's config, the decide cadence, commitment).
+## How it decides (the planner's policy, the decide cadence, commitment).
 @export var decision: NpcDecisionTuning
 ## How what it knows is worded for Von.
 @export var context: NpcContextTuning

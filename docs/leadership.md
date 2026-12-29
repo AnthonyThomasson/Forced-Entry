@@ -16,19 +16,20 @@ The pieces: `general/game_clock.gd` (the pausable clock every AI timer reads), `
 `issue` and `view`; the leader's trail, the follow spots and the leash; the rally, the abort cancel and the takeover), its `ambush` part
 (`ai/team/squad_ambush.gd`: the defenders' ambush rule, LD29, over `ai/team/attack_door.gd`, the attack doorway, and the static holder
 `SquadAmbushConfig`, `ai/team/squad_ambush_config.gd`), `goal_controller.gd`
-(the order intake, the `ordered → order` and `follows → follow` entry rules, the progress radio, the squad's follow reads, the confinement it
-refreshes each beat (a frame the NPC senses on, one in two, `docs/gaze-and-fire.md` "The beat"), `npc_reflexes.gd`
-`refresh_confinement`, with the leash for a follower holding no order, and the leash break; its radio part, `npc_comms.gd`, the
-INVESTIGATE callout's `lead_pos`; its reflexes part's `prime`, the primed ambusher), `agent_perception.gd` (its `orders` part, `perception_orders.gd`: the live order, its end, the ambush's end on contact; its `views` part, `perception_views.gd`: `_stack_room`; its `sight` part, `perception_sight.gd`: a primed
-ambusher's sight every frame; the `follows` fact), `entry/entry_posts.gd` (`defend_spot`, `ambush_spot`, the post
-shielded from an entry's grenade), `entry/entry_landings.gd` (where an entry's grenade lands, the one rule its thrower aims by and an
-ambush post is shielded by), `stack/` (`stack_layout.gd`'s `slots`, `door_stack.gd`'s `layout` and `released`), the snapshot
-(`snapshot_orders.gd` `group`, `snapshot_options.gd` `lead_group`'s `lead_pos`, `snapshot_sections.gd` `order_text`), the perception's
-`confinement` (`perception_confinement.gd`: the ordered room and the leash, frozen into the snapshot), the decision tree's `order` and
-`follow` nodes and the planner's confinement filter, the behaviour's `defend`, `ambush` and `follow` primitives (their modules
-in `behavior/primitives/`; `behavior_fight.gd` and `combat.gd` ask the confinement)
-and its ordered stack and joins (`entry.gd`: the hold for go, the frag entry, a join run as the member's own entry; the entry guard in
-`behavior_entries.gd`, and the perception's `views.ordered` and `views._seen_empty`), and the human's `PlayerStack` (`ai/team/player_stack.gd`) in a held
+(the order intake, the progress radio, the squad's follow reads, the confinement it refreshes each beat (a frame the NPC senses on, one in
+two, `docs/gaze-and-fire.md` "The beat"), `npc_reflexes.gd` `refresh_confinement`, with the leash for a follower holding no order, and the
+leash break; its radio part, `npc_comms.gd`, the INVESTIGATE callout's `lead_pos`; its reflexes part's `prime`, the primed ambusher),
+`agent_perception.gd` (its `orders` part, `perception_orders.gd`: the live order, its end, the ambush's end on contact; its `views` part,
+`perception_views.gd`: `_stack_room`; its `sight` part, `perception_sight.gd`: a primed ambusher's sight every frame; the `follows` fact),
+`entry/entry_posts.gd` (`defend_spot`, `ambush_spot`, the post shielded from an entry's grenade), `entry/entry_landings.gd` (where an
+entry's grenade lands, the one rule its thrower aims by and an ambush post is shielded by), `stack/` (`stack_layout.gd`'s `slots`,
+`door_stack.gd`'s `layout` and `released`), the snapshot (`snapshot_orders.gd` `group`, `snapshot_options.gd` `lead_group`'s `lead_pos`,
+`snapshot_sections.gd` `order_text`), the perception's `confinement` (`perception_confinement.gd`: the ordered room and the leash, frozen
+into the snapshot), the decision tree's `order` and `follow` nodes, `decision/decision_planner.gd` (the `ordered → order` and
+`follows → follow` entry rules, `apply_config`; its confinement filter), the behaviour's `defend`, `ambush` and `follow` primitives (their
+modules in `behavior/primitives/`; `behavior_fight.gd` and `combat.gd` ask the confinement) and its ordered stack and joins (`entry.gd`:
+the hold for go, the frag entry, a join run as the member's own entry; the entry guard in `behavior_entries.gd`, and the perception's
+`views.ordered` and `views._seen_empty`), and the human's `PlayerStack` (`ai/team/player_stack.gd`) in a held
 stack, as the leader a stack waits for (LD17) and as the leader's own claim (LD24). The match builder (`match_builder.gd`, `MatchBuilder`,
 for Main's match and the Testing world alike) builds the squads and the squad-leaders overlay (`squads_over`: `build_squads`,
 `bind_squad`, the leader overlay; the defenders' roster's `ambush_attacks`, LD29) and places the invader team in one group (`match_spawner.gd` `spawn_invader_team`, LD27); Main builds, when the
@@ -621,13 +622,13 @@ leads within the frame and decides on its own, not FOLLOW; the trooper's spot co
 own and goes in).
 
 **LD20. The FOLLOW node.** A follower picks no goal of its own: while it follows, INVESTIGATE, SEARCH and IDLE are disabled for it and the
-controller adds the entry rule `follows → follow`, after the fight rules, ORDER and `hostile_known` (LD6). FOLLOW is a root leaf
-(`requires` `follows` and `!ordered`, primitive `follow`): with no fight, no order and no hostile known, the walk starts there and takes it
-without asking Von. The `follow` primitive keeps the member to the spot the squad gives it (LD21) and asks for no decision on the cadence
-(`Behavior.wants_decision` is false for it); a decision comes only when one is forced (a hostile seen, a hit or shots landing by it, an
-order, the leader's death, the leash break of LD23) or when its spot is gone (it leads now, or follows no more: the primitive resolves,
-holding). A follower in a fight decides through Von as any member, within its leash (LD23), and follows again once the fight lapses. Its
-status reads "keeping up with its leader" on the way and "by its leader" at its spot.
+planner adds the entry rule `follows → follow` (from the perception's `follows`, at each claimed decision), after the fight rules, ORDER
+and `hostile_known` (LD6). FOLLOW is a root leaf (`requires` `follows` and `!ordered`, primitive `follow`): with no fight, no order and no
+hostile known, the walk starts there and takes it without asking Von. The `follow` primitive keeps the member to the spot the squad gives
+it (LD21) and asks for no decision on the cadence (`Behavior.wants_decision` is false for it); a decision comes only when one is forced (a
+hostile seen, a hit or shots landing by it, an order, the leader's death, the leash break of LD23) or when its spot is gone (it leads now,
+or follows no more: the primitive resolves, holding). A follower in a fight decides through Von as any member, within its leash (LD23),
+and follows again once the fight lapses. Its status reads "keeping up with its leader" on the way and "by its leader" at its spot.
 
 **LD21. Where a follower stands.** The squad keeps the leader's trail and lays the follow spots through its `SquadFollow`
 (`scenes/ai/team/squad_follow.gd`, its tunables read off the holder `SquadFollowConfig`): the trail every physics frame (`track`: a point each `TRAIL_STEP`,

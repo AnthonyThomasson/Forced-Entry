@@ -4,15 +4,13 @@ extends RefCounted
 const DecisionPlanner := preload("res://scenes/ai/decision/decision_planner.gd")
 
 
-## `snap` walked on a fresh planner with the NPC's own rules and scripted Von:
+## `snap` walked on a fresh planner set up from the NPC's own tuning and perception (so its rules
+## are the NPC's as they stand now) and scripted Von:
 ## `{ leaf, levels }` (the levels without their timings), or `{}` when it did not end.
 static func walk(t: TestContext, brain: Node, snap: Snapshot) -> Dictionary:
-	var own: Node = brain.get("_job").planner
 	var planner: Node = DecisionPlanner.new()
 	t.world.add_child(planner)
-	planner.entry_rules = own.entry_rules
-	planner.disabled_nodes = own.disabled_nodes
-	planner.setup(brain.tuning.decision)
+	planner.setup(brain.tuning.decision, brain.get("_perception"))
 	var leaf := {}
 	planner.decided.connect(func(l: Dictionary) -> void: leaf.merge(l))
 	planner.begin(snap, false)

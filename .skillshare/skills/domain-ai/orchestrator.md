@@ -8,7 +8,7 @@ The AI's own composition root. It holds the NPC's tunables as `tuning` (`NpcTuni
 - `npc_pace.gd` (`_pace`) — the beat: whether this frame is the NPC's own and the seconds it carries (`beat.md`).
 - `npc_comms.gd` (`_comms`) — the queued EventBus intake (`event_queue`, `process_events`: `&"hit"`, `&"footfall"` within earshot, allies' `&"callout"`, `&"grenade"`, `&"explosion"`, the leader's `&"order"`) and every callout the NPC radios, entry claims (`post_entry_call`) included. A combat callout carries `target_pos`; an investigation one `lead_pos` (read only by its squad, LD29).
 - `npc_reflexes.gd` (`_reflexes`) — following the squad, the grenade evade and the blind roll (its RNG seeded in `bind`), the confinement refresh, and priming an ambusher at its post (`prime`).
-- The decision job (`_job`, `decision/decision_job.gd`) holds the planner (`_job.planner`), which builds and owns the Von client (`DecisionPlanner.setup(tuning.decision)`).
+- The decision job (`_job`, `decision_job.gd`) holds the planner (`_job.planner`), which builds the Von client and works its policy out (`DecisionPlanner.setup(tuning.decision, _perception)`; `decision.md`).
 
 ## One tick
 

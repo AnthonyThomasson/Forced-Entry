@@ -38,14 +38,17 @@ const MODEL := "von-1.2.0"
 ## statelessness so multi-step goals advance).
 @export var interaction_dwell: float = 3.0
 ## Decision-tree nodes never offered to this NPC (see scenes/ai/decision/decision_tree.gd), e.g.
-## [&"advance"] for one that never closes in. `pursue_hostiles` adds &"idle".
+## [&"advance"] for one that never closes in. The planner reads them
+## (`DecisionPlanner.apply_config`) at each decision and adds &"idle" for `pursue_hostiles`, and the
+## chores of a follower.
 @export var disabled_nodes: Array[StringName] = []
 ## Per-node overrides merged over the tree's defaults: { node_id: { field: value } } — e.g. a
-## different `question` for &"flank".
+## different `question` for &"flank". The planner bakes them into its tree once, at its `setup`.
 @export var node_overrides: Dictionary = {}
 ## Ordered fact → node: a decision starts at the first rule's node whose fact holds, skipping the
-## broader levels above it (e.g. under fire → straight to COMBAT). `pursue_hostiles` adds
-## hostile_known → combat. Facts: see the perception snapshot.
+## broader levels above it (e.g. under fire → straight to COMBAT). The planner adds `ordered →
+## order`, `hostile_known → combat` for `pursue_hostiles` and `follows → follow` for a follower,
+## each unless a rule for that fact is here. Facts: see the perception snapshot.
 @export var entry_rules: Dictionary = { &"under_fire": &"combat", &"engaged": &"combat" }
 ## Take a level's only option without asking Von (saves a round-trip per auto-picked level).
 @export var skip_single_option: bool = true
