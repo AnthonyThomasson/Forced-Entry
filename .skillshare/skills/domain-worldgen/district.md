@@ -13,7 +13,7 @@ position is world space) carries the metas `WorldGen` and `DistrictReads` read (
 | `district_keepouts.gd` (`DistrictKeepouts`) | What street furniture keeps clear of (doorway zones, landings, lots, curb bays, tower bodies, lamp posts) and `clear(rect)`, the one rule for lamps and clutter. |
 | `district_streets.gd` (`DistrictStreets`) | The street floors, the lamps along every block's sidewalks and the sidewalk clutter. |
 | `tower_dressing.gd` (`TowerDressing`) | A tower's street shadow, podium band, door awning and glyph sign. |
-| `district_prewarm.gd` (`DistrictPrewarm`) | Pixel-art requests for `WorldGen.prewarm`: `SharedTextures` at each road width (a parked road's driving width and the lane crossing too), the structure's flat 3D tiles (each catalogue floor, the street's two, the wall cap per plan thickness); `furniture_requests` the furniture's (catalogue, podium cuts, lot fences, clutter). |
+| `district_prewarm.gd` (`DistrictPrewarm`) | Pixel-art requests for `WorldGen.prewarm`: `ObjectPrewarm` at each road width (a parked road's driving width and the lane crossing too), the structure's flat 3D tiles (each catalogue floor, the street's two, the wall cap per plan thickness); `furniture_requests` the furniture's (catalogue, podium cuts, lot fences, clutter). |
 | `district_shells.gd` (`DistrictShells`) | The ring of shells. |
 | `district_reads.gd` (`DistrictReads`) | The test reads (interface 1). |
 | `district_walkways.gd` (`DistrictWalkways`) | The walkway graph (interface 1): block `b`'s corner `c` is node `b * 4 + c` (`blocks`), `walkway_inset` in from the curb. Solid clutter stands on that line. |

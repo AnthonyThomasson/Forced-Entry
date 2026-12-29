@@ -51,5 +51,5 @@ pinned worlds (seed-7 nav baseline, seed 98, the civilian indoors probes, `light
 - **Keepouts.** `DistrictSpawner` puts each bay and each loading zone, with its door band, in `DistrictKeepouts.bays`: the lamps (`taken.landings + lots +
   bays`) and the clutter (`clear`) keep out, so they fall in the gaps. The records are shifted by the spawn `delta` and follow the
   lots' in the `bays` meta, the zones after them (`DistrictReads.get_bays`).
-- **Prewarm.** `DistrictPrewarm.street_requests` adds the driving width (crossing and lane glyph) and the lane's crossing (`SharedTextures.requests`'
+- **Prewarm.** `DistrictPrewarm.street_requests` adds the driving width (crossing and lane glyph) and the lane's crossing (`ObjectPrewarm.street`'s
   `crossing_widths`) when curbs are on, and the zones' word (`words`) when loading zones are too.

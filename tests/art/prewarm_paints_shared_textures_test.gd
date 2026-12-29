@@ -3,7 +3,7 @@ extends GameTest
 ## the synchronous renderer. References are painted first, their cache entries removed, then the
 ## worker warm must restore exactly those images before the ordinary render fallback is asked.
 
-const SHARED := "res://scenes/objects/shared_textures.gd"
+const SHARED := "res://scenes/objects/object_prewarm.gd"
 
 
 func describe() -> Dictionary:
