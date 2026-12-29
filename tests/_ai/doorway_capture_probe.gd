@@ -1,0 +1,167 @@
+extends RefCounted
+## Shared helper for the test that pins the whole doorway geometry and view areas of generated
+## houses to a capture (`ai/entry/doorway_geometry_capture`; not a test itself): `const
+## DoorwayCapture := preload("res://tests/_ai/doorway_capture_probe.gd")`.
+##
+## `ways_of` is the ONE ADAPTER to the code that lays doorways: everything the capture holds is read
+## through it, so a change of the owner or of the types changes only that function and never the
+## capture. It reads the published entry geometry (`agent_entry.gd`, loaded by path, as
+## `slots_probe.gd` does) with no NPC, so both views and corners are judged from a standing eye.
+## The rest turns what it returns into plain JSON values and compares them with the capture's,
+## numbers within `TOLERANCE`.
+
+const ENTRY_SCRIPT := "res://scenes/ai/perception/agent_entry.gd"
+## How near a number must be to the captured one (px, or a unit vector's part).
+const TOLERANCE := 0.01
+## The step numbers are rounded to in the capture.
+const ROUNDING := 0.001
+## How many differences a failed check names.
+const NAMED := 8
+
+# --- The adapter ----------------------------------------------------------------------------------
+
+
+## Every way into a room through every doorway of a house: "<opening id>><room key>" ->
+## `{ <geometry field>: value, ..., view }`, each field under the name the capture holds it by and
+## only those the way has, `view` the polygon seen out of the doorway from inside that room.
+static func ways_of(
+	openings: Array,
+	rooms: Array,
+	map: RID,
+	space: PhysicsDirectSpaceState3D,
+) -> Dictionary:
+	var script := load(ENTRY_SCRIPT) as GDScript
+	var entry: RefCounted = script.new()
+	entry.set_house(openings, rooms)
+	var out := {}
+	for o: Dictionary in openings:
+		for k in o.get("rooms", []):
+			var id := String(script.opening_id(o))
+			var into := String(k)
+			var way: Dictionary = (entry.geometry(id, into, map, space) as Dictionary).duplicate()
+			way["view"] = entry.views.door_view(id, into, map, space)
+			out["%s>%s" % [id, into]] = way
+	return out
+
+
+# --- The houses -----------------------------------------------------------------------------------
+
+
+## Build generated house `plan` from `house_seed` in a world of its own under `t.world` (its own
+## physics space and navigation map), with its doors standing when `doors`, and wait for the map:
+## `{ viewport, ways }` (`ways_of` of it), or {} when the map never comes up.
+static func build(t: TestContext, plan: String, house_seed: int, doors: bool) -> Dictionary:
+	StaticLedger.override(WorldGenDoorConfig, &"enabled", doors)
+	var viewport := SubViewport.new()
+	viewport.world_2d = World2D.new()
+	viewport.disable_3d = true
+	viewport.size = Vector2i(64, 64)
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	t.world.add_child(viewport)
+	var root := Node2D.new()
+	root.name = "World"
+	viewport.add_child(root)
+	var house := WorldGen.generate(house_seed, plan, Vector2.ZERO, root)
+	var handle := await MatchBuilder.stage({ "house": house, "wait_nav": true }, root)
+	if handle == null or not NavBuilder.ready(NavWorld.map_of(viewport)):
+		viewport.queue_free()
+		return {}
+	var ways := ways_of(
+		handle.openings, handle.rooms, NavWorld.map_in(viewport.world_2d),
+		TwinSpace.space_in(viewport.world_2d),
+	)
+	return { "viewport": viewport, "ways": ways }
+
+
+# --- The capture ----------------------------------------------------------------------------------
+
+
+## `value` as plain JSON values: a Vector2 as `[x, y]`, a Rect2 as `[x, y, w, h]`, every key a
+## String, a number rounded to `ROUNDING`, one that is not finite as its name ("inf").
+static func plain(value: Variant) -> Variant:
+	var out: Variant = value
+	match typeof(value):
+		TYPE_VECTOR2:
+			out = plain([value.x, value.y])
+		TYPE_RECT2:
+			out = plain([value.position.x, value.position.y, value.size.x, value.size.y])
+		TYPE_FLOAT:
+			if is_finite(value):
+				out = snappedf(value, ROUNDING)
+			else:
+				out = str(value)
+		TYPE_STRING_NAME:
+			out = String(value)
+		TYPE_ARRAY, TYPE_PACKED_VECTOR2_ARRAY:
+			var items: Array = []
+			for item in value:
+				items.append(plain(item))
+			out = items
+		TYPE_DICTIONARY:
+			var fields := {}
+			for key in value:
+				fields[str(key)] = plain(value[key])
+			out = fields
+	return out
+
+
+## The capture at `path` (`{ house label: { way key: fields } }`), {} when there is none.
+static func read(path: String) -> Dictionary:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	return JSON.parse_string(file.get_as_text())
+
+
+## Check the ways of house `label` (`ways_of`) against the captured `expected`: the same ways, then
+## one check of every field of every way, naming the first differences.
+static func check_house(
+	t: TestContext,
+	label: String,
+	ways: Dictionary,
+	expected: Dictionary,
+) -> void:
+	var got: Dictionary = plain(ways)
+	var keys := got.keys()
+	keys.sort()
+	var want_keys := expected.keys()
+	want_keys.sort()
+	if not t.require(
+			keys == want_keys,
+			"%s: the same doorways and rooms as the capture (%d, captured %d)"
+				% [label, keys.size(), want_keys.size()],
+	):
+		return
+	var differ: Array = []
+	for key: String in keys:
+		_compare(got[key], expected[key], key, differ)
+	t.check(
+		differ.is_empty(),
+		"%s: every field and view area of its %d ways in is the captured one (%d differ: %s)"
+			% [label, keys.size(), differ.size(), "; ".join(differ.slice(0, NAMED))],
+	)
+
+
+## Add to `differ` where plain value `got` is not the captured `want`, `path` naming where.
+static func _compare(got: Variant, want: Variant, path: String, differ: Array) -> void:
+	if got is Dictionary and want is Dictionary:
+		var names: Array = got.keys()
+		names.sort()
+		var want_names: Array = want.keys()
+		want_names.sort()
+		if names != want_names:
+			differ.append("%s: fields %s, captured %s" % [path, names, want_names])
+			return
+		for name: String in names:
+			_compare(got[name], want[name], "%s.%s" % [path, name], differ)
+	elif got is Array and want is Array:
+		if got.size() != want.size():
+			differ.append("%s: %d items, captured %d" % [path, got.size(), want.size()])
+			return
+		for i in got.size():
+			_compare(got[i], want[i], "%s[%d]" % [path, i], differ)
+	elif (got is float or got is int) and (want is float or want is int):
+		if absf(float(got) - float(want)) > TOLERANCE:
+			differ.append("%s: %s, captured %s" % [path, got, want])
+	elif typeof(got) != typeof(want) or got != want:
+		differ.append("%s: %s, captured %s" % [path, got, want])
