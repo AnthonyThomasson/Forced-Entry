@@ -6,7 +6,7 @@ extends GameTest
 ##
 ## Two invaders are ordered (quiet, hold for go) to stack on the Terrace house's back door from its
 ## north side. The human leader, a puppet with the invader faction given the stack radio the way
-## Main gives it (`MatchBuilder.bind_player`, through `s.squads`), stands beside the stack and is
+## Main gives it (`Squads.build`, through `s.squads`), stands beside the stack and is
 ## reserved a slot, walks to it and is ready. It holds the slot behind theirs (3), not slot 1: the
 ## AIs claim their slots as they begin, and `PlayerStack` reserves the first free slot only once an
 ## allied team is stacking, so a human always joins behind them. The held stack does not go for 10
@@ -52,7 +52,7 @@ func run(t: TestContext) -> void:
 	var door: Dictionary = Entry.BACK
 	var squad: Node = t.world.squad(&"invader")
 	var stack: Node = t.world.player_stack
-	if not t.require(stack != null, "the human has a stack radio (MatchBuilder.bind_player)"):
+	if not t.require(stack != null, "the human has a stack radio (Squads.build)"):
 		return
 	await t.seconds(0.3)
 	var order := Order.stack_order(

@@ -88,7 +88,7 @@ func run(t: TestContext) -> void:
 func _declared(t: TestContext, squad: Node, stack: Node) -> bool:
 	if not t.require(squad != null, "the invaders' squad is declared (s.squads)"):
 		return false
-	return t.require(stack != null, "the human has a stack radio (MatchBuilder.bind_player)")
+	return t.require(stack != null, "the human has a stack radio (Squads.build)")
 
 
 ## The human is reserved slot 2 behind its teammate, walks to it and is ready; the slot, or

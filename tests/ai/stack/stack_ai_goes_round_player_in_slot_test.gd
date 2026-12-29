@@ -10,7 +10,7 @@ extends GameTest
 ## `MatchBuilder` on the bare Terrace house: its one invader NPC at its start point, armed, styled
 ## and ranked, the squads built), its human a test actor: the player's character with the player's
 ## controller (no input: it stands still), joined to the invaders and given its stack radio as a
-## match gives it (`MatchBuilder.bind_player`). The AI is held where it starts (speed 0) until the
+## match gives it (`Squads.build`). The AI is held where it starts (speed 0) until the
 ## human stands in its slot: the premise is an AI arriving at a stack the human is already in.
 ## Scripted Von (ENTER the back door) and the shared entry switches; nothing else changed.
 
@@ -101,7 +101,7 @@ func _reserved_behind(t: TestContext, me: Node2D) -> Node2D:
 	ai.movement.speed = 0.0  # Held until the human stands in its slot (the premise).
 	if not t.require(
 			stack != null and stack.get_parent() == me,
-			"the human has a stack radio (MatchBuilder.bind_player)",
+			"the human has a stack radio (Squads.build)",
 	):
 		return null
 	if not t.require(

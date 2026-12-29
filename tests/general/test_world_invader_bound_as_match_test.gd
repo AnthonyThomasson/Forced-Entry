@@ -1,7 +1,8 @@
 extends GameTest
-## Ticket #95: a test world's `invader` is bound as a match's invader is (`MatchBuilder.bind_npc`
-## with the front entrance as its `entry_point`), and a setup that declares its squads
-## (`s.squads()`) gets them built and bound as a match's (`MatchBuilder.build_squads`). On the
+## Ticket #95: a test world's `invader` is bound as a match's invader is (its controller's
+## `enter_site`,
+## the front entrance as its `entry_point`), and a setup that declares its squads
+## (`s.squads()`) gets them built and bound as a match's (`Squads.build`). On the
 ## Terrace house (`Maps.house`, bare), an invader outside is offered "the front entrance" as where
 ## to search (the option `entrance`, at its entry point); with the squads declared, its partner
 ## follows it (`Squad.follows`) and walks after it (a FOLLOW walk, `docs/leadership.md` LD19).

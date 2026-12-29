@@ -47,7 +47,7 @@ var openings: Array:
 var squads: Dictionary:
 	get:
 		return match_handle.squads if match_handle != null else {}
-## The human leader's stack radio (`MatchBuilder.bind_player`) with those squads, or null.
+## The human leader's stack radio (`Squads.build`) with those squads, or null.
 var player_stack: Node:
 	get:
 		return match_handle.player_stack if match_handle != null else null
@@ -192,18 +192,15 @@ func _build_squads(setup: TestSetup) -> void:
 			var defending: bool = node.get("faction") == Factions.HOUSEHOLD
 			human.side = &"defender" if defending else &"invader"
 			human.lead = true
-	var spec := SquadsSpec.new()
-	spec.members = members
-	spec.openings = openings
-	spec.rooms = rooms
-	spec.human = human
-	spec.claim_ttl = float(
-		(setup.squads_spec as Dictionary).get("claim_ttl", MatchBuilder.CLAIM_TTL_OF_NPCS),
+	var claim_ttl := float(
+		(setup.squads_spec as Dictionary).get("claim_ttl", Squads.CLAIM_TTL_OF_NPCS),
 	)
 	MatchBuilder.squads_over(
 		match_handle,
-		spec,
+		members,
+		human,
 		bool(_overlay_flags.get(OVERLAY_REGISTRY.LEADERS, false)),
+		claim_ttl,
 	)
 
 
