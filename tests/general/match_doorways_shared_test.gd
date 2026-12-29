@@ -1,8 +1,9 @@
 extends GameTest
 ## One `Doorways` per house (`doorways.gd`, interface 23): in a built match every NPC (its
 ## controller and its perception), both sides' squads and the human's stack radio hold the match
-## handle's own, so a way in is laid once and everyone is answered with the same geometry instance;
-## and nothing keeps it past the match: freed, its doorways and a geometry they laid are gone.
+## handle's own, one that joins later by `MatchBuilder.enter` too, so a way in is laid once and
+## everyone is answered with the same geometry instance; and nothing keeps it past the match: freed,
+## its doorways and a geometry they laid are gone.
 ##
 ## The freed case is a match of its own, built in a world of its own under the test's, so it can be
 ## torn down mid-test. Read by name, so a missing piece fails the assertion that names it. Von is
@@ -13,6 +14,8 @@ const ENTRANCE := Vector2(440, 350)
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 ## The human's stack radio, loaded by path and attached by name.
 const STACK_SCRIPT := "res://scenes/ai/team/player_stack.gd"
+## The NPC that joins the match once it is built.
+const LATECOMER := preload("res://scenes/ai/npc_defender.tscn")
 
 
 func describe() -> Dictionary:
@@ -46,6 +49,7 @@ func run(t: TestContext) -> void:
 	if not t.require(perceptions.size() == 3, "premise: the match has its three NPCs"):
 		return
 	_check_squads_and_human(t, handle, doorways)
+	await _check_latecomer(t, handle, doorways, perceptions)
 	_check_one_geometry(t, handle, perceptions)
 	await _check_freed(t)
 
@@ -57,17 +61,37 @@ func _check_npcs(t: TestContext, handle: MatchHandle, doorways: Variant) -> Dict
 		var brain := TestContext.controller_of(c)
 		if brain == null or c == handle.human.node:  # The human's puppet has no NPC brain.
 			continue
-		var perception: Object = brain.get("_perception")
-		perceptions[c.name] = perception
-		t.check(
-			is_same(brain.get("doorways"), doorways),
-			"%s's controller holds the match's doorways" % c.name,
-		)
-		t.check(
-			is_same(perception.get("entry").get("doorways"), doorways),
-			"%s's perception holds the match's doorways" % c.name,
-		)
+		_check_npc(t, c, doorways, perceptions)
 	return perceptions
+
+
+## NPC `c`'s controller and perception hold `doorways`; its perception is added to `perceptions`.
+func _check_npc(t: TestContext, c: Node, doorways: Variant, perceptions: Dictionary) -> void:
+	var brain := TestContext.controller_of(c)
+	var perception: Object = brain.get("_perception")
+	perceptions[c.name] = perception
+	t.check(
+		is_same(brain.get("doorways"), doorways),
+		"%s's controller holds the match's doorways" % c.name,
+	)
+	t.check(
+		is_same(perception.get("entry").get("doorways"), doorways),
+		"%s's perception holds the match's doorways" % c.name,
+	)
+
+
+## An NPC that joins the built match by `MatchBuilder.enter` holds `doorways` as the others do.
+func _check_latecomer(
+	t: TestContext,
+	handle: MatchHandle,
+	doorways: Variant,
+	perceptions: Dictionary,
+) -> void:
+	var late: Node2D = LATECOMER.instantiate()
+	late.name = "Latecomer"
+	MatchBuilder.enter(handle, late, (handle.rooms[0]["rect"] as Rect2).get_center())
+	await t.frames(4)
+	_check_npc(t, late, doorways, perceptions)
 
 
 ## Both squads and the human's stack radio hold `doorways`.
