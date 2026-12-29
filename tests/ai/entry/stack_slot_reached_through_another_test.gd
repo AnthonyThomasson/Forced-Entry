@@ -105,11 +105,10 @@ func _pocket_behind_slot_three(t: TestContext, f: Dictionary) -> bool:
 ## Slot 4's and slot 3's spots on the navigation map `map` (`{ pocket, blocker }`); {} when the
 ## AI's layout does not hold the stack.
 func _spots(t: TestContext, f: Dictionary, map: RID) -> Dictionary:
-	var entry := Slots.entry_geometry(t.world.openings, t.rooms)
-	if not t.require(entry != null, "set-up: the AI's entry geometry is there"):
+	var doorways := Slots.doorways_of(t.world, t.world.openings, t.rooms)
+	if not t.require(doorways != null, "set-up: the AI's doorways are there"):
 		return {}
-	var space := TwinSpace.space_of(t.world)
-	var g: RefCounted = entry.geometry(f["id"], f["room_key"], map, space)
+	var g: RefCounted = doorways.geometry(f["id"], f["room_key"])
 	var slots: Array = Slots.layout(g, STACK, 1)["slots"]
 	if not t.require(
 		slots.size() == STACK,

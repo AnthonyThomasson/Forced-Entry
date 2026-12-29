@@ -3,17 +3,16 @@ extends RefCounted
 ## (`docs/leadership.md` LD15, D17; not a test itself): `const AmbushPosts :=
 ## preload("res://tests/_ai/ambush_posts_probe.gd")`.
 ##
-## The posts are read through the published entry geometry (`agent_entry.gd`, loaded by path, as
-## `slots_probe.gd` reads it): `new()`, `set_house(openings, rooms)`, `geometry(id, into, map,
-## space)` and `posts.ambush_spot(entry, g, place, map, space)`, the body's crouched height handed
-## to its `posts` as the perception hands it in (`crouch`), and no body (so the geometry keeps its
-## own ranking, not the one the NPCs on the map share). The capture
+## The posts are read through the published `Doorways` (`doorways.gd`, loaded by path, as
+## `slots_probe.gd` reads it): `new(world, openings, rooms)`, `geometry(id, into)` and
+## `posts.ambush_spot(doorways, g, place)` with no body (so the ranking is the doorways' own, not
+## the one the NPCs on the map share). The capture
 ## beside each test holds the full ranking (every post's grenade landings counted, each member its
 ## own): for every doorway of the house, laid from each room it joins, every member `nth` of an
 ## order to `count` (1 to `MAX_COUNT`), the post `ambush_spot` gave (`[x, y, seen]`, `[]` for none).
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
-const ENTRY_SCRIPT := "res://scenes/ai/perception/agent_entry.gd"
+const DOORWAYS_SCRIPT := "res://scenes/ai/perception/doorways.gd"
 ## The largest order a capture holds: past the hidden posts of a side, the later members fall to
 ## posts seen from outside, where the ranks below `seen` still decide.
 const MAX_COUNT := 6
@@ -24,22 +23,17 @@ const SPOT_TOLERANCE := 0.01
 ## Every post of the world's house (`t.world`'s rooms and openings, its navigation map and physics
 ## space): "<opening id>><room key>#<nth>/<count>" -> `[x, y, seen]`, or `[]` for no post.
 static func posts_of(t: TestContext) -> Dictionary:
-	var script := load(ENTRY_SCRIPT) as GDScript
-	var entry: RefCounted = script.new()
-	entry.set_house(t.world.openings, t.rooms)
-	var map: RID = NavWorld.map_of(t.world)
-	var space := TwinSpace.space_of(t.world)
+	var script := load(DOORWAYS_SCRIPT) as GDScript
+	var doorways: RefCounted = script.new(t.world, t.world.openings, t.rooms)
 	var ways: Array = []
 	for o: Dictionary in t.world.openings:
 		for k in o.get("rooms", []):
-			ways.append(entry.geometry(String(HouseRooms.opening_id(o)), String(k), map, space))
+			ways.append(doorways.geometry(String(HouseRooms.opening_id(o)), String(k)))
 	var out := {}
 	for g: RefCounted in ways:
 		for count in range(1, MAX_COUNT + 1):
 			for nth in count:
-				var at: Dictionary = entry.posts.ambush_spot(
-					entry, g, Vector2i(nth, count), map, space,
-				)
+				var at: Dictionary = doorways.posts.ambush_spot(doorways, g, Vector2i(nth, count))
 				out["%s>%s#%d/%d" % [g.id(), g.into(), nth, count]] = (
 					[]
 					if at.is_empty()

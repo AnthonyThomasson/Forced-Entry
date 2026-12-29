@@ -11,8 +11,7 @@ const OPENINGS := [{ "pos": ENTRANCE, "width": 90.0, "front": true, "rooms": ["h
 
 func _site(entrance := ENTRANCE) -> SiteInfo:
 	var site := SiteInfo.new()
-	site.rooms = ROOMS
-	site.openings = OPENINGS
+	site.doorways = Doorways.new(null, OPENINGS, ROOMS)
 	site.entrance = entrance
 	return site
 
@@ -27,10 +26,18 @@ func _brain(scene: PackedScene, faction := &"") -> Node:
 
 func test_it_takes_the_rooms_and_doorways_before_the_tree() -> void:
 	var brain := _brain(NpcScenes.INVADER)
-	brain.enter_site(_site())
+	var site := _site()
+	brain.enter_site(site)
 	assert_bool(brain.is_inside_tree()).is_false()
 	assert_array(brain.rooms).is_equal(ROOMS)
-	assert_array(brain.openings).is_equal(OPENINGS)
+	assert_array(brain.doorways.openings()).is_equal(OPENINGS)
+	assert_object(brain.doorways).is_same(site.doorways)
+
+
+func test_a_site_with_nothing_set_has_no_doorways_or_rooms() -> void:
+	var site := SiteInfo.new()
+	assert_array(site.doorways.openings()).is_empty()
+	assert_array(site.doorways.rooms()).is_empty()
 
 
 func test_an_invader_heads_for_the_front_entrance() -> void:

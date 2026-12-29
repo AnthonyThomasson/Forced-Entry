@@ -104,7 +104,7 @@ func claims(opening: String) -> Array:
 	return out
 
 
-## The stack at the doorway of geometry `g` (agent_entry.gd `geometry`; null for the claims alone,
+## The stack at the doorway of geometry `g` (doorways.gd `geometry`; null for the claims alone,
 ## on doorway `opening`): a `DoorStack` of its claims, built at most once a frame (or again once a
 ## claim is heard).
 func stack(opening: String, g: DoorwayGeometry = null) -> RefCounted:

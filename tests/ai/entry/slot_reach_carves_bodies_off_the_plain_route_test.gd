@@ -1,13 +1,12 @@
 extends GameTest
-## A hold's verdict on its slot (`AgentEntry.slot_reach`) carves the bodies near the plain route
-## first (`AgentEntry.BODY_CORRIDOR`), and then, when the way round leaves that corridor, the
+## A hold's verdict on its slot (`Doorways.slot_reach`) carves the bodies near the plain route
+## first (`Doorways.BODY_CORRIDOR`), and then, when the way round leaves that corridor, the
 ## bodies it passes (#194). Two rooms are joined by two doorways: the walk's plain route
 ## goes through the near one; a body stands in the far one, more than the corridor from the plain
 ## route. A body in the near doorway alone leaves the far one, and the slot is reached (1); one in
 ## each shuts both ways, and the slot is not (0), which a verdict that never carved the far body
 ## answers wrongly.
 
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const WEST := Rect2(0, 0, 600, 400)
 const EAST := Rect2(600, 0, 300, 400)
 const NEAR_DOOR := Vector2(600, 150)
@@ -50,23 +49,23 @@ func run(t: TestContext) -> void:
 	for i in range(1, plain.size()):
 		far_off = far_off and Geometry2D.get_closest_point_to_segment(
 			FAR_DOOR, plain[i - 1], plain[i],
-		).distance_to(FAR_DOOR) > AgentEntry.BODY_CORRIDOR
+		).distance_to(FAR_DOOR) > Doorways.BODY_CORRIDOR
 	t.require(far_off, "premise: the far doorway lies further than the corridor from the plain way")
-	var entry := AgentEntry.new()
-	var one := await _verdict(t, entry, map, to, [NEAR_DOOR])
+	var doorways := Doorways.new(t.world)
+	var one := await _verdict(t, doorways, to, [NEAR_DOOR])
 	t.check(one == 1, "a body in the near doorway leaves the far one: reached (%d)" % one)
-	var both := await _verdict(t, entry, map, to, [NEAR_DOOR, FAR_DOOR])
+	var both := await _verdict(t, doorways, to, [NEAR_DOOR, FAR_DOOR])
 	t.check(both == 0, "a body in each doorway shuts both ways: not reached (%d)" % both)
 
 
-## The verdict `entry` gives on bodies `bodies`, asked every frame until its map is up.
+## The verdict `doorways` give on bodies `bodies`, asked every frame until its map is up.
 func _verdict(
-	t: TestContext, entry: RefCounted, map: RID, to: Vector2, bodies: Array,
+	t: TestContext, doorways: RefCounted, to: Vector2, bodies: Array,
 ) -> int:
 	var verdict := -1
 	var waited := 0
 	while verdict == -1 and waited < 240:
-		verdict = entry.slot_reach(FROM, to, map, bodies)
+		verdict = doorways.slot_reach(FROM, to, bodies)
 		if verdict == -1:
 			await t.frames(1)
 			waited += 1

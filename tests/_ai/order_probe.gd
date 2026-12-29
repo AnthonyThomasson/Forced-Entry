@@ -59,8 +59,7 @@ static func squad(t: TestContext, faction: StringName, members: Array, leader: N
 		func(c): return is_instance_valid(c) and c.get("faction") == faction,
 	)
 	var site := SiteInfo.new()
-	site.rooms = t.rooms
-	site.openings = t.world.openings
+	site.doorways = t.world.match_handle.doorways
 	var human: SquadHuman = null
 	if side.has(leader):
 		human = SquadHuman.new()

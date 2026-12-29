@@ -12,7 +12,7 @@ const StackMember := preload("res://scenes/ai/perception/stack/stack_member.gd")
 var opening := ""
 ## The key of the room the reserved doorway leads into.
 var into := ""
-## The reserved doorway's geometry (`AgentEntry.geometry`), null with no reservation.
+## The reserved doorway's geometry (`Doorways.geometry`), null with no reservation.
 var geo: DoorwayGeometry
 ## The human's own claim in the stack (stack_member.gd): `slot` (1 = the point; 0 = none: the order
 ## it claimed in), `side` (where its slot stands: the side it asks for, `want`, or the other while

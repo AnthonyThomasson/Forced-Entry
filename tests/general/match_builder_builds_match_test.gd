@@ -59,7 +59,7 @@ func run(t: TestContext) -> void:
 	if not t.require(not rooms.is_empty(), "premise: the house has rooms"):
 		return
 	t.check(handle.rooms == rooms, "the handle's rooms are the house's")
-	t.check(handle.openings == openings, "the handle's openings are the house's")
+	t.check(handle.doorways.openings() == openings, "the handle's openings are the house's")
 	var front := _front(openings)
 	if not t.require(front != Vector2.ZERO, "premise: the house has a front entrance"):
 		return
@@ -161,7 +161,10 @@ func _check_bound(t: TestContext, handle: MatchHandle, brains: Dictionary, front
 		if not t.check(brain != null, "%s has a controller" % c.name):
 			continue
 		t.check(brain.rooms == t.rooms, "%s's controller has the house's rooms" % c.name)
-		t.check(brain.openings == openings, "%s's controller has the house's openings" % c.name)
+		t.check(
+			brain.doorways == handle.doorways and brain.doorways.openings() == openings,
+			"%s's controller has the house's doorways" % c.name,
+		)
 		t.check(
 			brain.squad == squads.get(c.get("faction")),
 			"%s's controller has its side's squad" % c.name,

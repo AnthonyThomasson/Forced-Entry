@@ -11,13 +11,14 @@ extends RefCounted
 ##
 ## `ways_of` is the ONE ADAPTER to the code that lays doorways: everything the capture holds is read
 ## through it, so a change of the owner or of the types changes only that function and never the
-## capture. It reads the published entry geometry (`agent_entry.gd`, loaded by path, as
-## `slots_probe.gd` does) with no NPC, so both views and corners are judged from a standing eye.
+## capture. It reads the published `Doorways` (`doorways.gd`, loaded by path, as `slots_probe.gd`
+## does), built on the house's own world with no NPC, so both views and corners are judged from a
+## standing eye.
 ## The rest turns what it returns into plain JSON values and compares them with the capture's,
 ## numbers within `TOLERANCE`.
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
-const ENTRY_SCRIPT := "res://scenes/ai/perception/agent_entry.gd"
+const DOORWAYS_SCRIPT := "res://scenes/ai/perception/doorways.gd"
 ## How near a number must be to the captured one (px, or a unit vector's part).
 const TOLERANCE := 0.01
 ## The step numbers are rounded to in the capture.
@@ -41,23 +42,19 @@ const LAID_FIELDS := ["wall_n", "seq", "tail_from", "capped", "from", "from_room
 ## Every way into a room through every doorway of a house: "<opening id>><room key>" ->
 ## `{ <geometry field>: value, ..., view }`, each field under the name the capture holds it by and
 ## only those the way has (`LAID_FIELDS` for a laid one, `views_lays` for one that carries layouts),
-## `view` the polygon seen out of the doorway from inside that room.
-static func ways_of(
-	openings: Array,
-	rooms: Array,
-	map: RID,
-	space: PhysicsDirectSpaceState3D,
-) -> Dictionary:
-	var script := load(ENTRY_SCRIPT) as GDScript
-	var entry: RefCounted = script.new()
-	entry.set_house(openings, rooms)
+## `view` the polygon seen out of the doorway from inside that room. The house stands in `world`.
+static func ways_of(world: Node, openings: Array, rooms: Array) -> Dictionary:
+	var script := load(DOORWAYS_SCRIPT) as GDScript
+	var doorways: RefCounted = script.new(world, openings, rooms)
+	var map := NavWorld.map_of(world)
+	var space := TwinSpace.space_of(world)
 	var out := {}
 	for o: Dictionary in openings:
 		for k in o.get("rooms", []):
 			var id := String(HouseRooms.opening_id(o))
 			var into := String(k)
-			var way := _fields_of(entry.geometry(id, into, map, space))
-			way["view"] = entry.views.door_view(id, into, map, space)
+			var way := _fields_of(doorways.geometry(id, into))
+			way["view"] = doorways.views.door_view(id, into, map, space)
 			out["%s>%s" % [id, into]] = way
 	return out
 
@@ -101,10 +98,7 @@ static func build(t: TestContext, plan: String, house_seed: int, doors: bool) ->
 	if handle == null or not NavBuilder.ready(NavWorld.map_of(viewport)):
 		viewport.queue_free()
 		return {}
-	var ways := ways_of(
-		handle.openings, handle.rooms, NavWorld.map_in(viewport.world_2d),
-		TwinSpace.space_in(viewport.world_2d),
-	)
+	var ways := ways_of(root, handle.doorways.openings(), handle.rooms)
 	return { "viewport": viewport, "ways": ways }
 
 

@@ -28,8 +28,8 @@ var _memory: RefCounted
 var _tactics: RefCounted
 ## The NPC's body, handed in once by `bind`.
 var _character: Node
-## The doorway geometry; see agent_entry.gd.
-var _entry: RefCounted
+## The collaborators, kept for the house's doorways, handed in after `setup`.
+var _sources: SnapshotSources
 ## The doorway views and the walk round them; see agent_door_views.gd.
 var _views: RefCounted
 ## Why a room is suspect; see agent_suspicion.gd.
@@ -46,7 +46,7 @@ func setup(vocab: SnapshotVocab, sources: SnapshotSources) -> void:
 	_v = vocab
 	_memory = sources.memory
 	_tactics = sources.tactics
-	_entry = sources.entry
+	_sources = sources
 	_views = sources.views
 	_suspicion = sources.suspicion
 	_ledger = sources.ledger
@@ -685,7 +685,7 @@ func begin_entry_group(ctx: DecisionContext) -> RefCounted:
 	var why: Dictionary = _suspicion.rooms_suspected(rooms, world.lost, ctx.callouts)
 	var picks: Array = []
 	var units: Array[Callable] = []
-	for e in _entry.entries_from(str(here.get("key", ""))):
+	for e in _sources.doorways.entries_from(str(here.get("key", ""))):
 		units.append(func():
 			var pick := _entry_pick(ctx, e, known, why)
 			if not pick.is_empty():
@@ -720,7 +720,7 @@ func _entry_pick(
 		if _memory.age_of(&"cleared_room", "key", into) <= _v.tuning.memory.search_ttl:
 			return {}  # Cleared lately: nothing to clear.
 		status = "unsearched"
-	var g: DoorwayGeometry = _entry.geometry(e["id"], into, ctx.map, ctx.space)
+	var g: DoorwayGeometry = _sources.doorways.geometry(e["id"], into)
 	if g == null:
 		return {}
 	# The slot and side its entry's `begin` would take, claiming now from where it stands, by a
@@ -730,7 +730,7 @@ func _entry_pick(
 	member.id = ctx.self_id
 	member.begin(GameClock.frame(), self_pos)
 	member.ask(
-		StackLayout.stack_side_from(stack, _entry, self_pos, ctx.map, ctx.space),
+		StackLayout.stack_side_from(stack, _sources.doorways, self_pos),
 		stack.team_side(self_pos),
 	)
 	var at: Dictionary = member.claim(stack)

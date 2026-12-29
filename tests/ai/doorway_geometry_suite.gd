@@ -1,11 +1,10 @@
 extends UnitSuite
-## Native unit suite (pure logic) for the typed doorway geometry (`agent_entry.gd` `geometry`,
+## Native unit suite (pure logic) for the typed doorway geometry (`doorways.gd` `geometry`,
 ## #319): a doorway or room nobody has is null, not an empty geometry, and a laid geometry is read
 ## only, its lists and theirs too. What a whole house's geometry holds is pinned by
 ## `ai/entry/doorway_geometry_capture`; beneath the simulation tests of `tests/ai/entry/`
 ## (ADR-0002): it supplements them, never replaces them.
 
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const DoorwayBuilder := preload("res://tests/_ai/doorway_builder.gd")
 const StackGround := preload("res://scenes/ai/perception/stack_ground.gd")
 ## The doorway between the two rooms below (`HouseRooms.opening_id`).
@@ -13,28 +12,27 @@ const DOOR := "door_200_100"
 
 
 ## A geometry over two rooms side by side and the doorway between them, on no navigation map.
-func _entry() -> AgentEntry:
-	var entry := AgentEntry.new()
-	entry.set_house(
+func _doorways() -> Doorways:
+	return Doorways.new(
+		null,
 		[{ "pos": Vector2(200, 100), "width": 80.0, "rooms": ["left", "right"] }],
 		[
 			{ "key": "left", "type": "hall", "rect": Rect2(0, 0, 200, 200) },
 			{ "key": "right", "type": "hall", "rect": Rect2(200, 0, 200, 200) },
 		],
 	)
-	return entry
 
 
 func test_an_unknown_doorway_or_room_gives_null() -> void:
 	for asked: Array in [["door_9_9", "right"], [DOOR, "attic"]]:
-		var got: Variant = _entry().geometry(asked[0], asked[1], RID(), null)
+		var got: Variant = _doorways().geometry(asked[0], asked[1])
 		assert_bool(got == null).override_failure_message(
 			"%s into %s is no way in, so null (got %s)" % [asked[0], asked[1], got],
 		).is_true()
 
 
 func test_a_way_in_has_no_public_field_to_write() -> void:
-	var way: Variant = _entry().geometry(DOOR, "right", RID(), null)
+	var way: Variant = _doorways().geometry(DOOR, "right")
 	assert_bool(way is RefCounted).override_failure_message(
 		"the geometry is a typed object, not a dictionary anyone can write: %s" % [way],
 	).is_true()
@@ -55,7 +53,7 @@ func test_a_way_in_has_no_public_field_to_write() -> void:
 
 
 func test_a_way_ins_lists_and_theirs_cannot_be_written() -> void:
-	var way: Variant = _entry().geometry(DOOR, "right", RID(), null)
+	var way: Variant = _doorways().geometry(DOOR, "right")
 	assert_bool(way is RefCounted).override_failure_message(
 		"the geometry is a typed object, not a dictionary anyone can write",
 	).is_true()

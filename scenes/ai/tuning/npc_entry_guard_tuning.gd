@@ -20,10 +20,6 @@ class_name NpcEntryGuardTuning extends Node
 ## Seconds a cleared room counts as safe to walk past (its doorways' views are then left alone);
 ## after it they are avoided or secured again.
 @export var pass_clear_time: float = 60.0
-## How far (px) out of a doorway its view reaches, along the rays from the room's far corners
-## through the opposite jambs (stopped at walls): a walk keeps out of the view of every doorway into
-## a room not clear for passing (E18).
-@export var door_view_depth: float = 450.0
 ## A walk round those views is taken when it is no longer than this many times the plain route...
 @export var door_avoid_ratio: float = 2.0
 ## ... plus this many px. Longer, or none: the walk goes the plain way, and the guard secures each

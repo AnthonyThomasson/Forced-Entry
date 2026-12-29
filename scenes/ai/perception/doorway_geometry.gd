@@ -3,7 +3,7 @@ extends RefCounted
 ## the rooms it joins (`docs/tactical-entry.md`): the door's frame (its centre `pos`, its `width`,
 ## the unit normal `out` away from the room and the axis `along` its wall), the room, the pie arc
 ## and corners, and the ground its stack stands on (`ground`, `stack_ground.gd`). Laid by
-## `agent_entry.gd` `geometry`, which answers null for a way in nobody has. Read only: its arrays
+## `doorways.gd` `geometry`, which answers null for a way in nobody has. Read only: its arrays
 ## and dictionaries, and those inside them, take no write (a caller that changes a list takes a
 ## copy). A pie arc's points are per side; a corner is `{ pos, near, side, hard }`. Preloaded (no
 ## `class_name`).

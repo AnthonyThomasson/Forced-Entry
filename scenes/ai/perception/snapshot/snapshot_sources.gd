@@ -1,9 +1,9 @@
 class_name SnapshotSources extends RefCounted
 ## The perception's modules the decision snapshot reads (`AgentSnapshot.setup`, and through it
 ## `SnapshotOptions.setup`, `SnapshotThrows.setup` and `SnapshotOrders.setup`): the event memory,
-## the combat geometry, the doorway geometry, the doorway views, the grenade geometry, why a room is
+## the combat geometry, the house's doorways, the doorway views, the grenade geometry, why a room is
 ## suspect and the entry claims heard. The perception fills it once in its `setup()`, after it has
-## built them.
+## built them, and hands the doorways in again when it is handed others.
 
 const AgentThrow = preload("res://scenes/ai/perception/agent_throw.gd")
 const AgentSuspicion = preload("res://scenes/ai/perception/agent_suspicion.gd")
@@ -12,8 +12,9 @@ const AgentSuspicion = preload("res://scenes/ai/perception/agent_suspicion.gd")
 var memory: RefCounted
 ## The combat geometry; see agent_tactics.gd.
 var tactics: RefCounted
-## The doorway geometry; see agent_entry.gd.
-var entry: RefCounted
+## The house's doorways, the ones the perception holds now (`AgentSnapshot.set_doorways`); see
+## doorways.gd.
+var doorways: RefCounted
 ## The doorway views and the walk round them; see agent_door_views.gd.
 var views: RefCounted
 ## The grenade geometry (the lob, the danger zone, the escape); see agent_throw.gd.

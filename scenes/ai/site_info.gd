@@ -4,9 +4,8 @@ extends RefCounted
 ## (the AI controller's `enter_site`, `Squads.build`; interfaces 7, 21). Facts only: what each side
 ## does with them is the AI's (`SquadSides`).
 
-## The house's rooms (`WorldGen.get_rooms`), world space.
-var rooms: Array = []
-## The house's doorways (`WorldGen.get_openings`).
-var openings: Array = []
+## The house's doorways (`Doorways`: its openings and rooms), the one object everyone in the house
+## shares; empty for no house.
+var doorways := Doorways.new()
 ## The world point of the front entrance; ZERO in a house with none.
 var entrance := Vector2.ZERO

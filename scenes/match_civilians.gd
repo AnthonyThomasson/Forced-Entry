@@ -88,7 +88,7 @@ static func _place(
 		return []
 	var bodies := _building_bodies(handle.site())
 	var door: Dictionary = MATCH_SPAWNER.front_door(
-		MATCH_SPAWNER.front_opening(handle.openings),
+		MATCH_SPAWNER.front_opening(handle.doorways.openings()),
 		handle.rooms,
 	)
 	var stood: Array = (handle.combatants + placed).filter(is_instance_valid).map(

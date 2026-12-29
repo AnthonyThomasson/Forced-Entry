@@ -1,7 +1,7 @@
 extends RefCounted
 ## AI PERCEPTION sub-domain — STACK · a doorway's stack as the radio describes it
 ## (`docs/tactical-entry.md` E2, E6, E16 to E22; `docs/leadership.md` LD13, LD18): built from the
-## doorway's `geometry` (agent_entry.gd `geometry`) and the claims heard on it (`team`,
+## doorway's `geometry` (doorways.gd `geometry`) and the claims heard on it (`team`,
 ## claim_ledger.gd `claims`, `StackClaim.decode`'s fields), it settles every slot rule the same way
 ## for whoever asks: an NPC's entry, its snapshot, the human's `PlayerStack` and the side's `Squad`.
 ##

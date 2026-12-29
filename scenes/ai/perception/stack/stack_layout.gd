@@ -8,7 +8,6 @@ extends RefCounted
 ## human's `PlayerStack` read it beside it. Static, preloaded (no `class_name`).
 
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const StackGround := preload("res://scenes/ai/perception/stack_ground.gd")
 ## How far (px) out in front of the door a slot stands when the doorway has no file to lay it in.
@@ -249,20 +248,14 @@ static func stack_side(g: DoorwayGeometry, claims: Array, self_pos: Vector2) -> 
 ## The side a member standing at `from` stacks on in `stack` (a doorway's `DoorStack`) (E19): the
 ## team's side (`DoorStack.team_side`), unless its way to the first slot on it crosses the doorway's
 ## view (`doorways.cuts_view`): then its own side, and the stack is split across the door.
-static func stack_side_from(
-	stack: RefCounted,
-	doorways: AgentEntry,
-	from: Vector2,
-	map: RID,
-	space: PhysicsDirectSpaceState3D,
-) -> int:
+static func stack_side_from(stack: RefCounted, doorways: Doorways, from: Vector2) -> int:
 	var g: DoorwayGeometry = stack.geometry
 	var team_side: int = stack.team_side(from)
 	var own := g.side_of(from)
 	var first := point(g, [], 1, side_for(g, [], 1, team_side))
 	if own == team_side or first == Vector2.INF:
 		return team_side
-	if not doorways.cuts_view(g, from, first, map, space):
+	if not doorways.cuts_view(g, from, first):
 		return team_side
 	return own
 

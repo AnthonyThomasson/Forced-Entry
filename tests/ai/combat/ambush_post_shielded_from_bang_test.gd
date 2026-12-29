@@ -31,7 +31,7 @@ const Order := preload("res://tests/_ai/order_probe.gd")
 const OrderBrain := preload("res://tests/_ai/order_brain_probe.gd")
 const GrenadeAi := preload("res://tests/_ai/grenade_ai_probe.gd")
 const AmbushMap := preload("res://tests/_ai/ambush_maps.gd")
-## The test's copy of the entry geometry (the defaults of the NPC's `tuning.entry_geometry`).
+## The test's copy of the entry geometry (the defaults of `DoorwayConfig`).
 const SLOT_STANDOFF := 28.0
 const SLOT_FIRST := 18.0
 const SLOT_SPACING := 44.0

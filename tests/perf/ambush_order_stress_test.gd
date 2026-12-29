@@ -16,7 +16,7 @@ const Perf := preload("res://tests/_perf/perf_probe.gd")
 const OrderBrain := preload("res://tests/_ai/order_brain_probe.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const CREW := 3
-## Test seconds before the window: the house's doorways are laid (`AgentEntry.warm_geometry`) and
+## Test seconds before the window: the house's doorways are laid (`Doorways.warm_geometry`) and
 ## the crew has made its first decisions.
 const WARMUP_S := 2.0
 ## The window, and the frame of it the order is posted on.
@@ -63,7 +63,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(WARMUP_S)
 	var rooms: Array = t.world.match_handle.rooms
 	var room := HouseRooms.key_at(squad.leader().global_position, rooms)
-	var opening := _interior_doorway(t.world.match_handle.openings, room)
+	var opening := _interior_doorway(t.world.match_handle.doorways.openings(), room)
 	if not t.require(
 			opening != "",
 			"premise: the leader stands in a room (%s) with a doorway into another" % room,

@@ -38,7 +38,7 @@ func run(t: TestContext) -> void:
 	if not t.require(team.size() == INVADERS, "premise: four invaders placed (%d)" % team.size()):
 		return
 	if not t.require(
-			not t.world.match_handle.openings.any(
+			not t.world.match_handle.doorways.openings().any(
 				func(o): return o.get("front", false),
 			),
 			"premise: the house has no front door",

@@ -1,6 +1,6 @@
 extends RefCounted
 ## AI PERCEPTION sub-domain — the perception's entry, its part `entry`: the doorway geometry for a
-## tactical entry (agent_entry.gd, `doorways`) and the allies' entry claims heard on the radio
+## tactical entry (doorways.gd, `doorways`) and the allies' entry claims heard on the radio
 ## (stack/claim_ledger.gd, `ledger`), which it holds, read from where the NPC stands — a doorway's
 ## geometry and its stack, the side of the door a point or the NPC is on, whether a way reaches a
 ## slot, the doorways to cover and to watch — and the rooms cleared (E9). Built once with its
@@ -13,8 +13,9 @@ const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
 
 ## The perception it belongs to.
 var perception: Node
-## The doorway geometry; see agent_entry.gd.
-var doorways: RefCounted
+## The house's doorways, shared by everyone in it (`AgentPerception.set_doorways`); see
+## doorways.gd.
+var doorways: Doorways
 ## The allies' entry claims heard on the radio; see stack/claim_ledger.gd.
 var ledger: RefCounted
 
@@ -23,16 +24,11 @@ func _init(npc_perception: Node) -> void:
 	perception = npc_perception
 
 
-## The geometry of going through doorway `opening_id` into room `into` (see agent_entry.gd
+## The geometry of going through doorway `opening_id` into room `into` (see doorways.gd
 ## `geometry`): the door's frame, the stack's ground and pie arc on either side, and the room's
 ## corners tagged hard or soft. null when unknown.
 func geometry(opening_id: String, into: String) -> DoorwayGeometry:
-	return doorways.geometry(
-		opening_id,
-		into,
-		NavWorld.map_of(perception._character),
-		TwinSpace.space_of(perception._character),
-	)
+	return doorways.geometry(opening_id, into)
 
 
 ## Mark room `key` cleared: its entry was carried through to the end (or searched by sight to the
@@ -59,26 +55,21 @@ func is_cleared(key: String) -> bool:
 
 
 ## Whether the NPC can walk from where it stands to `to` with a body standing at each of `bodies` in
-## its way (see agent_entry.gd `slot_reach`): 1 yes, 0 no, -1 not known yet (its map is being
+## its way (see doorways.gd `slot_reach`): 1 yes, 0 no, -1 not known yet (its map is being
 ## baked).
 func slot_reach(to: Vector2, bodies: Array) -> int:
-	return doorways.slot_reach(
-		perception._character.global_position,
-		to,
-		NavWorld.map_of(perception._character),
-		bodies,
-	)
+	return doorways.slot_reach(perception._character.global_position, to, bodies)
 
 
 ## The doorways out of the cleared room `into` that lead on into a room that is not cleared, other
 ## than `opening_id` (the one the NPC came in by): what the team covers once the room is clear, as
-## `{ id, into, pos, width }` (see agent_entry.gd `watch_doors`).
+## `{ id, into, pos, width }` (see doorways.gd `watch_doors`).
 func watch_doors(into: String, opening_id: String) -> Array:
 	return doorways.watch_doors(into, opening_id, is_cleared)
 
 
 ## Every doorway of room `room_key`, outer doors included, as `{ id, pos, width }` (see
-## agent_entry.gd `room_doorways`): the places a resting NPC watches.
+## doorways.gd `room_doorways`): the places a resting NPC watches.
 func room_doorways(room_key: String) -> Array:
 	return doorways.room_doorways(room_key)
 
@@ -96,18 +87,13 @@ func stack(opening_id: String, into := "") -> RefCounted:
 ## team's, unless its way there crosses the doorway's view, then its own (a split stack, see
 ## stack/stack_layout.gd `stack_side_from`).
 func stack_side(door_stack: RefCounted) -> int:
-	var world: World2D = perception._character.get_world_2d()
 	return StackLayout.stack_side_from(
-		door_stack,
-		doorways,
-		perception._character.global_position,
-		NavWorld.map_in(world),
-		TwinSpace.space_in(world),
+		door_stack, doorways, perception._character.global_position,
 	)
 
 
 ## Whether point `p` is ground a stack going in by `geo` (a doorway's geometry) may walk on to its
-## slot (`AgentEntry.slots.on_stack_side`: on the stack side, in its room, out of every other
+## slot (`Doorways.slots.on_stack_side`: on the stack side, in its room, out of every other
 ## doorway's funnel).
 func on_stack_side(geo: DoorwayGeometry, p: Vector2) -> bool:
 	return doorways.slots.on_stack_side(doorways, geo, p)

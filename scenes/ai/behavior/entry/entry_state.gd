@@ -68,7 +68,7 @@ var gaze_held := false
 ## clear line to where it stood): nobody crosses (E14). The entry holds where it is, outside, and
 ## the watch stage fires; it goes in once the hostile is gone.
 var hostile_in_view := false
-## The doorway's geometry (agent_entry.gd `geometry`), null with no entry.
+## The doorway's geometry (doorways.gd `geometry`), null with no entry.
 var geo: DoorwayGeometry
 ## Seconds into the phase.
 var clock := 0.0

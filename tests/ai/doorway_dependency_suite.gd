@@ -8,7 +8,8 @@ extends UnitSuite
 const PERCEPTION := "res://scenes/ai/perception/"
 const STACK_DIR := PERCEPTION + "stack/"
 const PARTS_DIR := PERCEPTION + "entry/"
-const ENTRY := PERCEPTION + "agent_entry.gd"
+const DOORWAYS := PERCEPTION + "doorways.gd"
+const CONFIG := PERCEPTION + "doorway_config.gd"
 const VIEWS := PERCEPTION + "agent_door_views.gd"
 ## What the geometry is: the typed way in and the ground its stack stands on.
 const TYPES := [PERCEPTION + "doorway_geometry.gd", PERCEPTION + "stack_ground.gd"]
@@ -21,9 +22,9 @@ const LOAD := "(?:\\bpreload\\(|\\bload\\(|\\bextends\\s)\\s*[\"']([^\"']+)[\"']
 const NAME := "\\b[A-Z]\\w*"
 
 
-## The doorway code: the geometry, its types, its parts and the views.
+## The doorway code: the doorways, their tunables, the geometry's types, their parts and the views.
 func _doorway_files() -> Array:
-	var files: Array = [ENTRY, VIEWS] + TYPES
+	var files: Array = [DOORWAYS, CONFIG, VIEWS] + TYPES
 	for file in DirAccess.get_files_at(PARTS_DIR):
 		if file.ends_with(".gd"):
 			files.append(PARTS_DIR + file)
@@ -117,7 +118,7 @@ func _reaching(chains: Dictionary, files: Array) -> Array:
 func test_premise_the_walk_follows_preloads_and_class_names() -> void:
 	# The stack code loads the doorway geometry, and the sight ray only by its class name.
 	var chains := _loaded_by([STACK_DIR + "door_stack.gd"])
-	assert_array(chains.keys()).contains([ENTRY, PARTS_DIR + "entry_landings.gd"])
+	assert_array(chains.keys()).contains([DOORWAYS, PARTS_DIR + "entry_landings.gd"])
 	assert_array(chains.keys()).contains(["res://scenes/general/sight_ray.gd"])
 	assert_array(_stack_files()).contains([STACK_DIR + "door_stack.gd"])
 

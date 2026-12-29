@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3 uid="uid://d2vjx5ny4i4kv"]
+[gd_scene load_steps=33 format=3 uid="uid://d2vjx5ny4i4kv"]
 
 [ext_resource type="PackedScene" path="res://scenes/character/character_base.tscn" id="1_base"]
 [ext_resource type="Script" path="res://scenes/ai/goal_controller.gd" id="2_controller"]
@@ -27,7 +27,6 @@
 [ext_resource type="Script" uid="uid://dghoxatgqvbdu" path="res://scenes/ai/tuning/npc_senses_tuning.gd" id="27_senses"]
 [ext_resource type="Script" uid="uid://11en3kndaijc" path="res://scenes/ai/tuning/npc_radio_tuning.gd" id="28_radio"]
 [ext_resource type="Script" uid="uid://bbt7bjheucja4" path="res://scenes/ai/tuning/npc_entry_tuning.gd" id="29_entry"]
-[ext_resource type="Script" uid="uid://cvwlt61m3sx71" path="res://scenes/ai/tuning/npc_entry_geometry_tuning.gd" id="30_entry_geometry"]
 [ext_resource type="Script" uid="uid://3cuvtba2o0xl" path="res://scenes/ai/tuning/npc_entry_guard_tuning.gd" id="31_entry_guard"]
 [ext_resource type="Script" uid="uid://gkfrq1hx7kk3" path="res://scenes/ai/tuning/npc_grenades_tuning.gd" id="32_grenades"]
 [ext_resource type="Script" uid="uid://drnyo35ft50de" path="res://scenes/ai/tuning/npc_watch_tuning.gd" id="33_watch"]
@@ -42,7 +41,7 @@ script = ExtResource("2_controller")
 nav_agent_path = NodePath("../NavAnchor/NavigationAgent3D")
 tuning = NodePath("Tuning")
 
-[node name="Tuning" type="Node" parent="GoalController" node_paths=PackedStringArray("decision", "context", "tactics", "combat", "coverage", "memory", "senses", "radio", "entry", "entry_geometry", "entry_guard", "grenades", "watch", "hostility", "pace")]
+[node name="Tuning" type="Node" parent="GoalController" node_paths=PackedStringArray("decision", "context", "tactics", "combat", "coverage", "memory", "senses", "radio", "entry", "entry_guard", "grenades", "watch", "hostility", "pace")]
 script = ExtResource("20_tuning")
 decision = NodePath("Decision")
 context = NodePath("Context")
@@ -53,7 +52,6 @@ memory = NodePath("Memory")
 senses = NodePath("Senses")
 radio = NodePath("Radio")
 entry = NodePath("Entry")
-entry_geometry = NodePath("EntryGeometry")
 entry_guard = NodePath("EntryGuard")
 grenades = NodePath("Grenades")
 watch = NodePath("Watch")
@@ -86,9 +84,6 @@ script = ExtResource("28_radio")
 
 [node name="Entry" type="Node" parent="GoalController/Tuning"]
 script = ExtResource("29_entry")
-
-[node name="EntryGeometry" type="Node" parent="GoalController/Tuning"]
-script = ExtResource("30_entry_geometry")
 
 [node name="EntryGuard" type="Node" parent="GoalController/Tuning"]
 script = ExtResource("31_entry_guard")

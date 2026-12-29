@@ -91,7 +91,7 @@ func run(t: TestContext) -> void:
 	var swept := _sweep(
 		t,
 		{
-			"label": "terrace", "house": t.world.house, "rooms": t.rooms,
+			"label": "terrace", "house": t.world.house, "rooms": t.rooms, "world": t.world,
 			"openings": t.world.openings, "map": NavWorld.map_in(terrace),
 			"space": TwinSpace.space_in(terrace),
 		},
@@ -120,7 +120,7 @@ func _sweep_plan(t: TestContext, plan: String, house_seed: int, found: Dictionar
 	var read := _sweep(
 		t,
 		{
-			"label": "%s#%d" % [plan, house_seed], "house": built["house"],
+			"label": "%s#%d" % [plan, house_seed], "house": built["house"], "world": built["root"],
 			"rooms": built["rooms"], "openings": built["openings"], "map": NavWorld.map_in(w2d),
 			"space": TwinSpace.space_in(w2d),
 		},
@@ -170,7 +170,7 @@ func _check_swept(t: TestContext, swept: int, kinds: Dictionary) -> void:
 
 
 ## Build generated house `plan` from `house_seed` in a world of its own, baked, and wait for its
-## navigation map: `{ viewport, house, rooms, openings }`, or {} when the map never comes up.
+## navigation map: `{ viewport, root, house, rooms, openings }`, or {} when the map never comes up.
 func _build_house(t: TestContext, plan: String, house_seed: int) -> Dictionary:
 	var viewport := SubViewport.new()
 	viewport.name = "Sweep_%s_%d" % [plan, house_seed]
@@ -190,9 +190,10 @@ func _build_house(t: TestContext, plan: String, house_seed: int) -> Dictionary:
 		return {}
 	return {
 		"viewport": viewport,
+		"root": root,
 		"house": house,
 		"rooms": handle.rooms,
-		"openings": handle.openings,
+		"openings": handle.doorways.openings(),
 	}
 
 
@@ -200,8 +201,8 @@ func _build_house(t: TestContext, plan: String, house_seed: int) -> Dictionary:
 ## space }`), adding what breaks the rules to `found.offences` and each way in to `found.kinds`.
 ## Returns how many ways in it read.
 func _sweep(t: TestContext, where: Dictionary, found: Dictionary) -> int:
-	var entry := Slots.entry_geometry(where["openings"], where["rooms"])
-	if not t.require(entry != null, "the entry geometry script exists (%s)" % Slots.ENTRY_SCRIPT):
+	var doorways := Slots.doorways_of(where["world"], where["openings"], where["rooms"])
+	if not t.require(doorways != null, "the doorways script exists (%s)" % Slots.DOORWAYS_SCRIPT):
 		return 0
 	var w := Slots.world_of(
 		where["rooms"], where["openings"], where["map"], where["space"], where["house"],
@@ -215,7 +216,7 @@ func _sweep(t: TestContext, where: Dictionary, found: Dictionary) -> int:
 	}
 	var read := 0
 	for f: Dictionary in w["frames"]:
-		var g: RefCounted = entry.geometry(f["id"], f["room_key"], where["map"], where["space"])
+		var g: RefCounted = doorways.geometry(f["id"], f["room_key"])
 		if g == null:
 			(found["offences"] as Array).append({
 				"house": where["label"], "door": "%s>%s" % [f["id"], f["room_key"]], "side": 0,

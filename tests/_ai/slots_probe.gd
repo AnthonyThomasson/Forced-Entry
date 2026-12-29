@@ -8,9 +8,9 @@ extends RefCounted
 ## from the wall, which side of the door), the navmesh (`NavBuilder.snap` / `route`), the carved
 ## furniture (`NavBuilder.furniture_holes`) and the other doorways' views and funnels (the test's
 ## own copies, `door_view_probe.gd` / `entry_probe.gd`). Only WHERE the slots are is read from the
-## AI, through the published entry geometry (`agent_entry.gd`, loaded by path as `PlayerStack` uses
-## it): `new()`, `set_house(openings, rooms)`, `geometry(id, into, map, space)` and the one rule for
-## where a stack of N stands, `StackLayout.slots(g, count, side)` -> `[{ n, point, side, row }]`.
+## AI, through the published `Doorways` (`doorways.gd`, loaded by path as `PlayerStack` uses it):
+## `new(world, openings, rooms)`, `geometry(id, into)` and the one rule for where a stack of N
+## stands, `StackLayout.slots(g, count, side)` -> `[{ n, point, side, row }]`.
 ##
 ## This one holds that seam, a way in's frame, the world a sweep judges in and the spec's numbers.
 ## The rules for one point are `slot_rules_probe.gd` (`SlotRules`), the faults a slot, a stack or a
@@ -18,7 +18,7 @@ extends RefCounted
 ## each holds `slot_capacity_probe.gd` (`SlotCapacity`).
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
-const ENTRY_SCRIPT := "res://scenes/ai/perception/agent_entry.gd"
+const DOORWAYS_SCRIPT := "res://scenes/ai/perception/doorways.gd"
 ## The stack's layout rules, whose `slots` lays a stack out.
 const STACK_LAYOUT_SCRIPT := "res://scenes/ai/perception/stack/stack_layout.gd"
 ## Body radius (px) of a character.
@@ -47,9 +47,9 @@ const ROOM_FOR_ONE_STEP := 4.0
 ## How far (px) along the wall an exterior door's side runs, outdoors, for the room-for-one
 ## judgement: six slots' worth.
 const ROOM_FOR_ONE_REACH := 300.0
-## The largest stack (`AgentEntry.MAX_SLOTS`, the spec's six).
+## The largest stack (`Doorways.MAX_SLOTS`, the spec's six).
 const MAX_STACK := 6
-## `tuning.entry_geometry.stack_spacing`: how far apart (px) the fewest-views fallback's own picks
+## `DoorwayConfig.stack_spacing`: how far apart (px) the fewest-views fallback's own picks
 ## of spots stand.
 const STACK_SPACING := 44.0
 ## How far (px) from the doorway into the small room a tail member may hold (rule 6's tail: at that
@@ -57,16 +57,15 @@ const STACK_SPACING := 44.0
 const TAIL_REACH := 140.0
 
 
-# --- The AI's entry geometry, through its published seam ------------------------------------------
+# --- The AI's doorways, through their published seam ----------------------------------------------
 
 
-## A new entry geometry over the house's `openings` and `rooms` (null when the script is missing).
-static func entry_geometry(openings: Array, rooms: Array) -> RefCounted:
-	if not ResourceLoader.exists(ENTRY_SCRIPT):
+## New doorways over the `openings` and `rooms` of the house standing in `world` (null when the
+## script is missing).
+static func doorways_of(world: Node, openings: Array, rooms: Array) -> RefCounted:
+	if not ResourceLoader.exists(DOORWAYS_SCRIPT):
 		return null
-	var e: RefCounted = (load(ENTRY_SCRIPT) as GDScript).new()
-	e.set_house(openings, rooms)
-	return e
+	return (load(DOORWAYS_SCRIPT) as GDScript).new(world, openings, rooms)
 
 
 ## The id the AI gives opening `o` (`HouseRooms.opening_id`).

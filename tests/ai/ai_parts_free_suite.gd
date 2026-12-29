@@ -11,13 +11,12 @@ extends UnitSuite
 ## controller's, the perception's) hold it only as a node. Every preset, instanced, put in the
 ## tree (its controller builds the AI in `_ready`) and freed, leaves a `WeakRef` to each piece
 ## that reads null. Each NPC is made inside `_built_then_freed`, so no temporary of the calling
-## test still holds a piece. The doorway geometry (`AgentEntry`) and its three parts (`posts`,
-## `slots`, `layouts`, each handed it at the call) free themselves the same way, both bare (as
-## `PlayerStack` builds one) and an NPC's. So does a primitive's module with its parts, once
+## test still holds a piece. The doorways (`Doorways`), their parts (`posts`, `slots`, each handed
+## them at the call), views and sight free themselves the same way, both bare (as `PlayerStack`
+## holds one before it is attached) and an NPC's. So does a primitive's module with its parts, once
 ## dropped, and the interaction in hand (a module the errand part holds) with the NPC.
 
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const RunningLeaf := preload("res://scenes/ai/behavior/running_leaf.gd")
 ## The primitives whose modules their own parts or a shared part reach back to.
 const MODULES: Array[StringName] = [&"interact", &"move", &"throw"]
@@ -120,11 +119,11 @@ func _modules_dropped(path: String) -> Dictionary:
 	return held
 
 
-## The doorway geometry `entry` and each of its parts, by name, held by a `WeakRef`.
-func _geometry_held(entry: AgentEntry) -> Dictionary:
+## The doorways and each of their parts, by name, held by a `WeakRef`.
+func _doorways_held(doorways: Doorways) -> Dictionary:
 	var pieces := {
-		"geometry": entry, "geometry.posts": entry.posts, "geometry.slots": entry.slots,
-		"geometry.layouts": entry.layouts,
+		"doorways": doorways, "doorways.posts": doorways.posts, "doorways.slots": doorways.slots,
+		"doorways.views": doorways.views, "doorways.vision": doorways.vision,
 	}
 	var held := {}
 	for key: String in pieces:
@@ -132,23 +131,22 @@ func _geometry_held(entry: AgentEntry) -> Dictionary:
 	return held
 
 
-## A bare doorway geometry, built as `PlayerStack` builds its own and handed to its parts at a call
-## (no map: nothing is laid), dropped: what is left of each piece.
-func _bare_geometry_dropped() -> Dictionary:
-	var entry := AgentEntry.new()
-	entry.set_house([], [])
-	entry.geometry("door_0_0", "room", RID(), null)
-	entry.posts.defend_spot(entry, "room", Vector2i(0, 1), RID(), null)
-	return _geometry_held(entry)
+## Bare doorways, built as for a world with no house and handed to their parts at a call (no
+## world: nothing is laid), dropped: what is left of each piece.
+func _bare_doorways_dropped() -> Dictionary:
+	var doorways := Doorways.new()
+	doorways.geometry("door_0_0", "room")
+	doorways.posts.defend_spot(doorways, "room", Vector2i(0, 1))
+	return _doorways_held(doorways)
 
 
-## The doorway geometry of the NPC at `path` (its perception's), with the NPC freed: what is left
-## of each piece.
-func _npc_geometry_freed(path: String) -> Dictionary:
+## The doorways of the NPC at `path` (its perception's), with the NPC freed: what is left of each
+## piece.
+func _npc_doorways_freed(path: String) -> Dictionary:
 	var npc: Node = (load(path) as PackedScene).instantiate()
 	add_child(npc)
 	var perception: Object = npc.get_node("GoalController").get("_perception")
-	var held := _geometry_held(perception.get("entry").doorways)
+	var held := _doorways_held(perception.get("entry").doorways)
 	npc.free()
 	return held
 
@@ -167,13 +165,13 @@ func test_premise_a_leaf_holding_its_entry_keeps_it_alive() -> void:
 	entry.world.remove_meta(&"entry")  # Break the cycle: nothing leaks.
 
 
-func test_a_doorway_geometry_and_its_parts_free_themselves() -> void:
-	var cases := { "bare": _bare_geometry_dropped() }
+func test_doorways_and_their_parts_free_themselves() -> void:
+	var cases := { "bare": _bare_doorways_dropped() }
 	for path: String in NPCS:
-		cases[path] = _npc_geometry_freed(path)
+		cases[path] = _npc_doorways_freed(path)
 	for label: String in cases:
 		var held: Dictionary = cases[label]
-		assert_int(held.size()).is_equal(4)
+		assert_int(held.size()).is_equal(5)
 		for key: String in held:
 			var ref: WeakRef = held[key]
 			assert_object(ref.get_ref()) \

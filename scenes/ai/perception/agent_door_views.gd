@@ -11,7 +11,7 @@ extends RefCounted
 ## The walls never move, so a doorway's view is laid out once, the first time it is asked for on a
 ## baked map, and kept. The one thing it holds between calls is a snapshot build's walked-route memo
 ## (`begin_decision`), closed when the build ends. No policy: it never decides which way to walk.
-## The entry geometry (`agent_entry.gd`) reads a doorway's view for a split stack (`cuts_view`);
+## The house's doorways (`doorways.gd`) read a doorway's view for a split stack (`cuts_view`);
 ## this module never reads it.
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
@@ -36,8 +36,6 @@ const DOORWAY_DEPTH := 20.0
 
 ## The sight sense (wall rays): the perception hands in its own.
 var vision: RefCounted = AgentVision.new()
-## How far (px) out of a doorway its view reaches, along its edge rays (E18).
-var door_view_depth: float = 450.0
 ## A walk round the views is taken when no longer than this many times the plain route...
 var door_avoid_ratio: float = 2.0
 ## ... plus this many px.
@@ -81,7 +79,7 @@ func set_house(openings: Array, rooms: Array) -> void:
 	_avoided_for = []
 
 
-## The house's doorway whose `HouseRooms.opening_id` is `id`, or `{}` (the entry geometry asks it
+## The house's doorway whose `HouseRooms.opening_id` is `id`, or `{}` (the house's doorways ask it
 ## too).
 func opening_of(id: String) -> Dictionary:
 	for o in _openings:
@@ -90,7 +88,7 @@ func opening_of(id: String) -> Dictionary:
 	return {}
 
 
-## The rect of room `key`, or an empty Rect2 (the entry geometry asks it too).
+## The rect of room `key`, or an empty Rect2 (the house's doorways ask it too).
 func room_rect(key: String) -> Rect2:
 	return HouseRooms.by_key(_rooms, key).get("rect", Rect2())
 
@@ -377,7 +375,7 @@ func _left_from(views_set: Dictionary, from: Vector2) -> Dictionary:
 		return views_set
 	var keys: Array = kept.map(func(v): return "%s>%s" % [v["id"], v["into"]])
 	return {
-		"key": "%d:%s" % [int(door_view_depth), ",".join(keys)],
+		"key": "%d:%s" % [int(DoorwayConfig.door_view_depth), ",".join(keys)],
 		"holes": kept.map(func(v): return v["poly"]),
 		"views": kept,
 	}
@@ -448,7 +446,7 @@ func _entering_set(views_set: Dictionary, entering: String) -> Dictionary:
 			holes.append(v["poly"])
 			views.append(v)
 	return {
-		"key": "%d:%s" % [int(door_view_depth), ",".join(keys)],
+		"key": "%d:%s" % [int(DoorwayConfig.door_view_depth), ",".join(keys)],
 		"holes": holes,
 		"views": views,
 	}
@@ -510,7 +508,7 @@ func avoided(
 				"joins": HouseRooms.joins(o),
 			})
 	_avoided_set = {
-		"key": "%d:%s" % [int(door_view_depth), ",".join(keys)],
+		"key": "%d:%s" % [int(DoorwayConfig.door_view_depth), ",".join(keys)],
 		"holes": holes,
 		"views": views,
 	}
@@ -520,17 +518,17 @@ func avoided(
 
 ## The view out of doorway `id` seen from inside room `into` through it, as a polygon in world space
 ## (empty when either is unknown or the map is not baked): the area bounded by the rays from the
-## room's two far corners through the opposite jambs, `door_view_depth` px long, and stopped at
-## walls, and, for a doorway between two rooms, cut at the edge of the room in front of it. It is
-## laid out once per doorway (walls do not move) from three points in the gap, the middle and each
-## jamb, so what one of them sees past a wall's end counts.
+## room's two far corners through the opposite jambs, `DoorwayConfig.door_view_depth` px long, and
+## stopped at walls, and, for a doorway between two rooms, cut at the edge of the room in front of
+## it. It is laid out once per doorway (walls do not move) from three points in the gap, the middle
+## and each jamb, so what one of them sees past a wall's end counts.
 func door_view(
 	id: String,
 	into: String,
 	map: RID,
 	space: PhysicsDirectSpaceState3D,
 ) -> PackedVector2Array:
-	var key := "%s>%s@%d" % [id, into, int(door_view_depth)]
+	var key := "%s>%s@%d" % [id, into, int(DoorwayConfig.door_view_depth)]
 	if _views.has(key):
 		return _views[key]
 	var opening := opening_of(id)
@@ -597,12 +595,12 @@ func _build_view(
 
 ## The outline of a doorway view, from jamb to jamb (`jambs`, of the doorway at `pos` whose wall
 ## faces `out`, away from room `rect`) the long way round, sampled for the rays: each jamb is seen
-## past by the far corner of the room on the other side of the door's axis, `door_view_depth` px
-## out.
+## past by the far corner of the room on the other side of the door's axis,
+## `DoorwayConfig.door_view_depth` px out.
 func _view_boundary(rect: Rect2, pos: Vector2, out: Vector2, jambs: Array) -> Array:
 	var jamb_a: Vector2 = jambs[0]
 	var jamb_b: Vector2 = jambs[1]
-	var ends := view_ends(rect, pos, out, jambs, door_view_depth)
+	var ends := view_ends(rect, pos, out, jambs, DoorwayConfig.door_view_depth)
 	var end_a: Vector2 = ends[0]
 	var end_b: Vector2 = ends[1]
 	var boundary: Array = []

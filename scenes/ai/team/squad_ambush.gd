@@ -25,9 +25,8 @@ var squad: Node
 ## Whether the squad runs the rule (its roster's `ambush_attacks`: the defenders' side): the squad
 ## hears a callout for it (`hear`) only then.
 var enabled := false
-## The house's doorways and rooms (`WorldGen.get_openings` / `get_rooms`).
-var _openings: Array = []
-var _rooms: Array = []
+## The house's doorways (`Squad.setup`), for its openings and rooms; null before it.
+var _doorways: Doorways
 ## The doorway of the last ambush ordered ("" for none since the leader took the lead).
 var _last_door := ""
 ## When it was ordered (`GameClock.seconds()`).
@@ -38,11 +37,10 @@ func _init(team: Node) -> void:
 	squad = team
 
 
-## Run the rule (`on`) over the house's `openings` and `rooms`.
-func setup(on: bool, openings: Array, rooms: Array) -> void:
+## Run the rule (`on`) over the house's `doorways`.
+func setup(on: bool, doorways: Doorways) -> void:
 	enabled = on
-	_openings = openings
-	_rooms = rooms
+	_doorways = doorways
 
 
 ## A new leader: the last doorway and the cool-down start afresh.
@@ -59,8 +57,10 @@ func hear(data: Dictionary, free: Array) -> void:
 	var leader: Node = squad.leader()
 	if not leader is Node2D:
 		return
-	var room := HouseRooms.key_at((leader as Node2D).global_position, _rooms)
-	var opening := AttackDoor.doorway(_threat_point(data), room, _rooms, _openings)
+	var room := HouseRooms.key_at((leader as Node2D).global_position, _doorways.rooms())
+	var opening := AttackDoor.doorway(
+		_threat_point(data), room, _doorways.rooms(), _doorways.openings(),
+	)
 	if opening == "" or opening == _last_door:
 		return
 	var again := _last_door != ""

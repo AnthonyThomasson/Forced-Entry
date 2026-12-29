@@ -55,7 +55,7 @@ func run(t: TestContext) -> void:
 	var rooms := WorldGen.get_rooms(house)
 	var openings := WorldGen.get_openings(house)
 	t.check(handle.rooms == rooms, "the handle's rooms are the house's")
-	t.check(handle.openings == openings, "the handle's openings are the house's")
+	t.check(handle.doorways.openings() == openings, "the handle's openings are the house's")
 	var all_rooms := WorldGen.district_rooms(district)
 	if not t.require(rooms.size() < all_rooms.size(), "premise: the towers have more rooms"):
 		return
@@ -98,7 +98,9 @@ func _check_bound(t: TestContext, handle: MatchHandle, rooms: Array, openings: A
 			continue
 		count += 1
 		t.check(brain.rooms == rooms, "%s knows the house's rooms only" % c.name)
-		t.check(brain.openings == openings, "%s knows the house's openings only" % c.name)
+		t.check(
+			brain.doorways.openings() == openings, "%s knows the house's openings only" % c.name,
+		)
 	t.expect_eq(count, DEFENDERS + INVADERS, "every NPC has a controller to check")
 
 

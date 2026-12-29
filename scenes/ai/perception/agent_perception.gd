@@ -15,8 +15,9 @@ extends Node
 ##
 ## This is the PERCEPTION sub-domain's public face: it OWNS the sight sense (agent_vision.gd), the
 ## hostility rules (agent_hostility.gd), the event memory (agent_memory.gd), the combat geometry
-## (agent_tactics.gd), the doorway geometry (agent_entry.gd), the doorway views and the walk round
-## them (agent_door_views.gd), the grenade geometry (agent_throw.gd), the live grenades known
+## (agent_tactics.gd), the house's doorways (doorways.gd, shared by everyone in the house), the
+## doorway views and the walk round them (agent_door_views.gd), the grenade geometry
+## (agent_throw.gd), the live grenades known
 ## (agent_grenades.gd) and the snapshot author (agent_snapshot.gd) as internal modules, and surfaces
 ## knowledge only through its own methods and its parts (`sight`, `house`, `hearing`, `orders`,
 ## `contacts`, `grenades`, `entry`, `views`), each built once in `setup()` and holding it. It holds
@@ -31,7 +32,6 @@ const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
 const AgentHostility := preload("res://scenes/ai/perception/agent_hostility.gd")
 const AgentMemory := preload("res://scenes/ai/perception/agent_memory.gd")
 const AgentTactics := preload("res://scenes/ai/perception/agent_tactics.gd")
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const AgentDoorViews := preload("res://scenes/ai/perception/agent_door_views.gd")
 const AgentThrow := preload("res://scenes/ai/perception/agent_throw.gd")
 const AgentGrenades := preload("res://scenes/ai/perception/agent_grenades.gd")
@@ -109,22 +109,20 @@ func setup() -> void:
 	_tactics.vision = sight.vision
 	views.views = AgentDoorViews.new()
 	views.views.vision = sight.vision
-	entry.doorways = AgentEntry.new()
-	entry.doorways.vision = sight.vision
-	entry.doorways.views = views.views
+	entry.doorways = Doorways.new()
 	grenades.throw = AgentThrow.new()
 	grenades.throw.vision = sight.vision
 	grenades.live = AgentGrenades.new()
 	grenades.live.setup(grenades.throw)
 	hearing.suspicion = AgentSuspicion.new()
 	hearing.suspicion.memory = _memory
-	hearing.suspicion.entry = entry.doorways
+	hearing.suspicion.doorways = entry.doorways
 	entry.ledger = ClaimLedger.new()
 	_snapshot = AgentSnapshot.new()
 	var sources := SnapshotSources.new()
 	sources.memory = _memory
 	sources.tactics = _tactics
-	sources.entry = entry.doorways
+	sources.doorways = entry.doorways
 	sources.views = views.views
 	sources.throw = grenades.throw
 	sources.suspicion = hearing.suspicion
@@ -145,7 +143,7 @@ func apply_config(npc_tuning: NpcTuning) -> void:
 	})
 	_apply_senses(npc_tuning)
 	_apply_tactics(npc_tuning)
-	_apply_doorways(npc_tuning)
+	_apply_walks(npc_tuning)
 	grenades.throw.evade_margin = npc_tuning.grenades.evade_margin
 	grenades.live.enabled = npc_tuning.grenades.enabled
 	grenades.live.hear_grenade = npc_tuning.grenades.hear_grenade
@@ -183,16 +181,9 @@ func _apply_tactics(npc_tuning: NpcTuning) -> void:
 	_tactics.throws.spot_walk = npc_tuning.grenades.throw_spot_walk
 
 
-## Set the doorway geometry's and the doorway views' tunables from `npc_tuning`, then push the walk
-## rules into the views (`views.sync_walks`).
-func _apply_doorways(npc_tuning: NpcTuning) -> void:
-	entry.doorways.stack_spacing = npc_tuning.entry_geometry.stack_spacing
-	entry.doorways.wall_standoff = npc_tuning.entry_geometry.wall_standoff
-	entry.doorways.pie_radius = npc_tuning.entry_geometry.pie_radius
-	entry.doorways.pie_steps = npc_tuning.entry_geometry.pie_steps
-	entry.doorways.corner_inset = npc_tuning.entry_geometry.corner_inset
-	entry.doorways.short_room = npc_tuning.entry_geometry.short_room
-	views.views.door_view_depth = npc_tuning.entry_guard.door_view_depth
+## Set the walk round the doorway views' tunables from `npc_tuning`, then push the walk rules into
+## the views (`views.sync_walks`).
+func _apply_walks(npc_tuning: NpcTuning) -> void:
 	views.views.door_avoid_ratio = npc_tuning.entry_guard.door_avoid_ratio
 	views.views.door_avoid_slack = npc_tuning.entry_guard.door_avoid_slack
 	views.sync_walks()
@@ -207,8 +198,20 @@ func bind(character: Node) -> void:
 	entry.ledger.setup({ "faction": character.faction, "listener": character })
 	grenades.throw.bind(character)
 	grenades.live.bind(character)
-	entry.doorways.posts.body = character
 	_snapshot.bind(character)
+
+
+## Take `doorways`, the house's (`MatchBuilder.stage`, interface 23), which every NPC in it
+## shares, in place of the empty one `setup()` made: every module that reads them is handed this
+## one, and the NPC's own doorway views are set to its house. The same one again changes nothing.
+func set_doorways(doorways: Doorways) -> void:
+	if doorways == entry.doorways:
+		return
+	entry.doorways = doorways
+	hearing.suspicion.doorways = doorways
+	_snapshot.set_doorways(doorways)
+	views.views.set_house(doorways.openings(), doorways.rooms())
+	house.intake_reads[&"house"] += 1
 
 
 ## Refresh the combat engagement (called by the behaviour when it fires or adopts a fight), so an

@@ -1,7 +1,7 @@
 extends "res://tests/ai/entry/entry_held_by_forming_stack_cap_test.gd"
 ## The cap of `entry_held_by_forming_stack_cap` when another body at rest on the walker's way (one
 ## that does not hold the walk) shifts a few pixels part-way through the hold (#194): the
-## map the verdict on the slot is read from (`AgentEntry.slot_reach`, carving the bodies at rest) is
+## map the verdict on the slot is read from (`Doorways.slot_reach`, carving the bodies at rest) is
 ## asked for just before each reader needs it, not only before the walk's re-plan
 ## (`EntryApproach.WARM_LEAD`): the reader at the cap (`_end_forming_wait`) too. So the invader
 ## gives its slot up (the back of the stack) at the cap plus the avoid map's landing
@@ -9,7 +9,7 @@ extends "res://tests/ai/entry/entry_held_by_forming_stack_cap_test.gd"
 ## re-plans a held walk every `REPLAN_EVERY` s).
 
 ## Where a bystander stands behind the teammate in the gap, off the walker's way but within the
-## corridor of bodies a verdict carves (`AgentEntry.BODY_CORRIDOR`).
+## corridor of bodies a verdict carves (`Doorways.BODY_CORRIDOR`).
 const BYSTANDER := Vector2(ROW_X + 60.0, 352.0)
 ## How far into the hold (s) the bystander shifts: past the walk's first re-plan, before
 ## the warm-up of the cap's reader.

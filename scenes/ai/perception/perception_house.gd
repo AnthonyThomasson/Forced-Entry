@@ -26,8 +26,11 @@ var perception: Node
 ## The front entrance in world space, from the site when the NPC's side heads for it (`SquadSides`),
 ## else ZERO; offered while outside.
 var entry_point: Vector2 = Vector2.ZERO
-## The house's doorways (`WorldGen.get_openings`, injected by its composer), for tactical entry.
-var openings: Array = []
+## The house's doorways (`WorldGen.get_openings`), off the doorways its composer handed the
+## perception (`AgentPerception.set_doorways`), for tactical entry.
+var openings: Array:
+	get:
+		return perception.entry.doorways.openings()
 ## The house's rooms, as handed to the latest observe().
 var rooms: Array = []
 ## The NPC's spawn position, captured on the first observe() call.
@@ -49,9 +52,10 @@ var _learned_full := false
 ## How many sliced looks have been made: piece `i` of `interactables` is looked at on the sliced
 ## looks where `(i + _sliced_looks) % LEARN_SLICES` is 0.
 var _sliced_looks := 0
-## The intake identities already set up: rooms, openings and grenade-slot items.
+## The intake identities already set up: grenade-slot items.
 var _intake := {}
-## How often each piece of intake setup ran (fast-path test observables).
+## How often each piece of intake setup ran (fast-path test observables): `house` counts the
+## doorways handed in that were not held already (`AgentPerception.set_doorways`).
 var intake_reads := { &"house": 0, &"carried": 0 }
 
 
@@ -89,9 +93,8 @@ func room_status(self_pos: Vector2) -> Array:
 
 
 ## Before a look: capture the NPC's post on the first call, scan the interactables once, learn the
-## grenades carried, seed a familiar NPC's house knowledge, hand the house to
-## the doorway geometry (laying the doorways ahead while `tuning.entry.enabled`) and keep
-## `house_rooms`.
+## grenades carried, seed a familiar NPC's house knowledge, lay the doorways ahead while
+## `tuning.entry.enabled` and keep `house_rooms`.
 func take_in(house_rooms: Array) -> void:
 	if not _post_set:
 		post = perception._character.global_position
@@ -99,16 +102,8 @@ func take_in(house_rooms: Array) -> void:
 	_ensure_interactables(house_rooms)
 	_learn_carried()
 	_seed_house(house_rooms)
-	if (not is_same(_intake.get("rooms"), house_rooms)
-			or not is_same(_intake.get("openings"), openings)):
-		_intake["rooms"] = house_rooms
-		_intake["openings"] = openings
-		perception.entry.doorways.set_house(openings, house_rooms)
-		intake_reads[&"house"] += 1
 	if perception.tuning.entry.enabled:
-		var world: World2D = perception._character.get_world_2d()
-		# Lay the doorways before a decision needs them.
-		perception.entry.doorways.warm_geometry(NavWorld.map_in(world), TwinSpace.space_in(world))
+		perception.entry.doorways.warm_geometry()  # Lay them before a decision needs them.
 	rooms = house_rooms
 
 

@@ -1,5 +1,5 @@
 extends RefCounted
-## AI PERCEPTION sub-domain — the avoid routes `AgentEntry.slot_reach` carves bodies out of. An
+## AI PERCEPTION sub-domain — the avoid routes `Doorways.slot_reach` carves bodies out of. An
 ## avoid map is made for a set of bodies (a hole at each) and the set is kept for the map while its
 ## world stands; an ask for a set whose every body stands within `TOLERANCE` px of a body of a kept
 ## one (and has as many) is answered on that set's avoid map, so bodies swaying a pixel or two, or
@@ -11,7 +11,7 @@ extends RefCounted
 ## What keeps a store per navigation map and drops it with the map (`per_map`).
 const EntryLayouts := preload("res://scenes/ai/perception/entry/entry_layouts.gd")
 ## How far (px) a body may stand off the one a kept map carved and still be that body: the grid
-## the sets were keyed on (`AgentEntry.SLOT_STEP`).
+## the sets were keyed on (`Doorways.SLOT_STEP`).
 const TOLERANCE := 4.0
 ## The most sets kept per map: an older one is let go (its avoid map is freed once nobody asks for
 ## it, `NavBuilder.avoid_idle_frames`).

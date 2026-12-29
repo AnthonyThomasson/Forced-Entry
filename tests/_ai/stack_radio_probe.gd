@@ -35,7 +35,7 @@ static func callout(
 
 
 ## A doorway in a wall along x at the origin into the hall, the stack's side out along +y: each
-## side's file of six slots against the wall, 30 px apart from 40 px off the door (agent_entry.gd
+## side's file of six slots against the wall, 30 px apart from 40 px off the door (doorways.gd
 ## `geometry`, its `wall` kind), with `over` in place of what it says.
 static func door(over := {}) -> DoorwayGeometry:
 	var files := {}

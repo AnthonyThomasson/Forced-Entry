@@ -1,25 +1,35 @@
+class_name Doorways
 extends RefCounted
-## AI PERCEPTION sub-domain — ENTRY GEOMETRY. What an NPC knows about getting through a doorway into
-## a room (`docs/tactical-entry.md`): for each opening of the house, entered into one of the rooms
-## it joins, the door's frame (its outward normal and the axis along its wall), the stack slots in
-## single file against the wall on either side, the pie arc a point man sweeps from, and the four
-## corners of the room behind, each tagged hard (unseen from just outside the threshold) or soft.
-## The claims on an opening and the stack they make are the stack module's (`stack/`: `StackClaim`,
-## `ClaimLedger`, `DoorStack`), which lays its slots in this geometry; it depends on the geometry,
-## which loads none of it.
+## AI PERCEPTION sub-domain — DOORWAYS. What everyone in a match knows about getting through its
+## house's doorways into its rooms (`docs/tactical-entry.md`): for each opening, entered into one
+## of the rooms it joins, the door's frame (its outward normal and the axis along its wall), the
+## stack slots in single file against the wall on either side, the pie arc a point man sweeps from,
+## and the four corners of the room behind, each tagged hard (unseen from just outside the
+## threshold) or soft. The claims on an opening and the stack they make are the stack module's
+## (`stack/`: `StackClaim`, `ClaimLedger`, `DoorStack`), which lays its slots in this geometry; it
+## depends on the geometry, which loads none of it.
+##
+## ONE PER HOUSE, like its nav (`NavWorld`): the match builder builds one on the staged house
+## (`MatchBuilder.stage`, interface 23) and hands it to every NPC, squad and the human's stack
+## (`SiteInfo.doorways`); a world with no house, an NPC brought into no site and a `SiteInfo` with
+## nothing set hold an empty one (`Doorways.new()`). Nothing looks one up. Its doorways and rooms
+## are fixed for its life; it finds the navigation map and physics space of its own world, and a
+## freed world answers as an empty map. A way in is laid once, the first time it is asked for on a
+## baked map, and kept; on a map not yet baked it is answered and not kept. Corners, defend spots
+## and ambush posts are judged from a standing eye with no viewer, whoever asks (`vision`). The
+## tunables are `DoorwayConfig`'s.
 ##
 ## Each doorway's VIEW and the walk that keeps out of the views are `agent_door_views.gd` (`views`),
-## which a split stack is judged by (`cuts_view`, `docs/tactical-entry.md` E19).
+## which a split stack is judged by (`cuts_view`, `docs/tactical-entry.md` E19); a walk's own memory
+## of routes and of which views it keeps out of stays each NPC's (`AgentPerception.views`).
 ##
-## Three parts, built once with it, each handed the geometry at the call and holding nothing of it:
-## `posts` (where an ordered defender or ambusher stands, entry/entry_posts.gd), `slots` (where a
-## stack stands and walks, entry/entry_slots.gd) and `layouts` (where the laid geometry is kept, the
-## NPC's own and the map's shared one, entry/entry_layouts.gd).
+## Two parts, built once with it, each handed the doorways at the call and holding nothing of them:
+## `posts` (where an ordered defender or ambusher stands, entry/entry_posts.gd) and `slots` (where a
+## stack stands and walks, entry/entry_slots.gd).
 ##
-## Pure geometry over the house's openings (Main's `WorldGen.get_openings`, injected), its rooms,
-## the nav map (slots and pie points are snapped onto it) and sight rays (via the vision sense). The
-## walls never move, so an opening's geometry is built once, the first time it is asked for on a
-## baked map, and kept. No policy: it never decides which door, which slot or when to go.
+## Pure geometry over the house's openings (`WorldGen.get_openings`), its rooms, the nav map (slots
+## and pie points are snapped onto it) and sight rays (via the vision sense). No policy: it never
+## decides which door, which slot or when to go.
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
@@ -29,7 +39,6 @@ const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
 const AgentDoorViews := preload("res://scenes/ai/perception/agent_door_views.gd")
 const EntrySlots := preload("res://scenes/ai/perception/entry/entry_slots.gd")
 const EntryPosts := preload("res://scenes/ai/perception/entry/entry_posts.gd")
-const EntryLayouts := preload("res://scenes/ai/perception/entry/entry_layouts.gd")
 const EntryBodyMaps := preload("res://scenes/ai/perception/entry/entry_body_maps.gd")
 ## How far (px) outside the threshold the "entry point" is that a corner is judged hard or soft
 ## from.
@@ -47,50 +56,52 @@ const SLOT_STEP := 4.0
 ## How far (px) off a route a body may stand and still shape a way round it (`slot_reach`).
 const BODY_CORRIDOR := 64.0
 
-## The sight sense (sight rays over low cover): the perception hands in its own.
-var vision: RefCounted = AgentVision.new()
-## The doorway views and the walk round them: the perception hands in its own.
+## The doorway views of this house: what a split stack and a stack's ground are judged by.
 var views: RefCounted = AgentDoorViews.new()
+## The sight sense corners, defend spots and posts are judged with: a standing eye with no viewer,
+## always on.
+var vision: RefCounted = AgentVision.new()
 ## Where a member ordered to defend a room or ambush a doorway stands (`posts.defend_spot(self, …)`,
 ## `posts.ambush_spot(self, …)`); see entry/entry_posts.gd.
 var posts: RefCounted = EntryPosts.new()
 ## Where a stack may stand and walk at a doorway (`slots.lay(self, …)`, `slots.on_stack_side(self,
 ## …)`); see entry/entry_slots.gd.
 var slots: RefCounted = EntrySlots.new()
-## Where the laid geometry is kept, the NPC's and the map's shared one; see entry/entry_layouts.gd.
-var layouts: RefCounted = EntryLayouts.new()
-## Distance (px) between neighbouring stack slots: clear of a neighbour's footprint.
-var stack_spacing: float = 44.0
-## Distance (px) of a stack slot off the wall's centreline.
-var wall_standoff: float = 28.0
-## Distance (px) from the threshold of the pie arc a point man sweeps from.
-var pie_radius: float = 100.0
-## Points on the pie arc (angle steps).
-var pie_steps: int = 5
-## Inset (px) of a corner point from the room's two walls.
-var corner_inset: float = 40.0
-## A room with a side under this (px) is too small for the team: two go in (E13).
-var short_room: float = 150.0
-## The house's doorways (`{ pos, width, front, exit, rooms }`), as injected.
-var _openings: Array = []
+## The world the house stands in, whose navigation map and physics space it reads (null: none).
+var _world: Node
+## The house's doorways (`{ pos, width, front, exit, rooms }`).
+var _openings: Array
 ## The house's rooms (`{ key, type, rect }`).
-var _rooms: Array = []
-## The house handed in (`set_house`), as a hash: what the shared geometry is keyed by.
-var _house := ""
+var _rooms: Array
+## The house as a hash: what the ambush posts every map shares are keyed by (`EntryPosts`).
+var _house: String
+## "<opening id>><room key>" -> the geometry of that way in, laid on a baked map.
+var _ways := {}
+## The physics frame `warm_geometry` last laid a way in, one a frame.
+var _warmed_frame := -1
+## Whether `warm_geometry` has found every way in laid.
+var _all_laid := false
 
 
-## Hand in the house: its doorways and rooms (to the views too). Forgets the cached geometry when
-## they changed.
-func set_house(openings: Array, rooms: Array) -> void:
-	views.set_house(openings, rooms)
-	if openings == _openings and rooms == _rooms:
-		return
-	_openings = openings
-	_rooms = rooms
-	_house = "%d:%d" % [hash(openings), hash(rooms)]
-	layouts.cache.clear()
-	posts.cache.clear()
-	slots.frames = []
+## The doorways of the house whose openings (`house_openings`) and rooms (`house_rooms`) stand in
+## `world` (all empty: none).
+func _init(world: Node = null, house_openings: Array = [], house_rooms: Array = []) -> void:
+	_world = world
+	_openings = house_openings.duplicate()
+	_rooms = house_rooms.duplicate()
+	_house = "%d:%d" % [hash(_openings), hash(_rooms)]
+	views.vision = vision
+	views.set_house(_openings, _rooms)
+
+
+## The house's doorways.
+func openings() -> Array:
+	return _openings
+
+
+## The house's rooms.
+func rooms() -> Array:
+	return _rooms
 
 
 ## The doorways an NPC standing in room `here_key` ("" = outside) can go through into a room: an
@@ -149,7 +160,8 @@ func watch_doors(room_key: String, exclude_id: String, is_cleared: Callable) -> 
 ## too and is asked again, once. What an entry asks before it reads a hold as sealing its slot for
 ## good (E2). 1 when a body would have to be carved and there is no planning region to carve it
 ## from; otherwise the plain way is judged.
-func slot_reach(from: Vector2, to: Vector2, map: RID, bodies: Array) -> int:
+func slot_reach(from: Vector2, to: Vector2, bodies: Array) -> int:
+	var map := _map()
 	if not NavBuilder.ready(map):
 		return 1
 	var path := NavBuilder.route(map, from, to)
@@ -217,57 +229,39 @@ func _last_leg_clear(map: RID, end: Vector2, goal: Vector2, bodies: Array) -> bo
 
 
 ## The geometry of going through opening `id` into room `into` (`doorway_geometry.gd`), or null when
-## either is unknown. Built once on a baked nav map (`map`) and kept; its stack's ground
-## (`EntrySlots.lay`) is laid only on a baked map.
-func geometry(
-	id: String,
-	into: String,
-	map: RID,
-	space: PhysicsDirectSpaceState3D,
-) -> DoorwayGeometry:
+## either is unknown. Laid once on a baked nav map and kept; its stack's ground (`EntrySlots.lay`)
+## is laid only on a baked map.
+func geometry(id: String, into: String) -> DoorwayGeometry:
 	var key := "%s>%s" % [id, into]
-	if layouts.cache.has(key):
-		return layouts.cache[key]
-	var shared: Dictionary = layouts.shared_on(map)
-	var shared_key := "%s|%s" % [layouts.key(self), key]
-	if shared.has(shared_key):
-		layouts.cache[key] = shared[shared_key]
-		return layouts.cache[key]
+	if _ways.has(key):
+		return _ways[key]
 	var opening: Dictionary = views.opening_of(id)
 	var room := HouseRooms.by_key(_rooms, into)
 	if opening.is_empty() or room.is_empty():
 		return null
-	var g := _build(opening, room, map, space)
+	var map := _map()
+	var g := _build(opening, room, map, _space())
 	if NavBuilder.ready(map):
-		layouts.cache[key] = g  # Only keep what was snapped onto a baked map.
-		shared[shared_key] = g
+		_ways[key] = g  # Only keep what was snapped onto a baked map.
 	return g
 
 
-## Lay one way in by a doorway of the house whose geometry nobody on `map` has yet (`geometry`), at
-## most one a physics frame among every NPC, once the map is baked: called every SEE pass, so the
-## doorways are laid in the first frames after the bake rather than in the middle of a decision.
-## Once a pass finds them all laid it looks no more (`layouts.warm_done_in`) until the house, a
-## tunable or the map's shared geometry changes.
-func warm_geometry(map: RID, space: PhysicsDirectSpaceState3D) -> void:
+## Lay one way in nobody has laid yet (`geometry`), at most one a physics frame, once the map is
+## baked: called every SEE pass, so the doorways are laid in the first frames after the bake rather
+## than in the middle of a decision. Once every way in is laid it looks no more.
+func warm_geometry() -> void:
 	var frame := Engine.get_physics_frames()
-	if frame == EntryLayouts.warmed_frame or space == null:
+	if _all_laid or frame == _warmed_frame:
 		return
-	var shared: Dictionary = layouts.shared_on(map)
-	var inputs: Array = layouts.tuning_inputs(self)
-	if is_same(shared, layouts.warm_done_in) and inputs == layouts.warm_done_for:
+	if _space() == null or not NavBuilder.ready(_map()):
 		return
-	if not NavBuilder.ready(map):
-		return
-	var tuning := str(inputs)
 	for o in _openings:
 		for k in o.get("rooms", []):
-			if not shared.has("%s|%s>%s" % [tuning, HouseRooms.opening_id(o), k]):
-				EntryLayouts.warmed_frame = frame
-				geometry(HouseRooms.opening_id(o), str(k), map, space)
+			if not _ways.has("%s>%s" % [HouseRooms.opening_id(o), k]):
+				_warmed_frame = frame
+				geometry(HouseRooms.opening_id(o), str(k))
 				return
-	layouts.warm_done_in = shared
-	layouts.warm_done_for = inputs
+	_all_laid = true
 
 
 ## Lay out one entry: the door's frame from the room edge it sits on, then slots, pie arc, corners
@@ -296,7 +290,7 @@ func _build(
 	rec["room"] = rect
 	rec["depth"] = HouseRooms.wall_length(rect, pos, -out)
 	rec["capacity"] = (SHORT_ROOM_CAPACITY
-			if minf(rect.size.x, rect.size.y) < short_room
+			if minf(rect.size.x, rect.size.y) < DoorwayConfig.short_room
 			else MAX_SLOTS)
 	rec["kind"] = "wall"
 	rec["files"] = {
@@ -330,8 +324,8 @@ func _lay_rows(rec: Dictionary, map: RID) -> void:
 	for s in [1, -1]:
 		var row: Array = []
 		for k in MAX_SLOTS:
-			var lateral := width * 0.5 + 18.0 + k * stack_spacing
-			lookouts.append(pos + out * wall_standoff + along * s * lateral)
+			var lateral := width * 0.5 + 18.0 + k * DoorwayConfig.stack_spacing
+			lookouts.append(pos + out * DoorwayConfig.wall_standoff + along * s * lateral)
 			row.append(NavBuilder.snap(map, lookouts[-1]))
 		by_slot[s] = row
 		pie[s] = _pie_arc(rec, s, lookouts, map)
@@ -347,13 +341,13 @@ func _pie_arc(rec: Dictionary, s: int, lookouts: Array, map: RID) -> Array:
 	var out: Vector2 = rec["out"]
 	var along: Vector2 = rec["along"]
 	var arc: Array = []
-	var steps := maxi(pie_steps, 2)
+	var steps := maxi(DoorwayConfig.pie_steps, 2)
 	for i in steps:
 		# From 55° off the door's axis (clear of the stack against the wall) toward it (25° off), on
 		# side `s`.
 		var theta := deg_to_rad(lerpf(55.0, 25.0, float(i) / float(steps - 1)))
-		lookouts.append(pos + out * cos(theta) * pie_radius
-				+ along * s * sin(theta) * pie_radius)
+		lookouts.append(pos + out * cos(theta) * DoorwayConfig.pie_radius
+				+ along * s * sin(theta) * DoorwayConfig.pie_radius)
 		arc.append(NavBuilder.snap(map, lookouts[-1]))
 	return arc
 
@@ -365,7 +359,7 @@ func _corners(rec: Dictionary, rect: Rect2, map: RID, space: PhysicsDirectSpaceS
 	var pos: Vector2 = rec["pos"]
 	var out: Vector2 = rec["out"]
 	var along: Vector2 = rec["along"]
-	var inner := rect.grow(-minf(corner_inset, minf(rect.size.x, rect.size.y) * 0.25))
+	var inner := rect.grow(-minf(DoorwayConfig.corner_inset, minf(rect.size.x, rect.size.y) * 0.25))
 	var entry_point := pos + out * ENTRY_POINT_DEPTH
 	# The room's own floor just in from the doorway, that the corners are reached from.
 	var threshold := NavBuilder.snap(map, pos - out * ENTRY_POINT_DEPTH)
@@ -406,21 +400,16 @@ func _sees(
 ## Whether the walk from `from` to `to` crosses the view of doorway `g` (E19): it starts outside the
 ## view (`views.door_view`) and its plain route crosses the door's axis inside it, in front of the
 ## door. A walk that starts in the view, or goes round it, does not.
-func cuts_view(
-	g: DoorwayGeometry,
-	from: Vector2,
-	to: Vector2,
-	map: RID,
-	space: PhysicsDirectSpaceState3D,
-) -> bool:
-	var view: PackedVector2Array = views.door_view(g.id(), g.into(), map, space)
+func cuts_view(g: DoorwayGeometry, from: Vector2, to: Vector2) -> bool:
+	var map := _map()
+	var view: PackedVector2Array = views.door_view(g.id(), g.into(), map, _space())
 	if view.is_empty() or Geometry2D.is_point_in_polygon(from, view):
 		return false
 	var pos := g.pos()
 	var out := g.out()
 	var axis := PackedVector2Array([
 		pos + out * AgentDoorViews.VIEW_APEX_OUT,
-		pos + out * views.door_view_depth,
+		pos + out * DoorwayConfig.door_view_depth,
 	])
 	var route: Array = [from] + Array(NavBuilder.route(map, from, to))
 	for piece: PackedVector2Array in Geometry2D.intersect_polyline_with_polygon(axis, view):
@@ -437,3 +426,13 @@ func _crosses(route: Array, piece: PackedVector2Array) -> bool:
 					piece[j]) != null:
 				return true
 	return false
+
+
+## The planning map of the house's world, invalid with no world (or a freed one).
+func _map() -> RID:
+	return NavWorld.map_of(_world) if is_instance_valid(_world) else RID()
+
+
+## The physics space of the house's world, null with no world (or a freed one).
+func _space() -> PhysicsDirectSpaceState3D:
+	return TwinSpace.space_of(_world) if is_instance_valid(_world) else null

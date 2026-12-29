@@ -1,7 +1,7 @@
 extends RefCounted
 ## AI PERCEPTION sub-domain — WALK MODEL: the rules a walk round bodies at rest is held to, held
 ## once for the walk itself (behaviour's Locomotion and its crowd) and for the doorway geometry's
-## prediction of it (`AgentEntry.slot_reach`), so the two never differ: the last leg walked plain
+## prediction of it (`Doorways.slot_reach`), so the two never differ: the last leg walked plain
 ## and how close a body may be passed. A leaf: static, preloaded (no `class_name`), loading nothing.
 
 ## The walk's last-leg rule: a route round bodies at rest that ends short of its goal still reaches

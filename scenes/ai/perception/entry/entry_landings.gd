@@ -2,7 +2,7 @@ extends RefCounted
 ## AI PERCEPTION sub-domain — ENTRY GEOMETRY's landings: where an entry's grenade thrown into a room
 ## by a doorway comes down (`docs/grenades.md` G18, `docs/leadership.md` LD14), the one rule the
 ## stack's thrower aims by (the behaviour's `entry_grenade.gd`) and an ambush post is shielded by
-## (`entry_posts.gd`). Every call takes the way in's entry geometry `g` (`AgentEntry.geometry`: the
+## (`entry_posts.gd`). Every call takes the way in's entry geometry `g` (`Doorways.geometry`: the
 ## doorway's centre `pos`, the unit normal `out` of the room, `along` its wall, the room's `rect` as
 ## `room` and `depth`, the px it runs in from the door). Static, preloaded (no `class_name`).
 
