@@ -2,6 +2,10 @@
 
 Side file of `interfaces/27-render-3d.md`; the full hook rules are `domain-art/mesh-hook.md`, the how-to `domain-art/meshes.md`.
 
+## A kind's fields (`BodyKind`, `FadeTraits` in `art/mirror/`)
+
+`BodyKind.new(key, claims: (body) -> bool)` plus, each with a default that means "no": `finer_key: (body) -> StringName`, `turns` (the mesh holds the 2D turn of a twin that never turns), `seen_first`, `movable` (default true), `reach: () -> float` (px for the player's view, read on each look; else `MirrorVisionConfig.moving_reach`), `rides: (body) -> bool`, `dead: (body) -> bool`, `death_signal: (body) -> Signal`, and `fade: FadeTraits` (null: the wall fade leaves its meshes; `segments: (mesh) -> Dictionary|null`, `segment_replaced: (mesh) -> Signal`, `hangs_on_wall: (mesh) -> bool`).
+
 ## A mesh node's own hooks
 
 A mesh node the carrier or follower shows may carry (all duck-typed, all optional):
@@ -10,16 +14,18 @@ A mesh node the carrier or follower shows may carry (all duck-typed, all optiona
 - `on_body_died(body) -> bool` decides its death (true: stay shown);
 - `remirror(node)` (a `MeshCarrier` or `MeshFollower` method) rebuilds a mesh at once through its builder;
 - a wall's mesh replaces the one segment that changed itself (`segment_rebuilt`): the carrier builds a mesh again only on `remirror`;
-- the signal `MeshCarrier.built(body, mesh)` says each mesh a builder made for a body (the wall fade listens).
+- the signal `MeshCarrier.built(body, mesh, kind)` says each mesh a builder made for a body (the wall fade listens).
 
 ## Which domain has meshes (a body without one shows nothing)
 
+`register(registry)` adds the domain's `BodyKind`s and builders to `MeshCarrier.registry` (interface 27); `register_kinds(registry)` the kinds alone, for a test with its own builders.
+
 | Domain | Meshes | Plugged in by |
 |---|---|---|
-| Objects | furniture and street props (`ObjectMeshes`, the pattern), structure (`StructureMeshes`: walls, doors, floors, the street), floor stencils (`StencilMesh`), wear and decals (`WearMesh`, `WallWearMesh`: decals on floors, wall faces and the street; a wall's marks are children of its segment and fade with it) | `ObjectMeshes.register(builders)`; `ObjectMeshes.track(mirror)` shows each floor stencil |
-| Vehicles | cars and vans (`VehicleMeshes`) | `VehicleMeshes.register(builders)` |
-| Character | the body (`CharacterMeshes`) | `CharacterMeshes.register(builders)` |
-| Items | loose items (`ItemMeshes`) | `ItemMeshes.register(follower)` (Art's `MeshFollower`) |
+| Objects | furniture and street props (`ObjectMeshes`, the pattern), structure (`StructureMeshes`: walls, doors, floors, the street), floor stencils (`StencilMesh`), wear and decals (`WearMesh`, `WallWearMesh`: decals on floors, wall faces and the street; a wall's marks are children of its segment and fade with it) | `ObjectMeshes.register(registry)` (it registers `StructureMeshes`' too); `ObjectMeshes.track(follower)` shows each floor stencil |
+| Vehicles | cars and vans (`VehicleMeshes`) | `VehicleMeshes.register(registry)` |
+| Character | the body (`CharacterMeshes`) | `CharacterMeshes.register(registry)` |
+| Items | loose items (`ItemMeshes`) | `ItemMeshes.register(follower)` (Art's `MeshFollower`, its groups given a seen-first `BodyKind`) |
 | Projectile | shots (`ProjectileMeshes`: 12) | `ProjectileMeshes.install(viewport, world)` |
 | Physics | debris chips, hit particles, blood (splats, prints, smears, pools), an explosion's fireball, smoke and scorch (`PhysicsMeshes`: `domain-physics/meshes.md`) | `PhysicsMeshes.install(viewport, ground)`; `ground` is Objects' `StreetGround.offset_at` (the road a kerb lower) |
 

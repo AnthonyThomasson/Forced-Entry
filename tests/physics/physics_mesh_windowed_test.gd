@@ -143,7 +143,7 @@ func _road(world: Node) -> Rect2:
 	for node: Node in get_tree_floors(world):
 		var opts: Variant = node.get("art_opts")
 		var kind := String(opts.get("kind", "asphalt")) if opts is Dictionary else "asphalt"
-		if MeshKinds.art_of(node) == "street" and kind != "sidewalk":
+		if node.get("art") == "street" and kind != "sidewalk":
 			return Rect2((node as Node2D).global_position, node.get("size"))
 	return Rect2()
 

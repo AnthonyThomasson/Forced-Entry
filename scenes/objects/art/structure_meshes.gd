@@ -23,18 +23,20 @@ static func register(registry: MeshRegistry) -> void:
 
 
 ## Tell `registry` what a wall, a house door and a floor are, each found by the group Objects puts
-## it in. A wall and a door fade; a wall and a floor never move.
+## it in. A wall and a door fade, a wall's mesh segment by segment; a wall and a floor never move.
 static func register_kinds(registry: MeshRegistry) -> void:
 	var wall := BodyKind.new(
 		MeshKinds.WALL, func(body: Node) -> bool: return body.is_in_group(TwinSpace.WALLS)
 	)
-	wall.fades = true
+	wall.fade = FadeTraits.new()
+	wall.fade.segments = _wall_segments
+	wall.fade.segment_replaced = _wall_segment_replaced
 	wall.movable = false
 	registry.add(wall)
 	var door := BodyKind.new(
 		MeshKinds.DOOR, func(body: Node) -> bool: return body.is_in_group(&"doors")
 	)
-	door.fades = true
+	door.fade = FadeTraits.new()
 	registry.add(door)
 	var ground := BodyKind.new(
 		MeshKinds.FLOOR, func(body: Node) -> bool: return body.is_in_group(&"floors")
@@ -42,6 +44,18 @@ static func register_kinds(registry: MeshRegistry) -> void:
 	ground.finer_key = _floor_key
 	ground.movable = false
 	registry.add(ground)
+
+
+## The segments of a wall's mesh, or null for a mesh that is no `WallMesh`.
+static func _wall_segments(mesh: Node3D) -> Variant:
+	if mesh is WallMesh:
+		return (mesh as WallMesh).segments()
+	return null
+
+
+## The signal a `WallMesh` says a rebuilt segment by.
+static func _wall_segment_replaced(mesh: Node3D) -> Signal:
+	return (mesh as WallMesh).segment_replaced
 
 
 ## The finer key of one floor: its art's.

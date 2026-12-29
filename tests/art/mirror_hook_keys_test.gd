@@ -158,8 +158,8 @@ func _check_group_before_follow(t: TestContext) -> void:
 	body.queue_free()
 
 
-## The finer key is for furniture alone: a wall that carries a `look.art` of "table" is never shown
-## by the table's builder.
+## The finer key is for furniture and floors alone: a wall that carries a `look.art` of "table" is
+## shown by the wall kind's builder, though one for the table's own key is there too.
 func _check_key_is_for_furniture(t: TestContext) -> void:
 	var wall := WallProbe.new()
 	t.world.add_child(wall)
@@ -167,11 +167,13 @@ func _check_key_is_for_furniture(t: TestContext) -> void:
 	var mirror := _mirror(t)
 	mirror.registry.builders[&"furniture:table"] = func(_b: Node2D) -> Node3D:
 		return _named("TableMesh")
+	mirror.registry.builders[MeshKinds.WALL] = func(_b: Node2D) -> Node3D:
+		return _named("WallMesh")
 	mirror.carry(t.world)
 	await t.frames(3)
 	var own := mirror.proxies_of(wall)
-	t.check(
-		own.all(func(mesh: Node3D) -> bool: return _label(mesh) != "TableMesh"),
-		"a wall is not given a furniture mesh by the art id it carries",
+	t.expect_eq(
+		own.map(_label), ["WallMesh"],
+		"a wall is shown by the wall's builder, not by the furniture art id it carries",
 	)
 	wall.queue_free()

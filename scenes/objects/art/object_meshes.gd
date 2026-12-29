@@ -104,14 +104,22 @@ static func track(follower: Node3D) -> void:
 	follower.track_group(DecalFactory.STENCIL_GROUP, Callable(StencilMesh, &"build"))
 
 
-## A piece of furniture or decor: it can be shoved, and fades when it is tall enough.
+## A piece of furniture or decor: it can be shoved, and fades when it is tall enough (with its wall,
+## for one that hangs on it).
 static func _furniture() -> BodyKind:
 	var piece := BodyKind.new(
 		MeshKinds.FURNITURE, func(body: Node) -> bool: return body.is_in_group(TwinSpace.PIECES)
 	)
-	piece.fades = true
+	piece.fade = FadeTraits.new()
+	piece.fade.hangs_on_wall = _hangs_on_wall
 	piece.finer_key = _furniture_key
 	return piece
+
+
+## Whether a piece's mesh is a rig that hangs on the wall behind it.
+static func _hangs_on_wall(mesh: Node3D) -> bool:
+	var rig := mesh as FurnitureRig
+	return rig != null and rig.hangs_on_wall
 
 
 ## The finer key of one piece: its art's.

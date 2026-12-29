@@ -1,7 +1,7 @@
 # The still world, merged (`mirror/still_merge.gd`, interface 27)
 
 `MeshCarrier.merge` (`StillMerge`) is offered every still mesh it carries (no update hook, turn, rider or `seen_first`
-group, so no door, vehicle or character). `build_all` copies those that may join into the chunk of their square of
+kind, so no door, vehicle or character). `build_all` copies those that may join into the chunk of their square of
 ground (`MergeChunk`: one rendering-server instance, no node, so tree walks never meet it) and hides each one's own
 instance **in the rendering server only**: the node, its `visible`, layers and parameters stay, so everything that reads
 or writes them goes on. Numbers: `MirrorMergeConfig`.

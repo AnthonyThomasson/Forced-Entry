@@ -2,11 +2,11 @@ class_name FadeBook
 extends RefCounted
 ## Art domain, what the wall fade looks after (`wall_fade.gd`): the meshes it is told of, the units
 ## they are made of, and how those units come and go. A mesh is `watch`ed with the key of its body
-## (its instance id) and taught to the fade from the next frame it is in the tree (`admit`): a mesh
-## with a signal `segment_replaced(index, part)` and a method `segments() -> Dictionary` (index ->
-## instance) is a wall, one unit per segment (`WallMesh`); any other mesh is one unit of every
+## (its instance id) and what its kind tells of it (`FadeTraits`), and taught to the fade from the
+## next frame it is in the tree (`admit`): a mesh with segments (a wall's) is one unit per segment,
+## and the book hears when one is rebuilt; any other mesh is one unit of every
 ## `GeometryInstance3D` under it. A unit that stands under `WallFadeConfig.tall_height` is not kept.
-## A mesh that says `hangs_on_wall` (a stain, a menu board: a `FurnitureRig`) is a hung unit: it is
+## A mesh that hangs on a wall (a stain, a menu board) is a hung unit: it is
 ## in no grid cell and fades with the wall unit it hangs on (`WallFadeConfig.hang_pad`), looked for
 ## each frame until found, else after `hang_frames` frames it is a unit of its own. A mesh leaving
 ## the tree takes its units out of the grid, and the fade they had is kept a few frames for the mesh
@@ -19,7 +19,7 @@ var _grid: FadeGrid
 var _listed: Array[FadeUnit]
 ## Key -> the units of the mesh watched under it, by index.
 var _units: Dictionary = {}
-## Meshes waiting for the frame they are in the tree (`[mesh, key, movable]`).
+## Meshes waiting for the frame they are in the tree (`[mesh, key, movable, traits]`).
 var _pending: Array = []
 ## The fade a freed mesh's units had, by key and index, and until which tick it is kept.
 var _carry: Dictionary = {}
@@ -35,9 +35,9 @@ func _init(grid: FadeGrid, listed: Array[FadeUnit]) -> void:
 
 
 ## Look after `mesh`, the 3D mesh of the body `key`: from the next `admit` it is in the tree.
-## `movable` for a piece that can be shoved or swung.
-func watch(mesh: Node3D, key: int, movable: bool) -> void:
-	_pending.append([mesh, key, movable])
+## `movable` for a piece that can be shoved or swung; `traits` as its kind's (null: one piece).
+func watch(mesh: Node3D, key: int, movable: bool, traits: FadeTraits = null) -> void:
+	_pending.append([mesh, key, movable, traits])
 
 
 ## The unit of segment `index` of the mesh watched under `key` (a piece is index 0), or null.
@@ -60,24 +60,26 @@ func admit() -> void:
 			_pending.remove_at(i)
 		elif (mesh as Node3D).is_inside_tree():
 			_pending.remove_at(i)
-			_register(mesh as Node3D, entry[1], entry[2])
+			_register(mesh as Node3D, entry[1], entry[2], entry[3])
 		else:
 			i += 1
 
 
 ## Teach it what `mesh` (the mesh of the body `key`) is made of: a wall's segments, or one piece.
-func _register(mesh: Node3D, key: int, movable: bool) -> void:
+func _register(mesh: Node3D, key: int, movable: bool, traits: FadeTraits) -> void:
 	var units := {}
-	var wall := mesh.has_signal(&"segment_replaced") and mesh.has_method(&"segments")
+	var parts: Variant = traits.segments_of(mesh) if traits != null else null
+	var wall := parts is Dictionary
 	if wall:
-		var parts: Dictionary = mesh.call(&"segments")
 		for index: int in parts:
 			var unit := _part_unit(parts[index], key, index)
 			if unit != null:
 				units[index] = unit
-		mesh.connect(&"segment_replaced", _on_segment_replaced.bind(key))
+		if traits.segment_replaced.is_valid():
+			var replaced: Signal = traits.segment_replaced.call(mesh)
+			replaced.connect(_on_segment_replaced.bind(key))
 	else:
-		var hangs: bool = mesh.get(&"hangs_on_wall") == true
+		var hangs := traits != null and traits.hangs(mesh)
 		var unit := _piece_unit(mesh, key, movable and not hangs, hangs)
 		if unit != null:
 			units[0] = unit

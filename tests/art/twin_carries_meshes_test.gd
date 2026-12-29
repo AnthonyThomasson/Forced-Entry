@@ -49,7 +49,9 @@ func run(t: TestContext) -> void:
 	_check_viewless(t, twins, [post, wall, floor_node])
 	var mirror := _view(t)
 	var built: Array[Node] = []
-	mirror.built.connect(func(body: Node, _mesh: Node3D) -> void: built.append(body))
+	mirror.built.connect(
+		func(body: Node, _mesh: Node3D, _kind: BodyKind) -> void: built.append(body)
+	)
 	mirror.carry(t.world)
 	await t.frames(3)
 	_check_carried(t, mirror, post, "the anchored piece")

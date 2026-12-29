@@ -34,9 +34,9 @@ extends Node3D
 ## sphere: it is looked at again after the camera rig has moved the camera (`_catch_up`), before the
 ## picture is drawn, and while the tree is paused too, as the camera then still moves.
 
-## A builder made `mesh` for the body `body` (again when the body's mesh is built again):
+## A builder made `mesh` for the body `body` of `kind` (again when the body's mesh is built again):
 ## what a domain-blind watcher of the meshes (the wall fade) connects to.
-signal built(body: Node, mesh: Node3D)
+signal built(body: Node, mesh: Node3D, kind: BodyKind)
 
 const StillRows := preload("res://scenes/art/mirror/still_rows.gd")
 ## The `process_priority` of the second look at the poses skipped off the camera: after the camera
@@ -137,6 +137,13 @@ func proxies_of(body: Node) -> Array[Node3D]:
 func mesh_of(body: Node) -> Node3D:
 	var rows: Array = _rows.get(body.get_instance_id(), [])
 	return null if rows.is_empty() else (rows[0] as Dictionary)["node"]
+
+
+## The kind `body` was carried as, or null for a body with no mesh: read off its row, so the
+## registry is not searched again.
+func kind_of(body: Node) -> BodyKind:
+	var rows: Array = _rows.get(body.get_instance_id(), [])
+	return null if rows.is_empty() else (rows[0] as Dictionary)["kind"]
 
 
 ## Build `node`'s mesh again now, the old one freed. For a change of shape (a crouch, a new
@@ -343,7 +350,7 @@ func _carry(body: Node2D) -> void:
 	var made: Variant = builder.call(body) if builder.is_valid() else null
 	if not made is Node3D:
 		return
-	built.emit(body, made)
+	built.emit(body, made, kind)
 	var row := MeshKinds.row_of(body, made, kind)
 	row["twin"] = twin
 	row["turns"] = twin != null and kind.turns

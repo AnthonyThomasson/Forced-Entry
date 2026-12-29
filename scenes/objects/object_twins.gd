@@ -43,7 +43,7 @@ static func build(node: Node2D) -> Node3D:
 	if node is Piece:
 		return _piece(node as Piece)
 	if node is Floor:
-		return _floor(node)
+		return _floor(node as Floor)
 	return null
 
 
@@ -155,16 +155,16 @@ static func _turned(rect: Rect2, turns: int) -> Rect2:
 ## floor's drawn top (the road a kerb below the pavement); a roofed floor (a room's) also a slab of
 ## the same thickness on the walls' top: the roof, a body of its own on the `TWIN_ROOF` layer
 ## (out of `TWIN_ALL`: what a ray from the sky looks for is under it), which a lob under it strikes.
-static func _floor(node: Node2D) -> Node3D:
-	var size: Vector2 = node.get("size")
+static func _floor(node: Floor) -> Node3D:
+	var size := node.size
 	var top := ObjectStructureMeshConfig.floor_lift
-	if MeshKinds.art_of(node) == "street":
+	if node.art == "street":
 		top = -ObjectStreetMeshConfig.kerb if StreetGround.is_road(node) else 0.0
 	var thick := ObjectStructureMeshConfig.floor_thickness
 	var twin := StaticBody3D.new()
 	var slab := Rect2(Vector2.ZERO, size)
 	twin.add_child(TwinShapes.box(slab, Transform2D.IDENTITY, top - thick, top))
-	if node.get("roofed"):
+	if node.roofed:
 		var roof := StaticBody3D.new()
 		roof.collision_layer = PhysicsLayers.TWIN_ROOF
 		roof.collision_mask = 0

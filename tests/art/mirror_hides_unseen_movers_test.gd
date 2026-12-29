@@ -136,6 +136,13 @@ func _car_seen_then_parked_out_of_view(t: TestContext) -> Node3D:
 	car.global_position = CAR_PARKED_AT
 	await t.frames(2)
 	t.check(not mesh.visible, "driving out of view it is hidden")
+	var since := StaticLedger.mark()
+	StaticLedger.override(VehicleArtConfig, &"view_reach", 1000.0)
+	await t.frames(2)
+	t.check(mesh.visible, "a reach retuned while the car is carried is read on the next look")
+	StaticLedger.put_back(since)
+	await t.frames(2)
+	t.check(not mesh.visible, "and put back")
 	ViewLayers.set_moving(car, false)
 	await t.frames(2)
 	t.check(not mesh.visible, "parked out of view it stays hidden: it must be reached again")

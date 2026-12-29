@@ -20,5 +20,5 @@ static func register_kinds(registry: MeshRegistry) -> void:
 		MeshKinds.VEHICLE, func(body: Node) -> bool: return body.is_in_group(&"vehicles")
 	)
 	kind.seen_first = true
-	kind.reach = VehicleArtConfig.view_reach
+	kind.reach = func() -> float: return VehicleArtConfig.view_reach
 	registry.add(kind)

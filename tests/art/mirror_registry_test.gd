@@ -64,7 +64,7 @@ func _mirror(t: TestContext) -> MeshCarrier:
 	gizmo.finer_key = func(body: Node) -> StringName: return body.finer
 	gizmo.turns = true
 	gizmo.seen_first = true
-	gizmo.reach = 200.0
+	gizmo.reach = func() -> float: return 200.0
 	gizmo.rides = func(body: Node) -> bool: return body.riding
 	gizmo.death_signal = func(body: Node) -> Signal: return body.died
 	mirror.registry.add(gizmo)

@@ -66,6 +66,7 @@ func _not_yet_seen(body: Node2D, kind: BodyKind) -> bool:
 	return true
 
 
-## How far round its origin (px) a thing of `kind` that moves reaches.
+## How far round its origin (px) a thing of `kind` that moves reaches, as the kind says now.
 func _reach(kind: BodyKind) -> float:
-	return kind.reach if kind != null and kind.reach > 0.0 else MirrorVisionConfig.moving_reach
+	var own: float = kind.reach.call() if kind != null and kind.reach.is_valid() else 0.0
+	return own if own > 0.0 else MirrorVisionConfig.moving_reach

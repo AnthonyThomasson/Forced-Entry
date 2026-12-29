@@ -33,9 +33,8 @@ sides a darker tone, its legs the shadow tone. A face's colour is the painter's,
 
 1. Write `static func build(body: Node2D) -> Node3D` beside the painter: read the body's data (`size`, `color`, `look.art_opts`; a height from the piece's own data or a rule of its size, as `TableMesh.height_of(size, art_opts)`: `art_opts.height`, else a low table for a small footprint), build the mesh
    through `MeshCache.fetch` (key = id + footprint + colour + the options that change the shape; a furniture piece: `FurnitureSpec.of(piece)` and `FurnitureMesh.fetch(art, spec, tuning, ...)`), and return `FurnitureMesh.show(piece, mesh)`: the rig wearing the painter's flat art (a bare `MeshNodes.instance(mesh)` is a plain slab).
-2. List it in the domain's registry (`ObjectMeshes.BUILDERS`: art id -> script) whose `register(builders)` puts each under its hook key.
-3. Main's `main_view3d.gd` `_register_meshes()` calls the domain's `register(mirror.builders)` (Main knows every domain; Art never imports
-   one). Nothing else changes: a body with no builder, or whose builder returns null, has no mesh.
+2. List it in the domain's registry (`ObjectMeshes.BUILDERS`: art id -> script) whose `register(registry)` puts each under its hook key and adds its bodies' `BodyKind` (interface 27).
+3. Main's `main_view3d.gd` `_register_meshes()` calls the domain's `register(carrier.registry)`. Nothing else changes: a body with no builder, or whose builder returns null, has no mesh.
 
 **The hook keys, floors, drawn things that are no physics body** (`track`, `track_group`: a domain's spawner only `add_to_group`s and Main's `_register_meshes()` tracks the group) and
 the carrier's rules: `mesh-hook.md`. A finer key is for one art id (`MeshKinds.furniture_key("table")`) and wins over the `FURNITURE` kind.
@@ -64,7 +63,7 @@ wall to keep the view clear, and a wall is its own instance, never merged with i
 ## Tests
 
 A pure builder question (a solid's size, a face's colour and winding) is a native suite on the kit (`tests/art/mesh_kit_suite.gd`); a domain's mesh is a
-`GameTest` that carries a body with `ObjectMeshes.register(carrier.builders)` and asserts its mesh: its size from the piece's own data
+`GameTest` that carries a body with `ObjectMeshes.register(carrier.registry)` and asserts its mesh: its size from the piece's own data
 and the how-to's height (a copy of the spec's number, as `table_mesh_test.gd` keeps), its colour, that two pieces alike share one `Mesh`, and half the size at
 `RenderConfig.unit = 0.5`. What the picture looks like is only judged in a window: `tests/objects/table_mesh_windowed_test.gd` (`MESHKIT_SHOT=<png>` saves it)
 is the one to copy; shaders compile only windowed (`art/toon_vision_hook_windowed`).

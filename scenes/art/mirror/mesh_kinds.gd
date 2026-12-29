@@ -1,8 +1,8 @@
 class_name MeshKinds
 extends RefCounted
 ## Art domain, the names of the keys a mesh builder is registered under (`MeshRegistry.builders`,
-## interface 27): a kind's own, and `furniture_key` and `floor_key` for one art id; `art_of` reads
-## that id. `row_of` makes the row the carrier keeps for a mesh.
+## interface 27): a kind's own, and `furniture_key` and `floor_key` for one art id. `row_of` makes
+## the row the carrier keeps for a mesh.
 
 ## The keys of the kinds the game's domains add.
 const WALL := &"wall"
@@ -22,16 +22,6 @@ static func furniture_key(art: String) -> StringName:
 ## The hook key of the floor painted by `art`: a builder under it wins over `FLOOR`'s.
 static func floor_key(art: String) -> StringName:
 	return StringName("%s:%s" % [FLOOR, art])
-
-
-## The art id of `node`, read duck-typed: a piece's `look.art`, a floor's `art`; "" for a node that
-## names none.
-static func art_of(node: Node) -> String:
-	var look: Variant = node.get("look")
-	if look is Object and (look as Object).get("art") is String:
-		return (look as Object).get("art")
-	var own: Variant = node.get("art")
-	return own if own is String else ""
 
 
 ## The row of a mesh a domain's builder made for `body`: `node` the mesh, `body` the plan handle it

@@ -75,7 +75,7 @@ An arrow is "code references" (class names or preloads). No cycles.
 
 ```
 main ──▶ worldgen, navigation, lighting, vision, ai, items, character, audio, ui
-main ──(3D view: main_view3d.gd)──▶ art (MeshCarrier, MeshFollower), general (CameraRig, RenderConfig), objects, vehicle, character, items, projectile, physics (the *Meshes): meshes on the twins, duck-typed (27)
+main ──(3D view: main_view3d.gd)──▶ art (MeshCarrier, MeshFollower), general (CameraRig, RenderConfig), objects, vehicle, character, items, projectile, physics (the *Meshes): kinds and meshes into the carrier's registry (27)
 main ──(MatchBuilder.stage: twin space, 29)──▶ general (TwinSpace), objects, vehicle, character   (no 2D physics: sim roots are plan handles)
 main ──(Tests button: scene change)──▶ testing (TestBrowser)
 testing ──▶ every domain; builds its worlds through MatchBuilder

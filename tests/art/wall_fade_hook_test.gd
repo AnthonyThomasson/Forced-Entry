@@ -41,7 +41,13 @@ func run(t: TestContext) -> void:
 	fade.set_process(false)
 	fade.listen(mirror)
 	fade.listen(mirror)  # twice is once
-	mirror.built.connect(func(body: Node, mesh: Node3D) -> void: _built.append([body, mesh]))
+	var hand := WallFade.new()  # wired by hand: it never listens
+	view.add_child(hand)
+	hand.set_process(false)
+	mirror.built.connect(hand.on_built)
+	mirror.built.connect(
+		func(body: Node, mesh: Node3D, _kind: BodyKind) -> void: _built.append([body, mesh])
+	)
 	# every builder is registered after the fade started listening
 	mirror.registry.builders[MeshKinds.FURNITURE] = _builder
 	mirror.registry.builders[MeshKinds.WALL] = _builder
@@ -59,7 +65,9 @@ func run(t: TestContext) -> void:
 	mirror.carry(t.world)
 	await t.frames(3)
 	fade.step(0.0, 0.0, PackedVector2Array())
-	_kept(t, fade, bodies)
+	_kept(t, mirror, fade, bodies)
+	hand.step(0.0, 0.0, PackedVector2Array())
+	t.expect_eq(hand.count(), 4, "a fade wired to `built` by hand keeps the same meshes")
 	for i in 14:
 		fade.step(0.05, 0.0, PackedVector2Array([Vector2(0, 0)]))
 	var part := mirror.proxies_of(bodies["piece"])[0].get_child(0) as GeometryInstance3D
@@ -68,7 +76,7 @@ func run(t: TestContext) -> void:
 
 
 ## What the fade kept of the bodies: walls, doors and furniture with a mesh, movable as they are.
-func _kept(t: TestContext, fade: WallFade, bodies: Dictionary) -> void:
+func _kept(t: TestContext, mirror: MeshCarrier, fade: WallFade, bodies: Dictionary) -> void:
 	t.check(_made_for(bodies["piece"]), "premise: a mesh was built for the furniture")
 	t.check(not _made_for(bodies["bare"]), "premise: none for the body whose builder gave null")
 	t.expect_eq(fade.count(), 4, "the furniture, shoved piece, wall and door are kept")
@@ -83,7 +91,8 @@ func _kept(t: TestContext, fade: WallFade, bodies: Dictionary) -> void:
 	t.world.add_child(walker)
 	walker.add_to_group(&"characters")
 	var orphan := _builder(walker)
-	fade.on_built(walker, orphan)  # not in the tree: only the kind is asked
+	# not in the tree: only the kind is asked
+	fade.on_built(walker, orphan, mirror.registry.kind_of(walker))
 	fade.step(0.0, 0.0, PackedVector2Array())
 	t.expect_eq(fade.count(), 4, "a character's mesh is not kept")
 	walker.remove_from_group(&"characters")

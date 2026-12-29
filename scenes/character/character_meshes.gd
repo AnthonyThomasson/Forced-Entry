@@ -24,5 +24,6 @@ static func register_kinds(registry: MeshRegistry) -> void:
 	kind.turns = true
 	kind.seen_first = true
 	kind.rides = func(body: Node) -> bool: return (body as Character).use.is_riding()
+	kind.dead = func(body: Node) -> bool: return (body as Character).health.is_dead
 	kind.death_signal = func(body: Node) -> Signal: return (body as Character).health.died
 	registry.add(kind)
