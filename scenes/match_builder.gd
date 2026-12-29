@@ -10,7 +10,8 @@ extends RefCounted
 ## world, not the stage), and `populate` (each side placed through the match spawner, the human
 ## joined, the civilians brought in by `MatchCivilians.populate`, everyone armed, styled and ranked,
 ## one squad per side and the squad-leaders overlay over them). `enter` is the one way an NPC comes
-## into a match: placed, handed the house (`bind_npc`) and only then added to the tree. `bind_squad`
+## into a match: placed, handed the site (the controller's `enter_site`) and only then added to the
+## tree. `bind_squad`
 ## / `bind_player` / `callout_ttl_of` are the squad's and the human's (interfaces 17, 21).
 ## `set_overlay` is the one rule a debug overlay's toggle reaches a match by (interface 22).
 ## `spec_from_setup` reads the setup window's choices into a spec, `random_spec` draws an endless
@@ -176,7 +177,7 @@ static func build(match_spec: Dictionary, world: Node2D) -> MatchHandle:
 ## Populate the staged match `handle` (the handle `stage` returned) by `match_spec`: the defenders,
 ## each at a clear spot in a random room (or at the side's `at` points), then the invader team in
 ## one group outside the house (round the human's start when the human invades), each NPC brought in
-## by `enter` (an invader heading for the front entrance first); the human joined to its side (its
+## by `enter`; the human joined to its side (its
 ## faction, and its start: the spec's `human.at`, else for a defender a clear spot in a random room)
 ## under the world, just above the house; the civilians stood on the sidewalks outside, dressed and
 ## set walking (`MatchCivilians.populate`); everyone armed, styled and ranked (`arm`); the squads
@@ -311,18 +312,6 @@ static func _step_out_front(handle: MatchHandle, step: float) -> void:
 	)
 	if not door.is_empty():
 		human.at = (door["pos"] as Vector2) + (door["out"] as Vector2) * step
-
-
-## The world point of the front entrance among `openings` (`WorldGen.get_openings`), or ZERO when
-## the house has none.
-static func _front_entrance(openings: Array) -> Vector2:
-	return MATCH_SPAWNER.front_opening(openings).get("pos", Vector2.ZERO)
-
-
-## Where an NPC of `faction` heads first while outside every room (`bind_npc`'s `entry_point`): an
-## invader the front entrance among `openings` (`_front_entrance`), a defender nowhere (ZERO).
-static func _entry_point_for(faction: Variant, openings: Array) -> Vector2:
-	return Vector2.ZERO if faction == Factions.HOUSEHOLD else _front_entrance(openings)
 
 
 ## Arm `characters` (the match's combatants, the human included) with their side's loadout from
@@ -637,40 +626,31 @@ static func squads_over(handle: MatchHandle, squads_spec: SquadsSpec, leaders :=
 
 
 ## Bring `character` into the match `handle` at `at` (world space): the one way an NPC is placed,
-## bound and added. It is positioned first (a body added at the world origin and moved afterwards
-## overlaps whatever stands there for a moment, and the physics launches that piece, or the NPC,
-## across the map), then handed the house (`bind_npc`, with `_entry_point_for` its faction), then
-## added under the match's `world`, so its first tick already knows the house. A character with no
-## AI controller is only placed and added.
+## handed the site and added. It is positioned first (a body added at the world origin and moved
+## afterwards overlaps whatever stands there for a moment, and the physics launches that piece, or
+## the NPC, across the map), then its controller takes the site (`enter_site`, `_site_info`), then
+## it is added under the match's `world`, so its first tick already knows the house. A character
+## with no AI controller is only placed and added.
 static func enter(handle: MatchHandle, character: Node2D, at: Vector2) -> void:
 	character.position = handle.world.to_local(at)
-	var entry_point := _entry_point_for(character.get("faction"), handle.openings)
-	bind_npc(character, handle.rooms, handle.openings, entry_point)
+	var brain := _controller_of(character)
+	if brain != null:
+		brain.enter_site(_site_info(handle))
 	handle.world.add_child(character)
 
 
-## Hand an NPC's controller the house: its `rooms` (world-space rects), its `openings` (the
-## doorways, for tactical entry) and, when given, an `entry_point` it heads for first while outside
-## every room. Called BEFORE the NPC joins the tree, so its first tick already knows them; the
-## controller is found by the group `npc_controllers` (interface 7), authored on the scene so it
-## holds before the tree. An NPC with no such child is left alone.
-static func bind_npc(
-	npc: Node,
-	rooms: Array,
-	openings: Array,
-	entry_point := Vector2.ZERO,
-) -> void:
-	var brain := _controller_of(npc)
-	if brain == null:
-		return
-	brain.rooms = rooms
-	brain.openings = openings
-	if entry_point != Vector2.ZERO:
-		brain.entry_point = entry_point
+## The facts of the match `handle`'s house as the AI takes them: its rooms, its doorways and the
+## world point of its front entrance (ZERO with none).
+static func _site_info(handle: MatchHandle) -> SiteInfo:
+	var site := SiteInfo.new()
+	site.rooms = handle.rooms
+	site.openings = handle.openings
+	site.entrance = MATCH_SPAWNER.front_opening(handle.openings).get("pos", Vector2.ZERO)
+	return site
 
 
-## Hand a member its side's squad (`ai/team/squad.gd`, `docs/leadership.md` LD3), as `bind_npc`
-## hands it the house: an NPC's controller's `squad`, found by the same contract, and the human's
+## Hand a member its side's squad (`ai/team/squad.gd`, `docs/leadership.md` LD3): an NPC's
+## controller's `squad`, found by the group `npc_controllers` (interface 7), and the human's
 ## `stack`, the stack radio `bind_player` returned for it (its `squad`, LD17), with `own_claims`
 ## (LD24, D29: true for the invaders' side only, whose leader's own claim at a doorway rallies the
 ## team).
@@ -696,7 +676,7 @@ static func callout_ttl_of(members: Array) -> float:
 	return 0.0
 
 
-## Give the human the stack radio, as `bind_npc` hands an NPC its doorways: a `PlayerStack` child of
+## Give the human the stack radio: a `PlayerStack` child of
 ## `player` that knows the house's `rooms` and `openings`. Returned, for the stack markers to watch.
 static func bind_player(player: Node, rooms: Array, openings: Array) -> Node:
 	return PLAYER_STACK.attach(player, rooms, openings)
