@@ -524,6 +524,23 @@ against a `DoorStack`, the side it asks for handed in. Each NPC's entry and the 
 snapshot's slot guess, the perception's held room and the human's look for a team build one for a moment; its `me()` is what a `DoorStack` reads of a member asking about itself.
 _Avoid_: me dict, reservation (the human's E16 slot is one stack member's claim)
 
+**Doorways**:
+What everyone in a house knows about getting through its doorways into its rooms: one `Doorways`
+(`scenes/ai/perception/doorways.gd`) a house, built by the match builder and handed to every NPC, squad and human stack.
+It works out each way in, doorway view, ambush ranking and set of bodies once, for all of them, and ends with its match.
+_Avoid_: entry geometry (one way in's is its doorway geometry), doorway cache, AgentEntry
+
+**Doorway geometry**:
+One way in, through one doorway into one room: the door's frame, the room, its corners (hard: unseen from just outside
+the threshold), the pie arc and how many it takes. A read-only `DoorwayGeometry`, answered by the house's doorways.
+_Avoid_: entry geometry, geometry dictionary, layout (where the stack stands is its stack ground)
+
+**Stack ground**:
+Where a way in's stack stands: the slots against the wall on either side and, past what the wall holds, the open floor
+and the tail, or the cap at a dead end (`docs/tactical-entry.md` E20). A read-only `StackGround`, held by the doorway
+geometry.
+_Avoid_: stack layout (its `layout()`, what the markers draw), slot positions
+
 ### Squads and orders
 
 **Squad order**:

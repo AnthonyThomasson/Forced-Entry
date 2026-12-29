@@ -482,7 +482,7 @@ side ("" for an exterior door). The member waits in that room for whoever comes 
   side of the axis (`RANK_SIDE`, 1e9) outweighs them all: a post on the member's own side wins over any post on the other, however many
   lookouts see it. Members alternate sides of the axis by their place in `to` (the side with more wall first), two on one side at least
   `AMBUSH_SPACING` (44 px) apart. Every line of the ranking (a lookout's sight of the post, the post's sight of the threshold and its
-  cover on that line, a grenade's burst) looks through the characters' bodies: the crew shares the ranking, so who stands where while it
+  cover on that line, a grenade's burst) looks through the characters' bodies: everyone in the house shares the ranking, so who stands where while it
   is worked out has no say in it, and a body never shields nor hides a post. A hidden post lies tucked against the door's wall well along from it; in the Terrace house only the
   hall / living room doorway (`door_150_360`, from the living room) has one, every other doorway the least-seen fallback.
 - **Shielded from the bang (D17).** The landings are where an entry's grenade thrown into the room by that doorway comes down: the bang's
@@ -1033,14 +1033,15 @@ but the leader following it), open their window only once the sides are in conta
 standard (`Perf.SMOOTH_*`: average 16.7 ms, p95 20 ms, max 33.4 ms a frame; the grenade match's own p95 and max are `docs/grenades.md`'s).
 Tests: `perf/match_5v5_stress`, `perf/match_10v10_stress`, `perf/grenade_match_stress`.
 
-**An ambush order** (LD29). The ranking of a doorway's ambush posts is worked out once a navigation map, not once a member: every NPC on the
-map shares it, keyed by the house (`Doorways`, whose openings and rooms are fixed for its life). The grenade landings are
+**An ambush order** (LD29). The ranking of a doorway's ambush posts is worked out once a house, not once a member: it is kept on the house's
+`Doorways` (whose openings and rooms are fixed for its life) for every NPC in it, and dies with the match. The grenade landings are
 counted only for the posts still open that tie on the least `seen` and side (`_best_post`): every rank below `seen` adds up to less than one
 `RANK_SEEN`, so the picks are those of the full ranking.
 Tests: `ai/combat/ambush_posts_capture_terrace`, `ai/combat/ambush_posts_capture_house`, `perf/ambush_order_stress`.
 
-**Spread work.** The stack geometry of a way in is laid ahead, at most one a physics frame for the house (`Doorways.warm_geometry`). An
-approach's avoid map carves the entered room's floor only when the way round would go into it. The part of an escape search that depends on
+**Spread work.** The stack geometry of a way in is laid ahead, at most one a physics frame for the house (`Doorways.warm_geometry`). A
+doorway's view area, its ambush posts' ranking and the sets of bodies walks are carved round are worked out once for the house too, by
+whoever asks first. An approach's avoid map carves the entered room's floor only when the way round would go into it. The part of an escape search that depends on
 the burst alone is shared by every NPC planning on the same physics frame.
 Tests: `ai/entry/entry_ordered_approach_keeps_out_of_entered_room`, `ai/grenade/evade_wave_spots_match_own_plan`.
 

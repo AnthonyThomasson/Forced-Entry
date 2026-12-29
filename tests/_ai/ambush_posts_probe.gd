@@ -5,8 +5,8 @@ extends RefCounted
 ##
 ## The posts are read through the published `Doorways` (`doorways.gd`, loaded by path, as
 ## `slots_probe.gd` reads it): `new(world, openings, rooms)`, `geometry(id, into)` and
-## `posts.ambush_spot(doorways, g, place)` with no body (so the ranking is the doorways' own, not
-## the one the NPCs on the map share). The capture
+## `posts.ambush_spot(doorways, g, place)` with no body (so the ranking is kept apart from the one
+## the house's NPCs share). The capture
 ## beside each test holds the full ranking (every post's grenade landings counted, each member its
 ## own): for every doorway of the house, laid from each room it joins, every member `nth` of an
 ## order to `count` (1 to `MAX_COUNT`), the post `ambush_spot` gave (`[x, y, seen]`, `[]` for none).

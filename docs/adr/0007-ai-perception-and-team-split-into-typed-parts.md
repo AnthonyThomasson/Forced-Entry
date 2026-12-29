@@ -3,6 +3,7 @@
 `agent_perception.gd`, the NPC's perception facade, had 51 vars and 60 public methods in 1527 lines, against gdstyle's
 `max-class-variables` (15), `max-public-methods` (20) and `max-file-length` (1000), which issue #76 turns on with no
 exclusion (lines as gdstyle counts them, one more than `wc -l`, here and below). Its doorway geometry `agent_entry.gd`
+(*amended by ADR 0022: now `doorways.gd`*)
 had 18 vars in 1735 lines; the snapshot's `snapshot_options.gd` 22 public methods in 1426 lines and `snapshot_vocab.gd`
 17 vars and 24 public methods; the stack seam's `door_stack.gd` 31 public methods; `agent_throw.gd` 24 and
 `agent_tactics.gd` 21; and the team's `player_stack.gd` and `squad.gd` 30 and 26 vars.
@@ -64,7 +65,7 @@ Decisions taken while the parts were built:
   `ambush_spot(entry, geometry, place, map, space)` take the member's place as one `place: Vector2i` (x which post, y of
   how many). The private slot and post chains carry the entry in the per-call context dict they already take
   (`c["entry"]`, `f["entry"]`), never stored. `AgentEntry._wall_length` is static, and `EntryLayouts.shared_on` takes
-  only the map.
+  only the map. *(Amended by ADR 0022: `AgentEntry` is `Doorways`, one a house; `EntryLayouts` is gone.)*
 - **Build sites.** `EntrySlots`, `SquadStacks`, `PlayerStackReservation` and `PlayerStackStepUp` are field
   initializers, as the geometry's `vision` and `views` are; nothing reads its owner at construction.
 - **The snapshot modules** get only the wiring they read: `SnapshotThrows` `setup`; `SnapshotOrders` `setup` and

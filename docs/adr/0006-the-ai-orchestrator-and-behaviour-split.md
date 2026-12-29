@@ -11,7 +11,8 @@ their scenes, and tests, switches and the dev command server retune one NPC. Sta
 those values global, and an exported `Resource` overridden on an inherited scene is shared by every instance. So 111
 tunables move to per-NPC topic nodes under the controller's `Tuning` child: `NpcTuning` holds fifteen
 `Npc<Topic>Tuning` nodes (`decision`, `context`, `tactics`, `combat`, `coverage`, `memory`, `senses`, `radio`,
-`entry`, `entry_geometry`, `entry_guard`, `grenades`, `watch`, `hostility`, `pace`), each only exports, and the
+`entry`, `entry_geometry`, `entry_guard`, `grenades`, `watch`, `hostility`, `pace`; *amended by ADR 0022:
+`entry_geometry` is gone, its values the house's `DoorwayConfig`*), each only exports, and the
 controller holds it as `tuning`. They carry a `class_name` because an export must name a global class. The controller
 keeps `goal`, its node path, the bind contract (`rooms`, `openings`, `entry_point`, `squad`) and its wiring, and splits
 its decision cadence, its radio and its squad and grenade reflexes into three parts (`_cadence`, `_comms`,

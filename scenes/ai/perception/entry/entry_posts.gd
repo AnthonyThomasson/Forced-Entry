@@ -362,7 +362,7 @@ func _expose(ranking: Dictionary, c: Dictionary, space: PhysicsDirectSpaceState3
 	c["exposed"] = true
 
 
-## The ranking of the ambush posts of entry geometry `g` (into its room `into`, the side the
+## The ranking of the ambush posts of doorway geometry `g` (into its room `into`, the side the
 ## ambusher waits on), kept once worked out on a baked map (`cache`): `{ posts, landings }`, `posts`
 ## the candidates `{ spot, side, seen, score, exposed }` (`side` the side of the axis it lies on,
 ## `seen` how many slots and pie steps see it, `score` the post's rank before the side is weighed,
@@ -464,7 +464,7 @@ func _ambush_post(
 	return { "spot": p, "side": at[2], "seen": seen, "score": score, "exposed": false }
 
 
-## Where an entry's grenade of each kind (`BANG_KINDS`) thrown into the room of entry geometry `g`
+## Where an entry's grenade of each kind (`BANG_KINDS`) thrown into the room of doorway geometry `g`
 ## by its doorway may land (`EntryLandings.spots`, within the reach of a thrower that knows the
 ## grenade, `AgentThrow.reach_of`): kind -> `{ landings, radius, reach }`, `radius` its danger
 ## radius and `reach` how near furniture must be to shield a body from it (a stun's flash), from the
@@ -537,8 +537,8 @@ func _bodies(body: Node) -> Array:
 	return rids
 
 
-## Who could see an ambush post of entry geometry `g` from outside: its `lookouts`, then each side's
-## slots and pie steps (side 1 first).
+## Who could see an ambush post of doorway geometry `g` from outside: its `lookouts`, then each
+## side's slots and pie steps (side 1 first).
 func _observers_of(g: DoorwayGeometry) -> Array:
 	var observers: Array = g.lookouts().duplicate()
 	for side in [1, -1]:
