@@ -82,6 +82,7 @@ func _held(controller: Node) -> Dictionary:
 		"perception.contacts": perception.get("contacts"),
 		"perception.grenades": perception.get("grenades"),
 		"perception.entry": perception.get("entry"), "perception.views": perception.get("views"),
+		"perception.views.views": perception.get("views").views,
 		"perception.confinement": perception.get("confinement"),
 	}
 	var held := {}
@@ -123,7 +124,7 @@ func _modules_dropped(path: String) -> Dictionary:
 func _doorways_held(doorways: Doorways) -> Dictionary:
 	var pieces := {
 		"doorways": doorways, "doorways.posts": doorways.posts, "doorways.slots": doorways.slots,
-		"doorways.views": doorways.views, "doorways.vision": doorways.vision,
+		"doorways.body_maps": doorways.body_maps, "doorways.vision": doorways.vision,
 	}
 	var held := {}
 	for key: String in pieces:
@@ -192,7 +193,7 @@ func test_a_dropped_primitive_module_and_its_parts_free_themselves() -> void:
 func test_every_npcs_ai_frees_itself_with_the_npc() -> void:
 	for path: String in NPCS:
 		var held := _built_then_freed(path)
-		assert_int(held.size()).is_equal(50)
+		assert_int(held.size()).is_equal(51)
 		for key: String in held:
 			var ref: WeakRef = held[key]
 			assert_object(ref).override_failure_message("%s: no %s" % [path, key]).is_not_null()

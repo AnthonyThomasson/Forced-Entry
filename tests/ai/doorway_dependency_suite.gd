@@ -4,6 +4,8 @@ extends UnitSuite
 ## by a doorway file, directly or through another file; and the walking constants' leaf
 ## (`walk_model.gd`) loads neither side. A file loads what it preloads, loads or extends by path or
 ## `uid://`, and the script of every `class_name` it names; comments and strings name nothing.
+## The house's `Doorways` load no NPC's walk (`agent_door_views.gd`, which reads them), and no
+## doorway file keeps a static store: what is laid of a house dies with its `Doorways`.
 
 const PERCEPTION := "res://scenes/ai/perception/"
 const STACK_DIR := PERCEPTION + "stack/"
@@ -20,6 +22,10 @@ const TEXT := "(\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*')|(#[^\\n]*)
 const LOAD := "(?:\\bpreload\\(|\\bload\\(|\\bextends\\s)\\s*[\"']([^\"']+)[\"']"
 ## A name that may be a global class's.
 const NAME := "\\b[A-Z]\\w*"
+## A `static var` declaration (its name in group 1)...
+const STATIC_VAR := "(?m)^\\s*static var (\\w+).*$"
+## ... and one that holds a number or a switch, never a store.
+const SCALAR := "static var \\w+\\s*(:\\s*(int|float|bool))?\\s*:?=\\s*(-?[\\d.]+|true|false)\\s*$"
 
 
 ## The doorway code: the doorways, their tunables, the geometry's types, their parts and the views.
@@ -138,4 +144,36 @@ func test_the_walk_model_loads_neither_side() -> void:
 	var found := _reaching(_loaded_by([WALK_MODEL]), _doorway_files() + _stack_files())
 	assert_array(found).override_failure_message(
 		"the walk model loads %s" % "; ".join(found)
+	).is_empty()
+
+
+func test_the_doorways_load_no_npc_walk() -> void:
+	var files := _doorway_files().filter(func(file: String) -> bool: return file != VIEWS)
+	var found := _reaching(_loaded_by(files), [VIEWS])
+	assert_array(found).override_failure_message(
+		"the house's doorway code loads an NPC's walk: %s" % "; ".join(found)
+	).is_empty()
+
+
+## Every `static var` of the doorway code that holds more than a number or a switch, as
+## "file: name".
+func _static_stores() -> Array:
+	var out: Array = []
+	for file: String in _doorway_files():
+		var code := _without(FileAccess.get_file_as_string(file), false)
+		for hit in RegEx.create_from_string(STATIC_VAR).search_all(code):
+			if RegEx.create_from_string(SCALAR).search(hit.get_string().strip_edges()) == null:
+				out.append("%s: %s" % [file.get_file(), hit.get_string(1)])
+	return out
+
+
+func test_premise_the_scan_reads_the_tunables_statics() -> void:
+	var code := _without(FileAccess.get_file_as_string(CONFIG), false)
+	assert_int(RegEx.create_from_string(STATIC_VAR).search_all(code).size()).is_greater(0)
+
+
+func test_the_doorway_code_keeps_no_static_store() -> void:
+	var found := _static_stores()
+	assert_array(found).override_failure_message(
+		"static stores in the doorway code: %s" % ", ".join(found)
 	).is_empty()

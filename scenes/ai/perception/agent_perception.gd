@@ -108,8 +108,8 @@ func setup() -> void:
 	_tactics = AgentTactics.new()
 	_tactics.vision = sight.vision
 	views.views = AgentDoorViews.new()
-	views.views.vision = sight.vision
 	entry.doorways = Doorways.new()
+	views.views.doorways = entry.doorways
 	grenades.throw = AgentThrow.new()
 	grenades.throw.vision = sight.vision
 	grenades.live = AgentGrenades.new()
@@ -202,15 +202,15 @@ func bind(character: Node) -> void:
 
 
 ## Take `doorways`, the house's (`MatchBuilder.stage`, interface 23), which every NPC in it
-## shares, in place of the empty one `setup()` made: every module that reads them is handed this
-## one, and the NPC's own doorway views are set to its house. The same one again changes nothing.
+## shares, in place of the empty one `setup()` made: every module that reads them, the NPC's own
+## walk round the doorway views among them, is handed this one. The same one again changes nothing.
 func set_doorways(doorways: Doorways) -> void:
 	if doorways == entry.doorways:
 		return
 	entry.doorways = doorways
 	hearing.suspicion.doorways = doorways
 	_snapshot.set_doorways(doorways)
-	views.views.set_house(doorways.openings(), doorways.rooms())
+	views.views.doorways = doorways
 	house.intake_reads[&"house"] += 1
 
 

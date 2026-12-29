@@ -47,7 +47,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var views: RefCounted = (load(VIEWS_SCRIPT) as GDScript).new()
-	views.set_house(t.world.openings, t.rooms)
+	views.doorways = Doorways.new(t.world, t.world.openings, t.rooms)
 	# The room its stack holds is passed through (D20).
 	views.pass_clear = func(key: String) -> bool: return key == "kitchen"
 	views.ordered_approach = true

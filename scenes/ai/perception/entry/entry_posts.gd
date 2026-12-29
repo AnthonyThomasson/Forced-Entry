@@ -11,8 +11,6 @@ extends RefCounted
 const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 ## The doorways this part is one of, handed in at the call (never held: they hold the part).
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
-## Where the ambush posts every NPC on a map shares are kept (`EntryLayouts.per_map`).
-const EntryLayouts := preload("res://scenes/ai/perception/entry/entry_layouts.gd")
 const AgentThrow := preload("res://scenes/ai/perception/agent_throw.gd")
 ## Where an entry's grenade into the room by the doorway may land (the bang's own rule).
 const EntryLandings := preload("res://scenes/ai/perception/entry/entry_landings.gd")
@@ -67,14 +65,11 @@ const RANK_NO_COVER := 300.0
 ## The grenades an entry may throw in, in the order an ambush post is shielded from them.
 const BANG_KINDS: Array[StringName] = [&"frag", &"stun"]
 
-## The ambush posts every NPC on a navigation map shares (map RID -> "<house>|<opening id>><room
-## key>" -> a ranking, `_ambush_ranking`): a doorway's posts are the house's and the map's, every
-## line of the ranking looking through the characters' bodies, so they are ranked once a map. Only a
-## ranking asked with a body (an NPC's) is kept here. Forgotten with the map's planning region.
-static var _shared := {}
-
 ## "<opening id>><room key>" -> the ranking of that doorway's ambush posts, room side
-## (`_ambush_ranking`), for everyone in the house.
+## (`_ambush_ranking`), kept once worked out on a baked map, for everyone in the house: every line
+## of it looks through the characters' bodies, so who stands where has no say in it. A ranking
+## asked with no body (no NPC asks so) is kept under a key of its own ("...|bare") and never answers
+## an ask that looks through bodies.
 var cache := {}
 
 
@@ -93,7 +88,7 @@ func defend_spot(
 	place: Vector2i,
 ) -> Dictionary:
 	var map := doorways._map()
-	var rect: Rect2 = doorways.views.room_rect(room_key)
+	var rect: Rect2 = doorways.room_rect(room_key)
 	if rect.size == Vector2.ZERO:
 		return {}
 	var doors := doorways.room_doorways(room_key)
@@ -368,13 +363,13 @@ func _expose(ranking: Dictionary, c: Dictionary, space: PhysicsDirectSpaceState3
 
 
 ## The ranking of the ambush posts of entry geometry `g` (into its room `into`, the side the
-## ambusher waits on), kept once worked out on a baked map, the NPC's own (`cache`) and shared on
-## the map (`_shared`): `{ posts, landings }`, `posts` the candidates `{ spot, side, seen, score,
-## exposed }` (`side` the side of the axis it lies on, `seen` how many slots and pie steps see it,
-## `score` the post's rank before the side is weighed, the lower the better: hidden first, shielded
-## from an entry's grenade once `exposed` (`_expose`, counted only for a post that can be picked),
-## out of every funnel, cover on its line, then nearest `AMBUSH_DEPTH`) and `landings` where an
-## entry's grenades land (`_bang_landings`), the lines of sight passed through `bodies` (`_bodies`).
+## ambusher waits on), kept once worked out on a baked map (`cache`): `{ posts, landings }`, `posts`
+## the candidates `{ spot, side, seen, score, exposed }` (`side` the side of the axis it lies on,
+## `seen` how many slots and pie steps see it, `score` the post's rank before the side is weighed,
+## the lower the better: hidden first, shielded from an entry's grenade once `exposed` (`_expose`,
+## counted only for a post that can be picked), out of every funnel, cover on its line, then nearest
+## `AMBUSH_DEPTH`) and `landings` where an entry's grenades land (`_bang_landings`), the lines of
+## sight passed through `bodies` (`_bodies`).
 func _ambush_ranking(doorways: Doorways, g: DoorwayGeometry, bodies: Array) -> Dictionary:
 	var work := ambush_begin(doorways, g, bodies)
 	while not work.has("ranking"):
@@ -387,22 +382,14 @@ func ambush_start(doorways: Doorways, g: DoorwayGeometry, body: Node = null) -> 
 	return ambush_begin(doorways, g, _bodies(body))
 
 
-## The ranking of `g`'s ambush posts, begun: `{ ranking }` when it is worked out already (the NPC's
-## own `cache` or the map's `_shared`), else the work in hand for `ambush_step`, which goes through
+## The ranking of `g`'s ambush posts, begun: `{ ranking }` when it is worked out already (`cache`),
+## else the work in hand for `ambush_step`, which goes through
 ## the candidate offsets a chunk at a time and ends with `ranking` in it. The same ranking whatever
 ## the chunk, and kept (as `_ambush_ranking` keeps it) when the last chunk is done.
 func ambush_begin(doorways: Doorways, g: DoorwayGeometry, bodies: Array = []) -> Dictionary:
 	var room_key := g.into()
-	var key := "%s>%s" % [g.id(), room_key]
+	var key := "%s>%s%s" % [g.id(), room_key, "|bare" if bodies.is_empty() else ""]
 	if cache.has(key):
-		return { "ranking": cache[key] }
-	# Only an NPC's ranking (every body under its world root looked through) is shared; one asked
-	# with no body keeps to these doorways.
-	var npc := not bodies.is_empty()
-	var map := doorways._map()
-	var shared_key := "%s|%s" % [doorways._house, key]
-	if npc and EntryLayouts.per_map(_shared, map).has(shared_key):
-		cache[key] = EntryLayouts.per_map(_shared, map)[shared_key]
 		return { "ranking": cache[key] }
 	var f := {
 		"id": g.id(),
@@ -416,7 +403,7 @@ func ambush_begin(doorways: Doorways, g: DoorwayGeometry, bodies: Array = []) ->
 		"bodies": bodies,
 	}
 	return {
-		"key": key, "shared_key": shared_key, "npc": npc, "g": g, "f": f,
+		"key": key, "g": g, "f": f,
 		"observers": _observers_of(g), "offsets": _offsets(AMBUSH_DEPTHS, AMBUSH_LATERALS),
 		"cursor": 0, "posts": [],
 	}
@@ -440,10 +427,9 @@ func ambush_step(work: Dictionary, count: int) -> void:
 		return
 	var ranking := { "posts": posts, "landings": _bang_landings(work["g"]) }
 	if NavBuilder.ready(map):
-		# Only keep what was snapped onto a baked map.
-		cache[work["key"]] = ranking
-		if work["npc"]:
-			EntryLayouts.per_map(_shared, map)[work["shared_key"]] = ranking
+		# Only keep what was snapped onto a baked map; the first kept is everyone's, should two
+		# builds have ranked it a chunk at a time side by side.
+		ranking = cache.get_or_add(work["key"], ranking)
 	work["ranking"] = ranking
 
 

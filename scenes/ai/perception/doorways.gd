@@ -19,13 +19,16 @@ extends RefCounted
 ## and ambush posts are judged from a standing eye with no viewer, whoever asks (`vision`). The
 ## tunables are `DoorwayConfig`'s.
 ##
-## Each doorway's VIEW and the walk that keeps out of the views are `agent_door_views.gd` (`views`),
-## which a split stack is judged by (`cuts_view`, `docs/tactical-entry.md` E19); a walk's own memory
-## of routes and of which views it keeps out of stays each NPC's (`AgentPerception.views`).
+## Everything worked out of the house is kept here, once, for everyone, and dies with the match:
+## the ways in (`geometry`), each doorway's VIEW area (`door_view`, which a split stack is judged by
+## too: `cuts_view`, `docs/tactical-entry.md` E19), the ambush posts ranked (`posts`) and the sets
+## of bodies walks are carved round (`body_maps`). The walk that keeps out of the views is each
+## NPC's (`agent_door_views.gd`, which reads these doorways; this file loads none of it).
 ##
-## Two parts, built once with it, each handed the doorways at the call and holding nothing of them:
-## `posts` (where an ordered defender or ambusher stands, entry/entry_posts.gd) and `slots` (where a
-## stack stands and walks, entry/entry_slots.gd).
+## Three parts, built once with it, each handed the doorways or what it needs at the call and
+## holding nothing of them: `posts` (where an ordered defender or ambusher stands,
+## entry/entry_posts.gd), `slots` (where a stack stands and walks, entry/entry_slots.gd) and
+## `body_maps` (entry/entry_body_maps.gd).
 ##
 ## Pure geometry over the house's openings (`WorldGen.get_openings`), its rooms, the nav map (slots
 ## and pie points are snapped onto it) and sight rays (via the vision sense). No policy: it never
@@ -36,7 +39,7 @@ const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd
 const StackGround := preload("res://scenes/ai/perception/stack_ground.gd")
 const WalkModel := preload("res://scenes/ai/perception/walk_model.gd")
 const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
-const AgentDoorViews := preload("res://scenes/ai/perception/agent_door_views.gd")
+const EntryViewAreas := preload("res://scenes/ai/perception/entry/entry_view_areas.gd")
 const EntrySlots := preload("res://scenes/ai/perception/entry/entry_slots.gd")
 const EntryPosts := preload("res://scenes/ai/perception/entry/entry_posts.gd")
 const EntryBodyMaps := preload("res://scenes/ai/perception/entry/entry_body_maps.gd")
@@ -56,8 +59,6 @@ const SLOT_STEP := 4.0
 ## How far (px) off a route a body may stand and still shape a way round it (`slot_reach`).
 const BODY_CORRIDOR := 64.0
 
-## The doorway views of this house: what a split stack and a stack's ground are judged by.
-var views: RefCounted = AgentDoorViews.new()
 ## The sight sense corners, defend spots and posts are judged with: a standing eye with no viewer,
 ## always on.
 var vision: RefCounted = AgentVision.new()
@@ -67,16 +68,19 @@ var posts: RefCounted = EntryPosts.new()
 ## Where a stack may stand and walk at a doorway (`slots.lay(self, …)`, `slots.on_stack_side(self,
 ## …)`); see entry/entry_slots.gd.
 var slots: RefCounted = EntrySlots.new()
+## The sets of bodies walks in this house are carved round (`slot_reach`).
+var body_maps: RefCounted = EntryBodyMaps.new()
 ## The world the house stands in, whose navigation map and physics space it reads (null: none).
 var _world: Node
 ## The house's doorways (`{ pos, width, front, exit, rooms }`).
 var _openings: Array
 ## The house's rooms (`{ key, type, rect }`).
 var _rooms: Array
-## The house as a hash: what the ambush posts every map shares are keyed by (`EntryPosts`).
-var _house: String
 ## "<opening id>><room key>" -> the geometry of that way in, laid on a baked map.
 var _ways := {}
+## "<opening id>><room key>@<depth>" -> the view out of that doorway (a polygon), laid on a baked
+## map.
+var _views := {}
 ## The physics frame `warm_geometry` last laid a way in, one a frame.
 var _warmed_frame := -1
 ## Whether `warm_geometry` has found every way in laid.
@@ -89,9 +93,6 @@ func _init(world: Node = null, house_openings: Array = [], house_rooms: Array = 
 	_world = world
 	_openings = house_openings.duplicate()
 	_rooms = house_rooms.duplicate()
-	_house = "%d:%d" % [hash(_openings), hash(_rooms)]
-	views.vision = vision
-	views.set_house(_openings, _rooms)
 
 
 ## The house's doorways.
@@ -102,6 +103,40 @@ func openings() -> Array:
 ## The house's rooms.
 func rooms() -> Array:
 	return _rooms
+
+
+## The house's doorway whose `HouseRooms.opening_id` is `id`, or `{}`.
+func opening_of(id: String) -> Dictionary:
+	for o in _openings:
+		if HouseRooms.opening_id(o) == id:
+			return o
+	return {}
+
+
+## The rect of room `key`, or an empty Rect2.
+func room_rect(key: String) -> Rect2:
+	return HouseRooms.by_key(_rooms, key).get("rect", Rect2())
+
+
+## The view out of doorway `id` seen from inside room `into` through it, as a polygon in world space
+## (`entry/entry_view_areas.gd` `view_of`); empty when either is unknown or the map is not baked.
+## Laid once per doorway on a baked map (the walls do not move) and kept, for everyone.
+func door_view(id: String, into: String) -> PackedVector2Array:
+	var key := "%s>%s@%d" % [id, into, int(DoorwayConfig.door_view_depth)]
+	if _views.has(key):
+		return _views[key]
+	var opening := opening_of(id)
+	var room := HouseRooms.by_key(_rooms, into)
+	var space := _space()
+	if opening.is_empty() or room.is_empty() or space == null or not NavBuilder.ready(_map()):
+		return PackedVector2Array()
+	var in_front := Rect2()
+	for k in opening.get("rooms", []):
+		if str(k) != into:
+			in_front = room_rect(str(k))
+	var view := EntryViewAreas.view_of(vision, opening, room["rect"], in_front, space)
+	_views[key] = view
+	return view
 
 
 ## The doorways an NPC standing in room `here_key` ("" = outside) can go through into a room: an
@@ -149,8 +184,8 @@ func watch_doors(room_key: String, exclude_id: String, is_cleared: Callable) -> 
 ## the body a walk is held by and the others at rest it sees) in its way at body width (`SLOT_BODY`,
 ## and `NavBuilder.OBSTACLE_MARGIN` round it as the steering map carves a body at rest), by any way
 ## at all: 1 when the route on the planning map with them carved (an avoid route,
-## `EntryBodyMaps.way_round`, its map kept per set of bodies) ends within
-## `AgentDoorViews.AVOID_REACH` of `to`, or within `WalkModel.LAST_LEG` of it with the plain way on
+## `body_maps.way_round`, its map kept per set of bodies) ends within
+## `WalkModel.AVOID_REACH` of `to`, or within `WalkModel.LAST_LEG` of it with the plain way on
 ## from there that long at most and passing none of `bodies` closer than `WalkModel.pass_limit`
 ## allows (a slot between two taken ones lies inside their carved margins, and a walk goes in by
 ## that last leg); 0 when it does
@@ -172,7 +207,7 @@ func slot_reach(from: Vector2, to: Vector2, bodies: Array) -> int:
 	for ask in 2:
 		if near.is_empty():
 			break
-		var carved := EntryBodyMaps.way_round(
+		var carved: Dictionary = body_maps.way_round(
 			map, near, SLOT_BODY + NavBuilder.OBSTACLE_MARGIN, from, to,
 		)
 		if carved.is_empty():
@@ -191,7 +226,7 @@ func slot_reach(from: Vector2, to: Vector2, bodies: Array) -> int:
 		if more.is_empty() or ask == 1:
 			break
 		near = near + more
-	if end_gap <= AgentDoorViews.AVOID_REACH:
+	if end_gap <= WalkModel.AVOID_REACH:
 		return 1
 	var end := path[path.size() - 1]
 	return 1 if _last_leg_clear(map, end, goal, bodies) else 0
@@ -235,7 +270,7 @@ func geometry(id: String, into: String) -> DoorwayGeometry:
 	var key := "%s>%s" % [id, into]
 	if _ways.has(key):
 		return _ways[key]
-	var opening: Dictionary = views.opening_of(id)
+	var opening := opening_of(id)
 	var room := HouseRooms.by_key(_rooms, into)
 	if opening.is_empty() or room.is_empty():
 		return null
@@ -398,17 +433,17 @@ func _sees(
 
 
 ## Whether the walk from `from` to `to` crosses the view of doorway `g` (E19): it starts outside the
-## view (`views.door_view`) and its plain route crosses the door's axis inside it, in front of the
+## view (`door_view`) and its plain route crosses the door's axis inside it, in front of the
 ## door. A walk that starts in the view, or goes round it, does not.
 func cuts_view(g: DoorwayGeometry, from: Vector2, to: Vector2) -> bool:
 	var map := _map()
-	var view: PackedVector2Array = views.door_view(g.id(), g.into(), map, _space())
+	var view := door_view(g.id(), g.into())
 	if view.is_empty() or Geometry2D.is_point_in_polygon(from, view):
 		return false
 	var pos := g.pos()
 	var out := g.out()
 	var axis := PackedVector2Array([
-		pos + out * AgentDoorViews.VIEW_APEX_OUT,
+		pos + out * EntryViewAreas.VIEW_APEX_OUT,
 		pos + out * DoorwayConfig.door_view_depth,
 	])
 	var route: Array = [from] + Array(NavBuilder.route(map, from, to))

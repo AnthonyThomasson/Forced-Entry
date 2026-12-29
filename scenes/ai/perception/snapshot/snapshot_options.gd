@@ -355,8 +355,8 @@ func _held_back_point(ctx: DecisionContext) -> Vector2:
 	var order := ctx.knowledge.combat.order
 	if held == "" or order == null:
 		return Vector2.INF
-	var o: Dictionary = _views.opening_of(order.opening())
-	var rect: Rect2 = _views.room_rect(held)
+	var o: Dictionary = _sources.doorways.opening_of(order.opening())
+	var rect: Rect2 = _sources.doorways.room_rect(held)
 	if o.is_empty() or not rect.has_area():
 		return Vector2.INF
 	var pos: Vector2 = o["pos"]

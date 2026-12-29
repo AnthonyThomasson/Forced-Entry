@@ -46,15 +46,13 @@ const LAID_FIELDS := ["wall_n", "seq", "tail_from", "capped", "from", "from_room
 static func ways_of(world: Node, openings: Array, rooms: Array) -> Dictionary:
 	var script := load(DOORWAYS_SCRIPT) as GDScript
 	var doorways: RefCounted = script.new(world, openings, rooms)
-	var map := NavWorld.map_of(world)
-	var space := TwinSpace.space_of(world)
 	var out := {}
 	for o: Dictionary in openings:
 		for k in o.get("rooms", []):
 			var id := String(HouseRooms.opening_id(o))
 			var into := String(k)
 			var way := _fields_of(doorways.geometry(id, into))
-			way["view"] = doorways.views.door_view(id, into, map, space)
+			way["view"] = doorways.door_view(id, into)
 			out["%s>%s" % [id, into]] = way
 	return out
 

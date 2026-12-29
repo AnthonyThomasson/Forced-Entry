@@ -5,11 +5,11 @@ extends GameTest
 ## one (a body swaying a pixel, one asked twice) is that map, and a body further than
 ## `Doorways.BODY_CORRIDOR` off the plain route is not carved at all (the route cannot meet it):
 ## the plain map answers when none is near. A set that differs for real is a map of its own. The
-## kept sets go with the map's planning region, and a key is never used again (the old region's
-## avoid map may still live under it).
+## kept sets are the doorways' own (they end with their match): another house's doorways on the
+## same map hold none of them, and a key is never used again (the first's avoid map may still live
+## under it).
 ## Premise: the plain route from the start to the slot runs through the living room's open floor.
 
-const EntryBodyMaps := preload("res://scenes/ai/perception/entry/entry_body_maps.gd")
 const FROM := Vector2(-150, -250)
 const TO := Vector2(-230, -170)
 ## A body on the plain route, and where it stands a pixel or two off it.
@@ -26,7 +26,7 @@ func describe() -> Dictionary:
 		"description": "slot_reach on one set of bodies, again with each a pixel off and one "
 			+ "asked twice (the same map, no new bake), with a body far from the route added "
 			+ "(the same), with none near (the plain map), and with one moved well off (a bake); "
-			+ "then a new planning region on the map (nothing kept, a key never used before).",
+			+ "then other doorways on the map (nothing kept, a key never used before).",
 		"tags": ["ai", "entry", "navigation", "scripted"],
 		"timeout": 60.0,
 	}
@@ -34,7 +34,6 @@ func describe() -> Dictionary:
 
 func configure(s: TestSetup) -> void:
 	s.switch(&"worldgen.doors", false)
-	s.switch(&"nav.rebake", false)  # Its re-baker would hold the region freed below.
 	s.house(1, "bungalow")
 	s.von_down()
 
@@ -70,13 +69,13 @@ func run(t: TestContext) -> void:
 	var moved: int = doorways.slot_reach(FROM, to, [MOVED])
 	t.check(moved == -1, "a body well off its first place is a set of its own, baking (%d)" % moved)
 	t.check(NavBuilder.avoid_starts == starts + 1, "one map more")
-	_check_last_kept(t, doorways, map, to)
-	await _check_gone_with_the_region(t, doorways, map, to)
+	_check_last_kept(t, doorways, to)
+	_check_each_houses_own(t, doorways, to)
 
 
 ## The verdict `doorways` give on bodies `bodies`, asked every frame until its map is up.
 func _verdict(
-	t: TestContext, doorways: RefCounted, to: Vector2, bodies: Array,
+	t: TestContext, doorways: Doorways, to: Vector2, bodies: Array,
 ) -> int:
 	var verdict := -1
 	var waited := 0
@@ -89,8 +88,8 @@ func _verdict(
 
 
 ## The set asked for last is the one kept longest (the first one, asked again).
-func _check_last_kept(t: TestContext, doorways: RefCounted, map: RID, to: Vector2) -> void:
-	var kept: Array = EntryBodyMaps.kept(map)
+func _check_last_kept(t: TestContext, doorways: Doorways, to: Vector2) -> void:
+	var kept: Array = doorways.body_maps.kept()
 	if not t.require(kept.size() >= 2, "premise: two sets or more are kept (%d)" % kept.size()):
 		return
 	var first_key := str(kept[0]["key"])
@@ -101,25 +100,16 @@ func _check_last_kept(t: TestContext, doorways: RefCounted, map: RID, to: Vector
 	)
 
 
-## The map's world is torn down (its planning region freed) and another baked on the same map:
-## nothing of the old one's sets is kept, and the next set is keyed as none before it was.
-func _check_gone_with_the_region(
-	t: TestContext, doorways: RefCounted, map: RID, to: Vector2,
-) -> void:
-	var used: Array = EntryBodyMaps.kept(map).map(func(s: Dictionary) -> String: return s["key"])
-	var nav := NavWorld.on(map)
-	var parent := nav.get_parent()
-	nav.region.free()
-	var house: Node2D = t.world.house
-	NavWorld.add(parent, { "root": house, "rooms": WorldGen.get_rooms(house) })
-	await t.until(func() -> bool: return NavBuilder.ready(map), 20.0)
-	if not t.require(
-		NavWorld.on(map) != null, "premise: a new region stands on the same map",
-	):
-		return
-	t.expect_eq(EntryBodyMaps.kept(map).size(), 0, "no set is kept past its planning region")
-	doorways.slot_reach(FROM, to, [BODY])
-	var kept: Array = EntryBodyMaps.kept(map)
+## Other doorways on the same world (what the next match on this map builds) keep nothing of the
+## first's sets, and key their next set as none before it was.
+func _check_each_houses_own(t: TestContext, doorways: Doorways, to: Vector2) -> void:
+	var used: Array = doorways.body_maps.kept().map(
+		func(s: Dictionary) -> String: return s["key"],
+	)
+	var next := Doorways.new(t.world)
+	t.expect_eq(next.body_maps.kept().size(), 0, "no set is kept past its doorways")
+	next.slot_reach(FROM, to, [BODY])
+	var kept: Array = next.body_maps.kept()
 	t.check(
 		kept.size() == 1 and not used.has(kept[0]["key"]),
 		"the next set is keyed as none before it was",

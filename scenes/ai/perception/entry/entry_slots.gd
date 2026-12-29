@@ -11,7 +11,7 @@ extends RefCounted
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const StackGround := preload("res://scenes/ai/perception/stack_ground.gd")
-const AgentDoorViews := preload("res://scenes/ai/perception/agent_door_views.gd")
+const EntryViewAreas := preload("res://scenes/ai/perception/entry/entry_view_areas.gd")
 ## How far (px) past the jamb the first slot of a file stands.
 const SLOT_JAMB := 18.0
 ## Where a stack may stand (`lay`, E20 to E22): a slot stays this far (px) inside its room's
@@ -144,7 +144,7 @@ func _stack_context(
 	return {
 		"id": rec["id"], "pos": rec["pos"], "out": rec["out"], "along": rec["along"],
 		"half": float(rec["width"]) * 0.5, "from": from,
-		"from_rect": doorways.views.room_rect(from), "map": map, "space": space,
+		"from_rect": doorways.room_rect(from), "map": map, "space": space,
 		"start": NavBuilder.snap(
 			map,
 			(rec["pos"] as Vector2) + (rec["out"] as Vector2) * SLOT_REACH_OUT,
@@ -602,7 +602,7 @@ func _door_frames(doorways: Doorways) -> Array:
 		return frames
 	for o in doorways.openings():
 		for k in o.get("rooms", []):
-			var rect: Rect2 = doorways.views.room_rect(str(k))
+			var rect: Rect2 = doorways.room_rect(str(k))
 			if rect.size == Vector2.ZERO:
 				continue
 			frames.append(_door_frame(o, rect))
@@ -617,7 +617,7 @@ func _door_frame(o: Dictionary, rect: Rect2) -> Dictionary:
 	var half := float(o.get("width", 80.0)) * 0.5
 	var jamb_a := pos - along * half
 	var jamb_b := pos + along * half
-	var ends: Array = AgentDoorViews.view_ends(
+	var ends: Array = EntryViewAreas.view_ends(
 		rect, pos, out, [jamb_a, jamb_b], DoorwayConfig.door_view_depth
 	)
 	var quad := PackedVector2Array([jamb_a, ends[0], ends[1], jamb_b])
@@ -832,10 +832,10 @@ func _tail_door(doorways: Doorways, c: Dictionary) -> Dictionary:
 ## The tail's ground, as `_in_stack_side` and `_in_other_funnel` read a stack's (`_stack_context`):
 ## doorway frame `best` (`_tail_door`) of the stack of `c`, standing in the room beyond it.
 func _tail_context(doorways: Doorways, c: Dictionary, best: Dictionary) -> Dictionary:
-	var beyond: String = _other_room(doorways.views.opening_of(best["id"]), c["from"])
+	var beyond: String = _other_room(doorways.opening_of(best["id"]), c["from"])
 	return {
 		"id": best["id"], "pos": best["pos"], "out": best["out"], "along": best["along"],
-		"half": best["half"], "from": beyond, "from_rect": doorways.views.room_rect(beyond),
+		"half": best["half"], "from": beyond, "from_rect": doorways.room_rect(beyond),
 		"map": c["map"], "space": c["space"], "reach": {},
 	}
 

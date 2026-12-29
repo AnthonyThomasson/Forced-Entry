@@ -30,7 +30,7 @@ func run(t: TestContext) -> void:
 	var views: RefCounted = (load(VIEWS_SCRIPT) as GDScript).new()
 	if not t.require(views.has_method("begin_decision"), "a snapshot build can open the walk memo"):
 		return
-	views.set_house(t.world.openings, t.rooms)
+	views.doorways = Doorways.new(t.world, t.world.openings, t.rooms)
 	views.pass_clear = func(_key: String) -> bool: return false
 	views.ordered_approach = true
 	var world := t.world.get_world_2d()

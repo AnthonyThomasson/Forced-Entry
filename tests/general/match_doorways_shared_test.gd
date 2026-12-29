@@ -5,6 +5,10 @@ extends GameTest
 ## everyone is answered with the same geometry instance; and nothing keeps it past the match: freed,
 ## its doorways and a geometry they laid are gone.
 ##
+## What is laid or ranked of the house is worked out by the first NPC that asks and is the next
+## one's too: a doorway's view, a doorway's ambush posts (never answered to an ask that looks
+## through no bodies) and the set of bodies a walk is carved round.
+##
 ## The freed case is a match of its own, built in a world of its own under the test's, so it can be
 ## torn down mid-test. Read by name, so a missing piece fails the assertion that names it. Von is
 ## down: the NPCs hold steady.
@@ -12,6 +16,9 @@ extends GameTest
 const SEED := 18
 const ENTRANCE := Vector2(440, 350)
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
+const CountingVision := preload("res://tests/_ai/counting_vision.gd")
+## How far (px) off the point asked for the body in the way of `slot_reach` stands.
+const BODY_OFF := 40.0
 ## The human's stack radio, loaded by path and attached by name.
 const STACK_SCRIPT := "res://scenes/ai/team/player_stack.gd"
 ## The NPC that joins the match once it is built.
@@ -22,8 +29,9 @@ func describe() -> Dictionary:
 	return {
 		"name": "A match has one Doorways for its house",
 		"description": "Every NPC, both squads and the human's stack of a built match hold the "
-			+ "same doorways and get the same geometry instance for a way in; torn down with "
-			+ "its match, neither is left alive.",
+			+ "same doorways and get the same geometry instance for a way in; its view, its "
+			+ "ambush posts and a set of bodies are worked out once; torn down with its match, "
+			+ "none of it is left alive.",
 		"tags": ["setup", "match", "entry", "squad", "stack"],
 		"timeout": 40.0,
 	}
@@ -51,6 +59,10 @@ func run(t: TestContext) -> void:
 	_check_squads_and_human(t, handle, doorways)
 	await _check_latecomer(t, handle, doorways, perceptions)
 	_check_one_geometry(t, handle, perceptions)
+	var two := perceptions.values().slice(0, 2)
+	_check_one_view(t, handle, two)
+	_check_one_ranking(t, handle, two)
+	_check_one_body_set(t, handle, two)
 	await _check_freed(t)
 
 
@@ -138,6 +150,79 @@ func _a_way_in(handle: MatchHandle) -> Array:
 	return [String(HouseRooms.opening_id(opening)), String(opening["rooms"][0])]
 
 
+## Both NPCs' walks read the match's doorways, where a doorway's view is laid by the first ask.
+## The view's depth is changed first, so whatever the NPCs have already asked for is laid afresh.
+func _check_one_view(t: TestContext, handle: MatchHandle, two: Array) -> void:
+	var walks: Array = two.map(func(p): return p.get("views").get("views"))
+	for walk: Object in walks:
+		if not t.require(
+				is_same(walk.get("doorways"), handle.doorways),
+				"each NPC's walk reads the match's doorways",
+		):
+			return
+	var way := _a_way_in(handle)
+	StaticLedger.override(
+		DoorwayConfig, &"door_view_depth", DoorwayConfig.door_view_depth + 1.0,
+	)
+	var sight := _count_rays(handle)
+	var first: Variant = walks[0].get("doorways").door_view(way[0], way[1])
+	var cast := sight.rays
+	var second: Variant = walks[1].get("doorways").door_view(way[0], way[1])
+	t.check(cast > 0 and not first.is_empty(), "premise: the first ask lays the view")
+	t.check(second == first, "the second NPC gets the same view")
+	t.expect_eq(sight.rays, cast, "which is not laid again")
+
+
+## Sight that counts the rays the match's doorways cast, from here on.
+func _count_rays(handle: MatchHandle) -> LaySight:
+	var sight := LaySight.new()
+	handle.doorways.vision = sight
+	return sight
+
+
+## One ambush ranking of a doorway serves both NPCs, and never an ask that looks through no bodies.
+func _check_one_ranking(t: TestContext, handle: MatchHandle, two: Array) -> void:
+	var way := _a_way_in(handle)
+	var doorways := handle.doorways
+	var g := doorways.geometry(way[0], way[1])
+	var sight := _count_rays(handle)
+	var work: Dictionary = doorways.posts.ambush_start(doorways, g, two[0].get("_character"))
+	if not t.require(not work.has("ranking"), "premise: the doorway is not ranked yet"):
+		return
+	doorways.posts.ambush_step(work, doorways.posts.AMBUSH_WHOLE)
+	var cast := sight.rays
+	var again: Dictionary = doorways.posts.ambush_start(doorways, g, two[1].get("_character"))
+	t.check(cast > 0, "premise: ranking the doorway casts rays")
+	t.check(
+		again.has("ranking") and is_same(again["ranking"], work["ranking"]),
+		"the second NPC gets the one ranking of the doorway",
+	)
+	t.expect_eq(sight.rays, cast, "which is not ranked again")
+	t.check(
+		not doorways.posts.ambush_start(doorways, g).has("ranking"),
+		"an ask that looks through no bodies is not answered with it",
+	)
+
+
+## Both NPCs ask whether a body in the way seals a point: one set of bodies, one avoid map.
+func _check_one_body_set(t: TestContext, handle: MatchHandle, two: Array) -> void:
+	var map := NavWorld.map_of(handle.world)
+	if not t.require(NavBuilder.ready(map), "premise: the match's map is up"):
+		return
+	var to := NavBuilder.snap(map, (handle.rooms[0]["rect"] as Rect2).get_center())
+	var body := to + Vector2(BODY_OFF, 0.0)
+	var starts := NavBuilder.avoid_starts
+	var verdicts: Array = two.map(func(p): return p.get("entry").slot_reach(to, [body]))
+	if not t.require(verdicts == [-1, -1], "premise: the carved map is baking (%s)" % [verdicts]):
+		return
+	var sets: Variant = handle.doorways.get("body_maps")
+	t.check(
+		sets != null and sets.kept().size() == 1,
+		"the match's doorways keep the one set of bodies both asked about",
+	)
+	t.expect_eq(NavBuilder.avoid_starts, starts + 1, "and one avoid map is baked for it")
+
+
 ## A match of its own, torn down: nothing of its doorways is left.
 func _check_freed(t: TestContext) -> void:
 	var viewport := SubViewport.new()
@@ -159,9 +244,10 @@ func _check_freed(t: TestContext) -> void:
 		t.check(held[key].get_ref() == null, "the match freed, its %s is gone" % key)
 
 
-## Build a match under `viewport`, its NPCs, squads and a stack radio holding its doorways and a
-## way in laid: `WeakRef`s to the doorways and that geometry (`{}` when none was built). Nothing
-## else of it is held once this returns.
+## Build a match under `viewport`, its NPCs, squads and a stack radio holding its doorways, a way
+## in laid, its view, its ambush posts ranked and a set of bodies kept: `WeakRef`s to the doorways,
+## that geometry and the parts that keep the rest (`{}` when none was built). Nothing else of it is
+## held once this returns.
 func _held_by_a_match(viewport: SubViewport) -> Dictionary:
 	var root := Node2D.new()
 	root.name = "World"
@@ -179,6 +265,27 @@ func _held_by_a_match(viewport: SubViewport) -> Dictionary:
 	await viewport.get_tree().physics_frame
 	var way := _a_way_in(handle)
 	var geometry: Variant = doorways.geometry(way[0], way[1])
-	if geometry == null:
+	if geometry == null or doorways.door_view(way[0], way[1]).is_empty():
 		return {}
-	return { "doorways": weakref(doorways), "geometry": weakref(geometry) }
+	doorways.posts.ambush_spot(doorways, geometry, Vector2i(0, 1), handle.combatants[0])
+	var at := (handle.rooms[0]["rect"] as Rect2).get_center()
+	doorways.slot_reach(handle.combatants[0].position, at, [at + Vector2(BODY_OFF, 0.0)])
+	return {
+		"doorways": weakref(doorways), "geometry": weakref(geometry),
+		"posts": weakref(doorways.posts), "body sets": weakref(doorways.body_maps),
+	}
+
+
+## Sight that counts the rays a view and a ranking are worked out with too.
+class LaySight:
+	extends CountingVision
+
+	func wall_hit(space: PhysicsDirectSpaceState3D, from: Vector2, to: Vector2) -> Dictionary:
+		rays += 1
+		return super.wall_hit(space, from, to)
+
+	func sight_hit(
+		space: PhysicsDirectSpaceState3D, from: Vector2, to: Vector2, exclude: Array,
+	) -> Dictionary:
+		rays += 1
+		return super.sight_hit(space, from, to, exclude)

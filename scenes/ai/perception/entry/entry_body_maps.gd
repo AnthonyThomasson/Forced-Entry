@@ -1,54 +1,57 @@
 extends RefCounted
-## AI PERCEPTION sub-domain — the avoid routes `Doorways.slot_reach` carves bodies out of. An
-## avoid map is made for a set of bodies (a hole at each) and the set is kept for the map while its
-## world stands; an ask for a set whose every body stands within `TOLERANCE` px of a body of a kept
-## one (and has as many) is answered on that set's avoid map, so bodies swaying a pixel or two, or
-## another NPC asking about the same stack, never bake a map of their own: the bake is
-## district-sized, ~100 ms of worker thread and an engine landing, and a hold asks every frame
-## (`EntryApproach.tick_approach`).
-## Static: it holds nothing of an entry; the kept sets are one store for every NPC (`_kept`).
+## AI PERCEPTION sub-domain — the avoid routes `Doorways.slot_reach` carves bodies out of, a part
+## `Doorways` holds as `body_maps`. An avoid map is made for a set of bodies (a hole at each) and
+## the set is kept, for everyone in the house; an ask for a set whose every body stands within
+## `TOLERANCE` px of a body of a kept one (and has as many) is answered on that set's avoid map, so
+## bodies swaying a pixel or two, or another NPC asking about the same stack, never bake a map of
+## their own: the bake is district-sized, ~100 ms of worker thread and an engine landing, and a hold
+## asks every frame (`EntryApproach.tick_approach`).
+## It holds nothing of an entry nor of its doorways; the sets die with them.
 
-## What keeps a store per navigation map and drops it with the map (`per_map`).
-const EntryLayouts := preload("res://scenes/ai/perception/entry/entry_layouts.gd")
 ## How far (px) a body may stand off the one a kept map carved and still be that body: the grid
 ## the sets were keyed on (`Doorways.SLOT_STEP`).
 const TOLERANCE := 4.0
-## The most sets kept per map: an older one is let go (its avoid map is freed once nobody asks for
+## The most sets kept: an older one is let go (its avoid map is freed once nobody asks for
 ## it, `NavBuilder.avoid_idle_frames`).
 const KEPT := 24
 
-## Map RID -> `{ sets }`: the kept sets (`kept`).
-static var _kept := {}
-## How many sets have been made, on every map: the number in the next key. Never reset, so a key is
-## never one an earlier set had, let go of or gone with its world (its avoid map may live on, and a
-## new world may stand on the same map RID).
+## How many sets have been made, by every house's: the number in the next key. A count, not a store,
+## and static because a key must be its set's alone among all who ask a planning map for avoid
+## routes: two `Doorways` may stand on one map (and a new world on the map RID of one gone, whose
+## avoid map may live on), and `NavBuilder.avoid_route` answers a key it has with the holes first
+## given. Never reset, so no key is ever given to a second set.
 static var _serial := 0
+
+## The kept sets, each `{ key, points }`, the one asked for last at the end.
+var _sets: Array = []
 
 
 ## The way `from` → `to` on `map` with a body carved at each of `asked`, `radius` px round: what
 ## `NavBuilder.avoid_route` answers, on a kept set's avoid map for the same bodies, else a new one.
-static func way_round(
+## {} (and nothing kept) for a map with no planning region.
+func way_round(
 	map: RID,
 	asked: Array,
 	radius: float,
 	from: Vector2,
 	to: Vector2,
 ) -> Dictionary:
+	if NavWorld.on(map) == null:
+		return {}
 	var bodies: Array = []
 	for b: Vector2 in asked:
 		if not bodies.any(func(c: Vector2) -> bool: return c.distance_to(b) <= TOLERANCE):
 			bodies.append(b)
-	var sets := kept(map)
-	var made := _kept_for(sets, bodies)
+	var made := _kept_for(_sets, bodies)
 	if made.is_empty():
 		_serial += 1
 		made = { "key": "bodies:%d" % _serial, "points": bodies.duplicate() }
-		sets.append(made)
-		if sets.size() > KEPT:
-			sets.pop_front()
-	elif sets[-1] != made:
-		sets.erase(made)
-		sets.append(made)  # The one asked for last is kept longest.
+		_sets.append(made)
+		if _sets.size() > KEPT:
+			_sets.pop_front()
+	elif _sets[-1] != made:
+		_sets.erase(made)
+		_sets.append(made)  # The one asked for last is kept longest.
 	var carve := {
 		"key": made["key"],
 		"holes": made["points"].map(
@@ -60,10 +63,9 @@ static func way_round(
 	return NavBuilder.avoid_route(map, carve, from, to, true)
 
 
-## The sets kept for `map`, each `{ key, points }`, the one asked for last at the end; none, and
-## nothing kept, for a map with no planning region.
-static func kept(map: RID) -> Array:
-	return EntryLayouts.per_map(_kept, map).get_or_add("sets", [])
+## The kept sets, each `{ key, points }`, the one asked for last at the end.
+func kept() -> Array:
+	return _sets
 
 
 ## The set of `sets` each of `bodies` stands within `TOLERANCE` of one of (one body each), or {}.
