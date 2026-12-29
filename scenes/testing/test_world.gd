@@ -189,8 +189,6 @@ func _build_squads(setup: TestSetup) -> void:
 		else:
 			human = MatchHuman.new()
 			human.node = node
-			var defending: bool = node.get("faction") == Factions.HOUSEHOLD
-			human.side = &"defender" if defending else &"invader"
 			human.lead = true
 	var claim_ttl := float(
 		(setup.squads_spec as Dictionary).get("claim_ttl", Squads.CLAIM_TTL_OF_NPCS),

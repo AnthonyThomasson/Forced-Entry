@@ -1,7 +1,8 @@
 extends RefCounted
 ## AI PERCEPTION sub-domain — the perception's house, its part `house`: what the NPC knows of the
 ## house — its rooms (`rooms`, as handed to the latest observe()), its doorways (`openings`) and
-## entrance (`entry_point`), injected by its composer, the rooms and furniture it has learned
+## entrance (`entry_point`), from the site (the entrance only for a side that heads for it,
+## `SquadSides`), the rooms and furniture it has learned
 ## (`saw_room` / `saw_object`, seeded for a familiar NPC, else learned by sight every
 ## `LEARN_EVERY_FRAMES`, each NPC on a phase of its own handed out in turn: `LookPhases`), the
 ## interactables and its post — and the read of it the tactics overlay draws (`room_status`). Built
@@ -22,8 +23,8 @@ const LEARN_SLICES := 3
 
 ## The perception it belongs to.
 var perception: Node
-## The house entrance in world space (injected by its composer for an invader), offered while
-## outside.
+## The front entrance in world space, from the site when the NPC's side heads for it (`SquadSides`),
+## else ZERO; offered while outside.
 var entry_point: Vector2 = Vector2.ZERO
 ## The house's doorways (`WorldGen.get_openings`, injected by its composer), for tactical entry.
 var openings: Array = []

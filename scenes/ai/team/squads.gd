@@ -17,7 +17,8 @@ const CLAIM_TTL_OF_NPCS := -1.0
 ## is led by the human when `human.leads` says so, and its stack is joined with it. Each squad keeps
 ## its members' claims `claim_ttl` s, or, at `CLAIM_TTL_OF_NPCS`, as long as the side's first NPC
 ## keeps a callout (`tuning.radio.callout_ttl`; 0 with no NPC). A member of no listed side is left
-## out.
+## out. The human's character must be one of `members`, with its faction already set: a character
+## left out of them has the stack radio but joins no squad and never leads.
 static func build(
 	world: Node,
 	members: Array,

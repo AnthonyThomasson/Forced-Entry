@@ -11,7 +11,7 @@
     - **A district world:** `TestSetup.district(seed, plan := "", entrance := Vector2.ZERO)` declares `{ kind: "district", seed, plan,
       entrance }` (`--seed=N` pins its seed too). `MatchBuilder.stage`
       (23) generates (1) and bakes it. `t.world.district` is the district
-      root (else null); `t.world.house`, `rooms` and `openings` are the centre tower's, so every injected NPC is bound as in a
+      root (else null); `t.world.house`, `rooms` and `openings` are the centre tower's, so every NPC enters as in a
       house. A district world takes no placed objects (a `push_error`); the tower reads are `DistrictReads` (1). Pin parking: `worldgen.curbs`, `worldgen.loading`.
     - **Actors:** character scenes plus the controller contract (7): a puppet `ScriptedController` or `player_controller.gd` on
       `character/character_base.tscn`. `TestSetup.vehicle(id, kind, pos, rotation := 0.0, props := {})` instances

@@ -47,35 +47,30 @@ const BACK_HALF := 45.0
 # --- The squad (LD3, LD4, LD5) --------------------------------------------------------------------
 
 
-## Build the squad of `faction` over `members` (spawn order, all of that faction) under the world,
-## over the test world's house: `Squad.setup` over the side's roster, then each NPC's `join`. It
-## mirrors one side of `Squads.build` only because a led squad here has no `PlayerStack` (its
-## leader's claims are the test's to make). `leader` is its human leader, one of the side, or null.
-## For the squads no setup declares: a test with one squad per side declares them (`s.squads`,
-## read with `t.world.squad`).
+## Build the squad of `faction` over `members` (spawn order) under the world by the build matches
+## use, `Squads.build`, over the test world's rooms and doorways, and return it (null with no member
+## of that side). `leader` is its human leader, one of the side, or null. A led squad here has no
+## `PlayerStack` (its leader's claims are the test's to make): the one the build gives the leader is
+## freed at once, before it runs a frame; one the leader already had (the world's) stays. For the
+## squads no setup declares: a test with one squad per side declares them (`s.squads`, read with
+## `t.world.squad`).
 static func squad(t: TestContext, faction: StringName, members: Array, leader: Node = null) -> Node:
 	var side: Array = members.filter(
 		func(c): return is_instance_valid(c) and c.get("faction") == faction,
 	)
-	if side.is_empty():
-		return null
-	var brains: Array = side.map(func(c): return c.get_node_or_null("GoalController")).filter(
-		func(brain): return brain != null,
-	)
-	var roster := SquadRoster.new()
-	roster.faction = faction
-	roster.members = side
-	roster.human = leader if side.has(leader) else null
-	roster.claim_ttl = 0.0 if brains.is_empty() else float(brains[0].tuning.radio.callout_ttl)
-	roster.ambush_attacks = SquadSides.ambushes_attacks(faction)
-	var built: Node = load(SQUAD_SCRIPT).new()
-	built.name = "Squad_%s" % faction
-	t.world.add_child(built)
-	var openings: Variant = t.world.get("openings")
-	built.setup(roster, openings if openings != null else [], t.rooms)
-	for brain: Node in brains:
-		brain.join(built)
-	return built
+	var site := SiteInfo.new()
+	site.rooms = t.rooms
+	site.openings = t.world.openings
+	var human: SquadHuman = null
+	if side.has(leader):
+		human = SquadHuman.new()
+		human.character = leader
+		human.leads = true
+	var had_radio := leader != null and leader.has_node("PlayerStack")
+	var built := Squads.build(t.world, side, site, human)
+	if built.player_stack != null and not had_radio:
+		built.player_stack.free()
+	return built.squads.get(faction)
 
 
 ## `squad.issue(request)` (`{ kind, to, pos, room, bang }`, what the command menu emits): the

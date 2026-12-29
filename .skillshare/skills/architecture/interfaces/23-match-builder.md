@@ -43,7 +43,7 @@
       - `squads_over(handle, members, human: MatchHuman, leaders := false, claim_ttl := Squads.CLAIM_TTL_OF_NPCS)`, the route of
         matches and test worlds: `Squads.build` (21, `squads-build.md`) over `members` and the handle's site, then the squad-leaders
         overlay (shown when `leaders`), both under `handle.world`; fills `handle.squads`, `player_stack`, `leader_overlay`; returns
-        nothing.
+        nothing. The `human`'s character must be one of `members` (`squads-build.md`).
     - **Overlay routing, once:** `set_overlay(handle, flag, on, scope, extra := [])`: `NAV_HOLES` to `nav.show_holes`, `LEADERS`
       to `leader_overlay.show_leaders`, any other non-global flag to the handle's `combatants` plus the caller's `extra` NPCs. `PERF`
       is the caller's own (22). `set_overlay_scope(handle, flags, scope, extra := [])` applies `flags` at once to the same NPCs. Both go

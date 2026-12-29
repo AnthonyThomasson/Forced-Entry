@@ -5,7 +5,8 @@ The build half of interface 21 (`interfaces/21-squads.md`), the AI team's. Its o
 
 - **`Squads.build(world, members, site, human, claim_ttl := Squads.CLAIM_TTL_OF_NPCS) -> Squads.Built`**
   (`ai/team/squads.gd`), once, after arming has ranked the members:
-  - gives the `human` its stack radio first (`PlayerStack`, 17);
+  - gives the `human` its stack radio first (`PlayerStack`, 17). `human`'s character must be one of `members`, with its faction already set:
+    left out, it gets a stack radio but joins no squad and never leads;
   - then, for each side of `SquadSides` with members (household, then invader), one `Squad` named `Squad_<faction>` under `world`:
     `Squad.setup(roster: SquadRoster, openings, rooms)`, then each member joins it: an NPC's controller by `join(squad)` (7), the
     human's stack by `join(squad, own_claims)` (17);
