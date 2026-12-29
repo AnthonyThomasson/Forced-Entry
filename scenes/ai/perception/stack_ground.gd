@@ -11,6 +11,11 @@ extends RefCounted
 const MAX_SLOTS := 6
 ## `tail_from` of a ground with no tail worked out: past every slot.
 const NO_TAIL := 999
+## The fields a record may give a ground, each named for the read that hands it out.
+const FIELDS := [
+	"kind", "files", "row1", "slots", "side", "wall_n", "seq", "tail_from", "capped",
+	"views_lays", "from", "from_room", "from_depth",
+]
 
 ## What each read below hands out.
 var _kind := "wall"
@@ -31,8 +36,11 @@ var _laid := false
 
 
 ## The ground the record `fields` say, keyed by the reads below, in copies of its own: a key it
-## does not give reads as its default.
+## does not give reads as its default, one that is no read's is an error.
 func _init(fields := {}) -> void:
+	for key: String in fields:
+		if not FIELDS.has(key):
+			push_error("A doorway geometry has no field '%s'" % key)
 	_kind = fields.get("kind", _kind)
 	_files = frozen_copy(fields.get("files", {}))
 	_row1 = frozen_copy(fields.get("row1", { 1: MAX_SLOTS, -1: MAX_SLOTS }))

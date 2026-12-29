@@ -40,8 +40,8 @@ const LAID_FIELDS := ["wall_n", "seq", "tail_from", "capped", "from", "from_room
 
 ## Every way into a room through every doorway of a house: "<opening id>><room key>" ->
 ## `{ <geometry field>: value, ..., view }`, each field under the name the capture holds it by and
-## only those the way has (`LAID_FIELDS` for a laid one, `views_lays` for a `views` one), `view` the
-## polygon seen out of the doorway from inside that room.
+## only those the way has (`LAID_FIELDS` for a laid one, `views_lays` for one that carries layouts),
+## `view` the polygon seen out of the doorway from inside that room.
 static func ways_of(
 	openings: Array,
 	rooms: Array,
@@ -73,8 +73,9 @@ static func _fields_of(g: RefCounted) -> Dictionary:
 	if ground.call(&"laid"):
 		for field: String in LAID_FIELDS:
 			out[field] = ground.call(field)
-	if ground.call(&"kind") == "views":
-		out["views_lays"] = ground.call(&"views_lays")
+	var lays: Dictionary = ground.call(&"views_lays")
+	if not lays.is_empty():
+		out["views_lays"] = lays
 	return out
 
 

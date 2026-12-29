@@ -7,6 +7,7 @@ extends UnitSuite
 
 const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const DoorwayBuilder := preload("res://tests/_ai/doorway_builder.gd")
+const StackGround := preload("res://scenes/ai/perception/stack_ground.gd")
 ## The doorway between the two rooms below (`HouseRooms.opening_id`).
 const DOOR := "door_200_100"
 
@@ -39,14 +40,18 @@ func test_a_way_in_has_no_public_field_to_write() -> void:
 	).is_true()
 	if not way is RefCounted:
 		return
-	var public: Array = (way.get_script() as GDScript).get_script_property_list().filter(
-		func(p: Dictionary) -> bool: return (
-			p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not str(p["name"]).begins_with("_")
-		),
-	)
-	assert_array(public).is_empty()
-	way.set("pos", Vector2(1, 2))
-	assert_vector(way.pos()).is_equal(Vector2(200, 100))
+	var writers: Array = []
+	for held: RefCounted in [way, way.ground()]:
+		var script := held.get_script() as GDScript
+		writers.append_array(script.get_script_property_list().filter(
+			func(p: Dictionary) -> bool: return (
+				p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not str(p["name"]).begins_with("_")
+			),
+		).map(func(p: Dictionary) -> String: return p["name"]))
+		writers.append_array(script.get_script_method_list().map(
+			func(m: Dictionary) -> String: return m["name"],
+		).filter(func(n: String) -> bool: return n.begins_with("set")))
+	assert_array(writers).is_empty()
 
 
 func test_a_way_ins_lists_and_theirs_cannot_be_written() -> void:
@@ -107,6 +112,21 @@ func test_a_ground_never_laid_reads_as_no_slot_cap_no_tail_and_no_stack_room() -
 	assert_bool(ground.from_room() == Rect2()).is_true()
 	assert_bool(ground.from_depth() == INF).is_true()
 	assert_int(way.capacity()).is_greater_equal(6)
+
+
+func test_a_field_no_read_knows_is_an_error() -> void:
+	# A misspelt field would otherwise read as its default. The errors are taken off the log here,
+	# so they do not fail the case.
+	TestBatch.poll_strays()
+	DoorwayBuilder.way({ "pos": Vector2.ZERO, "widht": 40.0 })
+	StackGround.new({ "wal_n": 2 })
+	var logged: Array = TestBatch.watch().poll(true).map(
+		func(e: Dictionary) -> String: return e["message"],
+	)
+	assert_int(logged.size()).override_failure_message("logged: %s" % [logged]).is_equal(2)
+	if logged.size() == 2:
+		assert_str(logged[0]).contains("'widht'")
+		assert_str(logged[1]).contains("'wal_n'")
 
 
 ## Add to `out` the path of every array or dictionary at or under `value` that takes a write.

@@ -22,7 +22,7 @@ Each tick the orchestrator (`goal_controller.gd`, `orchestrator.md`) folds queue
 | Debug | `debug/` | Draw-only overlays. |
 | Team | `team/` | Not a sub-domain: the human's `PlayerStack` (interface 17) and each side's `Squad` (interface 21). |
 
-The **stack seam** is `perception/stack/` (`StackClaim`, `ClaimLedger`, `DoorStack`, `StackLayout`, `StackMember`): a doorway's stack as the radio describes it, held once. Behaviour reads it as `AgentPerception.entry.stack(opening, into := "")` and preloads the files; the team preloads them, plus `AgentEntry`, `AgentVision.wall_hit` and `HouseRooms`. `perception-stack.md`.
+The **stack seam** is `perception/stack/` (`StackClaim`, `ClaimLedger`, `DoorStack`, `StackLayout`, `StackMember`): a doorway's stack as the radio describes it. Behaviour reads `AgentPerception.entry.stack(opening, into := "")` and preloads the files; the team preloads them, `AgentEntry`, `DoorwayGeometry`, `AgentVision.wall_hit` and `HouseRooms`. `perception-stack.md`.
 
 ## Side files: read the one that matches the task
 

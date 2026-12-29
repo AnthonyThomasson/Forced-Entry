@@ -8,6 +8,7 @@ extends RefCounted
 ## `snapshot_throws.gd`'s and the leader's order `snapshot_orders.gd`'s.
 
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const AgentSuspicion = preload("res://scenes/ai/perception/agent_suspicion.gd")
 const StackMember := preload("res://scenes/ai/perception/stack/stack_member.gd")
@@ -719,7 +720,7 @@ func _entry_pick(
 		if _memory.age_of(&"cleared_room", "key", into) <= _v.tuning.memory.search_ttl:
 			return {}  # Cleared lately: nothing to clear.
 		status = "unsearched"
-	var g: RefCounted = _entry.geometry(e["id"], into, ctx.map, ctx.space)
+	var g: DoorwayGeometry = _entry.geometry(e["id"], into, ctx.map, ctx.space)
 	if g == null:
 		return {}
 	# The slot and side its entry's `begin` would take, claiming now from where it stands, by a
@@ -759,12 +760,7 @@ func _entry_option(p: Dictionary, rooms: Array, self_pos: Vector2, here: Diction
 		"desc": " — ".join([place]
 				+ (p["suspect"] if not p["suspect"].is_empty() else [p["status"]])
 				+ ["%s route" % _v.route_band(p["len"])]),
-		"params": {
-			"opening": e["id"],
-			"into": e["into"],
-			"point": p["point"],
-			"slot": p["slot"],
-		},
+		"params": { "opening": e["id"], "into": e["into"], "point": p["point"], "slot": p["slot"] },
 		"tags": { "inside": not here.is_empty() },
 	}
 

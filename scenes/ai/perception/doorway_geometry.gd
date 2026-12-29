@@ -11,6 +11,11 @@ extends RefCounted
 const StackGround := preload("res://scenes/ai/perception/stack_ground.gd")
 ## `capacity` of a geometry that names none: no cap.
 const NO_CAP := 99
+## The fields of a record that are the way in's own; the rest are its ground's.
+const FIELDS := [
+	"id", "into", "pos", "width", "out", "along", "room", "depth", "capacity", "corners", "pie",
+	"lookouts",
+]
 
 ## What each read below hands out.
 var _id := ""
@@ -29,7 +34,7 @@ var _ground: StackGround
 
 
 ## The geometry the record `fields` say, keyed by the reads below and by `StackGround`'s, in copies
-## of its own: a key it does not give reads as its default.
+## of its own: a key it does not give reads as its default, one that is no read's is an error.
 func _init(fields := {}) -> void:
 	_id = fields.get("id", _id)
 	_into = fields.get("into", _into)
@@ -43,7 +48,10 @@ func _init(fields := {}) -> void:
 	_corners = StackGround.frozen_copy(fields.get("corners", []))
 	_pie = StackGround.frozen_copy(fields.get("pie", {}))
 	_lookouts = StackGround.frozen_copy(fields.get("lookouts", []))
-	_ground = StackGround.new(fields)
+	var rest := fields.duplicate()
+	for key: String in FIELDS:
+		rest.erase(key)
+	_ground = StackGround.new(rest)  # Which knows the rest, or says it does not.
 
 
 ## The side (1 / -1 along `wall`) of the door at `door` that point `p` is on.
