@@ -2,8 +2,8 @@ extends UnitSuite
 ## Native unit suite (source text): which files the doorway code loads. The stack code depends on
 ## the doorway geometry and views, never the other way, so no file of `perception/stack/` is loaded
 ## by a doorway file, directly or through another file; and the walking constants' leaf
-## (`walk_model.gd`) loads neither side. A file loads what it preloads, loads or extends by path,
-## and the script of every `class_name` it names; comments and strings name nothing.
+## (`walk_model.gd`) loads neither side. A file loads what it preloads, loads or extends by path or
+## `uid://`, and the script of every `class_name` it names; comments and strings name nothing.
 
 const PERCEPTION := "res://scenes/ai/perception/"
 const STACK_DIR := PERCEPTION + "stack/"
@@ -13,7 +13,7 @@ const VIEWS := PERCEPTION + "agent_door_views.gd"
 const WALK_MODEL := PERCEPTION + "walk_model.gd"
 ## A string (group 1) or a comment (group 2) of GDScript.
 const TEXT := "(\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*')|(#[^\\n]*)"
-## A load by path: the path in group 1.
+## A load by path or `uid://`: what it names in group 1.
 const LOAD := "(?:\\bpreload\\(|\\bload\\(|\\bextends\\s)\\s*[\"']([^\"']+)[\"']"
 ## A name that may be a global class's.
 const NAME := "\\b[A-Z]\\w*"
@@ -68,11 +68,25 @@ func _loads_of(path: String, classes: Dictionary) -> Array:
 	var out: Array = []
 	for hit in RegEx.create_from_string(LOAD).search_all(code):
 		var named := hit.get_string(1)
-		out.append(named if named.contains("://") else path.get_base_dir().path_join(named))
+		if named.begins_with("uid://"):
+			named = _path_of(named)
+		elif not named.contains("://"):
+			named = path.get_base_dir().path_join(named)
+		if named != "":
+			out.append(named)
 	for hit in RegEx.create_from_string(NAME).search_all(_without(code, true)):
 		if classes.has(hit.get_string()):
 			out.append(classes[hit.get_string()])
 	return out
+
+
+## The path of the file `uid` ("uid://...") names; "", failing the test, when it names none.
+func _path_of(uid: String) -> String:
+	var id := ResourceUID.text_to_id(uid)
+	if not ResourceUID.has_id(id):
+		fail("%s names no file" % uid)
+		return ""
+	return ResourceUID.get_id_path(id)
 
 
 ## `source` without its comments, and without its strings too when `strings`.

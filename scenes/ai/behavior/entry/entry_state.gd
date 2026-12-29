@@ -38,7 +38,7 @@ const ENTRY_PROGRESS := {
 ## approach / stack / pie / bang / cross / corner / clear / cover / rear / done ("" = idle). Only
 ## `Entry.end` makes it done.
 var phase := ""
-## The doorway's id (agent_entry.gd `opening_id`).
+## The doorway's id (`HouseRooms.opening_id`).
 var opening := ""
 ## The key of the room behind it.
 var into := ""
