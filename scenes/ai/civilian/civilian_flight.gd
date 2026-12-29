@@ -39,8 +39,9 @@ var _heard: Array = []
 ## Seconds since anything was heard, and since this flight began.
 var _quiet := 0.0
 var _age := 0.0
-## The walking ground (`civilian_controller.gd` `walk_on`).
-var _ground := {}
+## The walking ground (`civilian_controller.gd` `walk_on`) and the hide spots on it.
+var _ground := CivilianGround.new()
+var _spots := Spots.new()
 var _search: Search
 var _dash := Dash.new()
 ## Running straight away: where it set off, where it last made headway, the seconds since, and
@@ -56,9 +57,10 @@ var _left := Vector2.INF
 var _retry := 0.0
 
 
-## Flee over `ground` (see `civilian_controller.gd` `walk_on`).
-func setup(ground: Dictionary) -> void:
+## Flee over `ground`, hiding at `spots` (see `civilian_controller.gd` `walk_on`).
+func setup(ground: CivilianGround, spots: Spots) -> void:
 	_ground = ground
+	_spots = spots
 
 
 ## A shot or a burst at `point` was heard.
@@ -113,7 +115,7 @@ func move(character: Node2D, delta: float, walk: RefCounted) -> bool:
 ## Let go of the spot and the search (it has died).
 func drop(character: Node) -> void:
 	state = State.CALM
-	Spots.release(_ground, character.get_instance_id())
+	_spots.release(character.get_instance_id())
 	if _search != null:
 		_search.cancel()
 		_search = null
@@ -226,7 +228,7 @@ func _flee(character: Node2D, from: Vector2) -> void:
 	_age = 0.0
 	_settled = false
 	state = State.SEARCHING
-	_search = Search.new(character, _ground, from)
+	_search = Search.new(character, _ground, _spots, from)
 	Search.begin(_search)
 
 
@@ -244,7 +246,7 @@ func _await_search(character: Node2D) -> void:
 	# A way routed afresh keeps the rule the one chosen did.
 	var began := character.global_position
 	var fled := source
-	var house: Rect2 = _ground.get("house", Rect2())
+	var house := _ground.house
 	_dash.start(
 		character,
 		found["route"],
@@ -268,7 +270,7 @@ func _run(character: Node2D, delta: float) -> void:
 		_arrive(character)
 	elif _dash.failed:
 		if _sees(character, source):
-			Spots.release(_ground, character.get_instance_id())
+			_spots.release(character.get_instance_id())
 			_go_straight(character)
 		else:
 			_arrive(character)
@@ -302,8 +304,8 @@ func _run_straight(character: Node2D, delta: float) -> void:
 ## Whether the step `way` from `here` goes into the house or off the district.
 func _barred(here: Vector2, way: Vector2) -> bool:
 	var ahead := here + way * AHEAD
-	var house: Rect2 = _ground.get("house", Rect2())
-	var bounds: Rect2 = _ground.get("bounds", Rect2())
+	var house := _ground.house
+	var bounds := _ground.bounds
 	return ((house.has_point(ahead) and not house.has_point(here))
 			or (bounds.has_area() and bounds.has_point(here) and not bounds.has_point(ahead)))
 
@@ -334,7 +336,7 @@ func _set_off(character: Node2D, delta: float, walk: RefCounted) -> bool:
 			return false
 	if not character.posture.set_stance(&"stand"):
 		return false
-	Spots.release(_ground, character.get_instance_id())
+	_spots.release(character.get_instance_id())
 	if not indoors:
 		state = State.CALM
 		return true
@@ -360,7 +362,7 @@ func _leave(character: Node2D, delta: float, walk: RefCounted) -> void:
 		return
 	if walk.is_indoors(character.global_position):
 		_retry = RETRY
-		Spots.take(_ground, character.get_instance_id(), character.global_position)
+		_spots.take(character.get_instance_id(), character.global_position)
 		state = State.HIDING
 	else:
 		state = State.CALM

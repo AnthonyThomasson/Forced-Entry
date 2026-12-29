@@ -44,20 +44,20 @@ func run(t: TestContext) -> void:
 
 ## A ring whose side along the road is sealed over `stretches`: each from past the block side of
 ## the sidewalk to a little past what a civilian strays to.
-func _ground(at: Transform2D, stretches: Array) -> Dictionary:
+func _ground(at: Transform2D, stretches: Array) -> CivilianGround:
 	var ground := Ground.of(
 		at,
 		[Vector2(-HALF, 0), Vector2(HALF, 0), Vector2(HALF, -DEEP), Vector2(-HALF, -DEEP)],
 		[0, 0, 0, 0],
 		[[0, 1], [1, 2], [2, 3], [3, 0]],
 	)
-	ground["solids"] = stretches.map(
+	ground.solids.assign(stretches.map(
 		func(x: Vector2) -> Rect2: return at * Rect2(x.x, -60, x.y - x.x, 105),
-	)
+	))
 	return ground
 
 
-## What `MatchBuilder` places no one by.
+## What `MatchCivilians` places no one by.
 func _where_it_is_shut_in(t: TestContext, at: Transform2D) -> void:
 	var ground := _ground(at, [NEAR, FAR])
 	t.check(Controller.shut_in(ground, at.origin), "shut in between the seals")

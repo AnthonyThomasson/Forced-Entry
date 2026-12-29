@@ -2,7 +2,7 @@
 name: m-audit-everything
 description: Use only when the user runs `/m-audit-everything` to audit the whole codebase for rot.
 disable-model-invocation: true
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: xhigh
 ---
 

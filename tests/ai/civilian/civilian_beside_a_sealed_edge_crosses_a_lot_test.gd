@@ -3,6 +3,7 @@ extends GameTest
 ## edge is off by a parking lot's rim does not stand for ever: where the edges the lots leave it
 ## are all shut it widens to the nearest edge, lot or no, and walks it.
 
+const Ground := preload("res://tests/_ai/civilian_ground_probe.gd")
 ## The ring's corner is at the origin: the top edge runs along +x, the left one along +y.
 const SIDE := 400.0
 ## It stands 30 px off the top edge and 40 off the left one, both within what it strays to.
@@ -32,14 +33,10 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var nodes := PackedVector2Array(
-		[Vector2.ZERO, Vector2(SIDE, 0), Vector2(SIDE, SIDE), Vector2(0, SIDE)],
-	)
-	var ground := {
-		"nodes": nodes, "neighbours": [[1, 3], [0, 2], [1, 3], [2, 0]],
-		"blocks": PackedInt32Array([0, 0, 0, 0]), "buildings": [], "lots": LOTS,
-		"solids": SEALS,
-	}
+	var nodes := [Vector2.ZERO, Vector2(SIDE, 0), Vector2(SIDE, SIDE), Vector2(0, SIDE)]
+	var ground := Ground.graph(nodes, [[1, 3], [0, 2], [1, 3], [2, 0]], [0, 0, 0, 0])
+	ground.lots.assign(LOTS)
+	ground.solids.assign(SEALS)
 	var civ: Node2D = t.actor(&"civ")
 	t.controller(&"civ", &"walk_on").walk_on(ground, 1)
 	civ.global_position = AT

@@ -39,14 +39,14 @@ func run(t: TestContext) -> void:
 		[[0, 1], [1, 2]],
 	)
 	# Room for one body only, right of the line.
-	ground["solids"] = [at * Rect2(-140, -60, 280, 62), at * Rect2(-140, 32, 280, 40)]
+	ground.solids.assign([at * Rect2(-140, -60, 280, 62), at * Rect2(-140, 32, 280, 40)])
 	StaticLedger.override(CivilianTuning, &"pause_chance", 1.0)
 	StaticLedger.override(CivilianTuning, &"pause_min", PAUSE)
 	StaticLedger.override(CivilianTuning, &"pause_max", PAUSE)
 	await _queue(t, at, ground)
 
 
-func _queue(t: TestContext, at: Transform2D, ground: Dictionary) -> void:
+func _queue(t: TestContext, at: Transform2D, ground: CivilianGround) -> void:
 	var ahead := Ground.put(t, &"ahead", ground, at * Vector2(-10, 17), 3)
 	t.controller(&"ahead", &"head_for").head_for(0, 1)
 	var behind := Ground.put(t, &"behind", ground, at * Vector2(-100, 17), 4)

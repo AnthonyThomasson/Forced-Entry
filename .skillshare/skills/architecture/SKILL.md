@@ -30,13 +30,13 @@ A folded sub-domain is a side file `<skill>/<name>.md`.
 | AI | `ai/` | `domain-ai` (`perception.md`, `snapshot.md`, `decision.md`, `behavior.md`, `combat.md`, `coverage.md`, `watch.md`, `entry.md`, `debug.md`, `team.md`) | NPC brains: one controller per NPC, five sub-domains, `ai/team/` (stack, squads); civilians' (`ai/civilian/`). |
 | Vehicles | `vehicle/` | `domain-vehicle` | Cars and vans (sandbox only): driving, doors, seats, getting in and out, collisions, dents. |
 | Testing | `testing/` | `domain-testing` | Game tests: a second composition root that builds a declared world and asserts on it; the test browser and runner; gdUnit4 suites. Cases live in `tests/<domain>/`, sandboxes in `sandboxes/`. |
-| Main | `main.gd`, `match_builder.gd`, `match_spawner.gd` | `domain-main` | The composition root, no domain: it builds a match. |
+| Main | `main.gd`, `match_*.gd` | `domain-main` | The composition root, no domain: it builds a match. |
 
 **Composition root.** `scenes/main.gd` (`main.tscn`) and the Testing runner (13) are the only code that knows every domain. A match is built by `MatchBuilder` (`scenes/match_builder.gd`, 23): a match spec in (`Main.start_match(spec)`), a typed `MatchHandle` out. Main's flow and the endless run: `domain-main`. Autoloads: `dependency-notes.md`.
 
 ## The cross-domain interfaces
 
-Everything not listed here is private to its domain. A signature lives only in its `interfaces/` file; a domain skill names them by number.
+Everything not listed here is private to its domain. A signature lives only in its `interfaces/` file; domain skills cite numbers.
 
 1. **Main → World Generation** (through `MatchBuilder`). Read to generate a house or district, or use the catalogue and street: `interfaces/01-main-to-world-generation.md`
 2. **World Generation → Objects.** Read to spawn a piece, wall, floor, wear or decal, or to pre-warm Objects' art: `interfaces/02-world-generation-to-objects.md`
@@ -85,7 +85,7 @@ objects ──▶ physics, art, audio (SoundSurface.register), vehicle (VehicleM
 character ──▶ items, interaction, vehicle (CharacterVehicleUse), physics, art   (and a house door, duck-typed: 24, and `DoorConfig.step_degrees`)
 items ──▶ projectile, art    projectile ──▶ physics, art    vehicle ──▶ physics, art    physics ──▶ art (12)
 strikers (projectile, `Explosion`, vehicle, melee) ──▶ general (`Hittable.of`: 3, 11)
-ai ──▶ navigation, items (slot ids, CharacterKit, GrenadeConfig, GrenadeArc), projectile (CoverRule, Explosion), character (its typed components)   (a house door, duck-typed: 24)
+ai ──▶ navigation, items (slot ids, CharacterKit, GrenadeConfig, GrenadeArc), projectile (CoverRule, Explosion), character (typed components), worldgen (CivilianGround) (a house door, duck-typed: 24)
 ui ──▶ items   (plain dicts in, signals out; never calls Main)
 art ──▶ general (RenderConfig, CameraRig, TwinSpace, PlanSpace, ViewLayers, FadedTwins, SeenArea)   lighting ──▶ art (ToonLight, MeshNodes: 20)   vision ──▶ art (ToonMask: 25)
 every domain ──▶ general

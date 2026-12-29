@@ -77,4 +77,4 @@ Behaviour specs the tests assert: `docs/flanking-behavior.md`, `docs/cover-and-s
 
 ## Interfaces used (signatures in `architecture`)
 
-3 (`Explosion.shields` / `first_stop`: the blast's cover rule), 6 (`ItemRegistry` slot ids, `Character.inventory.throw_stats()`, `weapon.aim_target()`), 7 (Character ↔ Controller: the observer reads, overlay exports, group `npc_controllers`), 9 (AI → Navigation), 10 (EventBus), 11 (`PhysicsLayers`, `GameClock`), 13 (`DecisionStub` / `DecisionServerLauncher` for tests), 15 (`GameLog`), 17 (`PlayerStack`), 21 (`Squad`), 22 (`DecisionServerLauncher`: Main's Von-server wait).
+1 (`CivilianGround`), 3 (`Explosion.shields` / `first_stop`: the blast's cover rule), 6 (`ItemRegistry` slot ids, `Character.inventory.throw_stats()`, `weapon.aim_target()`), 7 (Character ↔ Controller: the observer reads, overlay exports, group `npc_controllers`), 9 (Navigation), 10 (EventBus), 11 (`PhysicsLayers`, `GameClock`), 13 (`DecisionStub` / `DecisionServerLauncher` for tests), 15 (`GameLog`), 17 (`PlayerStack`), 21 (`Squad`), 22 (`DecisionServerLauncher`: Main's Von-server wait).
