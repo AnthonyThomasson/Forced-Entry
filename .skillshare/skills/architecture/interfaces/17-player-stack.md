@@ -1,6 +1,7 @@
 17. **Main / Testing (through `MatchBuilder`) → AI team: the human's place in a stack** (`scenes/ai/team/player_stack.gd`; a human invader is one
     of the stack; implementation in `domain-ai` (`team.md`))
-    - `PlayerStack.attach(character, rooms, openings) -> Node` adds a `PlayerStack` child to the human and returns it. Its one caller is
+    - `PlayerStack.attach(character, doorways) -> Node` adds a `PlayerStack` child to the human, holding the house's
+      `Doorways` (23), and returns it. Its one caller is
       `Squads.build` (`squads-build.md`): for a match's human (`populate`) and a test world's human leader (`TestSetup.squads`'
       `human`) alike.
     - `PlayerStack.view() -> Dictionary`: `{}` with no reservation, else `{ opening, door, slots: [{ n, point, mine, held }], mine, step }`

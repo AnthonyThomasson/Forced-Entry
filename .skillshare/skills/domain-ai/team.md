@@ -4,7 +4,7 @@
 
 Files: `squads.gd` (`Squads`, the build), `squad_sides.gd` (`SquadSides`, what each side does), `squad_human.gd`, `player_stack.gd` (+ `player_stack_reservation.gd` leaf, `player_stack_step_up.gd` part), `squad.gd` (+ `squad_stacks.gd`, `squad_ambush.gd`, `squad_follow.gd`, `squad_roster.gd`, `attack_door.gd`), the static holders `squad_follow_config.gd` (`SquadFollowConfig`) and `squad_ambush_config.gd` (`SquadAmbushConfig`). The squad is `team-squad.md`.
 
-All of it reuses perception's stack module (`StackClaim`, `ClaimLedger`, `DoorStack`, `StackLayout`, `StackMember`; stale-claim rule in `perception-stack.md`) and four more perception parts, preloaded: `AgentEntry` (lays the doorway geometry, with no NPC), `DoorwayGeometry` (what it lays), `AgentVision.wall_hit` and `HouseRooms`. The squad's typed order, `SquadOrder` and its codec (`squad_order.gd`, `squad_order_codec.gd`, interface 21), lives in `perception/` beside them, so the squad's dependency on perception keeps its direction; only the squad issues one.
+All of it reuses perception's stack module (`StackClaim`, `ClaimLedger`, `DoorStack`, `StackLayout`, `StackMember`; stale-claim rule in `perception-stack.md`) and four more perception parts, preloaded: `Doorways` (the house's, shared with the NPCs: `Squad.setup` and `PlayerStack.attach` are handed it), `DoorwayGeometry` (what it lays), `AgentVision.wall_hit` and `HouseRooms`. The squad's typed order, `SquadOrder` and its codec (`squad_order.gd`, `squad_order_codec.gd`, interface 21), lives in `perception/` beside them, so the squad's dependency on perception keeps its direction; only the squad issues one.
 
 ## PlayerStack (E16, LD17, LD24)
 
@@ -21,7 +21,7 @@ A child of the human's character, attached by `Squads.build`. It never moves the
 
 ## Interfaces
 
-1 (the house's `rooms` and `openings`), 7 (what a squad reads of a character: `wardrobe.rank`, `health.is_dead`, `health.died`, the leader's `global_position` and `facing`), 9 (map queries by the follow spots and stack slots), 10 (EventBus: `&"callout"` claims, aborts and order steps in; `&"order"` and `&"leader"` out), 11 (`GameClock`), 17 (`PlayerStack`, `StackMarkers`), 21 (`Squad`, command menu, order markers, leader overlay).
+1 (the house's rooms and openings, read off its `Doorways`), 7 (what a squad reads of a character: `wardrobe.rank`, `health.is_dead`, `health.died`, the leader's `global_position` and `facing`), 9 (map queries by the follow spots and stack slots), 10 (EventBus: `&"callout"` claims, aborts and order steps in; `&"order"` and `&"leader"` out), 11 (`GameClock`), 17 (`PlayerStack`, `StackMarkers`), 21 (`Squad`, command menu, order markers, leader overlay).
 
 ## Tests
 

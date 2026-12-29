@@ -22,7 +22,7 @@ Each tick the orchestrator (`goal_controller.gd`, `orchestrator.md`) folds queue
 | Debug | `debug/` | Draw-only overlays. |
 | Team | `team/` | Not a sub-domain: the human's `PlayerStack` (interface 17) and each side's `Squad` (interface 21). |
 
-The **stack seam** is `perception/stack/` (`StackClaim`, `ClaimLedger`, `DoorStack`, `StackLayout`, `StackMember`): a doorway's stack as the radio describes it. Behaviour reads `AgentPerception.entry.stack(opening, into := "")` and preloads the files; the team preloads them, `AgentEntry`, `DoorwayGeometry`, `AgentVision.wall_hit` and `HouseRooms`. `perception-stack.md`.
+The **stack seam** is `perception/stack/` (`StackClaim`, `ClaimLedger`, `DoorStack`, `StackLayout`, `StackMember`): a doorway's stack as the radio describes it. Behaviour reads `AgentPerception.entry.stack(opening, into := "")` and preloads the files; the team preloads them, `Doorways`, `DoorwayGeometry`, `AgentVision.wall_hit` and `HouseRooms`. `perception-stack.md`.
 
 ## Side files: read the one that matches the task
 
@@ -65,7 +65,7 @@ ORDER (auto-picked) → COMBAT (engage, flank, grenade, advance, melee, reload, 
 
 ## The two presets
 
-`NpcScenes`, placed by `MatchBuilder.populate` (`run.defender_count` / `run.invader_count`, default 1 each). Each gets its site before the tree (`enter_site`: rooms, openings, an invader's front entrance), a test world's NPCs too.
+`NpcScenes`, placed by `MatchBuilder.populate` (`run.defender_count` / `run.invader_count`, default 1 each). Each gets its site before the tree (`enter_site`: the house's `Doorways`, an invader's front entrance), a test world's NPCs too.
 - **Defender** — `npc_defender.tscn` (faction `household`): `tuning.hostility.on_trespass` + `on_attack`, `tuning.decision.defend_territory` (combat options stay inside the house), familiar with the house. Dropped at a clear spot in a random room.
 - **Invader** — `npc_invader.tscn`, an inherited scene overriding only data (faction `invader`): `on_sight`, not territorial, unfamiliar with the house (learns rooms by sight, is offered unexplored areas by direction), `tuning.entry.enabled` on (`docs/tactical-entry.md`). The match's invader team spawns in one group away from and to the side of the front door, on a side drawn from the house seed (`match_spawner.gd` `spawn_invader_team`, LD27), and follows its leader as a squad. A quiet stack that carries a stun listens at the stack before the pie (`tuning.entry.listen_time`, E17).
 

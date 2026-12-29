@@ -10,7 +10,7 @@
       bool }` by `OverlayRegistry` flag; a flag not named starts off). Side loadouts: `INVADER_LOADOUT` (a stun, a frag, helmet, shirt, plate
       carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Faction ids: `Factions` (11). The NPC and civilian scenes: AI's `NpcScenes` (7).
     - **The handle**, a typed `MatchHandle` (read by field, never by string key), 15 fields: `world`; `house` (where the match is
-      fought) with its `rooms` and `openings`; `district` (null for a lone house); `site_rooms` (the site's every room); `nav` (9);
+      fought) with its `rooms` and `doorways`; `district` (null for a lone house); `site_rooms` (the site's every room); `nav` (9);
       `twins` (29); `combatants` (spawn order, the human last); `civilians` (never in `combatants`, armed or squads); `squads` (faction
       -> `Squad`); `player_stack` (17, or null); `leader_overlay`; `view` (the human's `PlayerView`, 25: null with no human or with
       `VisionConfig.enabled` off); `human` (null with none). Also `squad_of(faction)`, `site()`. It holds no overlay scope.
@@ -21,7 +21,7 @@
       - `stage(match_spec, world) -> MatchHandle` (coroutine) is the world stage: `world` is registered with `WorldRng` (11), the spec's
         `house` moved under it, or a district generated from its `seed`, `plan` and `entrance` (1), and the twin space (29) built. Then its
         nav: one `NavWorld.add` (9) over the district root (or house) with every tower's rooms, the house's as `focus` and
-        `WorldGen.district_bounds` (a house: none), the holes overlay set by the spec's `overlays`, and one `NavWorld.start(wait_nav)`. It lights nothing (20). Makes the handle, its world fields (`world` to `twins`
+        `WorldGen.district_bounds` (a house: none), the holes overlay set by the spec's `overlays`, and one `NavWorld.start(wait_nav)`; then the house's one `Doorways` (AI), which the match shares. It lights nothing (20). Makes the handle, its world fields (`world` to `twins`
         above) set; null if `world` is freed in the wait.
       - `populate(handle, match_spec) -> MatchHandle` fills and returns the staged handle (null for a match torn down): defenders and
         the invader team placed through `match_spawner.gd` from one RNG seeded with `seed` (or at the sides' `at`); the human joined to
@@ -29,8 +29,8 @@
         (`MatchCivilians.populate`); the combatants armed, styled and ranked (`arm`); `squads_over`; every overlay but the holes (the
         stage's) started through `set_overlay` (scope `all`) by the spec's `overlays`; the human watched (`PlayerView.watch`, 25).
     - **Entering, once:** `enter(handle, character, at)` places `character` at world point `at`, hands its controller the site
-      (`enter_site`, 7), then adds it under `handle.world`, in that order. The site is a `SiteInfo` of the handle's `rooms` and
-      `openings` and the front entrance; which side heads for it is the AI's.
+      (`enter_site`, 7), then adds it under `handle.world`, in that order. The site is a `SiteInfo` of the handle's
+      `doorways` and the front entrance; which side heads for it is the AI's.
     - **Civilians, once:** `MatchCivilians.populate(handle, count, match_seed, placed := [], clearance := 20.0) -> Array` stands `count`
       new ones outside (negative: the default; none where `CivilianController.shut_in(ground, at)` says), records them in
       `handle.civilians`, dresses them, and hands them and the `placed` ones `walk_on(ground, seed, spots: CivilianHideSpots)` (`domain-ai`

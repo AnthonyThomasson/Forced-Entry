@@ -3,7 +3,7 @@
     - **World:** WorldGen (1), or an arena / hand-laid layout from `BuildingWalls` and the object and door factories (2), staged by the
       match builder (23): `MatchBuilder.stage` bakes the world's nav and waits until it is `settled` (9), before any actor enters. Each enters by `MatchBuilder.enter` (given the site first).
       `t.world.match_handle` is the staged `MatchHandle` (23), and the world's `house`, `district`, `rooms`,
-      `openings`, `squads` and `player_stack` are read-only getters over it. `TestSetup.declared_match` runs `MatchBuilder.populate`
+      `openings` (off its `doorways`), `squads` and `player_stack` are read-only getters over it. `TestSetup.declared_match` runs `MatchBuilder.populate`
       over it; `TestSetup.squads` runs `MatchBuilder.squads_over` (read `t.world.squad(faction)`, `t.world.player_stack`). Civilian
       actors: `MatchCivilians.populate` (23).
     - **Nav:** `t.world.match_handle.nav` (9): `rebake_now`, `settled`, `region`, the `updater` (its `timer`) and the `overlay`'s holes. Never find
