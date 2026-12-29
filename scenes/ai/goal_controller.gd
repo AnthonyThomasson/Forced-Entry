@@ -73,8 +73,8 @@ var entry_point: Vector2 = Vector2.ZERO
 ## The house's doorways (`{ pos, width, front, exit, rooms }`) from its site (`enter_site`), for
 ## tactical entry.
 var openings: Array = []
-## The NPC's side's squad (`ai/team/squad.gd`, `docs/leadership.md` LD3), handed in by its
-## composer (`MatchBuilder.bind_squad`): who leads it and who is in it. The orders themselves come
+## The NPC's side's squad (`ai/team/squad.gd`, `docs/leadership.md` LD3), which it joins (`join`):
+## who leads it and who is in it. The orders themselves come
 ## off the bus (`&"order"`), so an NPC with none still takes the ones that name it.
 var squad: Node = null
 ## The tactical point an observer asked to highlight on the tactics overlay (the spectator
@@ -210,6 +210,11 @@ func enter_site(site: SiteInfo) -> void:
 	var faction: Variant = body.get("faction") if body != null else null
 	if site.entrance != Vector2.ZERO and SquadSides.heads_for_entrance(faction):
 		entry_point = site.entrance
+
+
+## Join its side's squad (`ai/team/squad.gd`, `docs/leadership.md` LD3; `Squads.build`).
+func join(side_squad: Node) -> void:
+	squad = side_squad
 
 
 ## Read-only: the goal as Von reads it, with `{gun}` filled in with the NPC's gun (before it has
