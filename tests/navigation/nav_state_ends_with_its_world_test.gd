@@ -24,8 +24,9 @@ func describe() -> Dictionary:
 	return {
 		"name": "A world's nav state ends with its world, in one teardown",
 		"description": "No static dictionary keyed by a nav map but the owner index; freeing the "
-			+ "NavWorld frees the steering, ring and avoid maps, forgets the memos, tells "
-			+ "on_map_gone once and leaves the index; a second teardown does nothing; the idle "
+			+ "NavWorld frees the steering, ring and avoid maps, forgets the memos and leaves "
+			+ "the index; the planning region's exit does the same at once, and the NavWorld's "
+			+ "after it frees nothing twice; the idle "
 			+ "sweep's avoid map leaves the index; the older of two navs on a map leaving first "
 			+ "keeps the newer answering.",
 		"tags": ["navigation", "district", "avoid"],
@@ -56,8 +57,6 @@ func run(t: TestContext) -> void:
 	var avoid := NavBuilder.avoid_map(nav.region, "ends", [NavBuilder.body_hole(from, HOLE)])
 	NavBuilder.snap(map, from)
 	NavBuilder.route(map, from, to)
-	var calls := { "gone": 0 }
-	NavBuilder.on_map_gone(map, func() -> void: calls["gone"] += 1)
 	var owned := { "steering": state.steering, "ring": state.ring, "avoid": avoid }
 	for kind: String in owned:
 		var made: RID = owned[kind]
@@ -68,7 +67,7 @@ func run(t: TestContext) -> void:
 
 	nav.queue_free()
 	await t.frames(2)
-	await _check_ended(t, state, owned, map, calls["gone"])
+	await _check_ended(t, state, owned, map)
 	await _check_region_first(t)
 	await _check_older_first(t)
 
@@ -105,15 +104,8 @@ func _check_idle_sweep(t: TestContext, nav: NavWorld, at: Vector2) -> void:
 	t.check(NavState.of(NavWorld.map_of(t.world.house)) == state, "and so does the world")
 
 
-## The state of the freed nav keeps and tells nothing, a second teardown too.
-func _check_ended(
-	t: TestContext,
-	state: NavState,
-	owned: Dictionary,
-	map: RID,
-	told: int,
-) -> void:
-	t.expect_eq(told, 1, "the world's end is told once")
+## The state of the freed nav keeps nothing.
+func _check_ended(t: TestContext, state: NavState, owned: Dictionary, map: RID) -> void:
 	for kind: String in owned:
 		var made: RID = owned[kind]
 		t.check(
@@ -128,7 +120,8 @@ func _check_ended(
 	t.check(state.avoid.is_empty(), "and no avoid entry is left")
 
 
-## Freeing the planning region ends the state; the NavWorld leaving later does nothing more.
+## Freeing the planning region ends the state at once; the NavWorld leaving later ends nothing a
+## second time (freeing a map again is an engine error, which fails the test).
 func _check_region_first(t: TestContext) -> void:
 	var viewport := SubViewport.new()
 	viewport.world_2d = World2D.new()
@@ -141,18 +134,20 @@ func _check_region_first(t: TestContext) -> void:
 	var house := WorldGen.generate(5, "", Vector2.ZERO, world)
 	var nav := NavWorld.add(world, { "root": house, "rooms": WorldGen.get_rooms(house) })
 	var map := NavWorld.map_of(world)
-	var steering := nav.state.steering
-	var calls := { "gone": 0 }
-	NavBuilder.on_map_gone(map, func() -> void: calls["gone"] += 1)
+	var state := nav.state
+	var steering := state.steering
+	if not t.require(steering.is_valid(), "premise: the nav has a steering map"):
+		viewport.queue_free()
+		return
 	nav.region.free()
-	t.expect_eq(calls["gone"], 1, "the region's exit tells the world's end")
+	t.check(not state.steering.is_valid(), "the region's exit ends the world's state at once")
 	t.check(
 		await t.until(func() -> bool: return not NavigationServer3D.get_maps().has(steering), WAIT),
 		"and frees the steering map",
 	)
 	t.check(NavState.of(steering) == null and NavState.of(map) == null, "and leaves the index")
 	nav.free()
-	t.expect_eq(calls["gone"], 1, "the NavWorld leaving after it tells nothing more")
+	t.check(NavState.of(steering) == null, "the NavWorld leaving after it brings nothing back")
 	viewport.queue_free()
 
 

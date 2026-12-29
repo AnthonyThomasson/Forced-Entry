@@ -36,8 +36,6 @@ var awaiting := NavReady.new()
 var snaps := NavSnaps.new()
 var routes := NavRoutes.new()
 var _world_id := 0
-## The callables `on_gone` holds, told once at the teardown.
-var _gone: Array[Callable] = []
 var _torn_down := false
 
 
@@ -135,17 +133,8 @@ func release_avoid(key: String, map: RID) -> void:
 	_free(map)
 
 
-## Call `callable` once, when the world is torn down. False when it already is.
-func on_gone(callable: Callable) -> bool:
-	if _torn_down:
-		return false
-	if not _gone.has(callable):
-		_gone.append(callable)
-	return true
-
-
-## End the world's nav state: free the avoid, ring and steering maps, forget what was learned, leave
-## the index, then tell what `on_gone` holds. Safe to call again.
+## End the world's nav state: free the avoid, ring and steering maps, forget what was learned and
+## leave the index. Safe to call again.
 func teardown() -> void:
 	if _torn_down:
 		return
@@ -163,11 +152,6 @@ func teardown() -> void:
 	snaps.clear()
 	routes.clear()
 	_leave(planning)
-	var told := _gone
-	_gone = []
-	for callable in told:
-		if callable.is_valid():
-			callable.call()
 
 
 ## Leave the index and free `map`.

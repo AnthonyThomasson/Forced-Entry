@@ -1,6 +1,6 @@
 # Navigation: a world's nav state and its one teardown
 
-Side file of `domain-navigation` (`SKILL.md`). Interface 9. Tests: `nav_state_ends_with_its_world`, `released_maps_forget_caches`, `on_map_gone_fires_once`.
+Side file of `domain-navigation` (`SKILL.md`). Interface 9. Tests: `nav_state_ends_with_its_world`, `released_maps_forget_caches`.
 
 Everything a world's maps carry is the `NavWorld`'s, as `NavWorld.state` (a `NavState`, `nav_state.gd`; null with nothing baked):
 
@@ -19,8 +19,7 @@ The only static keyed by a nav map is `NavState._owners`, an index of ids with n
 
 1. frees the avoid, ring and steering maps (`NavMaps.release`, which is `free_rid`): the steering map lives until here, not until its last region leaves;
 2. clears `awaiting`, `snaps` and `routes`, the planning map's memo included;
-3. leaves the index;
-4. calls what `NavBuilder.on_map_gone` registered, once (the same callable given twice fires once; none after the teardown).
+3. leaves the index.
 
 The one release outside it is the avoid idle sweep: `avoid_map` frees an idle region and its exit has `NavState.release_avoid` free that one map, forget its memos and awaiting and leave the index (`district-tiles-and-avoid.md`).
 

@@ -248,14 +248,6 @@ static func body_hole(pos: Vector2, radius: float) -> PackedVector2Array:
 	return ring
 
 
-## Call `callable` once, when `map`'s world is torn down (`NavWorld`'s one teardown: its planning
-## region leaves the tree): where whatever is kept per map is dropped. False, with `callable` never
-## called, when `map` has no planning region. The same callable given twice is called once.
-static func on_map_gone(map: RID, callable: Callable) -> bool:
-	var nav := NavWorld.on(map)
-	return nav != null and nav.state.on_gone(callable)
-
-
 ## The planning region on world map `planning_map` (`NavWorld.on`), or null when none stands
 ## there (or it has left the tree).
 static func _region_on(planning_map: RID) -> NavigationRegion3D:
