@@ -120,7 +120,8 @@ func room_rect(key: String) -> Rect2:
 
 ## The view out of doorway `id` seen from inside room `into` through it, as a polygon in world space
 ## (`entry/entry_view_areas.gd` `view_of`); empty when either is unknown or the map is not baked.
-## Laid once per doorway on a baked map (the walls do not move) and kept, for everyone.
+## Laid once per doorway on a baked map and kept, for everyone: a door leaf stops its rays where it
+## stands at that first ask.
 func door_view(id: String, into: String) -> PackedVector2Array:
 	var key := "%s>%s@%d" % [id, into, int(DoorwayConfig.door_view_depth)]
 	if _views.has(key):

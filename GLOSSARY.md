@@ -539,7 +539,7 @@ _Avoid_: entry geometry, geometry dictionary, layout (where the stack stands is 
 Where a way in's stack stands: the slots against the wall on either side and, past what the wall holds, the open floor
 and the tail, or the cap at a dead end (`docs/tactical-entry.md` E20). A read-only `StackGround`, held by the doorway
 geometry.
-_Avoid_: stack layout (its `layout()`, what the markers draw), slot positions
+_Avoid_: stack layout (`DoorStack.layout()`, what the markers draw), slot positions
 
 ### Squads and orders
 

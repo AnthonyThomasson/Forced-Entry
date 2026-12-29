@@ -637,7 +637,7 @@ the stack toward the door's axis, clear of the slots.
   (`Behavior.fight.into_the_shots`, over `AgentPerception.hearing.shots_from_room`). Any entry into a room the NPC suspects (`AgentPerception.hearing.room_suspicion`,
   the shots' room among them) is a bang one when the stack carries a stun (`Entry.begin`, E17). The NPC's tuning holds `tuning.entry_guard.enabled`, `reach`
   and `rearm` (test switch `ai.entry_guard`). It acts only where entry does, on invaders (`tuning.entry.enabled`).
-- **The views (E18).** `Doorways.door_view(opening, into)` lays out a doorway's view once a house (walls do not move); `AgentDoorViews.avoided(here)` is
+- **The views (E18).** `Doorways.door_view(opening, into)` lays out a doorway's view once a house (a door leaf stops its rays where it stands at that first ask); `AgentDoorViews.avoided(here)` is
   the set of views of the doorways into rooms not clear for passing (`AgentPerception.views._is_pass_clear`, from the `cleared_room`
   memory's age against `tuning.entry_guard.pass_clear_time`), less the room the NPC stands in; `walk_route(from, to, entering)` weighs the plain route
   against the one `NavBuilder.avoid_route` gives (planning bake plus the views as holes, async, cached by the set) with

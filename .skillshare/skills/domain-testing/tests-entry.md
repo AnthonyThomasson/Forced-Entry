@@ -49,7 +49,8 @@ is `ai/entry/entry_team_no_bumping` (real Von, four invaders placed as a match p
 
 `general/match_doorways_shared` (one object, everyone's; a way in, a view, a ranking and a body set worked out once,
 counted with a `CountingVision` set as the doorways' `vision`; all freed with the match) and
-`ai/doorway_dependency_suite` (source text: the dependencies run one way and no doorway file holds a `static` store).
+`ai/doorway_dependency_suite` (source text: the dependencies run one way, and no `static` store is held by the doorway
+files or their readers: rooms, walking leaf, views, snapshot, team).
 A test that builds its own `Doorways` shares nothing with the match's.
 
 ## A match built as Main builds one

@@ -4,8 +4,10 @@ extends UnitSuite
 ## by a doorway file, directly or through another file; and the walking constants' leaf
 ## (`walk_model.gd`) loads neither side. A file loads what it preloads, loads or extends by path or
 ## `uid://`, and the script of every `class_name` it names; comments and strings name nothing.
-## The house's `Doorways` load no NPC's walk (`agent_door_views.gd`, which reads them), and no
-## doorway file keeps a static store: what is laid of a house dies with its `Doorways`.
+## The house's `Doorways` load no NPC's walk (`agent_door_views.gd`, which reads them). Neither the
+## doorway files nor the code that reads them (the house's rooms, the walking leaf, the perception's
+## views, the snapshot, the team) keeps a static store: what is laid of a house dies with its
+## `Doorways`.
 
 const PERCEPTION := "res://scenes/ai/perception/"
 const STACK_DIR := PERCEPTION + "stack/"
@@ -16,6 +18,11 @@ const VIEWS := PERCEPTION + "agent_door_views.gd"
 ## What the geometry is: the typed way in and the ground its stack stands on.
 const TYPES := [PERCEPTION + "doorway_geometry.gd", PERCEPTION + "stack_ground.gd"]
 const WALK_MODEL := PERCEPTION + "walk_model.gd"
+## What reads the doorways, beside the doorway code and the stack: scanned for static stores.
+const READERS := [
+	PERCEPTION + "house_rooms.gd", WALK_MODEL, PERCEPTION + "perception_views.gd",
+]
+const READER_DIRS := [PERCEPTION + "snapshot/", "res://scenes/ai/team/"]
 ## A string (group 1) or a comment (group 2) of GDScript.
 const TEXT := "(\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*')|(#[^\\n]*)"
 ## A load by path or `uid://`: what it names in group 1.
@@ -26,22 +33,27 @@ const NAME := "\\b[A-Z]\\w*"
 const STATIC_VAR := "(?m)^\\s*static var (\\w+).*$"
 ## ... and one that holds a number or a switch, never a store.
 const SCALAR := "static var \\w+\\s*(:\\s*(int|float|bool))?\\s*:?=\\s*(-?[\\d.]+|true|false)\\s*$"
+## The older statics the scan lets stand, "file: name" -> why it keeps nothing laid of a house.
+const ALLOWED := {
+	"snapshot_counts.gd: built": "how often each lazy build has run, a count a perf probe reads",
+}
 
 
 ## The doorway code: the doorways, their tunables, the geometry's types, their parts and the views.
 func _doorway_files() -> Array:
-	var files: Array = [DOORWAYS, CONFIG, VIEWS] + TYPES
-	for file in DirAccess.get_files_at(PARTS_DIR):
-		if file.ends_with(".gd"):
-			files.append(PARTS_DIR + file)
-	return files
+	return [DOORWAYS, CONFIG, VIEWS] + TYPES + _scripts_in(PARTS_DIR)
 
 
 ## The files of the stack code.
 func _stack_files() -> Array:
-	return Array(DirAccess.get_files_at(STACK_DIR)).filter(
+	return _scripts_in(STACK_DIR)
+
+
+## The scripts of folder `dir`.
+func _scripts_in(dir: String) -> Array:
+	return Array(DirAccess.get_files_at(dir)).filter(
 		func(file: String) -> bool: return file.ends_with(".gd")
-	).map(func(file: String) -> String: return STACK_DIR + file)
+	).map(func(file: String) -> String: return dir + file)
 
 
 ## Every file `roots` load, directly or through another, the roots among them: path -> the chain of
@@ -155,13 +167,21 @@ func test_the_doorways_load_no_npc_walk() -> void:
 	).is_empty()
 
 
-## Every `static var` of the doorway code that holds more than a number or a switch, as
-## "file: name".
+## The files that may keep no static store: the doorway code and what reads it.
+func _storeless_files() -> Array:
+	var files: Array = _doorway_files() + READERS
+	for dir: String in READER_DIRS:
+		files += _scripts_in(dir)
+	return files
+
+
+## Every `static var` of those files that holds more than a number or a switch, as "file: name".
 func _static_stores() -> Array:
 	var out: Array = []
-	for file: String in _doorway_files():
-		var code := _without(FileAccess.get_file_as_string(file), false)
-		for hit in RegEx.create_from_string(STATIC_VAR).search_all(code):
+	for file: String in _storeless_files():
+		var source := FileAccess.get_file_as_string(file)
+		assert_str(source).override_failure_message("%s can be read" % file).is_not_empty()
+		for hit in RegEx.create_from_string(STATIC_VAR).search_all(_without(source, false)):
 			if RegEx.create_from_string(SCALAR).search(hit.get_string().strip_edges()) == null:
 				out.append("%s: %s" % [file.get_file(), hit.get_string(1)])
 	return out
@@ -172,8 +192,14 @@ func test_premise_the_scan_reads_the_tunables_statics() -> void:
 	assert_int(RegEx.create_from_string(STATIC_VAR).search_all(code).size()).is_greater(0)
 
 
-func test_the_doorway_code_keeps_no_static_store() -> void:
-	var found := _static_stores()
+func test_premise_the_scan_reaches_the_readers() -> void:
+	# Every allowed static is still there, and found: none is a stale entry.
+	assert_array(_static_stores()).contains(ALLOWED.keys())
+	assert_array(_storeless_files()).contains(["res://scenes/ai/team/squads.gd"] + READERS)
+
+
+func test_no_doorway_code_or_reader_keeps_a_static_store() -> void:
+	var found := _static_stores().filter(func(store: String) -> bool: return not ALLOWED.has(store))
 	assert_array(found).override_failure_message(
-		"static stores in the doorway code: %s" % ", ".join(found)
+		"static stores in the doorway code or its readers: %s" % ", ".join(found)
 	).is_empty()

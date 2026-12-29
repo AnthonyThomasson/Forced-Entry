@@ -21,8 +21,9 @@ a house; `EntryLayouts` is gone).
 
 **Consequences.** A way in, a view and a ranking are paid for once a match, and no state outlives it, so a test world
 starts clean. What one NPC is answered every NPC is: no per-NPC geometry, and a house whose doorways or rooms changed
-would need a new object. The one static left is a count that keeps avoid-map keys apart between two `Doorways` on one
-map.
+would need a new object. A view area is fixed by how the doors stand when the house first asks for it (a door's leaf
+stops a view's rays), where each NPC laid its own at its own first ask. The one static left is a count that keeps
+avoid-map keys apart between two `Doorways` on one map.
 
 **Considered options.**
 

@@ -1,6 +1,7 @@
 extends RefCounted
 ## AI PERCEPTION sub-domain — a doorway's VIEW AREA (`docs/tactical-entry.md` E18): the polygon
-## outside a doorway that someone inside the room sees through it, laid out from the walls alone.
+## outside a doorway that someone inside the room sees through it, laid out from the walls and the
+## door leaves as they stand when it is laid (furniture and characters are looked through).
 ## Read through `Doorways.door_view`, which lays each once and keeps it for everyone; the walk that
 ## keeps out of the views is each NPC's (`agent_door_views.gd`), and the slot rules frame the same
 ## view (`EntrySlots`, `view_ends`). Static, preloaded (no `class_name`).
