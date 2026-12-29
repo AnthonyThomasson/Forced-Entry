@@ -1,7 +1,7 @@
 extends Node
 ## AI domain · TEAM — the human's place in an AI stack (`docs/tactical-entry.md` E16). A child of
-## the human's character (the match builder attaches it with `attach`, as it hands an NPC its
-## `rooms` and `openings`): it listens to the same `&"callout"` radio the NPCs use, and when an
+## the human's character (`Squads.build` attaches it with `attach`, over the `rooms` and `openings`
+## the NPCs are handed): it listens to the same `&"callout"` radio the NPCs use, and when an
 ## allied team is stacking at a doorway near the human it reserves the human the first free slot
 ## there, on the team's side of the door or, when its way there would cross the doorway's view, on
 ## the side the human stands on (a split stack, E19), the way an NPC claims one: a `callout` with

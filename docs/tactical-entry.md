@@ -686,8 +686,8 @@ Interpretations and the game's own rules, where the sources leave a choice:
   entry the guard began there and gave up is not started again for `tuning.entry_guard.rearm` s. Search ranking still goes by
   `visited_room` (stood in it lately); the guard and ENTER go by `cleared_room`.
 
-- **The human (E16).** `PlayerStack` (`scenes/ai/team/player_stack.gd`) is a child of the human's character, attached by the match builder
-  (`Squads.build`). It hears the same callouts the NPCs do, and when an allied claim on a doorway is live and the
+- **The human (E16).** `PlayerStack` (`scenes/ai/team/player_stack.gd`) is a child of the human's character, attached by `Squads.build`.
+  It hears the same callouts the NPCs do, and when an allied claim on a doorway is live and the
   human is within range it radios the human's own claim as a `callout` with the human as speaker, a full claim encoded by
   `StackClaim.encode` (its `claim_frame` and `claim_pos`, `bang` true, no `stuns` or `frags`), repeated every 2 s. It hears through a
   `ClaimLedger` of its own and asks the doorway's `DoorStack` with the human's own claim through the stack's claim chain

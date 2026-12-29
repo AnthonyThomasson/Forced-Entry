@@ -3,8 +3,9 @@ extends UnitSuite
 ## LD29, D29), over characters standing in a world that runs nothing, in a site with no house. One
 ## squad per side with members, the household's then the invaders', each member joined to its
 ## side's; the human leading when it says so and handed its stack radio; each squad keeping claims
-## the time it is told, or as long as its side's first NPC keeps a callout. A claim is posted on the
-## radio, as a member's is, and read back off the squad's ledger.
+## the time it is told, or as long as its side's first NPC keeps a callout; the household's alone
+## ambushing the doorway an attack comes through. A claim or a fight's callout is posted on the
+## radio, as a member's is, and read back off the squad's ledger or the orders it posts.
 
 const PUPPET := preload("res://scenes/character/character_base.tscn")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
@@ -14,6 +15,12 @@ const DOORWAY := "door_0_0"
 const SHORT := 0.5
 const LONG := 30.0
 const PAST_SHORT := 45
+## A house of two rooms and the one doorway between them, for the ambush rule.
+const ROOMS := [
+	{ "key": "hall", "type": "hall", "rect": Rect2(0, 0, 200, 200) },
+	{ "key": "den", "type": "den", "rect": Rect2(200, 0, 200, 200) },
+]
+const OPENINGS := [{ "pos": Vector2(200, 100), "rooms": ["hall", "den"] }]
 
 var _world: Node2D
 
@@ -75,6 +82,17 @@ func _claim(speaker: Node2D) -> void:
 		"position": speaker.global_position,
 	})
 	EventBus.post(&"callout", data)
+
+
+## `speaker` radios that it fights a hostile at `target`, as a member does on a combat decision.
+func _fight(speaker: Node2D, target: Vector2) -> void:
+	EventBus.post(&"callout", {
+		"speaker": speaker,
+		"faction": speaker.get("faction"),
+		"position": speaker.global_position,
+		"path": "combat/engage",
+		"target_pos": target,
+	})
 
 
 ## The doorways `squad` hears a stack forming at.
@@ -203,6 +221,26 @@ func test_a_squad_of_no_npc_keeps_no_claim() -> void:
 	_claim(mate)
 	await _pass_frames(2)
 	assert_array(_stacking(raid)).is_empty()
+
+
+func test_only_the_household_s_squad_ambushes_the_doorway_an_attack_comes_through() -> void:
+	var site := SiteInfo.new()
+	site.rooms = ROOMS
+	site.openings = OPENINGS
+	var guard := _npc(NpcScenes.DEFENDER)
+	var trooper := _npc(NpcScenes.INVADER)
+	guard.position = Vector2(100, 60)
+	trooper.position = Vector2(100, 140)
+	Squads.build(_world, [guard, trooper], site, null)
+	var orders: Array = []
+	var listen := func(topic: StringName, data: Dictionary) -> void:
+		if topic == &"order":
+			orders.append([data["faction"], data["kind"], data["opening"]])
+	EventBus.posted.connect(listen)
+	_fight(guard, Vector2(300, 100))
+	_fight(trooper, Vector2(300, 100))
+	EventBus.posted.disconnect(listen)
+	assert_array(orders).is_equal([[&"household", "ambush", "door_200_100"]])
 
 
 func test_the_side_table() -> void:

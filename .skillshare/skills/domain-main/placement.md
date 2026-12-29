@@ -19,7 +19,7 @@ Side file of `domain-main` (`SKILL.md`).
 
   `_group_spot` walks rings twice `spawn_clearance` apart (`GROUP_RINGS`) for the first spot that is clear, `_outdoors` and,
   beside the front door, outside the doorway's straight strip (`in_strip`); none logs and falls back to the point.
-- **`add_npc` goes through `MatchBuilder.enter`**, which places, binds, then adds. A body added at the world origin and moved
+- **`add_npc` goes through `MatchBuilder.enter`**, which places it, hands it the site, then adds it. A body added at the world origin and moved
   afterwards overlaps whatever stands there for a frame, and physics launches that piece across the map
   (`match_spawn_origin_test`).
 

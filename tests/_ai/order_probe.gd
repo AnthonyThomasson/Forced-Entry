@@ -48,10 +48,11 @@ const BACK_HALF := 45.0
 
 
 ## Build the squad of `faction` over `members` (spawn order, all of that faction) under the world,
-## over the test world's house, as `Squads.build` builds one side: `Squad.setup` over the side's
-## roster, then each NPC's `join`. `leader` is its human leader or null, which gets no `PlayerStack`
-## (its claims are the test's to make). For the squads no setup declares: a test with one squad per
-## side declares them (`s.squads`, read with `t.world.squad`).
+## over the test world's house: `Squad.setup` over the side's roster, then each NPC's `join`. It
+## mirrors one side of `Squads.build` only because a led squad here has no `PlayerStack` (its
+## leader's claims are the test's to make). `leader` is its human leader, one of the side, or null.
+## For the squads no setup declares: a test with one squad per side declares them (`s.squads`,
+## read with `t.world.squad`).
 static func squad(t: TestContext, faction: StringName, members: Array, leader: Node = null) -> Node:
 	var side: Array = members.filter(
 		func(c): return is_instance_valid(c) and c.get("faction") == faction,
@@ -64,7 +65,7 @@ static func squad(t: TestContext, faction: StringName, members: Array, leader: N
 	var roster := SquadRoster.new()
 	roster.faction = faction
 	roster.members = side
-	roster.human = leader
+	roster.human = leader if side.has(leader) else null
 	roster.claim_ttl = 0.0 if brains.is_empty() else float(brains[0].tuning.radio.callout_ttl)
 	roster.ambush_attacks = SquadSides.ambushes_attacks(faction)
 	var built: Node = load(SQUAD_SCRIPT).new()

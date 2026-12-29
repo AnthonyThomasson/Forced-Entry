@@ -67,12 +67,12 @@ Tests: `ai/decision/von_request_across_pause` (real Von: paused mid-request for 
 
 **LD3. Squad.** One squad per side. Its leader is the member of the highest `rank`, the first in spawn order among equals: for the invaders
 that is the unit's lead (rank 2, then its sergeant, rank 1), and a defenders' crew, which carries no rank, is led by its first spawned. A
-squad the human leads is led by the human. The match builder has one built per side after arming the characters (`Squads.build`:
-under `World` in Main's match, under a test world that declares a match or its squads), and hands each NPC its own
+squad the human leads is led by the human. Once the match builder has armed the characters, `Squads.build` builds one per side
+(under `World` in Main's match, under a test world that declares a match or its squads) and joins each NPC to its side's
 (its controller's `join`). Every squad coordinates, with no switch: its members with no order follow the leader (LD19 to LD23), and the
 leader's own claim at a doorway brings them in with it (LD24). An AI leader decides through Von as any NPC does, fights and enters like
 any member and takes whatever slot its stack gives it. The orders given in its name are the squad's own: a join (LD24), the cancels of
-LD25 and LD26 and, for the defenders' squad alone (its roster's `ambush_attacks`, set by the match builder), an `ambush` of the doorway an
+LD25 and LD26 and, for the defenders' squad alone (its roster's `ambush_attacks`, set by `Squads.build`), an `ambush` of the doorway an
 attack comes through, to its free members and itself (LD29), the one kind of the human's an AI leader gives. An NPC with no squad handed
 to its controller is no follower and picks its own goals.
 
@@ -582,7 +582,7 @@ second door it dawdles 10 s, nobody crosses, then it walks away: its withdrawn c
 joiner reaching its slot 2 s after the last ordered member is waited for, though the point stood in its slot 15 s).
 
 **LD18. Rings for every stack of the human's side.** The squad reads the entry claims its members radio through its own `ClaimLedger` (the
-human's `PlayerStack` among them; unlimited range, the side's whole view; each current as long as the NPCs keep a callout they heard, their `callout_ttl` (6 s), which the match builder hands the squad, a dead speaker's
+human's `PlayerStack` among them; unlimited range, the side's whole view; each current as long as the NPCs keep a callout they heard, their `callout_ttl` (6 s), which `Squads.build` hands the squad, a dead speaker's
 dropped) and gives every stack its side is forming, ordered or its own, in
 `view()["stacks"]`: `[{ opening, into, door, slots: [{ n, point, holder, held, there, mine, side, row }] }]`, from the stack's first claim
 while any member is still on its way in (`claim`, `ready`, `bang` or `going_in`). Its slots run from 1 to the last claimed, each laid where
@@ -1001,7 +1001,7 @@ The cases the behaviours above cite as D1 to D38.
 | A walk held short of a body re-plans once the steering map shows the body this far off it, or after | 16 px, 2 s | `Locomotion`'s `crowd.CARVED_GAP`, `CARVE_WAIT` |
 | An unordered joiner is waited for, from when every recipient stands in its slot | 6 s | `tuning.entry.ready_timeout` |
 | The human's slot is withdrawn once its walk back to the doorway is longer than | 450 px (300 x 1.5) | `PlayerStack.reserve_range` x `leave_factor` |
-| The squad's view keeps a member's entry claim for | 6 s | `tuning.radio.callout_ttl` (handed to `Squad.setup` by the match builder) |
+| The squad's view keeps a member's entry claim for | 6 s | `tuning.radio.callout_ttl` (handed to `Squad.setup` by `Squads.build`) |
 | A ring whose holder stands in its slot is filled at | 0.3 alpha | `StackMarkers.ALPHA_THERE_FILL` |
 | The first follower keeps back along the leader's trail, and each next one further | 55 px, 45 px | `SquadFollowConfig.gap`, `step` |
 | The leader takes a trail point each | 15 px | `SquadFollow.TRAIL_STEP` |
