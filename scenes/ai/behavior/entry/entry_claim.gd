@@ -13,6 +13,7 @@ extends RefCounted
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const Locomotion := preload("res://scenes/ai/behavior/locomotion.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
+const WalkModel := preload("res://scenes/ai/perception/walk_model.gd")
 const DoorStack := preload("res://scenes/ai/perception/stack/door_stack.gd")
 const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
@@ -220,7 +221,7 @@ func tail() -> bool:
 
 
 ## How far past its slot, along the wall, this NPC arrives from: `APPROACH_LEAD`, or short of the
-## nearest slot farther along this side that a teammate claims by `Locomotion.PASS_CLEARANCE` (a
+## nearest slot farther along this side that a teammate claims by `WalkModel.PASS_CLEARANCE` (a
 ## body standing there is passed no closer than that).
 func approach_lead(entry: Entry, door_stack: RefCounted) -> float:
 	var door: Vector2 = state.geo["pos"]
@@ -233,7 +234,7 @@ func approach_lead(entry: Entry, door_stack: RefCounted) -> float:
 		var point: Vector2 = m["point"]
 		var beyond := absf((point - door).dot(along)) - target_lat
 		if beyond > 0.0:
-			at_most = minf(at_most, maxf(0.0, beyond - Locomotion.PASS_CLEARANCE))
+			at_most = minf(at_most, maxf(0.0, beyond - WalkModel.PASS_CLEARANCE))
 	return at_most
 
 
@@ -274,7 +275,7 @@ func move_up_now(entry: Entry, delta: float) -> bool:
 			continue
 		var entering := "%s>%s" % [state.opening, state.into]
 		var walk := float(world.perception.views.walk_route(point, entering)["plain_len"])
-		if walk <= 0.0 or walk > d * 1.5 + Locomotion.PASS_CLEARANCE:
+		if walk <= 0.0 or walk > d * 1.5 + WalkModel.PASS_CLEARANCE:
 			continue  # No short way there: a body or a wall between.
 		if _latecomer_crosses(h, point):
 			continue  # It would meet the latecomer mid-swap: the slots stand as claimed.
@@ -299,7 +300,7 @@ func move_up_now(entry: Entry, delta: float) -> bool:
 ## Whether holder `h`, a teammate still on its way to its slot, may meet this member's move-up into
 ## `vacancy` (the point of `h`'s slot) mid-swap: it may be within `MOVE_UP_REACH` + `MOVE_UP_MARGIN`
 ## of the slot the move-up would hand it (this member's own, `spot`), and its straight way from
-## there to that slot passes `vacancy` closer than `Locomotion.PASS_CLEARANCE` (it would walk
+## there to that slot passes `vacancy` closer than `WalkModel.PASS_CLEARANCE` (it would walk
 ## through the step). Where it may be is a worst-case bound: its newest known place, seen
 ## (`Locomotion`'s `crowd.bodies`) or radioed (its claim's `pos`), whichever is newer, brought
 ## nearer by the ground it may have walked since straight at that slot, its age x its walking pace
@@ -327,4 +328,4 @@ func _latecomer_crosses(h: Dictionary, vacancy: Vector2) -> bool:
 	# The nearest it may be by now, on its way in.
 	var at := where.move_toward(spot, minf(age * pace, gap))
 	return (Geometry2D.get_closest_point_to_segment(vacancy, at, spot).distance_to(vacancy)
-			< Locomotion.PASS_CLEARANCE)
+			< WalkModel.PASS_CLEARANCE)

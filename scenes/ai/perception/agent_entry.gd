@@ -21,6 +21,7 @@ extends RefCounted
 ## baked map, and kept. No policy: it never decides which door, which slot or when to go.
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
+const WalkModel := preload("res://scenes/ai/perception/walk_model.gd")
 const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
 const AgentDoorViews := preload("res://scenes/ai/perception/agent_door_views.gd")
 const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
@@ -39,13 +40,6 @@ const SHORT_ROOM_CAPACITY := 2
 ## A body's radius (px): a slot against the wall stands clear of the doorway's opening by it, one on
 ## the open floor off its axis.
 const SLOT_BODY := 14.0
-## The walk's last-leg rule, held here once for the walk and for `slot_reach`'s prediction of it:
-## a route round bodies at rest that ends short of its goal still reaches it by a last leg walked
-## plain, at most `LAST_LEG` long (px; behaviour's locomotion crowd reads it), passing no body
-## closer than `PASS_CLEARANCE` (px; Locomotion's own, which it reads from here) nor than
-## `pass_limit` says.
-const LAST_LEG := 64.0
-const PASS_CLEARANCE := 32.0
 ## The step (px) a side's wall is walked along in.
 const SLOT_STEP := 4.0
 ## How far (px) off a route a body may stand and still shape a way round it (`slot_reach`).
@@ -149,9 +143,10 @@ func watch_doors(room_key: String, exclude_id: String, is_cleared: Callable) -> 
 ## and `NavBuilder.OBSTACLE_MARGIN` round it as the steering map carves a body at rest), by any way
 ## at all: 1 when the route on the planning map with them carved (an avoid route,
 ## `EntryBodyMaps.way_round`, its map kept per set of bodies) ends within
-## `AgentDoorViews.AVOID_REACH` of `to`, or within `LAST_LEG` of it with the plain way on from there
-## that long at most and passing none of `bodies` closer than `PASS_CLEARANCE` (a slot between two
-## taken ones lies inside their carved margins, and a walk goes in by that last leg); 0 when it does
+## `AgentDoorViews.AVOID_REACH` of `to`, or within `WalkModel.LAST_LEG` of it with the plain way on
+## from there that long at most and passing none of `bodies` closer than `WalkModel.pass_limit`
+## allows (a slot between two taken ones lies inside their carved margins, and a walk goes in by
+## that last leg); 0 when it does
 ## not, -1 while that map is still being baked (asking starts the bake). Only the bodies within
 ## `BODY_CORRIDOR` of the plain route are carved first; a way round that leaves that corridor and
 ## passes a body not carved (within its margin and the agent's radius of the route) has it carved
@@ -208,21 +203,16 @@ func _bodies_near(bodies: Array, path: PackedVector2Array, reach: float) -> Arra
 	return out
 
 
-## How close (px) a walk may pass a body it now stands `stands_off` px from: `PASS_CLEARANCE`, or
-## less for a body it already stands closer to than that and walks away from (no bar). The walk's
-## own test (behaviour's locomotion crowd) and `slot_reach`'s last leg both read it.
-static func pass_limit(stands_off: float) -> float:
-	return minf(PASS_CLEARANCE, stands_off - 1.0)
-
-
 ## Whether the last leg of `slot_reach`, walked plain on `map` from a route's `end` to `goal`, is at
-## most `LAST_LEG` long and passes none of `bodies` closer than `pass_limit` allows.
+## most `WalkModel.LAST_LEG` long and passes none of `bodies` closer than `WalkModel.pass_limit`
+## allows.
 func _last_leg_clear(map: RID, end: Vector2, goal: Vector2, bodies: Array) -> bool:
 	var leg := NavBuilder.route(map, end, goal)
-	if end.distance_to(goal) > LAST_LEG or NavBuilder.path_length(leg) > LAST_LEG:
+	var longest := WalkModel.LAST_LEG
+	if end.distance_to(goal) > longest or NavBuilder.path_length(leg) > longest:
 		return false
 	for b: Vector2 in bodies:
-		var limit := pass_limit(end.distance_to(b))
+		var limit := WalkModel.pass_limit(end.distance_to(b))
 		for i in range(1, leg.size()):
 			if (Geometry2D.get_closest_point_to_segment(b, leg[i - 1], leg[i]).distance_to(b)
 					< limit):

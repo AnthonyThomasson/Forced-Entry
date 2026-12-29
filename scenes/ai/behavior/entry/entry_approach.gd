@@ -12,6 +12,7 @@ extends RefCounted
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const Locomotion := preload("res://scenes/ai/behavior/locomotion.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
+const WalkModel := preload("res://scenes/ai/perception/walk_model.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const EntryWorld := preload("res://scenes/ai/behavior/entry/entry_world.gd")
 ## How far (px) out from the wall an entrant crosses in front of a door it must get past.
@@ -128,12 +129,12 @@ func _lead() -> float:
 ## on it. Its plain way passes the body the walk is held by (`Locomotion.seals`) and no way at all
 ## reaches it with that body and each other body standing still in the way at body width
 ## (`_standing_bodies`, `AgentPerception.entry.slot_reach`). A body standing on the slot (within
-## `Locomotion.PASS_CLEARANCE` of it, Locomotion's own read of a body on the goal) is no seal: the
+## `WalkModel.PASS_CLEARANCE` of it, Locomotion's own read of a body on the goal) is no seal: the
 ## walk goes on, and Locomotion ends it at a free spot beside the slot. A way round there is, though
 ## the steering map does not show it yet (a teammate on its way still crossing it), is no seal. Nor
 ## is one not known yet (its map still being baked): the hold's next re-plan asks again.
 func slot_sealed(entry: Entry, spot: Vector2, warming := false) -> bool:
-	if world.loco.crowd.held_at().distance_to(spot) < Locomotion.PASS_CLEARANCE:
+	if world.loco.crowd.held_at().distance_to(spot) < WalkModel.PASS_CLEARANCE:
 		return false
 	if not world.loco.seals(spot):
 		return false
