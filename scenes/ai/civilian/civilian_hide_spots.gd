@@ -1,3 +1,4 @@
+class_name CivilianHideSpots
 extends RefCounted
 ## AI domain: the places of a district a fleeing civilian may try to hide (docs/civilians.md):
 ## points along its sidewalks, on the line and toward the block, and points in the rooms of every

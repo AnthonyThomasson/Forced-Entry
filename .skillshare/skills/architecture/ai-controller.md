@@ -5,8 +5,9 @@ The AI controller's surface, part of interface 7 (`interfaces/07-character-and-c
 **The AI controller** (`ai/goal_controller.gd`, orchestrating `domain-ai`'s sub-domains):
 - Its node in `ai/npc.tscn` authors the group `npc_controllers` (held before it joins the tree). HUDs find it
   as the NPC's child in that group (`hud_probe.gd`; a player's is never one).
-- The other sanctioned one is a civilian's (`ai/civilian/`, `docs/civilians.md`): brainless, outside that group, handed
-  its walk by `walk_on` (23).
+- The other sanctioned one is a civilian's (`CivilianController`, `ai/civilian/`, `docs/civilians.md`): brainless, outside
+  that group, handed its walk and its crowd's `CivilianHideSpots` by `walk_on` (23).
+- `NpcScenes` (`ai/npc_scenes.gd`: `DEFENDER`, `INVADER`, `CIVILIAN`) are the scenes a composer places.
 - Every NPC is one goal-driven agent: `ai/npc_defender.tscn` and `ai/npc_invader.tscn` inherit
   `ai/npc.tscn` (from the controller-less `character/character_base.tscn`) and differ only in scene data: `goal`
   and the tunables of its `tuning` (`NpcTuning`, `ai/tuning/`: the `Tuning` child, a node per topic, `tuning.<topic>.<name>`; a

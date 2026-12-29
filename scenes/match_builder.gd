@@ -22,14 +22,6 @@ const MATCH_SPAWNER := preload("res://scenes/match_spawner.gd")
 ## One side's squad: its leader, succession and the orders its leader gives (`docs/leadership.md`,
 ## interface 21).
 const SQUAD := preload("res://scenes/ai/team/squad.gd")
-const AGENT_HOSTILITY := preload("res://scenes/ai/perception/agent_hostility.gd")
-## Faction tags the two NPC scenes carry (authored on the scenes); a human joining a side takes its
-## tag so that side's NPCs treat them as an ally.
-const DEFENDER_FACTION := &"household"
-const INVADER_FACTION := &"invader"
-## The civilians' faction, authored on their scene: on no side, so no squad, arming or verdict
-## counts them, and no NPC ever takes one as hostile (`AgentHostility`).
-const CIVILIAN_FACTION := AGENT_HOSTILITY.CIVILIAN_FACTION
 ## The spec's `civilians` that stands for as many as the world has:
 ## `MatchCivilians.DISTRICT_CIVILIANS` in a district, none in a lone house (any negative value). A
 ## count the spec names is placed in either.
@@ -249,7 +241,7 @@ static func _place_sides(
 	_place_side(
 		spawner,
 		match_spec["defenders"],
-		MATCH_SPAWNER.DEFENDER_SCENE,
+		NpcScenes.DEFENDER,
 		"Defender",
 		func(count: int) -> void:
 			for i in count:
@@ -258,7 +250,7 @@ static func _place_sides(
 	_place_side(
 		spawner,
 		match_spec["invaders"],
-		MATCH_SPAWNER.INVADER_SCENE,
+		NpcScenes.INVADER,
 		"Invader",
 		func(count: int) -> void:
 			spawner.spawn_invader_team(
@@ -330,7 +322,7 @@ static func _front_entrance(openings: Array) -> Vector2:
 ## Where an NPC of `faction` heads first while outside every room (`bind_npc`'s `entry_point`): an
 ## invader the front entrance among `openings` (`_front_entrance`), a defender nowhere (ZERO).
 static func _entry_point_for(faction: Variant, openings: Array) -> Vector2:
-	return Vector2.ZERO if faction == DEFENDER_FACTION else _front_entrance(openings)
+	return Vector2.ZERO if faction == Factions.HOUSEHOLD else _front_entrance(openings)
 
 
 ## Arm `characters` (the match's combatants, the human included) with their side's loadout from
@@ -346,7 +338,7 @@ static func arm(characters: Array, match_spec: Dictionary) -> void:
 	var styles := style(characters, match_spec)
 	for i in characters.size():
 		var character: Node = characters[i]
-		var defending: bool = character.get("faction") == DEFENDER_FACTION
+		var defending: bool = character.get("faction") == Factions.HOUSEHOLD
 		var side: Dictionary = match_spec["defenders" if defending else "invaders"]
 		var gun := LoadoutConfig.apply(character, side["loadout"], rng, styles[i])
 		if gun != &"":
@@ -367,8 +359,8 @@ static func style(characters: Array, match_spec: Dictionary) -> Array:
 	match_spec = spec(match_spec)
 	var looks := RandomNumberGenerator.new()
 	looks.seed = int(match_spec["seed"]) ^ STYLE_SEED_SALT
-	var units := styles_of(INVADER_FACTION)
-	var crews := styles_of(DEFENDER_FACTION)
+	var units := styles_of(Factions.INVADER)
+	var crews := styles_of(Factions.HOUSEHOLD)
 	var unit: StringName = (units[looks.randi() % units.size()]
 			if not units.is_empty()
 			else CharacterStyleConfig.default_style)
@@ -377,7 +369,7 @@ static func style(characters: Array, match_spec: Dictionary) -> Array:
 	var rank := 1 if lead != null else 2
 	var out: Array = []
 	for character in characters:
-		var defending: bool = character.get("faction") == DEFENDER_FACTION
+		var defending: bool = character.get("faction") == Factions.HOUSEHOLD
 		var drawn := drawn_style(looks, unit, crews, defending)
 		if not defending and lead != null and character == lead:
 			drawn["rank"] = 2
@@ -394,7 +386,7 @@ static func _leading_invader(characters: Array, match_spec: Dictionary) -> Node:
 	if (human != null
 			and human.lead
 			and characters.has(human.node)
-			and human.node.get("faction") == INVADER_FACTION):
+			and human.node.get("faction") == Factions.INVADER):
 		return human.node
 	return null
 
@@ -443,7 +435,7 @@ static func build_squads(world: Node, squads_spec: SquadsSpec, stack: Node = nul
 	var squads := {}
 	var human := squads_spec.human
 	var human_node: Node = _node_of(human)
-	for faction in [DEFENDER_FACTION, INVADER_FACTION]:
+	for faction in [Factions.HOUSEHOLD, Factions.INVADER]:
 		var members: Array = squads_spec.members.filter(
 			func(c): return is_instance_valid(c) and c.get("faction") == faction,
 		)
@@ -460,14 +452,14 @@ static func build_squads(world: Node, squads_spec: SquadsSpec, stack: Node = nul
 				else null)
 		var ttl := squads_spec.claim_ttl
 		roster.claim_ttl = ttl if ttl >= 0.0 else callout_ttl_of(members)
-		roster.ambush_attacks = faction == DEFENDER_FACTION
+		roster.ambush_attacks = faction == Factions.HOUSEHOLD
 		squad.setup(roster, squads_spec.openings, squads_spec.rooms)
 		for member in members:
 			bind_squad(
 				member,
 				squad,
 				stack if stack != null and member == human_node else null,
-				faction == INVADER_FACTION,
+				faction == Factions.INVADER,
 			)
 		squads[faction] = squad
 	return squads
@@ -719,7 +711,7 @@ static func _join(handle: MatchHandle, spawner: RefCounted, rng: RandomNumberGen
 	var human := handle.human
 	var node := human.node
 	var invading := _invading(human)
-	node.set("faction", INVADER_FACTION if invading else DEFENDER_FACTION)
+	node.set("faction", Factions.INVADER if invading else Factions.HOUSEHOLD)
 	if human.at != Vector2.INF:
 		node.global_position = human.at
 	elif not invading and not handle.rooms.is_empty():

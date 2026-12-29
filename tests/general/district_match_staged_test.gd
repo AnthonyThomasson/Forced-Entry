@@ -72,7 +72,7 @@ func _check_defenders(t: TestContext, handle: MatchHandle, rooms: Array, all_roo
 		),
 	)
 	var defenders: Array = handle.combatants.filter(
-		func(c: Node) -> bool: return c.get("faction") == MatchBuilder.DEFENDER_FACTION,
+		func(c: Node) -> bool: return c.get("faction") == Factions.HOUSEHOLD,
 	)
 	t.expect_eq(defenders.size(), DEFENDERS, "every defender is placed")
 	for defender: Node2D in defenders:

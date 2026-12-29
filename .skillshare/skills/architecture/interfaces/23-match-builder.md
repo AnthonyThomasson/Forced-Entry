@@ -8,7 +8,7 @@
       does not name), `human` (`{ node, side, lead, at }`: the human's character, `&"defender"` / `&"invader"`, whether it leads its side's
       squad, an optional start; `{}` none), `civilians` (`CIVILIANS_BY_WORLD`, -1: 100 in a district, else none; a count: that many), `wait_nav` (true), `spawn_clearance` (20), `invader_margin` (80), `front_step` (px out of the front door, along its way out, an invading human with no `at` starts; 0: where it stands; a human defender ignores it. Main: `run.entrance_distance`), `overlays` (`{ show_<x>:
       bool }` by `OverlayRegistry` flag; a flag not named starts off). Side loadouts: `INVADER_LOADOUT` (a stun, a frag, helmet, shirt, plate
-      carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Factions: `DEFENDER_FACTION` (`household`), `INVADER_FACTION` (`invader`), `CIVILIAN_FACTION` (AI's `AgentHostility.CIVILIAN_FACTION`: no side, never hostile).
+      carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Faction ids: `Factions` (11). The NPC and civilian scenes: AI's `NpcScenes` (7).
     - **The handle**, a typed `MatchHandle` (read by field, never by string key), 15 fields: `world`; `house` (where the match is
       fought) with its `rooms` and `openings`; `district` (null for a lone house); `site_rooms` (the site's every room); `nav` (9);
       `twins` (29); `combatants` (spawn order, the human last); `civilians` (never in `combatants`, armed or squads); `squads` (faction
@@ -36,8 +36,8 @@
       `bind_squad(npc, squad, stack := null, own_claims := false)` (21), `bind_player(player, rooms, openings) -> Node` (17)
       and `callout_ttl_of(members) -> float` (21) are the squad's and the human's.
     - **Civilians, once:** `MatchCivilians.populate(handle, count, match_seed, placed := [], clearance := 20.0) -> Array` stands `count`
-      new ones outside (negative: the default; none where the civilian controller's `shut_in(ground, at)` says), records them in
-      `handle.civilians`, dresses them, and hands them and the `placed` ones `walk_on(ground, seed, spots)` (`domain-ai`
+      new ones outside (negative: the default; none where `CivilianController.shut_in(ground, at)` says), records them in
+      `handle.civilians`, dresses them, and hands them and the `placed` ones `walk_on(ground, seed, spots: CivilianHideSpots)` (`domain-ai`
       (`civilian.md`); ground: 1). Returns the new ones (`domain-main` (`placement.md`)).
     - **Arming and squads:**
       - `arm(characters, match_spec)`: each by its faction's side loadout through `LoadoutConfig.apply` (6), the guns drawn from `seed` XOR

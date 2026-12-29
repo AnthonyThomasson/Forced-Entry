@@ -48,7 +48,7 @@ Everything not listed here is private to its domain. A signature lives only in i
 8. **Interaction ↔ Character & Objects.** Read for object interactions: `interfaces/08-interaction.md`
 9. **Main / Testing / AI → Navigation.** Read to bake, query or path the nav map: `interfaces/09-navigation.md`
 10. **Any domain ↔ General (`EventBus`).** Read to post or listen to an event and for every topic's payload: `interfaces/10-eventbus.md`
-11. **General → every domain: shared ids and rules.** Read for `PhysicsLayers`, `GameClock`, `WeightedPick`, `MatchVerdict`, `BodyHeights`, `PlanSpace`, `StaticLedger`: `interfaces/11-general-shared-ids-and-rules.md`
+11. **General → every domain: shared ids and rules.** Read for `Factions`, `PhysicsLayers`, `GameClock`, `WeightedPick`, `MatchVerdict`, `BodyHeights`, `PlanSpace`, `StaticLedger`: `interfaces/11-general-shared-ids-and-rules.md`
 12. **Objects / Character / Items / Vehicles / World Generation → Art.** Read to render pixel art, build 3D meshes or pre-warm district textures: `interfaces/12-art.md`
 13. **Testing → every domain.** Read for what a test world (house, arena or district) may build and call: `interfaces/13-testing.md`
 14. **Main → General settings, UI settings page.** Read for saved settings and key rebinding: `interfaces/14-settings.md`
@@ -95,7 +95,7 @@ every domain ──▶ general
 
 ## Cross-cutting conventions
 
-- **Layered control / animate / draw.** Within an entity the three verbs live in separate files wired by the scene tree. Scene scripts have no `class_name` (a typed component's has); cross-file calls resolve through `$` / `get_parent()`. A draw file sits on its own child `Node2D` (only `CanvasItem`s draw). A parent's `_physics_process` runs first. Exceptions: a primed ambusher runs at `process_physics_priority` 1 (`docs/leadership.md` D37, interface 7), a `Vehicle` at -1 (it moves before the characters it strikes), and the `TwinSpace` at -100 (29); Character's children keep none.
+- **Layered control / animate / draw.** Within an entity the three verbs live in separate files wired by the scene tree. Scene scripts have no `class_name` (a typed component's or a composer-named one has); cross-file calls resolve through `$` / `get_parent()`. A draw file sits on its own child `Node2D` (only `CanvasItem`s draw). A parent's `_physics_process` runs first. Exceptions: a primed ambusher runs at `process_physics_priority` 1 (`docs/leadership.md` D37, interface 7), a `Vehicle` at -1 (it moves before the characters it strikes), and the `TwinSpace` at -100 (29); Character's children keep none.
 - **Runtime shapes.** Collision shapes are built in code in `_ready()`. The editor's "no shape" warning in `character_base.tscn` is expected; keep scene shapes out.
 - **Typed components.** A body too big for one file splits into typed components held as public properties (`character.movement`, `character.inventory`, …), each one topic, ≤ 15 vars and 20 public methods (gdstyle's `max-class-variables`, `max-public-methods`). Callers name the component; no forwarders (`character.health`: 0020). A polymorphic base splits per concern into small bases its kinds subclass (`item.art`, `item.ammo`); per-kind data goes in the kind's config row. ADRs 0004 to 0008, 0020. The AI's parts, owner references and the shell: `typed-components.md`.
 - **Tuning** lives in `class_name` static holders, one per topic, ≤ 15 vars (ADR 0003); there is no `Config` autoload: `tuning-holders.md`.

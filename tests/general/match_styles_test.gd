@@ -52,18 +52,18 @@ func configure(s: TestSetup) -> void:
 			_defender(i),
 			&"puppet",
 			Vector2(100 + (i % 6) * 110, 100 + floori(i / 6.0) * 90),
-			{ "faction": MatchBuilder.DEFENDER_FACTION },
+			{ "faction": Factions.HOUSEHOLD },
 		)
 	for i in INVADERS:
 		s.actor(
 			_invader(i),
 			&"puppet",
 			Vector2(100 + i * 110, 320),
-			{ "faction": MatchBuilder.INVADER_FACTION },
+			{ "faction": Factions.INVADER },
 		)
 	# The human invader: the player's own character and controller, joined to the invaders' side as
 	# Main joins it.
-	s.actor(&"human", &"player", Vector2(600, 400), { "faction": MatchBuilder.INVADER_FACTION })
+	s.actor(&"human", &"player", Vector2(600, 400), { "faction": Factions.INVADER })
 
 
 func run(t: TestContext) -> void:

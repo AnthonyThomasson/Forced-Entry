@@ -1,4 +1,5 @@
-11. **General → every domain: shared ids, `PhysicsLayers`, `GameClock`, `BodyHeights`, `PlanSpace`, shared rules**
+11. **General → every domain: shared ids, `Factions`, `PhysicsLayers`, `GameClock`, `BodyHeights`, `PlanSpace`, shared rules**
+    - `Factions` (`general/factions.gd`): the ids `HOUSEHOLD`, `INVADER`, `CIVILIAN` (on no side, never hostile).
     - `PhysicsLayers` (`general/physics_layers.gd`, static holder): there is no 2D layer (every sim root is a plan handle, 29); `TWIN_WORLD` (1), `TWIN_VEHICLE` (2), `TWIN_CHARACTER` (4), `TWIN_ROOF` (8, out of `TWIN_ALL`), `TWIN_WALKOVER` (32: a body lying flat within a step over: a fallen door's leaf, a small item (`ItemBody`); walkers and vehicles do not meet it) and `TWIN_ALL` are the twin 3D space's layers (29). Masks: `TWIN_ALL` lines, `TWIN_BLOCKS` what stops a mover (no walk-over), `TWIN_SURFACES` what lands rest on (world, vehicles, walk-over).
 	  Every ray and sweep reads the twin layers (29), never a number: Interaction's reach,
 	  `use.keep_clear_of`, a vehicle's door checks, the hand and leg queries, AI sight and line of fire, a grenade's flight, the bullet.
@@ -17,8 +18,6 @@
     - `MatchVerdict` (`general/match_verdict.gd`, static holder): the one rule for who has won. `MatchVerdict.decide(combatants) ->
 	  Dictionary`: `{}` while every side (faction) still has someone alive; once a side is wiped out `{ winner (the faction left standing,
 	  null for a draw: nobody, or more than one side, left), survivors (the living combatants), sides (faction -> how many it fields) }`.
-	  It reads `faction` and `health.is_dead`; a freed combatant is left out. The UI's `MatchHUD`
-	  and the command server's `match` verb (`verdict_of`) both decide by it.
     - `ViewLayers` (`general/view_layers.gd`, static holder): the visibility bits (`visibility_layer`) the player's view sorts the
 	  world by. `WORLD` 1 (Godot's default: the house, what has come to rest) and `MOVING` 2 (what moves: Art's mirror hides its mesh outside the cone).
 	  `set_moving(item, moving)` (the layer's only writer, on change only; emits an item's user signal `CHANGED`; Character, Items, Projectile, Physics, Vehicles call it) and

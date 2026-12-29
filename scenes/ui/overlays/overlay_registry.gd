@@ -27,7 +27,7 @@ const SCOPE_ALL := "all"
 ## The scopes of the per-NPC overlays, in the order the bar offers them.
 const SCOPES := [SCOPE_SELECTED, SCOPE_DEFENDERS, SCOPE_INVADERS, SCOPE_ALL]
 ## The faction (`Character.faction`) each side scope names.
-const SIDE_FACTIONS := { SCOPE_DEFENDERS: &"household", SCOPE_INVADERS: &"invader" }
+const SIDE_FACTIONS := { SCOPE_DEFENDERS: Factions.HOUSEHOLD, SCOPE_INVADERS: Factions.INVADER }
 ## The modes a scope is kept for (also the keys of `Settings.overlay_scopes`): a played match and a
 ## watched (spectator) one.
 const MODE_PLAY := "play"

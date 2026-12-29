@@ -39,7 +39,7 @@ func run(t: TestContext) -> void:
 		return
 	var lobby: Rect2 = lobbies[0]["rect"]
 	var defenders: Array = t.world.match_handle.combatants.filter(
-		func(c: Node) -> bool: return c.get("faction") == MatchBuilder.DEFENDER_FACTION,
+		func(c: Node) -> bool: return c.get("faction") == Factions.HOUSEHOLD,
 	)
 	if not t.require(defenders.size() == DEFENDERS, "premise: every defender is placed"):
 		return

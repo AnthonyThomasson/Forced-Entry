@@ -4,14 +4,11 @@ extends RefCounted
 ## house, beside its front entrance (`spawn_invader_team`); each NPC comes into the match by
 ## `MatchBuilder.enter` (placed, handed the house, then added under the match's `World` node) and is
 ## recorded in `combatants` (the spectator camera, the match HUD and the overlays observe that
-## list). It knows the NPC scenes and the match's nav (`NavWorld.clear_of_furniture`); the placement
-## rules live here so the builder only wires domains. The civilians (`MatchCivilians`) share its
-## clearance (`is_clear`), the front door's strip (`front_door`, `in_strip`) and the way in (`add`).
+## list). It places the AI's `NpcScenes` and knows the match's nav (`NavWorld.clear_of_furniture`);
+## the placement rules live here so the builder only wires domains. The civilians (`MatchCivilians`)
+## share its clearance (`is_clear`), the front door's strip (`front_door`, `in_strip`) and the way
+## in (`add`).
 
-## The house defender, dropped into one of the generated rooms.
-const DEFENDER_SCENE := preload("res://scenes/ai/npc_defender.tscn")
-## The house invader, dropped just outside the house. Same AI, different data.
-const INVADER_SCENE := preload("res://scenes/ai/npc_invader.tscn")
 ## Minimum clearance (px) from solid furniture a character is dropped with, by default.
 const CLEARANCE := 20.0
 ## Random points tried in a room, after its centre, before `clear_spot` gives up.
@@ -45,7 +42,7 @@ func spawn_defender(rooms: Array, rng: RandomNumberGenerator, index: int) -> voi
 	if rooms.is_empty():
 		return
 	var room: Dictionary = rooms[rng.randi() % rooms.size()]
-	add_npc(DEFENDER_SCENE, npc_name("Defender", index), clear_spot(room["rect"], rng))
+	add_npc(NpcScenes.DEFENDER, npc_name("Defender", index), clear_spot(room["rect"], rng))
 
 
 ## Where a character can be dropped in room `rect`: its centre when clear, else the first clear
@@ -116,7 +113,7 @@ func spawn_invader_team(
 		if around != Vector2.INF:
 			taken.append(around)
 		add_npc(
-			INVADER_SCENE,
+			NpcScenes.INVADER,
 			npc_name("Invader", i),
 			_group_spot(centre, taken, outside),
 		)

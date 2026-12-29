@@ -7,11 +7,6 @@ extends RefCounted
 ## takes the clearance, the front door's strip and the way in from the match spawner, so civilians
 ## keep them as the combatants do.
 
-## A civilian: the character and its civilian controller, no AI brain.
-const CIVILIAN_SCENE := preload("res://scenes/ai/civilian/civilian.tscn")
-const CIVILIAN_CONTROLLER := preload("res://scenes/ai/civilian/civilian_controller.gd")
-## The hide spots one crowd of civilians shares, so no two of them take one.
-const CIVILIAN_HIDE_SPOTS := preload("res://scenes/ai/civilian/civilian_hide_spots.gd")
 ## What civilians share with the combatants' placement (see match_spawner.gd).
 const MATCH_SPAWNER := preload("res://scenes/match_spawner.gd")
 ## How many new civilians a district has when the count names none (a negative count).
@@ -58,7 +53,7 @@ static func populate(
 	var site := handle.site()
 	var holes := NavBuilder.furniture_holes(site)
 	var ground := CivilianGround.of(site, holes, NavBuilder.OBSTACLE_MARGIN)
-	var spots := CIVILIAN_HIDE_SPOTS.new()
+	var spots := CivilianHideSpots.new()
 	var added: Array = []
 	if count > 0:
 		var spawner = MATCH_SPAWNER.new()
@@ -103,7 +98,7 @@ static func _place(
 		return (p != Vector2.INF
 				and not MATCH_SPAWNER.in_strip(p, door)
 				and spawner.is_clear(p, stood)
-				and not CIVILIAN_CONTROLLER.shut_in(ground, p))
+				and not CivilianController.shut_in(ground, p))
 	var out: Array = []
 	for i in count:
 		var at := _spot(walks, bodies, rng, fits)
@@ -111,7 +106,7 @@ static func _place(
 			GameLog.say("No clear spot outside for civilian %d; %d placed" % [i + 1, i])
 			break
 		stood.append(at)
-		out.append(spawner.add(CIVILIAN_SCENE, spawner.npc_name("Civilian", i), at))
+		out.append(spawner.add(NpcScenes.CIVILIAN, spawner.npc_name("Civilian", i), at))
 	return out
 
 
@@ -185,7 +180,7 @@ static func _building_bodies(site: Node2D) -> Array:
 ## Dress each of `civilians` from `rng`: one of the civilians' styles (`MatchBuilder.styles_of`)
 ## with a look seed of its own, in the plain clothes of `LoadoutConfig.default_outfit` (no armour).
 static func _dress(civilians: Array, rng: RandomNumberGenerator) -> void:
-	var looks := MatchBuilder.styles_of(MatchBuilder.CIVILIAN_FACTION)
+	var looks := MatchBuilder.styles_of(Factions.CIVILIAN)
 	for civilian: Node in civilians:
 		var drawn := MatchBuilder.drawn_style(rng, CharacterStyleConfig.default_style, looks, true)
 		civilian.wardrobe.set_style(drawn["look"], drawn["seed"])
@@ -199,7 +194,7 @@ static func _bind(
 	civilians: Array,
 	ground: CivilianGround,
 	walk_seed: int,
-	spots: CIVILIAN_HIDE_SPOTS,
+	spots: CivilianHideSpots,
 ) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = walk_seed

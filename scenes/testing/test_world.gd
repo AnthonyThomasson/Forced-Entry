@@ -106,7 +106,7 @@ func build(setup: TestSetup) -> void:
 	# The civilian actors are set walking as a match's are, their walks drawn from the world's seed.
 	var civilians := actors.values().filter(
 		func(actor: Node) -> bool:
-			return actor != null and actor.get("faction") == MatchBuilder.CIVILIAN_FACTION,
+			return actor != null and actor.get("faction") == Factions.CIVILIAN,
 	)
 	MatchCivilians.populate(match_handle, 0, int(world.get("seed", 0)), civilians)
 	if setup.match_spec is Dictionary:
@@ -189,7 +189,7 @@ func _build_squads(setup: TestSetup) -> void:
 		else:
 			human = MatchHuman.new()
 			human.node = node
-			var defending: bool = node.get("faction") == MatchBuilder.DEFENDER_FACTION
+			var defending: bool = node.get("faction") == Factions.HOUSEHOLD
 			human.side = &"defender" if defending else &"invader"
 			human.lead = true
 	var spec := SquadsSpec.new()

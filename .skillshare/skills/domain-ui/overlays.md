@@ -15,7 +15,7 @@ Tests: `tests/ui/overlay_toggles_test.gd` (the "Show on" row, `scope_changed`, t
 - `apply(npc, flags)` is the one loop that sets each `show_<x>` (or any other property by name: `text_in_world`, `brain_labels`) on the NPC's children that have it and
   redraws them. The spectator inspector applies a selection through it; `MatchBuilder` reaches it only through its scope gate (`domain-main`).
 - **The overlay scope** says which NPCs show the per-NPC overlays (`GLOBAL` flags ignore it). Names `SCOPE_SELECTED`, `SCOPE_DEFENDERS`, `SCOPE_INVADERS`, `SCOPE_ALL`, listed in
-  `SCOPES` in the order the bar offers them; `SIDE_FACTIONS` maps a side scope to its faction (`defenders` → `household`, `invaders` → `invader`).
+  `SCOPES` in the order the bar offers them; `SIDE_FACTIONS` maps a side scope to its `Factions` id (`defenders` → `household`, `invaders` → `invader`).
   - `in_scope(npc, scope) -> bool`: `all` takes every NPC, a side scope the NPCs of that faction, `selected` none (the spectator inspector adds its selection).
   - Modes: `MODE_PLAY` and `MODE_WATCH`, the keys of `Settings.overlay_scopes`. `DEFAULT_SCOPES` is the one table of what each starts on (`play` → `all`, `watch` → `selected`), read by
     `default_scope(mode)`. `scopes_of(mode)` is what the bar offers (`selected` in `watch` only); Main and the test runner both ask it.

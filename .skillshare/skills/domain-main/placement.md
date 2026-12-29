@@ -35,7 +35,7 @@ spawner's clearance (`is_clear`), door strip (`front_door`, `in_strip`) and way 
   its whole body on those floors (`_on_walks`: none starts partly over a kerb); a draw in the front door's straight strip,
   or not `is_clear` of furniture, combatants, the human, the `placed` and the civilians before it, or where the civilian controller's
   `shut_in(ground, at)` says one could not walk away, is drawn again (`CIVILIAN_TRIES`, then no more are placed).
-- **Looks:** the styles of `MatchBuilder.styles_of(CIVILIAN_FACTION)` (borrowed from the crews: `CharacterStyleConfig.borrowed_looks`), a
+- **Looks:** the styles of `MatchBuilder.styles_of(Factions.CIVILIAN)` (borrowed from the crews: `CharacterStyleConfig.borrowed_looks`), a
   look seed each, the plain `default_outfit`; the controller empties their hands. Spots and looks draw from `seed` XOR
   `CIVILIAN_SEED_SALT`, so combatants are placed, armed and styled alike with or without them.
 

@@ -89,13 +89,13 @@ func run(t: TestContext) -> void:
 ## armed and dressed as chosen.
 func _check_sides(t: TestContext, world: Node) -> void:
 	var player: Node = world.get_node("Player")
-	var defenders := _npcs(world, MatchBuilder.DEFENDER_FACTION)
-	var invaders := _npcs(world, MatchBuilder.INVADER_FACTION)
+	var defenders := _npcs(world, Factions.HOUSEHOLD)
+	var invaders := _npcs(world, Factions.INVADER)
 	t.expect_eq(defenders.size(), 2, "two defender NPCs, as chosen")
 	t.expect_eq(invaders.size(), 2, "two invader NPCs, as chosen")
 	t.expect_eq(
 		player.get("faction"),
-		MatchBuilder.INVADER_FACTION,
+		Factions.INVADER,
 		"the human joins the chosen side, the invaders",
 	)
 
@@ -124,7 +124,7 @@ func _check_sides(t: TestContext, world: Node) -> void:
 ## The human under `world` has its stack radio and leads its side's squad, the invader NPCs in it.
 func _check_squad(t: TestContext, world: Node) -> void:
 	var player: Node = world.get_node("Player")
-	var invaders := _npcs(world, MatchBuilder.INVADER_FACTION)
+	var invaders := _npcs(world, Factions.INVADER)
 	var stack := _stack_of(player)
 	t.check(stack != null, "the human has its stack radio (a PlayerStack)")
 	var squad: Node = stack.get("squad") if stack != null else null

@@ -65,8 +65,8 @@ func run(t: TestContext) -> void:
 		return
 
 	var combatants: Array = handle.combatants
-	var defenders := _side(combatants, MatchBuilder.DEFENDER_FACTION)
-	var invaders := _side(combatants, MatchBuilder.INVADER_FACTION)
+	var defenders := _side(combatants, Factions.HOUSEHOLD)
+	var invaders := _side(combatants, Factions.INVADER)
 	t.expect_eq(defenders.size(), DEFENDERS, "the defenders number their count")
 	t.expect_eq(invaders.size(), INVADERS, "the invaders number their count")
 	t.expect_eq(combatants.size(), DEFENDERS + INVADERS, "nobody else is in the match")
@@ -133,8 +133,8 @@ func _check_kit(t: TestContext, defenders: Array, invaders: Array) -> void:
 func _check_squads(t: TestContext, squads: Dictionary, defenders: Array, invaders: Array) -> void:
 	t.expect_eq(squads.size(), 2, "one squad per faction")
 	var sides := {
-		MatchBuilder.DEFENDER_FACTION: defenders,
-		MatchBuilder.INVADER_FACTION: invaders,
+		Factions.HOUSEHOLD: defenders,
+		Factions.INVADER: invaders,
 	}
 	for faction in sides:
 		var squad: Node = squads.get(faction)
@@ -166,7 +166,7 @@ func _check_bound(t: TestContext, handle: MatchHandle, brains: Dictionary, front
 			brain.squad == squads.get(c.get("faction")),
 			"%s's controller has its side's squad" % c.name,
 		)
-	for c in _side(combatants, MatchBuilder.INVADER_FACTION):
+	for c in _side(combatants, Factions.INVADER):
 		t.check(
 			brains[c] != null and brains[c].entry_point == front,
 			"invader %s heads for the front entrance %s (entry_point %s)"
