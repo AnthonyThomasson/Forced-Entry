@@ -633,7 +633,7 @@ hidden and never drawn; a test world is shown by the same view in a window.
 _Avoid_: render mode, view mode, graphics setting, 2D render
 
 **Mesh carrier**:
-Art's `MeshCarrier`: the view draws the twin space's 3D world, and the carrier hangs each body's mesh (the one its domain's builder makes) on that body's twin, so the picture is where the twin is and nothing writes the mesh. A body no builder answers has no mesh (there is no stand-in box); the drawn things that are no body (a floor stencil, a lying item) are shown by Art's `MeshFollower`. 2D `(x, y)` is 3D `(x, 0, y)` at the one scale `RenderConfig.unit` (ADR 0015, which supersedes ADR 0013's mirror).
+Art's `MeshCarrier`: the view draws the twin space's 3D world, and the carrier hangs each body's mesh (the one its domain's builder makes) on that body's twin, so the picture is where the twin is and nothing writes the mesh. A body no body kind claims, or no builder answers, has no mesh (there is no stand-in box); the drawn things that are no body (a floor stencil, a lying item) are shown by Art's `MeshFollower`. 2D `(x, y)` is 3D `(x, 0, y)` at the one scale `RenderConfig.unit` (ADR 0015, which supersedes ADR 0013's mirror).
 _Avoid_: 3D mirror, proxy
 
 **Mesh kit**:
@@ -641,10 +641,14 @@ Art's code-built low-poly solids (`MeshKit`: box, wedge, cylinder, sphere, capsu
 shared toon material, a decal), in the art's px so a builder never multiplies by `RenderConfig.unit`. Each domain builds the meshes of its own things from it, beside its painters.
 _Avoid_: model, asset (no model files are imported)
 
+**Body kind**:
+What a domain registers for one kind of body it owns (`BodyKind`, Art): which bodies are of it, and how they and their meshes behave in the 3D render (turning, being seen first, the wall fade, riding, death). Art reads it instead of probing the body.
+_Avoid_: body type
+
 **Mesh hook**:
-The carrier's `builders`, a key (a body kind, or a finer key for one `ObjectArt` id) to the domain's function that builds a body's mesh; the follower's `track` / `track_group` for drawn things that are no physics body. A mesh node may update itself (`mirror_update`), be rebuilt (`remirror`) and decide its death (`on_body_died`).
-A body no builder answers has no mesh.
-_Avoid_: plugin, mesh registry
+How a domain plugs its meshes into the 3D render: into Art's `MeshRegistry` (`MeshCarrier.registry`) it adds its body kinds and its builders, each a key (a kind's, or a finer one for a single art id) to the function that builds a body's mesh; the follower's `track` / `track_group` do it for drawn things that are no physics body. A mesh node may update itself (`mirror_update`), be rebuilt (`remirror`) and decide its death (`on_body_died`).
+A body no kind claims, or no builder answers, has no mesh.
+_Avoid_: plugin
 
 **Pixel post**:
 What makes the 3D picture read as pixel art (`PixelPostConfig`, Art): the scene is drawn at a low internal resolution (a picture pixel is one art pixel,

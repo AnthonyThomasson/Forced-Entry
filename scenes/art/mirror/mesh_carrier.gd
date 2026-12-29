@@ -256,7 +256,7 @@ func _sync_shown(row: Dictionary) -> void:
 
 
 ## Whether `row`'s mesh shows: its body's own `visible` is on (not `is_visible_in_tree`: the 2D
-## World is hidden in 3D), the view reaches it, and it is no character seated in a vehicle.
+## World is hidden in 3D), the view reaches it, and its kind says the body rides no vehicle.
 func _shown(row: Dictionary) -> bool:
 	var body: Variant = row["body"]
 	if not is_instance_valid(body) or not (body as CanvasItem).visible:

@@ -4,7 +4,7 @@ The full rules behind interface 27's hook; the how-to a mesh job follows is `mes
 
 ## `MeshRegistry.builders`: key -> `Callable(node) -> Node3D`
 
-Set before `carry(root)`; Main's `main_view3d.gd` `_register_meshes()` calls each domain's `register(carrier.registry)` (Main knows every domain; Art imports none), which adds its builders and `BodyKind`s (interface 27).
+Set before `carry(root)`; Main's `main_view3d.gd` `_register_meshes()` calls each domain's `register(carrier.registry)` (Main knows every domain; Art imports none), which adds its builders and `BodyKind`s.
 The node a builder returns is in **3D units** (Art's kit converts from px, `RenderConfig.unit` once), in the **body's frame**: its origin is the body's, and the
 carrier hangs it on the body's twin (`TwinSpace.twinned`), which stands and turns as the body does (a character's mesh is turned by the carrier: a 2D turn clockwise is `-angle` about +y); nothing writes it. A body with no twin (a non-solid piece) has it placed once, a child of the carrier.
 
@@ -18,7 +18,7 @@ carrier hangs it on the body's twin (`TwinSpace.twinned`), which stands and turn
   while its `visible` is false, freed when it leaves the tree. A node is built once; a null builder leaves it unshown until `remirror`. A node must be in the group by the end of its `_ready`; one that joins
   later is taken up by `follower.remirror(node)`. While a group is tracked every `Node2D` that enters the tree is queued (a dictionary entry), so for hundreds of short-lived pieces a second (a casing, a spark)
   use `MeshNodes.batch` with a `MeshPool` (its places taken and given back, no hole; Projectile's `ShotLayer` does) instead of a node and a mesh each. `follower.md`.
-- Tests: `tests/art/mirror_mesh_hook_test.gd`, `mirror_hook_keys_test.gd`, `mirror_mesh_lifecycle_test.gd`, `mirror_follows_rebuilt_colliders_test.gd`.
+- Tests: `tests/art/mirror_mesh_hook_test.gd`, `mirror_hook_keys_test.gd`, `mirror_mesh_lifecycle_test.gd`, `mirror_follows_rebuilt_colliders_test.gd`, `art/mirror_registry`, `art/district_bodies_are_claimed`.
 
 **Still meshes** (`still_rows.gd`). A mesh with no `mirror_update`, turn or rider, of a kind that is not `seen_first` (nearly every piece of a district), is
 not looked at each frame: the body's `visibility_changed`, `ViewLayers.CHANGED` or the mesh's `tree_exiting` wakes it for the full look, and it stays woken while the body is on `MOVING`, marked moving or out
@@ -38,7 +38,7 @@ viewport camera reaches that sphere, asked again after the camera rig moves (`Me
 
 - **A mesh unique to one node** (a dented panel, a posed limb) is `MeshKit.build()` straight into `MeshNodes.instance`, freed with its node: only meshes many pieces share go through `MeshCache`
   (bounded by `MeshKitConfig.cache_limit`, the one asked for longest ago dropped), and a decal's material and texture go with its last decal.
-- **Death.** A carried body whose kind has a `death_signal` has its mesh hidden and no longer looked at when it dies (it stays on its twin). A mesh node with `on_body_died(body: Node2D) -> bool` decides: true keeps it shown and
+- **Death.** A carried body whose kind has a `death_signal` has its mesh hidden and no longer looked at when it dies (it stays on its twin). A mesh node with `on_body_died(body: Node2D) -> bool` decides: true keeps it
   shown (and `mirror_update` running), so the same mesh can switch to a dead pose: Character's `BodyMesh` does, following the 2D ragdoll's joints. A separate set of parts is a group `track_group`ed by the follower with
   their own builder.
 - **Reparenting.** A tracked node (the follower's `track`, `track_group`) survives `reparent` or a `remove_child` and re-add: out of the tree its mesh is hidden and not followed; back in, shown and placed. Freed out
