@@ -6,7 +6,7 @@ extends RefCounted
 ## bodies swaying a pixel or two, or another NPC asking about the same stack, never bake a map of
 ## their own: the bake is district-sized, ~100 ms of worker thread and an engine landing, and a hold
 ## asks every frame (`EntryApproach.tick_approach`).
-## It holds nothing of an entry nor of its doorways; the sets die with them.
+## It holds no reference to the doorways that hold it; the kept sets die with them.
 
 ## How far (px) a body may stand off the one a kept map carved and still be that body: the grid
 ## the sets were keyed on (`Doorways.SLOT_STEP`).

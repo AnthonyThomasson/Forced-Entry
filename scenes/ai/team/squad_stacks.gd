@@ -5,7 +5,6 @@ extends RefCounted
 ## the NPCs share; `now()` is `view()["stacks"]`. It holds its squad (a node, so no reference
 ## cycle).
 
-const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const ClaimLedger := preload("res://scenes/ai/perception/stack/claim_ledger.gd")
 
 ## The squad it belongs to.

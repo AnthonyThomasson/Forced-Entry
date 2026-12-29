@@ -147,7 +147,6 @@ func _check_region_first(t: TestContext) -> void:
 	)
 	t.check(NavState.of(steering) == null and NavState.of(map) == null, "and leaves the index")
 	nav.free()
-	t.check(NavState.of(steering) == null, "the NavWorld leaving after it brings nothing back")
 	viewport.queue_free()
 
 

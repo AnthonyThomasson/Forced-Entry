@@ -7,7 +7,6 @@ extends RefCounted
 ## stack context it already takes (`c["doorways"]`, set by `_stack_context`), which dies with the
 ## call.
 
-## The doorways this part is one of, handed in at the call (never held: they hold the part).
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const StackGround := preload("res://scenes/ai/perception/stack_ground.gd")

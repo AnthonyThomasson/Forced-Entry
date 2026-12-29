@@ -9,7 +9,6 @@ extends RefCounted
 ## order as one `Vector2i` (x which post, y of how many).
 
 const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
-## The doorways this part is one of, handed in at the call (never held: they hold the part).
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const AgentThrow := preload("res://scenes/ai/perception/agent_throw.gd")
 ## Where an entry's grenade into the room by the doorway may land (the bang's own rule).

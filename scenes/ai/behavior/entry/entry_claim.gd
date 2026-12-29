@@ -11,7 +11,6 @@ extends RefCounted
 
 ## The entry this part is one of, handed in at the call (never held: it holds the part).
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
-const Locomotion := preload("res://scenes/ai/behavior/locomotion.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 const WalkModel := preload("res://scenes/ai/perception/walk_model.gd")
 const DoorStack := preload("res://scenes/ai/perception/stack/door_stack.gd")

@@ -5,9 +5,9 @@ extends UnitSuite
 ## (`walk_model.gd`) loads neither side. A file loads what it preloads, loads or extends by path or
 ## `uid://`, and the script of every `class_name` it names; comments and strings name nothing.
 ## The house's `Doorways` load no NPC's walk (`agent_door_views.gd`, which reads them). Neither the
-## doorway files nor the code that reads them (the house's rooms, the walking leaf, the perception's
-## views, the snapshot, the team) keeps a static store: what is laid of a house dies with its
-## `Doorways`.
+## doorway files nor the code that reads them (the stack, the house's rooms, the walking leaf, the
+## perception's views, the snapshot, the team) keeps a static store: what is laid of a house dies
+## with its `Doorways`.
 
 const PERCEPTION := "res://scenes/ai/perception/"
 const STACK_DIR := PERCEPTION + "stack/"
@@ -167,9 +167,9 @@ func test_the_doorways_load_no_npc_walk() -> void:
 	).is_empty()
 
 
-## The files that may keep no static store: the doorway code and what reads it.
+## The files that may keep no static store: the doorway code and what reads it, the stack among it.
 func _storeless_files() -> Array:
-	var files: Array = _doorway_files() + READERS
+	var files: Array = _doorway_files() + _stack_files() + READERS
 	for dir: String in READER_DIRS:
 		files += _scripts_in(dir)
 	return files
@@ -195,7 +195,9 @@ func test_premise_the_scan_reads_the_tunables_statics() -> void:
 func test_premise_the_scan_reaches_the_readers() -> void:
 	# Every allowed static is still there, and found: none is a stale entry.
 	assert_array(_static_stores()).contains(ALLOWED.keys())
-	assert_array(_storeless_files()).contains(["res://scenes/ai/team/squads.gd"] + READERS)
+	assert_array(_storeless_files()).contains(
+		[STACK_DIR + "door_stack.gd", "res://scenes/ai/team/squads.gd"] + READERS
+	)
 
 
 func test_no_doorway_code_or_reader_keeps_a_static_store() -> void:
