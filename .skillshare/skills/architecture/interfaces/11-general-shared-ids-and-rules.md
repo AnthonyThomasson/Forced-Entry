@@ -18,6 +18,8 @@
     - `MatchVerdict` (`general/match_verdict.gd`, static holder): the one rule for who has won. `MatchVerdict.decide(combatants) ->
 	  Dictionary`: `{}` while every side (faction) still has someone alive; once a side is wiped out `{ winner (the faction left standing,
 	  null for a draw: nobody, or more than one side, left), survivors (the living combatants), sides (faction -> how many it fields) }`.
+	  It reads `faction` and `health.is_dead`; a freed combatant is left out. The UI's `MatchHUD`
+	  and the command server's `match` verb (`verdict_of`) both decide by it.
     - `ViewLayers` (`general/view_layers.gd`, static holder): the visibility bits (`visibility_layer`) the player's view sorts the
 	  world by. `WORLD` 1 (Godot's default: the house, what has come to rest) and `MOVING` 2 (what moves: Art's mirror hides its mesh outside the cone).
 	  `set_moving(item, moving)` (the layer's only writer, on change only; emits an item's user signal `CHANGED`; Character, Items, Projectile, Physics, Vehicles call it) and
@@ -41,8 +43,8 @@
 	  `shoulder(posture)`, the hit-zone bands `zones(posture) -> [[zone, from, to], ...]` (`feet`, `legs`, `torso`, `head`, touching, feet up) and
 	  `zone_at(posture, height) -> StringName` (where a hit at that height falls), `sight_points(posture) -> PackedFloat32Array` (the heights sight looks at on a body: head at the eye,
 	  chest, hips; `SightRay`). The values are `BodyHeights.postures` (metres, tunable, `set_static`); the research is
-	  `docs/research/3d-cover-heights.md`. `height_share(posture)`: head top over the standing one's (the drawn scale). A bullet reads `posture.pose()`'s muzzle (a ducked body rises first: `posture.firing_pose`), the aim at a torso band and a hit's `zone_at`; sight the eye and `sight_points`; `BodyHeights.person_px` is
-	  its standing head top. Test: `tests/general/body_heights_test.gd`.
+	  `docs/research/3d-cover-heights.md`. `height_share(posture)`: head top over the standing one's (the drawn scale). `BodyHeights.person_px` is
+	  its standing head top; what a bullet and sight read: `domain-general` (`heights.md`).
     - `StaticLedger` (`general/static_ledger.gd`): `override`, `on_restore`, `mark`, `restore`, `put_back`, `arm`,
 	  `disarm`, `is_armed`. `domain-general` (`helpers.md`).
     - `PlanSpace` (`general/plan_space.gd`, static holder): the plan-space helper. A `Vector2` in the AI, world generation, navigation and most tests means plan space, the floor

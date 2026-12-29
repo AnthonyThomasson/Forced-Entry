@@ -1,5 +1,5 @@
 class_name NpcScenes
-## AI domain: the scenes of the non-player characters, for a composer to place (interface 23).
+## AI domain: the scenes of the non-player characters, for a composer to place (interface 7).
 
 ## The house's defender (faction `household`).
 const DEFENDER := preload("res://scenes/ai/npc_defender.tscn")

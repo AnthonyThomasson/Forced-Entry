@@ -17,7 +17,7 @@ const CREW_SKIN := [
 static var default_style: StringName = &"zenitex"
 ## A side with no style rows of its own -> the side whose styles it is drawn in
 ## (`MatchBuilder.styles_of`): for now the civilians wear the defenders' crew looks.
-static var borrowed_looks: Dictionary = { &"civilian": &"household" }
+static var borrowed_looks: Dictionary = { Factions.CIVILIAN: Factions.HOUSEHOLD }
 ## One row per style. What a garment looks like in a style is its `OutfitConfig` row's `looks`; a
 ## row here is the rest of the look, and each character's own variety within it, drawn from its
 ## `look_seed`:
@@ -44,7 +44,7 @@ static var borrowed_looks: Dictionary = { &"civilian": &"household" }
 ##                another colour; `inks` the tattoo colours.
 static var styles: Dictionary = {
 	&"zenitex": {
-		"side": &"invader", "police": true, "weapons": [&"police"],
+		"side": Factions.INVADER, "police": true, "weapons": [&"police"],
 		"palettes": {
 			"pack": [Color(0.19, 0.20, 0.23)], "bare_top": [Color(0.18, 0.19, 0.22)],
 			"bare_pants": [Color(0.16, 0.17, 0.20)], "bare_shoes": [Color(0.10, 0.10, 0.12)],
@@ -60,7 +60,7 @@ static var styles: Dictionary = {
 		"inlays": 0.0, "headset": 0.0, "spine": 0.0, "cables": 0.0, "patchwork": 0.0,
 	},
 	&"trauma": {
-		"side": &"invader", "police": true, "weapons": [&"police"],
+		"side": Factions.INVADER, "police": true, "weapons": [&"police"],
 		"palettes": {
 			"pack": [Color(0.88, 0.88, 0.85)], "bare_top": [Color(0.18, 0.40, 0.32)],
 			"bare_pants": [Color(0.16, 0.36, 0.29)], "bare_shoes": [Color(0.20, 0.30, 0.26)],
@@ -76,7 +76,7 @@ static var styles: Dictionary = {
 		"inlays": 0.0, "headset": 0.0, "spine": 0.0, "cables": 0.0, "patchwork": 0.0,
 	},
 	&"merc": {
-		"side": &"household", "police": false, "weapons": [&"scrap", &"pipe"],
+		"side": Factions.HOUSEHOLD, "police": false, "weapons": [&"scrap", &"pipe"],
 		"palettes": {
 			"top": [
 				Color(0.35, 0.37, 0.24), Color(0.58, 0.51, 0.37), Color(0.42, 0.43, 0.42),
@@ -140,7 +140,7 @@ static var styles: Dictionary = {
 		"patchwork": 0.8,
 	},
 	&"borg": {
-		"side": &"household", "police": false, "weapons": [&"scrap", &"pipe"],
+		"side": Factions.HOUSEHOLD, "police": false, "weapons": [&"scrap", &"pipe"],
 		"palettes": {
 			"top": [
 				Color(0.18, 0.18, 0.19),
