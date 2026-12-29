@@ -31,8 +31,8 @@ modules in `behavior/primitives/`; `behavior_fight.gd` and `combat.gd` ask the c
 the hold for go, the frag entry, a join run as the member's own entry; the entry guard in `behavior_entries.gd`, and the perception's
 `views.ordered` and `views._seen_empty`), and the human's `PlayerStack` (`ai/team/player_stack.gd`) in a held
 stack, as the leader a stack waits for (LD17) and as the leader's own claim (LD24). The match builder (`match_builder.gd`, `MatchBuilder`,
-for Main's match and the Testing world alike) builds the squads and the squad-leaders overlay (`squads_over`: `build_squads`,
-`bind_squad`, the leader overlay; the defenders' roster's `ambush_attacks`, LD29) and places the invader team in one group (`match_spawner.gd` `spawn_invader_team`, LD27); Main builds, when the
+for Main's match and the Testing world alike) builds the squads and the squad-leaders overlay (`squads_over`: `Squads.build`,
+`ai/team/squads.gd`, then the leader overlay; the defenders' roster's `ambush_attacks`, LD29, from `SquadSides`) and places the invader team in one group (`match_spawner.gd` `spawn_invader_team`, LD27); Main builds, when the
 human leads, the command menu and the order markers (`main.gd` `_build_command_menu`; `ui/command/command_menu.gd`, `ui/command/order_markers.gd`;
 the setup window's "Lead the team", `ui/menus/setup_menu.gd`; `Keybinds.COMMAND`), and in every played match points the stack markers at
 the human's side's squad (`main.gd` `_watch_side_stacks`, `ui/hud/stack_markers.gd`); the squad-leaders overlay is
@@ -67,9 +67,9 @@ Tests: `ai/decision/von_request_across_pause` (real Von: paused mid-request for 
 
 **LD3. Squad.** One squad per side. Its leader is the member of the highest `rank`, the first in spawn order among equals: for the invaders
 that is the unit's lead (rank 2, then its sergeant, rank 1), and a defenders' crew, which carries no rank, is led by its first spawned. A
-squad the human leads is led by the human. The match builder builds one per side after arming the characters (`MatchBuilder.build_squads`:
+squad the human leads is led by the human. The match builder has one built per side after arming the characters (`Squads.build`:
 under `World` in Main's match, under a test world that declares a match or its squads), and hands each NPC its own
-(`MatchBuilder.bind_squad`). Every squad coordinates, with no switch: its members with no order follow the leader (LD19 to LD23), and the
+(its controller's `join`). Every squad coordinates, with no switch: its members with no order follow the leader (LD19 to LD23), and the
 leader's own claim at a doorway brings them in with it (LD24). An AI leader decides through Von as any NPC does, fights and enters like
 any member and takes whatever slot its stack gives it. The orders given in its name are the squad's own: a join (LD24), the cancels of
 LD25 and LD26 and, for the defenders' squad alone (its roster's `ambush_attacks`, set by the match builder), an `ambush` of the doorway an
@@ -564,7 +564,7 @@ doorway from the kitchen" at an exterior door and "... from the living room" by 
 `general/command_menu_wiring` (a Main-built match: a stun stack ordered with "Hold for my go" ticked holds, no bang call or crossing for
 8 s; "Go into the kitchen" on its door; the bang, then in).
 
-**LD17. The stack waits for its leader.** When the human leads, its `PlayerStack` is handed the squad (`MatchBuilder.bind_squad`) and its
+**LD17. The stack waits for its leader.** When the human leads, its `PlayerStack` is handed the squad (`PlayerStack.join`) and its
 claims carry `leader: true` while the squad's `leader()` is the human. An ordered stack waits for the leader that gave its order when the
 leader holds a slot in it (`Entry.orders.leads`: the claim says `leader` and is the order's leader's): nobody crosses, slices the pie or calls the
 bang while that claim is still at `claim`, whatever the wait, until `order_ready_cap` (D7) runs out; the leader standing in its slot
@@ -751,8 +751,8 @@ takes over the lead while it holds a join rallies nobody on it; its next claim o
   the plain join sentence, measured beside it, 0.020 and 0.076). At the levels an ordered member never reaches it moves the same two the
   plain join sentence moves, by about as much: `investigate_outside_lead_invader_goes` to `stay` (0.51 to 0.49) and
   `stun_entry_quiet_unexplored` to STUN ENTRY.
-- **The human's own claim** (`PlayerStack`, interface 17). The invaders' alone (D29): the match builder sets the human's `PlayerStack.own_claims` through
-  `MatchBuilder.bind_squad` on the invaders' side only, so a human defender leader makes no claim of its own and its step-ups rally nobody
+- **The human's own claim** (`PlayerStack`, interface 17). The invaders' alone (D29): `Squads.build` sets the human's `PlayerStack.own_claims`
+  (`PlayerStack.join`) on the invaders' side only, so a human defender leader makes no claim of its own and its step-ups rally nobody
   (its teammates still follow it). While the human leads a squad with
   another living member and no allied stack is forming within its reach, the human stepping up to a doorway claims slot 1 there of its own (`_claim_own`, `step_up.stepped`): standing on the
   doorway's stack side, out from its wall plane by at most `STEP_UP_REACH` (60 px) and past its jamb along the wall by at most as much, for
@@ -855,7 +855,7 @@ instead of holding its movement intervals facing out (facing out matches); and t
 voice of the leader. The leader's succession and each member keeping its own entry drill match.
 
 **LD29. An AI defender leader ambushes the doorway an attack comes through.** The defenders' squad runs one rule of its own while an AI
-leads it (its `ambush` part, `ai/team/squad_ambush.gd`): its roster's `ambush_attacks`, set by `MatchBuilder.build_squads` for the
+leads it (its `ambush` part, `ai/team/squad_ambush.gd`): its roster's `ambush_attacks`, set by `Squads.build` (`SquadSides`) for the
 defenders' side alone (D29's pattern: no faction check in the squad). A squad the human leads never runs it (the human decides), nor does
 the invaders'.
 - **The trigger (D31, D32).** Every callout of the squad's side, the leader's own included, is read for a threat point: a COMBAT callout's
@@ -954,7 +954,7 @@ The cases the behaviours above cite as D1 to D38.
 | D26 | A join that ends mid-entry | A decision is forced only in the `approach` and `stack` phases, where the entry would not end on its own; from the pie on the entry runs to its end, then the member follows. | LD25 |
 | D27 | What "stepping up" to a doorway is, for the human | Standing on its stack side against its wall beside the opening (out from the wall plane and past the jamb, each within 60 px) for 0.5 s, so a human walking past a door does not rally the team. | LD24 |
 | D28 | A follower and its leader's way | It never stands in the lane ahead of its leader: it steps beside it (its own side first) or further ahead, only into rooms the leader has entered, and keeps that spot while it clears the way, so a leader turning back or slicing a pie walks through its file. | LD21 |
-| D29 | Whose human leader rallies by stepping up | The invaders' only: a human defender leader makes no claim of its own at a doorway (the match builder sets `PlayerStack.own_claims` for the invaders' side alone, `MatchBuilder.bind_squad`), so its step-ups rally nobody and its teammates go on following it. | LD24 |
+| D29 | Whose human leader rallies by stepping up | The invaders' only: a human defender leader makes no claim of its own at a doorway (`Squads.build` sets `PlayerStack.own_claims` for the invaders' side alone, `SquadSides`), so its step-ups rally nobody and its teammates go on following it. | LD24 |
 | D30 | A follower that takes over the lead holding a join | The join's claims are not its own claim: they carry `join: true` and the squad's own-claim check rejects them, so it does not rally again at that doorway; its next claim of its own, at any doorway, rallies the members then holding no order. | LD24 |
 | D31 | What places a threat for the AI defender leader's ambush | A callout of its side, the leader's own included: a COMBAT callout's `target_pos`, an INVESTIGATE callout's `lead_pos` (the freshest lead placing a hostile, an ally's support skipped); nothing in the leader's own room, nothing at `Vector2.INF`; a point inside the house in no room's rect counts as outside. | LD29 |
 | D32 | A leader standing in no room | Orders nothing: outside the house, or on a point no room's rect holds, it has no room to ambush from. | LD29 |

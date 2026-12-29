@@ -7,7 +7,7 @@ description: Use when editing scenes/main.gd, match_builder.gd, match_civilians.
 
 Files (all in `scenes/`): `main.gd` + `main.tscn` (UI flow), `match_builder.gd` (`MatchBuilder`, interface 23: spec in, `MatchHandle` out; its `stage` builds the world's `TwinSpace`, 29, registering each domain's twin hook;
 its API is in `architecture`), `match_handle.gd`, `match_human.gd` (`MatchHuman`), `match_civilians.gd` (`MatchCivilians`: the one
-way civilians come in, used by `MatchBuilder` and the Testing world), `match_spawner.gd` (NPC placement, used by those two), `squads_spec.gd` (`SquadsSpec`),
+way civilians come in, used by `MatchBuilder` and the Testing world), `match_spawner.gd` (NPC placement, used by those two),
 `main_run.gd` (`MainRun`), `main_endless.gd` (`_endless`), `main_overlays.gd` (`_overlays`). Main and the Testing runner
 (interface 13) are the only code that knows every domain; nothing depends on Main. Main builds no match itself: the Testing
 domain's worlds build through `MatchBuilder` too, so a test measures the match Main plays.
@@ -87,9 +87,9 @@ The API is interface 23; these are the reasons behind it.
   tower's `rooms` / `openings` (the handle's), so a neighbour tower counts as outside; only the nav bake and the lighting take every tower.
 - **Lights are the 3D view's.** `MatchBuilder.stage` builds no lights; Main's 3D view builds `WorldLighting3D` (interface 20,
   `docs/lighting.md`) after the carrier, from the world's `get_lights()` and rooms.
-- **Bind before the tree.** `MatchBuilder.enter` places, binds and adds each NPC (the spawner calls it): the controller has
-  `rooms`, `openings` and its `entry_point` before the first tick; `npc.tscn` authors it in group `npc_controllers`
-  (interface 7) so that holds. An invader's entry point is the front entrance, a defender's none.
+- **The site before the tree.** `MatchBuilder.enter` places each NPC, hands its controller the site (`enter_site`, a `SiteInfo`) and
+  adds it (the spawner calls it), so the first tick knows the house; `npc.tscn` authors the controller in group `npc_controllers`
+  (interface 7) so that holds. The root writes no AI property: which side heads for the front entrance is the AI's (`SquadSides`).
 - **Placement RNG.** One RNG seeded with `seed` places defenders, then the invader team. Guns draw from `seed ^ LOADOUT_SEED_SALT`
   and styles from `seed ^ STYLE_SEED_SALT`, so a pinned seed pins loadouts and styles without shifting placement or each other.
 - **The human's start**: the spec's `human.at`; else a defender gets a clear spot in a random room, an invader starts where it
@@ -107,12 +107,9 @@ The API is interface 23; these are the reasons behind it.
   human included; the first is lead (rank 2), the second sergeant (1), the rest troopers (0). With `human.lead`, a human invader
   is the lead and the NPCs rank from the sergeant down, the draws unchanged (LD10). Each defender draws a crew style, a look
   seed and one of its style's weapons. A test actor is armed here only when its setup declares a match.
-- **Squads** (`build_squads`, `squads_over`; `docs/leadership.md`): one `Squad_<faction>` per faction, built after `arm` (which
-  ranks the unit). The leader is the squad's own rule (rank, then spawn order) or the human when it leads.
-  `ambush_attacks` is set for the defenders' side only (LD29). `own_claims` is true on the invaders' side only, so a human
-  defender leader's step-ups rally nobody (D29). `LeaderOverlay` stays hidden until `set_overlay` shows `LEADERS` (LD12, LD28).
-  `claim_ttl` defaults to `callout_ttl_of(members)`, the first NPC's `tuning.radio.callout_ttl`; a test's squad of puppets
-  passes its own.
+- **Squads** (`squads_over`; `docs/leadership.md`): one `Squads.build` call (`domain-ai` (`team.md`)) after `arm`, which ranks the
+  unit, then the `LeaderOverlay`, hidden until `set_overlay` shows `LEADERS` (LD12, LD28). The root passes facts (the members, the
+  site, the human and whether it leads, a test's `claim_ttl`); leader, side policy and claim time are the AI's.
 
 ## NPC placement
 

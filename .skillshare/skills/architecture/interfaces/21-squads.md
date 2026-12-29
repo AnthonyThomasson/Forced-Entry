@@ -1,13 +1,9 @@
 21. **Main / Testing (through `MatchBuilder`) → AI team: the squads, their leaders and their orders** (`scenes/ai/team/squad.gd`; spec
     `docs/leadership.md`, rules LD / D; implementation `domain-ai` (`team.md`), the UI `domain-ui` (`command.md`))
-    - **Build:** `MatchBuilder.build_squads` (23) makes one `Squad` per side after arming: `Squad.setup(roster: SquadRoster, openings,
-      rooms)`. `SquadRoster` (`ai/team/squad_roster.gd`): `faction`; `members` in spawn order; `human` when the human leads, else null;
-      `claim_ttl` (the side's `tuning.radio.callout_ttl`, `MatchBuilder.callout_ttl_of(members)`,
-      7); `ambush_attacks` (below). Each member gets its squad through `MatchBuilder.bind_squad(member, squad, stack := null, own_claims :=
-      false)`: the controller's `squad`, and the human's `PlayerStack.squad` through `stack` (17), `own_claims` true for the invaders only
-      (D29). The squad reads members only through the Character API (`wardrobe.rank`, `health.is_dead`, `health.died`, `global_position`, the leader's
-      `facing`; an NPC = a child in the group `npc_controllers` at `setup`) and lays stacks and spots on the nav map and physics space of
-      its own viewport's `World2D` (`NavBuilder.snap`, 9). 
+    - **Build:** `Squads.build` makes one `Squad` per side after arming (`Squad.setup(roster: SquadRoster, openings, rooms)`) and joins
+      each member to its side's: `squads-build.md`. The squad reads members only through the Character API (`wardrobe.rank`, `health.is_dead`, `health.died`, `global_position`, the
+      leader's `facing`; an NPC = a child in the group `npc_controllers` at `setup`) and lays stacks and spots on the nav map and
+      physics space of its own viewport's `World2D` (`NavBuilder.snap`, 9).
     - **Reads:**
       - `leader() -> Node` (LD3: the human when it leads, else the highest `wardrobe.rank`), `members() -> Array`, `alive(member) -> bool`.
       - `view() -> Dictionary` is what observers draw: `{ leader, members: [{ node, order, step, held, follow_spot }], stacks, trail, leash
@@ -48,10 +44,10 @@
     - **Leader change:** on the leader's `health.died` the next in line leads within the frame and the squad posts `&"leader"` (10); orders stand,
       except that a dead human leader's `defend_room`, `ambush` and rally joins get one `cancel` (LD26, D38).
     - **The squad's own orders:** the rally (LD24, LD25: `join` stacks, never offered by the menu) and, with `SquadRoster.ambush_attacks`
-      (defenders only, 23), the ambush rule (LD29; `SquadAmbushConfig.reorder_gap`, `SquadAmbushConfig.min_recipients`). `domain-ai` (`team-squad.md`).
+      (defenders only, `squads-build.md`), the ambush rule (LD29; `SquadAmbushConfig.reorder_gap`, `SquadAmbushConfig.min_recipients`). `domain-ai` (`team-squad.md`).
     - **UI (14, 17 shape; no AI reference, only the Character API and `view()` / `resolve()`).** With the setup window's "Lead the team" on
       (`current_config()["lead"]`, saved by `Settings.set_setup`; played matches only; read into the spec's `human.lead` by
-      `MatchBuilder.spec_from_setup`) the builder hands the human to `Squad.setup` (ranked lead by `MatchBuilder.style`) and Main's
+      `MatchBuilder.spec_from_setup`) the builder hands the human to `Squads.build` (ranked lead by `MatchBuilder.style`) and Main's
       `_build_command_menu` builds under `World` the `CommandMenu` (`ui/command/command_menu.gd`, `CanvasLayer`): `setup({ rooms,
       teammates, view, resolve, leader, right_clear })` (`rooms` = `WorldGen.get_rooms`; `view` / `resolve` the squad's callables; it opens
       only while the view names `leader` the leader; `right_clear` = the overlay bar's `RESERVED_WIDTH`, else 0), `open_at(world)`,

@@ -13,6 +13,6 @@ the back door, like the entry tests (`tests-entry.md`).
   human has its slot.
 - `stack_player_slot_von` runs the whole thing with real Von. `stack_ai_goes_round_player_in_slot` declares Main's match
   (`s.declared_match`, `test-setup.md`) with the player's own character and controller, given its stack through
-  `MatchBuilder.bind_player`.
+  `Squads.build`.
 - The UI half is `tests/ui/stack_markers_draw_test.gd` (a fake stack with `view()`), the wiring
   `tests/general/stack_player_wiring_test.gd`.

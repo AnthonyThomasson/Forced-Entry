@@ -1,8 +1,8 @@
 extends Node
 ## AI domain · TEAM — one side's squad (`docs/leadership.md` LD3 to LD7): its roster, its leader,
-## the line of succession and the orders its leader gives. The match builder builds one per faction
-## under the match's `World` node (`Squads.build`, after arming the characters), each NPC joining
-## its side's (its controller's `join`).
+## the line of succession and the orders its leader gives. `Squads.build` makes one per faction
+## under the match's `World` node (`setup`, after the characters are armed), each NPC joining its
+## side's (its controller's `join`).
 ##
 ## **The leader (LD3).** The member of the highest `rank`, the first in spawn order among equals:
 ## the invaders' unit lead (rank 2), and, a defenders' crew carrying no rank, its first spawned. A
@@ -137,9 +137,9 @@ func _physics_process(_delta: float) -> void:
 
 ## Set the squad up from `roster` (its `faction`, its `members` in spawn order, the `human` when the
 ## human leads (null: the leader is the rule's) and `claim_ttl`, how long its NPCs keep a callout
-## they heard (their `callout_ttl`, `Squads.build`): a member's entry claim stays in
-## its stacks as long (0: none is kept)) over the house's `openings` and `rooms`. Listens to each
-## member's `health.died` and to the radio from here on.
+## they heard (their `callout_ttl`, `Squads.build`): a member's entry claim stays in its stacks as
+## long (0: none is kept)) over the house's `openings` and `rooms`. Listens to each member's
+## `health.died` and to the radio from here on.
 func setup(roster: SquadRoster, openings: Array, rooms: Array) -> void:
 	_faction = roster.faction
 	stacks.ledger.setup({ "faction": roster.faction, "range": 0.0, "ttl": roster.claim_ttl })

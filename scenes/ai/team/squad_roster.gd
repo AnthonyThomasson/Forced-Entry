@@ -1,8 +1,7 @@
 class_name SquadRoster extends RefCounted
 ## A squad's roster (`Squad.setup`, interface 21): its side, its members in spawn order, the human
 ## when the human leads it, how long it keeps its members' entry claims, and whether its AI leader
-## ambushes the doorway an attack comes through. The match builder fills it
-## (`Squads.build`), one per side.
+## ambushes the doorway an attack comes through. `Squads.build` fills one per side.
 
 ## The side's faction tag.
 var faction: StringName = &""

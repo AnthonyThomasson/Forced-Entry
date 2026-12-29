@@ -168,20 +168,19 @@ static func build(match_spec: Dictionary, world: Node2D) -> MatchHandle:
 ## Populate the staged match `handle` (the handle `stage` returned) by `match_spec`: the defenders,
 ## each at a clear spot in a random room (or at the side's `at` points), then the invader team in
 ## one group outside the house (round the human's start when the human invades), each NPC brought in
-## by `enter`; the human joined to its side (its
-## faction, and its start: the spec's `human.at`, else for a defender a clear spot in a random room)
-## under the world, just above the house; the civilians stood on the sidewalks outside, dressed and
-## set walking (`MatchCivilians.populate`); everyone armed, styled and ranked (`arm`); the squads
-## over them (`squads_over`: the human's stack radio, one squad per side and the squad-leaders
-## overlay, shown as the spec's `overlays` says); every other debug overlay but the navigation holes
-## (the stage's) started as the spec's `overlays` says (`set_overlay`: a flag it does not name off).
-## Placement draws from one RNG seeded with the spec's `seed`, so a pinned seed pins the match. The
-## human is watched last (`PlayerView.watch`, interface 25: the view of what it sees, drawn for the
-## player; none without a human, nor while `VisionConfig.enabled` is off). Fills and returns
-## `handle`: `human` (the spec's, null with none), `combatants` (every character in the match in
-## spawn order, the human last), `civilians` (never among them, nor armed, styled with a side or in
-## a squad), `squads`, `player_stack`, `leader_overlay` and `view`. Null for a handle torn down
-## (null, or its world freed).
+## by `enter`; the human joined to its side (its faction, and its start: the spec's `human.at`, else
+## for a defender a clear spot in a random room) under the world, just above the house; the
+## civilians stood on the sidewalks outside, dressed and set walking (`MatchCivilians.populate`);
+## everyone armed, styled and ranked (`arm`); the squads over them (`squads_over`: the human's stack
+## radio, one squad per side and the squad-leaders overlay, shown as the spec's `overlays` says);
+## every other debug overlay but the navigation holes (the stage's) started as the spec's `overlays`
+## says (`set_overlay`: a flag it does not name off). Placement draws from one RNG seeded with the
+## spec's `seed`, so a pinned seed pins the match. The human is watched last (`PlayerView.watch`,
+## interface 25: the view of what it sees, drawn for the player; none without a human, nor while
+## `VisionConfig.enabled` is off). Fills and returns `handle`: `human` (the spec's, null with none),
+## `combatants` (every character in the match in spawn order, the human last), `civilians` (never
+## among them, nor armed, styled with a side or in a squad), `squads`, `player_stack`,
+## `leader_overlay` and `view`. Null for a handle torn down (null, or its world freed).
 static func populate(handle: MatchHandle, match_spec: Dictionary) -> MatchHandle:
 	if handle == null or not is_instance_valid(handle.world):
 		return null
