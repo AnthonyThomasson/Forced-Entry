@@ -122,6 +122,9 @@ func way(here: Vector2) -> PackedVector2Array:
 			_step_out(out, start, Vector2(cuts[0] + ramp, _nearest(cell)))
 		_put(out, cuts[k] + ramp, _nearest(cell))
 		_put(out, cuts[k + 1] - ramp, _nearest(cell))
+	# A stopped vehicle over the end, across every way there: it is as far as it goes.
+	if chosen.is_empty() and not sealed and not _cars.is_empty():
+		return PackedVector2Array([here])
 	_put(out, _length, _end_offset(chosen))
 	return out
 
@@ -153,7 +156,7 @@ func _step_out(out: PackedVector2Array, start: Vector2, first: Vector2) -> void:
 func _end_offset(chosen: Array[Vector2]) -> float:
 	var end := Vector2(_length, 0.0)
 	var covered := _near.any(func(solid: Rect2) -> bool: return solid.has_point(end))
-	if sealed or _cars.is_empty() or not covered:
+	if sealed or chosen.is_empty() or _cars.is_empty() or not covered:
 		return 0.0
 	return _nearest(chosen.back())
 
