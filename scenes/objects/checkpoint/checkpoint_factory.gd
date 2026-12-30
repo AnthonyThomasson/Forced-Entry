@@ -1,14 +1,15 @@
 class_name CheckpointFactory
-## Objects domain (interface 2): builds a checkpoint's moving parts from its record. The record is
-## World Generation's (`DistrictReads.get_checkpoints`): `frame` maps the checkpoint's own frame to
-## the world (origin on the outer street's edge at the middle of the driving lanes, -y out of the
-## district, x to the right looking out, quarter turns only, never mirrored), and everything else is
-## in that frame, px: `half` (half the driving width), `left` / `right` (the opening's wall faces),
-## `side` (-1 or 1: the side the booth and gate are on), `arm_y`, `line_y` and `gate`
-## (`{ from, to, y }`, its opening along x).
+## Objects domain (interface 31): builds a checkpoint's moving parts and unseen line from its
+## record. The record is World Generation's (`DistrictReads.get_checkpoints`): `frame` maps the
+## checkpoint's own frame to the world (origin on the outer street's edge at the middle of the
+## driving lanes, -y out of the district, x to the right looking out, quarter turns only, never
+## mirrored), and everything else is in that frame, px: `half` (half the driving width), `left` /
+## `right` (the opening's wall faces), `side` (-1 or 1: the side the booth and gate are on),
+## `arm_y`, `line_y`, `end_y` (the back of the tunnel) and `gate` (`{ from, to, y }`, its opening
+## along x).
 
 
-## The checkpoint of `record`, under `parent`, its parts shut.
+## The checkpoint of `record`, under `parent`, its arms and gate shut.
 static func spawn(record: Dictionary, parent: Node) -> Checkpoint:
 	var checkpoint := Checkpoint.new()
 	checkpoint.name = "Checkpoint %d" % int(record.get("place", 0))
@@ -21,6 +22,7 @@ static func spawn(record: Dictionary, parent: Node) -> Checkpoint:
 	checkpoint.arm_out = _arm(checkpoint, "arm_out", frame, Vector2(post, arm_y), PI)
 	checkpoint.arm_in = _arm(checkpoint, "arm_in", frame, Vector2(-post, arm_y), 0.0)
 	checkpoint.gate = _gate(checkpoint, record, frame)
+	checkpoint.line = _line(checkpoint, record, frame)
 	return checkpoint
 
 
@@ -61,10 +63,26 @@ static func _gate(
 	return gate
 
 
+## The unseen line across `record`'s whole opening at `line_y`.
+static func _line(
+	checkpoint: Checkpoint,
+	record: Dictionary,
+	frame: Transform2D,
+) -> CheckpointLine:
+	var left: float = record["left"]
+	var right: float = record["right"]
+	var line := CheckpointLine.new()
+	line.name = "unseen_line"
+	line.half_width = (right - left) * 0.5
+	line.depth = float(record["line_y"]) - float(record["end_y"])
+	_place(checkpoint, line, frame, Vector2((left + right) * 0.5, record["line_y"]), 0.0)
+	return line
+
+
 ## Stand `part` under `checkpoint` at `at` (own frame) turned `turned` radians from the frame.
 static func _place(
 	checkpoint: Checkpoint,
-	part: CheckpointPart,
+	part: Node2D,
 	frame: Transform2D,
 	at: Vector2,
 	turned: float,

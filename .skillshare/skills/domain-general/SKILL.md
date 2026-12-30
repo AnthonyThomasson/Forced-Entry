@@ -24,6 +24,7 @@ Autoloads (`project.godot`): `Keybinds`, `Despawner`, `EventBus`, `GameClock`, p
 | `pointer.gd`, `faded_twins.gd` | `Pointer` (26; `pointer.md`), `FadedTwins` (which twins the wall fade holds faded: Art writes, Pointer reads; 27) |
 | `ground_layer.gd` | `GroundLayer`: flat 3D overlays (`camera3d.md`) |
 | `factions.gd`, `physics_layers.gd`, `view_layers.gd` | shared ids |
+| `passage.gd` | `Passage`: who may pass a security checkpoint and where its unseen lines are (interface 31) |
 | `world_rng.gd` | each world's random stream and its characters' spawn order (`world-rng.md`) |
 | `weighted_pick.gd`, `match_verdict.gd`, `sight_ray.gd`, `seen_area.gd` | shared helpers (`helpers.md`) |
 | `body_heights.gd`, `plan_space.gd` | `BodyHeights` (real posture heights, 42.3 px a metre), `PlanSpace` (plan `Vector2` <-> 3D): `heights.md` |

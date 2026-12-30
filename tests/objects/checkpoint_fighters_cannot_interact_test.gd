@@ -24,7 +24,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	Maps.arena(s)
 	s.switch(&"physics.debris", false)
-	s.vehicle(&"car", &"car", Maps.at(-75, -600), PI * 0.5)
+	s.vehicle(&"car", &"car", Maps.at(-75, 300), PI * 0.5)
 	var far := 640.0
 	s.actor(&"player", &"puppet", Maps.at(-200, far), { "start_slot": 2 })
 	s.actor(&"defender", &"puppet", Maps.at(-140, far),
@@ -117,19 +117,23 @@ func _by_shots(t: TestContext, checkpoint: Checkpoint) -> void:
 		t.expect_near(victim.health.current, health, 0.001, "and stops on %s" % part.name)
 
 
-## A fighter's car, already past the line, rams the arms: the car stops, the arms do not move.
+## A fighter's car put beyond the arm with the fighter aboard (no fighter can get there itself)
+## rams it from outside: the car stops, the arm does not move.
 func _by_ramming(t: TestContext) -> void:
 	var car := t.vehicle(&"car") as Node2D
 	var invader := t.actor(&"defender") as Node2D
-	invader.global_position = Maps.at(-75, -480)
+	invader.global_position = Maps.at(-75, 500)
 	await t.frames(2)
 	if not t.require(
 			await VehicleRide.board_by(t, &"defender", car, &"front_left"), "the fighter gets in"
 	):
 		return
+	await VehicleRide.move_vehicle(t, car, Maps.at(-75, -600), PI * 0.5)
+	car.linear_velocity = Vector2.ZERO
 	var puppet := t.puppet(&"defender")
 	puppet.drive(1.0, 0.0, false)
 	await t.seconds(2.5)
 	puppet.drive(0.0, 0.0, false)
 	var stood := Maps.frame().affine_inverse() * car.global_position
-	t.check(stood.y < -390.0, "the car is stopped by the arm (at %v)" % stood)
+	t.check(stood.y > -450.0, "the car reaches the arm (at %v)" % stood)
+	t.check(stood.y < -390.0, "and is stopped by it (at %v)" % stood)

@@ -10,8 +10,10 @@ static func register(space: TwinSpace) -> void:
 	space.builders.append(Callable(CheckpointTwins, &"build"))
 
 
-## The twin of `node` if it is a checkpoint's part, else null.
+## The twin of `node` if it is a checkpoint's part or line, else null.
 static func build(node: Node2D) -> Node3D:
+	if node is CheckpointLine:
+		return _line(node as CheckpointLine)
 	if not node is CheckpointPart:
 		return null
 	var part := node as CheckpointPart
@@ -21,3 +23,20 @@ static func build(node: Node2D) -> Node3D:
 	if stopper != null:
 		body.add_stopper(stopper)
 	return body
+
+
+## The line's still wall: across the whole opening and a little into each wall face, from the floor
+## well over any vehicle.
+static func _line(line: CheckpointLine) -> Node3D:
+	var thick := CheckpointPartConfig.line_thickness
+	var wide := line.half_width + thick
+	var wall := StaticBody3D.new()
+	wall.collision_layer = PhysicsLayers.TWIN_UNSEEN
+	wall.collision_mask = 0
+	wall.add_child(TwinShapes.box(
+		Rect2(-wide, -thick * 0.5, wide * 2.0, thick),
+		Transform2D.IDENTITY,
+		0.0,
+		CheckpointPartConfig.line_height,
+	))
+	return wall

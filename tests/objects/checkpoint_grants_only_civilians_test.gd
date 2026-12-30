@@ -5,12 +5,13 @@ extends GameTest
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
-## Where the cars wait, in the own frame: city side of the line, two abreast, a row apart.
-const EMPTY := Vector2(-130, -130)
-const FIGHTERS := Vector2(130, -130)
-const MIXED := Vector2(-130, 160)
-const RIDDEN := Vector2(130, 160)
-const CIVIL := Vector2(-130, 450)
+## Where the cars wait, in the own frame: wholly this side of the line (no fighter may board one on
+## it), two abreast, a row apart.
+const EMPTY := Vector2(-90, -100)
+const FIGHTERS := Vector2(90, -100)
+const MIXED := Vector2(-90, 160)
+const RIDDEN := Vector2(90, 160)
+const CIVIL := Vector2(-90, 450)
 
 
 func describe() -> Dictionary:
@@ -46,15 +47,19 @@ func run(t: TestContext) -> void:
 	# Who sits where: a fighter at the wheel; a civilian driving a defender about; a car with
 	# only an invader aboard, in a back seat; a civilian driving a civilian.
 	var seats := [
-		[&"invader", &"fighters", &"front_left"], [&"driver1", &"mixed", &"front_left"],
-		[&"defender", &"mixed", &"front_right"], [&"player", &"ridden", &"rear_left"],
-		[&"driver2", &"civil", &"front_left"], [&"rider2", &"civil", &"front_right"],
+		[&"invader", &"fighters", &"front_left", &"driver"],
+		[&"driver1", &"mixed", &"front_left", &"driver"],
+		[&"defender", &"mixed", &"front_right", &"passenger"],
+		[&"player", &"ridden", &"rear_left", &"rear_left"],
+		[&"driver2", &"civil", &"front_left", &"driver"],
+		[&"rider2", &"civil", &"front_right", &"passenger"],
 	]
 	for seat: Array in seats:
 		var car := t.vehicle(seat[1]) as Node2D
 		if not t.require(
-				await VehicleRide.board_by(t, seat[0], car, seat[2]),
-				"%s gets into the %s car" % [seat[0], seat[1]],
+				await VehicleRide.board_by(t, seat[0], car, seat[2])
+					and Maps.holder(car, seat[3]) == t.actor(seat[0]),
+				"%s takes the %s seat of the %s car" % [seat[0], seat[3], seat[1]],
 		):
 			return
 	var dead := t.actor(&"dead")

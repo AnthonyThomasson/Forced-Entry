@@ -16,7 +16,9 @@ extends RefCounted
 ##  - BRAKE, SHIFT_OUT, OPEN_OUT, UNFOLD, STEP_OUT: getting out is the reverse, after braking to a
 ##    stop (a driver above `exit_max_speed`) or waiting for one (a passenger), by its own door if
 ##    clear, else the nearest clear one; it ends standing beside the door (`use.end_ride()`), which
-##    then shuts behind it.
+##    then shuts behind it;
+##  - STEP_BACK: the car has moved on the way out, and a fighter would step off past a checkpoint's
+##    unseen line: it goes back to its seat and chooses a door again, as from BRAKE.
 ## Nothing interrupts it but death (`abandon`), which leaves the door as it is.
 
 enum Phase {
@@ -31,6 +33,7 @@ enum Phase {
 	OPEN_OUT,
 	UNFOLD,
 	STEP_OUT,
+	STEP_BACK,
 	DONE,
 }
 
@@ -98,6 +101,16 @@ func step(delta: float) -> void:
 			_ride(delta)
 		Phase.BRAKE:
 			_brake(delta)
+		_:
+			_step_way_out(delta)
+
+
+## The frames of getting out from the door picked (and nothing once done). A way out lost under the
+## body's feet is given up for the seat.
+func _step_way_out(delta: float) -> void:
+	if _is_way_out_lost():
+		_step_back()
+	match phase:
 		Phase.SHIFT_OUT:
 			if _step_pose(delta):
 				_open_out()
@@ -118,6 +131,11 @@ func step(delta: float) -> void:
 		Phase.STEP_OUT:
 			if _step_pose(delta):
 				_step_off()
+		Phase.STEP_BACK:
+			if _step_pose(delta):
+				var fast: bool = vehicle.speed() > VehicleBoardingConfig.exit_max_speed
+				_braking = seat == &"driver" and fast
+				phase = Phase.BRAKE
 
 
 ## Seated in its seat (the door shut or not), not on its way in or out.
@@ -260,6 +278,7 @@ func _brake(_delta: float) -> void:
 	_exit_door = vehicle.cabin.exit_door(character, seat, door)
 	if _exit_door == null:
 		phase = Phase.SEATED
+		_start_if_driving()
 		return
 	if seat == &"driver":
 		vehicle.drive.stop_engine()
@@ -279,6 +298,20 @@ func _brake(_delta: float) -> void:
 func _open_out() -> void:
 	vehicle.cabin.open_door(_exit_door)
 	_begin_pose(Phase.OPEN_OUT, _pose.posed, 0.0, 1.0, _pose.heading)
+
+
+## Whether, part way out, the door it is getting out by now stands a fighter past an unseen line.
+func _is_way_out_lost() -> bool:
+	return (phase in [Phase.OPEN_OUT, Phase.UNFOLD, Phase.STEP_OUT]
+			and _exit_door.is_barred(vehicle, character, character.radius))
+
+
+## Shut the way out and go back into the seat from wherever the exit has got to.
+func _step_back() -> void:
+	_exit_door.close()
+	var at := vehicle.cabin.seat_point(seat) as Vector2
+	_pose.fold_to = _pose.fold
+	_begin_pose(Phase.STEP_BACK, at, _step_time(_pose.posed, at), 1.0, 0.0)
 
 
 ## Out and standing beside the door: the seat is free, the door shuts behind it and the character is

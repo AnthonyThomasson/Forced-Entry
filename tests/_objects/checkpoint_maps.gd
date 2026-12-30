@@ -59,6 +59,14 @@ static func arena(s: TestSetup, turns := 0) -> void:
 	s.switch(&"nav.rebake", false)
 
 
+## Who holds seat `seat_id` of `car` (null when nobody).
+static func holder(car: Node, seat_id: StringName) -> Node:
+	for seat: Dictionary in car.seats():
+		if seat["id"] == seat_id:
+			return seat["occupant"]
+	return null
+
+
 ## Build the checkpoint of `record(turns)` in the world of `t`, and let the twin space twin it.
 static func spawn(t: TestContext, turns := 0) -> Checkpoint:
 	var checkpoint := CheckpointFactory.spawn(record(turns), t.world.house)

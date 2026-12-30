@@ -1,6 +1,7 @@
 3. **Objects/Character/Vehicles ↔ strikers: the "hittable" contract**
    Every world object (furniture **and** walls), a character's **`health` component** (`CharacterHealth`, `character.health`) and
-   `vehicle.gd` implement it; the character body itself does not (ADR 0020). A striker reaches what it strikes through General's
+   `vehicle.gd` implement it, as do a checkpoint's arm and gate (`CheckpointPart`: metal no round punches through, seen through;
+   a hit throws debris and nothing else, and it takes no blast, blow or shove); the character body itself does not (ADR 0020). A striker reaches what it strikes through General's
    `Hittable.of(body: Object) -> Object` (11): the body's `health` when that is an object with a `take_hit` (a character's
    `CharacterHealth`; duck-typed, so General names no Character class), else the body itself, and calls the contract on what it answers (`Hittable.of(c).take_hit(hit)`). The projectile,
    `Explosion`, a vehicle's contacts, the melee strikes and a house door's `take_damage` all go through it; an object, wall, door or vehicle

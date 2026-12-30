@@ -294,6 +294,10 @@ func _strike_pile(lead: VehicleBody, hit: Dictionary, pile: Dictionary) -> void:
 	var pile_speed := INF
 	for member: Dictionary in members:
 		pile_speed = minf(pile_speed, _along(member, normal))
+	# A checkpoint's unseen line holds a fighter but not a civilian's car: a pile on it goes
+	# nowhere, however fast its members walk into it.
+	if pile["blocked"] != null and (pile["blocked"] as Node).is_in_group(Passage.LINES):
+		pile_speed = minf(pile_speed, 0.0)
 	var offset: Vector2 = hit["position"] - vehicle.global_position
 	var ours := (_last_velocity + Vector2(-offset.y, offset.x) * _last_spin).dot(normal)
 	var closing := ours - pile_speed
@@ -306,6 +310,9 @@ func _strike_pile(lead: VehicleBody, hit: Dictionary, pile: Dictionary) -> void:
 		# Pinned: the vehicle stops as the solver stopped it, as on a wall.
 		if hit["new"] and closing > VehicleCollisionConfig.crash_min_speed:
 			_post_crash(hit, pile["blocked"], closing)
+		# Nothing else stops the car at an unseen line.
+		if (pile["blocked"] as Node).is_in_group(Passage.LINES):
+			_keep_along(lead, normal, maxf(pile_speed, 0.0))
 	else:
 		_shove_pile(lead, hit, members, closing, pile_speed)
 	_harm_pile(members, closing)
@@ -448,6 +455,8 @@ func _pressed_by(member: Dictionary, normal: Vector2, exclude: Array[RID]) -> Di
 	query.shape = CylinderShape3D.new()
 	(query.shape as CylinderShape3D).height = PILE_BAND
 	query.collision_mask = PhysicsLayers.TWIN_BLOCKS
+	if member["character"] and Passage.is_fighter(member["body"]):
+		query.collision_mask |= PhysicsLayers.TWIN_UNSEEN
 	query.exclude = exclude
 	if member["character"]:
 		return _pressed_by_character(space, query, member["body"], normal)

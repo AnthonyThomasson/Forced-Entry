@@ -144,11 +144,22 @@ func entry_point(radius: float) -> Vector2:
 	return middle + outward * radius * 0.4
 
 
+## Whether `rider`, a fighter, would stand at this door on a checkpoint's unseen line or past it.
+func is_barred(vehicle: Node2D, rider: Node2D, radius: float) -> bool:
+	return (Passage.is_fighter(rider)
+			and Passage.bars_point(
+				vehicle.get_tree(), vehicle.to_global(stand_point(radius)), radius
+			))
+
+
 ## Whether the door can open for `rider`, a character of `radius` (it and the vehicle ignored):
 ## nothing solid (a wall, furniture, a character, another vehicle) is in its swing arc or slide
-## track as high as the vehicle stands, nor at its stand point as high as a person. Asked of the
-## twin space (interface 29): what stands in the way is what the 3D bodies fill.
+## track as high as the vehicle stands, nor at its stand point as high as a person (asked of the
+## twin space, interface 29: what stands in the way is what the 3D bodies fill); and a fighter's
+## stand point is this side of any unseen line.
 func is_clear(vehicle: Node2D, rider: Node2D, radius: float) -> bool:
+	if is_barred(vehicle, rider, radius):
+		return false
 	var space := TwinSpace.space_of(vehicle)
 	if space == null:
 		return true

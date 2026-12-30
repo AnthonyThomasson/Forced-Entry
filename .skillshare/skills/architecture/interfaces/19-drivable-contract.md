@@ -4,7 +4,7 @@
       the door whose handle is nearest when a vehicle's door is the thing nearest the mouse, else it works the chair or standing house door that is,
       interfaces 8, 24), `nearest_door_distance(point) -> float` (on `CharacterVehicleUse`: how far the outline of the nearest vehicle with a door a character
       on foot could board by is, `INF` with none or riding; `use.interact_target()` weighs it against a chair and a house door), `use.vehicle() -> Node` (the vehicle it is boarding,
-      riding in or leaving; null on foot) and `use.is_in_vehicle()` (test read: seated only). The character steps the component once a
+      riding in or leaving; null on foot) and `use.is_in_vehicle()` (seated only: what `Passage` asks of a driver, 31, and a test read). The character steps the component once a
       physics frame right after its controller (`control(delta)`), so a ride overrides that frame's intent, and calls `abandon()` from the character's death (`health`'s `_die`)
       (the ride ends where the body is). While a ride lasts (`is_active()`: from the Space press to the last step out) `use.is_busy()` is true
       and `use.try_interact()` / `use.interact_with` are refused.
@@ -26,7 +26,7 @@
       `brake_lights()`, `still_for()` (game s it has stood still: 0 while it moves, INF until it first moves; a nudge, under
       `VehicleDriveConfig.nudge_speed` and `nudge_slack`, is no movement; Navigation reads it, 9), the `rested` signal (its per-frame work has just been switched off; Navigation reads it, 9), `view_zoom_out()` (`VehicleDriveConfig.zoom_out` × speed / top speed: how far a camera following someone aboard zooms
       out).
-    - **Its other contracts:** hittable (3), `Deformation` dents / debris / impulse (4), pushable (5), the `vehicle` / `engine` / `skid` topics (10),
+    - **Its other contracts:** checkpoint lines (31), hittable (3), `Deformation` dents / debris / impulse (4), pushable (5), the `vehicle` / `engine` / `skid` topics (10),
       its painters (12). At rest (asleep, engine off, no door moving) it does no per-frame work: its physics processing is off (Navigation reads it, 9) until a wake
       of its 3D body, a door set moving or a boarding. General's camera reads `target.use.vehicle().view_zoom_out()` duck-typed (`has_method`), never
       `VehicleDriveConfig`; `player_controller.gd` calls `use.try_interact()` on `Keybinds.INTERACT` (Space). A match parks them (Main's
