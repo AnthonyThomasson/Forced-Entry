@@ -113,7 +113,9 @@ func _note_shot_from(at: Vector2, from: Vector2) -> void:
 ## footfall while the NPC is deaf (G15).
 func process_footfall(data: Dictionary) -> void:
 	var walker = data.get("character")
-	if walker == perception._character or not walker is Node or not is_instance_valid(walker):
+	# Gone by the time it is heard (a civilian that left the match): asked before `is`, which may
+	# not be asked of a freed one.
+	if walker == perception._character or not is_instance_valid(walker) or not walker is Node:
 		return
 	var pos: Vector2 = data.get("position", Vector2.INF)
 	var reach: float = perception.tuning.senses.hear_walk
