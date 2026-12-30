@@ -1,8 +1,9 @@
 class_name MatchCivilians
 extends RefCounted
-## Composition-root module (beside `match_builder.gd`): the one way civilians come into a match or a
-## test world (`populate`). It stands new ones on the sidewalks outside, dresses them, and binds
-## them, and any civilians already standing, to the walking ground of the district or lone house.
+## Composition-root module (beside `match_builder.gd`): one match's civilians, its handle's `crowd`
+## (`MatchBuilder.stage` makes it), and the one way civilians come into a match or a test world
+## (`populate`). It stands new ones on the sidewalks outside, dresses them, and binds them, and any
+## civilians already standing, to the walking ground of the district or lone house.
 ## `MatchBuilder.populate` calls it for a match and the Testing world for its civilian actors. It
 ## takes the clearance, the front door's strip and the way in from the match spawner, so civilians
 ## keep them as the combatants do.
@@ -31,14 +32,22 @@ const BODY_RIM := [
 	Vector2(1, 1),
 ]
 
+## The civilians, in spawn order.
+var civilians: Array = []
+## The hide spots every civilian bound in this match shares.
+var _spots := CivilianHideSpots.new()
+## The walking ground, as `populate` last read it; null until then.
+var _ground: CivilianGround = null
 
-## Bring civilians into the staged match `handle`. `count` new ones (negative: `DISTRICT_CIVILIANS`
-## in a district, none in a lone house) are stood outside (`_place`: `clearance` px off furniture,
-## twice that off each of the match's combatants, the `placed` ones and each other), recorded in
-## `handle.civilians`, dressed, and bound to the walking ground (`CivilianGround.of`). Their spots,
-## looks and walks are drawn from `match_seed` XOR `CIVILIAN_SEED_SALT`. The `placed` civilians,
-## already standing, are bound to the same ground, their walks drawn from `match_seed` itself. All
-## bound by one call share their hide spots. Returns the new ones.
+
+## Bring civilians into the staged match `handle`, into its `crowd`. `count` new ones (negative:
+## `DISTRICT_CIVILIANS` in a district, none in a lone house) are stood outside (`_place`:
+## `clearance` px off furniture, twice that off each of the match's combatants, the `placed` ones
+## and each other), dressed, bound to the walking ground (`CivilianGround.of`) and listed in
+## `crowd.civilians`. Their spots, looks and walks are drawn from `match_seed` XOR
+## `CIVILIAN_SEED_SALT`. The `placed` civilians, already standing, are bound to the same ground,
+## their walks drawn from `match_seed` itself; they are not listed. All bound in one match share
+## their hide spots. Returns the new ones.
 static func populate(
 	handle: MatchHandle,
 	count: int,
@@ -50,10 +59,25 @@ static func populate(
 		count = DISTRICT_CIVILIANS if handle.district != null else 0
 	if count == 0 and placed.is_empty():
 		return []
+	return handle.crowd._bring_in(handle, count, match_seed, placed, clearance)
+
+
+## The walking ground of `handle`'s district or lone house as it stands.
+static func _read_ground(handle: MatchHandle) -> CivilianGround:
 	var site := handle.site()
 	var holes := NavBuilder.furniture_holes(site)
-	var ground := CivilianGround.of(site, holes, NavBuilder.OBSTACLE_MARGIN)
-	var spots := CivilianHideSpots.new()
+	return CivilianGround.of(site, holes, NavBuilder.OBSTACLE_MARGIN)
+
+
+## `populate`'s work on this crowd, `handle`'s own, its `count` resolved.
+func _bring_in(
+	handle: MatchHandle,
+	count: int,
+	match_seed: int,
+	placed: Array,
+	clearance: float,
+) -> Array:
+	_ground = _read_ground(handle)
 	var added: Array = []
 	if count > 0:
 		var spawner = MATCH_SPAWNER.new()
@@ -61,11 +85,11 @@ static func populate(
 		spawner.spawn_clearance = clearance
 		var rng := RandomNumberGenerator.new()
 		rng.seed = match_seed ^ CIVILIAN_SEED_SALT
-		added = _place(spawner, ground, count, rng, placed)
+		added = _place(spawner, _ground, count, rng, placed)
 		_dress(added, rng)
-		_bind(added, ground, rng.randi(), spots)
-		handle.civilians.append_array(added)
-	_bind(placed, ground, match_seed, spots)
+		_bind(added, _ground, rng.randi(), _spots)
+		civilians.append_array(added)
+	_bind(placed, _ground, match_seed, _spots)
 	return added
 
 
@@ -177,28 +201,28 @@ static func _building_bodies(site: Node2D) -> Array:
 	return out
 
 
-## Dress each of `civilians` from `rng`: one of the civilians' styles (`MatchBuilder.styles_of`)
+## Dress each of `added` from `rng`: one of the civilians' styles (`MatchBuilder.styles_of`)
 ## with a look seed of its own, in the plain clothes of `LoadoutConfig.default_outfit` (no armour).
-static func _dress(civilians: Array, rng: RandomNumberGenerator) -> void:
+static func _dress(added: Array, rng: RandomNumberGenerator) -> void:
 	var looks := MatchBuilder.styles_of(Factions.CIVILIAN)
-	for civilian: Node in civilians:
+	for civilian: Node in added:
 		var drawn := MatchBuilder.drawn_style(rng, CharacterStyleConfig.default_style, looks, true)
 		civilian.wardrobe.set_style(drawn["look"], drawn["seed"])
 		civilian.wardrobe.outfit.set_ids(LoadoutConfig.default_outfit)
 
 
-## Hand each of `civilians`' controllers its walk: the `ground`, a seed of its own pace and choices
+## Hand each of `walkers`' controllers its walk: the `ground`, a seed of its own pace and choices
 ## drawn from `walk_seed`, and the hide `spots` their crowd shares. Nothing for a character whose
 ## controller takes no walk.
 static func _bind(
-	civilians: Array,
+	walkers: Array,
 	ground: CivilianGround,
 	walk_seed: int,
 	spots: CivilianHideSpots,
 ) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = walk_seed
-	for civilian: Node in civilians:
+	for civilian: Node in walkers:
 		var drawn := rng.randi()
 		for child in civilian.get_children():
 			if child.has_method("walk_on"):

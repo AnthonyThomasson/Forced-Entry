@@ -97,7 +97,7 @@ func _world(viewport: SubViewport) -> Node2D:
 
 ## The crowd of `handle` is the one recorded as `key`.
 func _compare(t: TestContext, key: String, handle: MatchHandle) -> void:
-	var rows: Array = handle.civilians.map(_row)
+	var rows: Array = handle.crowd.civilians.map(_row)
 	var got := {
 		"count": rows.size(),
 		"first": rows.slice(0, SPELT),

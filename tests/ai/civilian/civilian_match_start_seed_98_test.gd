@@ -25,7 +25,7 @@ func run(t: TestContext) -> void:
 	)
 	if not t.require(Controller.shut_in(ground, SHUT), "premise: %s is shut in" % SHUT):
 		return
-	var shut: Array = t.world.match_handle.civilians.filter(
+	var shut: Array = t.world.match_handle.crowd.civilians.filter(
 		func(c: Node2D) -> bool: return Controller.shut_in(ground, c.global_position),
 	)
 	t.check(

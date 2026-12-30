@@ -38,7 +38,7 @@ func configure(s: TestSetup) -> void:
 
 ## No civilian stands in a lot as the match starts.
 func _check_civilians(t: TestContext, lots: Array) -> void:
-	var civilians: Array = t.world.match_handle.civilians
+	var civilians: Array = t.world.match_handle.crowd.civilians
 	if not t.require(civilians.size() == CIVILIANS, "premise: %d civilians" % civilians.size()):
 		return
 	for civ: Node2D in civilians:
