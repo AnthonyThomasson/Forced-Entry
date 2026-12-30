@@ -18,7 +18,7 @@ const AGAINST := 13.0
 ## Past this far (px) along the road it is past what stands at 0.
 const PAST := 100.0
 ## Where each vehicle stands while it is out of the way, in the road's frame.
-const AWAY := { &"car": Vector2(360, -300), &"van": Vector2(-360, -300) }
+const AWAY := { &"car": Vector2(-20_000, 0), &"van": Vector2(-20_000, 1000) }
 
 
 ## The frame the grounds are laid in: the middle of `district`'s largest lot, or the identity when

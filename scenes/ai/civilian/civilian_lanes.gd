@@ -52,7 +52,7 @@ func see(character: Node2D) -> bool:
 
 ## Whether a vehicle that came or left at the last `see` lies on the way through `path`.
 func affects(path: PackedVector2Array) -> bool:
-	var reach := Lane.CLEAR + Lane.SPARE + 1.0
+	var reach := Lane.CLEAR + Lane.ROUND_SPARE + 1.0
 	return changed.any(func(car: Rect2) -> bool: return Detour.meets(path, car.grow(reach)))
 
 
@@ -88,7 +88,7 @@ func way(
 		return out
 	_widened = true
 	_lay(lane, a, b, over, CivilianTuning.vehicle_out)
-	lane.block(cars)
+	lane.block(cars, Lane.ROUND_SPARE)
 	return lane.way(here)
 
 

@@ -23,7 +23,7 @@ static func way(
 		return PackedVector2Array([to])
 	var points := PackedVector2Array([from, to])
 	for car in cars:
-		var round_it := car.grow(Lane.CLEAR + Lane.SPARE + PAST)
+		var round_it := car.grow(Lane.CLEAR + Lane.ROUND_SPARE + PAST)
 		points.append_array(PackedVector2Array([
 			round_it.position,
 			Vector2(round_it.end.x, round_it.position.y),
@@ -36,7 +36,7 @@ static func way(
 ## `on`, or the nearest point to it of the edge from `a` to `b` that stands off every one of `cars`;
 ## INF when none does.
 static func clear_point(a: Vector2, b: Vector2, on: Vector2, cars: Array[Rect2]) -> Vector2:
-	var keep := Lane.CLEAR + Lane.SPARE + PAST
+	var keep := Lane.CLEAR + Lane.ROUND_SPARE + PAST
 	var covered := func(point: Vector2) -> bool:
 		return cars.any(func(car: Rect2) -> bool: return car.grow(keep).has_point(point))
 	if not covered.call(on):
@@ -53,7 +53,7 @@ static func clear_point(a: Vector2, b: Vector2, on: Vector2, cars: Array[Rect2])
 ## Whether the way through the points `path` enters `box`.
 static func meets(path: PackedVector2Array, box: Rect2) -> bool:
 	for i in range(1, path.size()):
-		if _crosses(path[i - 1], path[i], box):
+		if Lane.crosses(path[i - 1], path[i], box):
 			return true
 	return false
 
@@ -63,7 +63,7 @@ static func meets(path: PackedVector2Array, box: Rect2) -> bool:
 static func _boxes(from: Vector2, cars: Array[Rect2]) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for car in cars:
-		var kept := car.grow(Lane.CLEAR + Lane.SPARE)
+		var kept := car.grow(Lane.CLEAR + Lane.ROUND_SPARE)
 		if not kept.has_point(from):
 			out.append(kept)
 		elif not car.has_point(from):
@@ -73,22 +73,7 @@ static func _boxes(from: Vector2, cars: Array[Rect2]) -> Array[Rect2]:
 
 ## Whether the segment from `a` to `b` enters any of `boxes`.
 static func _barred(a: Vector2, b: Vector2, boxes: Array[Rect2]) -> bool:
-	return boxes.any(func(box: Rect2) -> bool: return _crosses(a, b, box))
-
-
-## Whether the segment from `a` to `b` enters `box`.
-static func _crosses(a: Vector2, b: Vector2, box: Rect2) -> bool:
-	if box.has_point(a) or box.has_point(b):
-		return true
-	var corners := PackedVector2Array([
-		box.position, Vector2(box.end.x, box.position.y), box.end,
-		Vector2(box.position.x, box.end.y),
-	])
-	for i in corners.size():
-		var side: Vector2 = corners[(i + 1) % corners.size()]
-		if Geometry2D.segment_intersects_segment(a, b, corners[i], side) != null:
-			return true
-	return false
+	return boxes.any(func(box: Rect2) -> bool: return Lane.crosses(a, b, box))
 
 
 ## Whether a leg from `a` to `b` crosses none of `boxes` and `allows` passes it.
