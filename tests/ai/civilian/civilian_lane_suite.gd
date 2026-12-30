@@ -52,7 +52,9 @@ func test_a_vehicle_over_the_end_leaves_one_beside_it_no_further_to_go() -> void
 	for x: float in [118.0, 125.0, 130.0]:
 		var lane := Lane.new()
 		lane.lay(Vector2(-130.0, 0.0), Vector2(130.0, 0.0), Vector2(-38.0, 38.0), -17.0, [])
-		lane.block([Rect2(8.0, -122.0, 244.0, 244.0)])
+		lane.block([PackedVector2Array([
+			Vector2(8, -122), Vector2(252, -122), Vector2(252, 122), Vector2(8, 122),
+		])])
 		var here := Vector2(x, 17.0)
 		var path := lane.way(here)
 		assert_bool(lane.sealed).is_false()

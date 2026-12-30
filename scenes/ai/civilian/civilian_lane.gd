@@ -39,8 +39,8 @@ var _length := 0.0
 ## The solids in reach of the edge, grown by `CLEAR`, as rects of the edge's own frame (x along it,
 ## y across, toward `along.orthogonal()`).
 var _near: Array[Rect2] = []
-## The stopped vehicles in reach (`block`), in the edge's frame, each grown by `CLEAR` alone.
-var _cars: Array[Rect2] = []
+## The outlines of the stopped vehicles in reach (`block`), in the edge's frame.
+var _cars: Array[PackedVector2Array] = []
 
 
 ## Take the edge from `a` to `b`, kept between `bounds` across it and `keep` of it where open, among
@@ -61,17 +61,20 @@ func lay(a: Vector2, b: Vector2, bounds: Vector2, keep: float, solids: Array) ->
 			_near.append(local)
 
 
-## Keep the edge laid clear of the stopped vehicles `cars` (world rects) too. With one in reach the
-## way starts from where it stands, behind the edge's start too, and ends beside one standing on the
-## edge's end.
+## Keep the edge laid clear of the stopped vehicles `cars` (world outlines) too, each swept as its
+## box. With one in reach the way starts from where it stands, behind the edge's start too, and ends
+## beside one standing on the edge's end.
 func block(cars: Array, spare := SPARE) -> void:
 	var back := LEAD + maxf(absf(_bounds.x), absf(_bounds.y))
 	var corridor := Rect2(-back, _bounds.x, _length + back + LEAD, _bounds.y - _bounds.x)
-	for car: Rect2 in cars:
-		var local := _framed(car.grow(spare))
+	for car: PackedVector2Array in cars:
+		var local := _framed(box(car).grow(spare))
 		if local.intersects(corridor):
 			_near.append(local)
-			_cars.append(_framed(car))
+			var body := PackedVector2Array()
+			for point in car:
+				body.append(_local(point))
+			_cars.append(body)
 
 
 ## The way of the edge, from its start to its end.
@@ -79,10 +82,13 @@ func along() -> Vector2:
 	return _along
 
 
-## Whether `point` is within the bounds across the edge, solids aside.
+## Whether `point` is on the edge: within the bounds across it, solids aside, and no further than
+## `stray` before its start or past its end.
 func holds(point: Vector2) -> bool:
-	var aside := _local(point).y
-	return aside >= _bounds.x and aside <= _bounds.y
+	var at := _local(point)
+	var over := CivilianTuning.stray
+	return (at.y >= _bounds.x and at.y <= _bounds.y
+			and at.x >= -over and at.x <= _length + over)
 
 
 ## Whether a body's centre at `point` is within the bounds and clear of every solid.
@@ -129,26 +135,64 @@ func way(here: Vector2) -> PackedVector2Array:
 	return out
 
 
-## Whether the segment from `a` to `b` enters `box`.
-static func crosses(a: Vector2, b: Vector2, box: Rect2) -> bool:
-	if box.has_point(a) or box.has_point(b):
+## The box round `outline`.
+static func box(outline: PackedVector2Array) -> Rect2:
+	var out := Rect2(outline[0], Vector2.ZERO)
+	for point in outline:
+		out = out.expand(point)
+	return out
+
+
+## `outline` grown by `by` px all round, its corners kept sharp.
+static func grown(outline: PackedVector2Array, by: float) -> PackedVector2Array:
+	return Geometry2D.offset_polygon(outline, by, Geometry2D.JOIN_MITER)[0]
+
+
+## What a walk from `from` may not cross of the vehicles `cars` (outlines): each with `margin` kept
+## off it, its bare outline for one `from` stands within that of, and nothing for one it stands in.
+static func walls(from: Vector2, cars: Array, margin: float) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for car: PackedVector2Array in cars:
+		var kept := grown(car, margin)
+		if not Geometry2D.is_point_in_polygon(from, kept):
+			out.append(kept)
+		elif not Geometry2D.is_point_in_polygon(from, car):
+			out.append(car)
+	return out
+
+
+## Whether the segment from `a` to `b` enters `outline`.
+static func crosses(a: Vector2, b: Vector2, outline: PackedVector2Array) -> bool:
+	if (Geometry2D.is_point_in_polygon(a, outline)
+			or Geometry2D.is_point_in_polygon(b, outline)):
 		return true
-	var corners := PackedVector2Array([
-		box.position, Vector2(box.end.x, box.position.y), box.end,
-		Vector2(box.position.x, box.end.y),
-	])
-	for i in corners.size():
-		var side: Vector2 = corners[(i + 1) % corners.size()]
-		if Geometry2D.segment_intersects_segment(a, b, corners[i], side) != null:
+	for i in outline.size():
+		var side: Vector2 = outline[(i + 1) % outline.size()]
+		if Geometry2D.segment_intersects_segment(a, b, outline[i], side) != null:
 			return true
 	return false
 
 
 ## Where the straight walk from `start` to the way's first point `first` (both in the edge's frame)
-## would cut a vehicle it stands beside, step straight out across to its offset first.
+## would cut a vehicle it stands beside, step out across to its offset first; where that too is into
+## one (a slanted body), back along the edge to behind it, and across there.
 func _step_out(out: PackedVector2Array, start: Vector2, first: Vector2) -> void:
-	if _cars.any(func(car: Rect2) -> bool: return crosses(start, first, car)):
-		_put(out, start.x, first.y)
+	var bodies := walls(start, _cars, CLEAR)
+	var into := func(to: Vector2) -> Array:
+		return bodies.filter(
+			func(body: PackedVector2Array) -> bool: return crosses(start, to, body))
+	if into.call(first).is_empty():
+		return
+	var aside := Vector2(start.x, first.y)
+	var cut_off: Array = into.call(aside)
+	if cut_off.is_empty():
+		_put(out, aside.x, aside.y)
+		return
+	var back := start.x
+	for body: PackedVector2Array in cut_off:
+		back = minf(back, box(body).position.x - ROUND_SPARE)
+	_put(out, back, start.y)
+	_put(out, back, first.y)
 
 
 ## The offset across the edge the way ends at: 0, or, for one that gets through with a stopped

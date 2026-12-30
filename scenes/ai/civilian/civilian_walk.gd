@@ -187,8 +187,10 @@ func _see_vehicles(character: Node2D) -> void:
 		return
 	var left := PackedVector2Array([character.global_position])
 	left.append_array(_path.slice(_next))
+	# A new way, not a new leg: one that has got nowhere still gives up.
 	if _lanes.affects(left):
-		_new_leg()
+		_drop_way()
+		_lay_way(character)
 
 
 ## Where node `index` of the graph stands.
@@ -223,16 +225,26 @@ func _leave_graph() -> void:
 
 ## The way and the headway start afresh.
 func _new_leg() -> void:
+	_drop_way()
+	_headway.restart(_rng)
+
+
+## Forget the way laid.
+func _drop_way() -> void:
 	_path = PackedVector2Array()
 	_next = 0
 	_leg = null
-	_headway.restart(_rng)
 
 
 ## Lay this leg's way: along the edge's lane to its far node, or back to the graph. False when it
 ## has none yet.
 func _plan(character: Node2D) -> bool:
 	_new_leg()
+	return _lay_way(character)
+
+
+## The way of `_plan`, on the leg it is on.
+func _lay_way(character: Node2D) -> bool:
 	if _to < 0:
 		return _plan_back(character)
 	var here := character.global_position

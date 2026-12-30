@@ -16,12 +16,14 @@ var ground := CivilianGround.new()
 var walked := Lane.new()
 ## Whether the walked lane goes out round a vehicle, or is still on the way back from it.
 var rounding := false
-## Whether the walked lane is sealed and would not be without the vehicles: there is no way round.
+## Whether the walked lane is sealed with a vehicle on what way it has.
 var barred := false
-## The stopped vehicles as world rects, and those that came or went at the last `see` that read a
-## change.
-var cars: Array[Rect2] = []
+## The outlines of the stopped vehicles (world), and the boxes of those that came or went at the
+## last `see` that read a change.
+var cars: Array[PackedVector2Array] = []
 var changed: Array[Rect2] = []
+## The box of each of `cars`.
+var _stood: Array[Rect2] = []
 var _nav: NavWorld
 var _version := 0
 ## Whether the last `way` went out past the usual bounds.
@@ -39,27 +41,34 @@ func see(character: Node2D) -> bool:
 	if told["version"] == _version:
 		return false
 	_version = told["version"]
+	cars.assign(told["outlines"])
 	var now: Array[Rect2] = []
-	for outline: PackedVector2Array in told["outlines"]:
-		var box := Rect2(outline[0], Vector2.ZERO)
-		for point in outline:
-			box = box.expand(point)
-		now.append(box)
-	changed = _missing(now, cars) + _missing(cars, now)
-	cars = now
+	for outline in cars:
+		now.append(Lane.box(outline))
+	changed = _missing(now, _stood) + _missing(_stood, now)
+	_stood = now
 	return not changed.is_empty()
 
 
 ## Whether a vehicle that came or left at the last `see` lies on the way through `path`.
 func affects(path: PackedVector2Array) -> bool:
 	var reach := Lane.CLEAR + Lane.ROUND_SPARE + 1.0
-	return changed.any(func(car: Rect2) -> bool: return Detour.meets(path, car.grow(reach)))
+	return changed.any(
+		func(car: Rect2) -> bool:
+			return Detour.meets(path, Detour.corners(car.grow(reach))),
+	)
 
 
 ## The way along the walked lane from node `a` to node `b`, from `here` (`way`).
 func walk(a: int, b: int, here: Vector2, over := CivilianTuning.stray) -> PackedVector2Array:
 	var out := way(walked, a, b, here, over)
-	barred = _widened and walked.sealed
+	# No way by, with a vehicle on what way there is: it is not to be walked up to.
+	var left := PackedVector2Array([here])
+	left.append_array(out)
+	barred = walked.sealed and cars.any(
+		func(car: PackedVector2Array) -> bool:
+			return Detour.meets(left, Lane.grown(car, Lane.CLEAR)),
+	)
 	rounding = _widened or (rounding and not walked.holds(here))
 	return out
 
@@ -122,8 +131,10 @@ func back(here: Vector2, edge: Dictionary, allows: Callable) -> PackedVector2Arr
 
 ## The boxes of `some` with none of `others` within `SAME` of them.
 func _missing(some: Array[Rect2], others: Array[Rect2]) -> Array[Rect2]:
+	# Most stand exactly as they did: the exact look-up is the cheap one.
 	return some.filter(
-		func(box: Rect2) -> bool: return not others.any(_same.bind(box)),
+		func(box: Rect2) -> bool:
+			return not others.has(box) and not others.any(_same.bind(box)),
 	)
 
 
