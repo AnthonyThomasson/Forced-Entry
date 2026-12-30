@@ -95,9 +95,9 @@ static func covered(rect: Rect2) -> Rect2:
 ## The bake job (`NavSource.job`) of `region`'s ring from the district's `site`: the
 ## walls and the furniture footprints of the district that reach it. `walls` is a parse of the
 ## district (`NavTiles.walls_after`'s shape) when the caller has one this frame, else the towers
-## that reach the ring are parsed (`NavTiles.walls_reaching`). `furniture` is
-## `NavBuilder.furniture_holes`. {} when the region has no ring. The job is `urgent`
-## (`NavBake.start`).
+## that reach the ring are parsed (`NavTiles.walls_reaching`). `furniture` is the solid holes,
+## `NavBuilder.furniture_holes` then `NavVehicles.holes`. {} when the region has no ring. The job
+## is `urgent` (`NavBake.start`).
 static func job(
 	region: NavigationRegion3D,
 	site: NavSite,

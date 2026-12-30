@@ -5,12 +5,13 @@ class_name NavRebake extends RefCounted
 ## a district's tiles) is baked at once.
 
 
-## Re-bake the planning region of `site` from the furniture footprints already measured this frame
-## (`NavBuilder.furniture_holes`): the source geometry is gathered on the main thread now (the walls
-## are `parsed` when the caller has parsed them this frame), the bake runs in the background and the
-## polygon is assigned to `region` once it is done, when `done` is called. A region freed meanwhile
-## is left alone. `done` is called even when there is nothing to bake. Returns the bakes started
-## (`NavBake`: the planning region's, then the ring's; none when there is nothing to bake).
+## Re-bake the planning region of `site` from the solid footprints already measured this frame
+## (`furniture`: `NavBuilder.furniture_holes`, then the stopped vehicles, `NavVehicles.holes`): the
+## source geometry is gathered on the main thread now (the walls are `parsed` when the caller has
+## parsed them this frame), the bake runs in the background and the polygon is assigned to `region`
+## once it is done, when `done` is called. A region freed meanwhile is left alone. `done` is called
+## even when there is nothing to bake. Returns the bakes started (`NavBake`: the planning region's,
+## then the ring's; none when there is nothing to bake).
 static func planning(
 	region: NavigationRegion3D,
 	site: NavSite,
@@ -59,7 +60,7 @@ static func swap(
 
 
 ## Re-bake the steering region of `site` from footprints already measured this frame: `furniture`
-## (`NavBuilder.furniture_holes`) and `characters` (`NavBuilder.character_holes`). A district bakes
+## (as `planning` takes it) and `characters` (`NavBuilder.character_holes`). A district bakes
 ## its tiles (`NavTiles.rebake`). Does nothing when the region has no steering child.
 static func steering(
 	region: NavigationRegion3D,

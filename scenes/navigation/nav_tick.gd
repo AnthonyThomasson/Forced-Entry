@@ -28,12 +28,11 @@ const TILES := 16
 
 ## What the tick found: the furniture's, the stopped vehicles' and the characters' footprints,
 ## whether any moved since the baselines it was given, and the tiles due (the whole of them only
-## once `step` has returned true, and only when `moved`). `walls_due`: furniture or a character
-## moved, so the walls that reach the due tiles are read again; for a vehicle alone they are not.
+## once `step` has returned true, and only when `moved`). A due tile that a vehicle alone left due
+## says `reread` false in its entry: the walls that reach it are not read again.
 var furniture: Array = []
 var vehicles: Array = []
 var characters: Array = []
-var walls_due := false
 var furniture_moved := false
 var moved := false
 var due: Array[Dictionary] = []
@@ -80,8 +79,8 @@ func step() -> bool:
 			vehicles = NavVehicles.holes(world)
 			characters = NavBuilder.character_holes(world)
 			furniture_moved = moves(_baselines[0], furniture, _threshold)
-			walls_due = furniture_moved or moves(_baselines[1], characters, _threshold)
-			moved = walls_due or moves(_baselines[2], vehicles, _threshold)
+			moved = (furniture_moved or moves(_baselines[1], characters, _threshold)
+					or moves(_baselines[2], vehicles, _threshold))
 			if not moved:
 				_phase = Phase.DONE
 			else:
@@ -93,8 +92,39 @@ func step() -> bool:
 		Phase.DUE:
 			if _scan.step(OUTLINES, TILES):
 				due = _scan.result()
+				_keep_walls()
 				_phase = Phase.DONE
 	return _phase == Phase.DONE
+
+
+## Say which due tiles keep the walls as last read (`NavTiles.parse_for`). With no vehicle moved,
+## none. Else every one but those a changed furniture or character footprint reaches.
+func _keep_walls() -> void:
+	if not moves(_baselines[2], vehicles, _threshold):
+		return
+	var changed: Array[Rect2] = []
+	if furniture_moved or moves(_baselines[1], characters, _threshold):
+		changed = _changed_boxes(_baselines[0] + _baselines[1], furniture + characters)
+	for entry in due:
+		var reach := NavTiles.reaches_of([entry["tile"]])[0]
+		entry["reread"] = changed.any(func(box: Rect2) -> bool: return reach.intersects(box))
+
+
+## The box (the house's local frame) of each outline that is in one of `before` and `now` and not
+## in the other: where a footprint left and where one came.
+func _changed_boxes(before: Array, now: Array) -> Array[Rect2]:
+	var only: Dictionary = {}
+	for outline: PackedVector2Array in before:
+		only[outline] = true
+	for outline: PackedVector2Array in now:
+		if not only.erase(outline):
+			only[outline] = true
+	var out: Array[Rect2] = []
+	for outline: PackedVector2Array in only:
+		var box := NavSource.outline_bounds(outline)
+		box.position -= _house.position
+		out.append(box)
+	return out
 
 
 ## Whether the footprints `b` differ from `a` enough to warrant a re-bake: a different piece

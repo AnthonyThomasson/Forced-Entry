@@ -214,8 +214,9 @@ Tests: `navigation/stopped_vehicle_is_carved` (a car and a van, placed, driven b
 `navigation/moving_vehicle_not_carved` (two aboard, at a crawl and at speed), `navigation/vehicle_stop_rereads_no_walls` (a district),
 `ai/movement/npc_walks_round_a_parked_car` (a defender and an invader).
 
-**V11. At rest it costs nothing.** A vehicle asleep, its engine off and no door moving, does no per-frame work. Boarding, a hit, a
-blast, a shove or a contact wakes it, and it rests again once all is still.
+**V11. At rest it simulates nothing.** A vehicle asleep, its engine off and no door moving, does no per-frame simulation work.
+Boarding, a hit, a blast, a shove or a contact wakes it, and it rests again once all is still. Drawing is not simulation: a vehicle
+on camera is still mirrored into the 3D view every frame (`MeshCarrier`, `VehicleMeshRig`), at rest or not.
 Test: `vehicle/parked_vehicle_idles`.
 
 ## How the rules are enforced

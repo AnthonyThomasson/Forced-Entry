@@ -144,19 +144,22 @@ static func due_tiles(
 
 ## The walls (`NavSource.walls`' shape) that reach any of the tiles of `entries` (`due_tiles`'
 ## entries), parsed once for a whole burst: the towers that do, parsed afresh, as `rebake` parses
-## them for all its due tiles at once. Without `reread` they are those last read
-## (`walls_reaching`).
+## them for all its due tiles at once. The towers that only reach entries saying `reread` false
+## are as they were last read.
 static func parse_for(
 	region: NavigationRegion3D,
 	site: NavSite,
 	entries: Array,
-	reread := true,
 ) -> Dictionary:
 	var reaches: Array[Rect2] = []
+	var fresh: Array[Rect2] = []
 	for entry: Dictionary in entries:
 		if is_instance_valid(entry["tile"]):
 			reaches.append(_reach(entry["tile"]))
-	return NavSource.walls(walls_reaching(region, site, reaches, reread))
+			if entry.get("reread", true):
+				fresh.append(reaches.back())
+	_refreshed(region, site, fresh)
+	return NavSource.walls(walls_reaching(region, site, reaches, false))
 
 
 ## Start one entry of `due_tiles` (`{ tile, holes }`) baking, from `parsed` (`parse_for`) and the

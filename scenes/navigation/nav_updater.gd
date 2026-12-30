@@ -4,8 +4,9 @@ extends Node
 ## time; as pieces are bulldozed off their spots those holes go stale and paths route around empty
 ## floor. This node re-bakes the map on an interval (`NavRebake.planning`) so the holes follow
 ## the furniture's CURRENT positions and paths route around scattered objects. Stopped vehicles
-## (`NavVehicles`) are holes as furniture is: one that stops or leaves re-bakes both regions, and no
-## wall is read again for it. The living characters
+## (`NavVehicles`) are holes as furniture is: one that stops or leaves re-bakes both regions. In a
+## district no wall is read again for it; a lone house reads its walls once for any such re-bake, as
+## for furniture. The living characters
 ## are holes in the STEERING region (`NavRebake.steering`), so it follows them as they
 ## walk, appear and die. It only re-bakes when a piece, a vehicle or a character has actually moved
 ## past `move_threshold`, so an at-rest scene costs a cheap per-tick compare and no bake. The
@@ -22,8 +23,9 @@ signal rebaked
 ## Seconds between move checks. Each check is cheap (furniture transforms only); a re-bake runs only
 ## on a check that finds movement, so this caps how often the (heavier) re-bake can happen.
 @export var interval: float = 0.75
-## How far (px) any furniture footprint point must shift since the last bake before the map is
-## re-baked, so micro-jitter from settling physics bodies doesn't trigger constant re-bakes.
+## How far (px) any point of a furniture, stopped vehicle or character footprint must shift since
+## the last bake before its holes are re-baked, so micro-jitter from settling physics bodies
+## doesn't trigger constant re-bakes.
 @export var move_threshold: float = 4.0
 
 ## The re-bakes' timer, stopped until `start()`; null before `setup`.
@@ -235,7 +237,7 @@ func _on_tick() -> void:
 func _apply(made: NavTick) -> void:
 	if not enabled or not made.moved or not is_instance_valid(_site.house):
 		return  # disabled meanwhile: a tick made after it starts nothing
-	_burst.begin(made.due, made.walls_due)
+	_burst.begin(made.due)
 	_character_baseline = made.characters
 	rebaked.emit()
 	# Against the baseline as it stands: a bake that landed during the tick's frames carved these

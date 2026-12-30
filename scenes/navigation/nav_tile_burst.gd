@@ -15,10 +15,8 @@ const MOST_SLIP := 3
 var tiles: Array[Dictionary] = []
 ## The bakes made so far, held until the last is made.
 var _held: Array[NavTileBake] = []
-## The walls the burst's tiles are baked from, parsed with the first: read again, or as they were
-## last read (`_reread`).
+## The walls the burst's tiles are baked from, parsed with the first.
 var _walls: Dictionary = {}
-var _reread := true
 ## The `GameClock` frame the last tile was started on, so no frame starts two.
 var _frame := -1
 ## The `GameClock` frame the held tiles land on (`NavBakeConfig.tile_frames` after the last tile
@@ -27,11 +25,9 @@ var _land_at := -1
 
 
 ## Start over with `due` (`NavTiles.due_tiles`), read after `land`: the held tiles took their
-## polygons, so what is due is what is still due by the tiles as they stand. Without `reread` the
-## walls the tiles are baked from are those last read (`NavTiles.parse_for`).
-func begin(due: Array[Dictionary], reread := true) -> void:
+## polygons, so what is due is what is still due by the tiles as they stand.
+func begin(due: Array[Dictionary]) -> void:
 	tiles = due
-	_reread = reread
 
 
 ## Whether a tile is still to bake, or baked and waiting for its landing frame.
@@ -63,7 +59,7 @@ func step(region: NavigationRegion3D, site: NavSite) -> void:
 	_frame = GameClock.frame()
 	if not tiles.is_empty():
 		if _walls.is_empty():
-			_walls = NavTiles.parse_for(region, site, tiles, _reread)
+			_walls = NavTiles.parse_for(region, site, tiles)
 		var held := NavTiles.prepare(site, tiles.pop_front(), _walls)
 		if held != null:
 			_held.append(held)

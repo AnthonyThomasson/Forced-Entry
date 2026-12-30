@@ -8,8 +8,9 @@ const Bays := preload("res://tests/_vehicle/bay_probe.gd")
 const PAST_X := 950.0
 const CAR_AT := Vector2(700, 250)
 const VAN_AT := Vector2(700, 750)
-## How near (px) an NPC's middle may come to a vehicle's outline: nearer is walking into it.
-const CLEAR_OF := 12.0
+## How near (px) an NPC's middle may come to a vehicle's outline. Its body circle is 14 px in
+## radius, so one that walks into a vehicle stands at 14; the 2 px over that is the margin.
+const CLEAR_OF := 16.0
 ## How far (px) a vehicle may have been nudged and still count as left alone.
 const SHOVED := 3.0
 

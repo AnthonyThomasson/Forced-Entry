@@ -4,7 +4,8 @@ class_name VehicleDriveConfig
 ## `static var`s, read as `VehicleDriveConfig.<name>`; there is no instance and no autoload.
 ## Speeds are px/s.
 
-## Below this (with no throttle) a vehicle holds still: the tyres' static grip.
+## Below this (with no throttle) a vehicle holds still: the tyres' static grip. Also what counts as
+## standing still for `still_for()` (V10): the navigation map carves a vehicle that has.
 static var stop_speed: float = 1.0
 ## S reverses (W drives forward again) only once the vehicle is this slow the other way.
 static var reverse_engage_speed: float = 2.0
