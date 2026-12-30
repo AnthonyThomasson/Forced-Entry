@@ -2,7 +2,9 @@ class_name DistrictReads
 ## World Generation domain: the reads of what a generated district (`WorldGen.generate_district`)
 ## placed, as metadata of its root, beside `WorldGen`'s own (`house_of`, `district_rooms`,
 ## `district_bounds`). Test reads, but for the towers and the street floors the match stands its
-## civilians by; the parking bays are published for whoever parks vehicles in them.
+## civilians by; the parking bays, published for whoever parks vehicles in them; and
+## `get_checkpoints`, published for whatever builds a checkpoint's hardware and walks or drives
+## through it.
 
 
 ## The towers of a generated `district`, block 0 to 8 row by row (4 the house), each a dict of
@@ -81,3 +83,22 @@ static func get_bays(district: Node2D) -> Array:
 	if district == null:
 		return []
 	return district.get_meta("bays", [])
+
+
+## The security checkpoints of a generated `district`, in the order of their places, a copy: `[]`
+## for a lone house or no district (`DistrictCheckpoints.plan`).
+static func get_checkpoints(district: Node2D) -> Array:
+	if district == null:
+		return []
+	return (district.get_meta("checkpoints", []) as Array).duplicate(true)
+
+
+## The ground of each checkpoint of a generated `district`, in `get_checkpoints`' order, as
+## `{ place, floors, back }`: `floors` its street pieces (`{ kind, role, rect, node, block,
+## place }`, `role` `checkpoint_road` or `checkpoint_walk`; none of them in `get_district_street`,
+## so outside `district_bounds`) and `back` `{ rect, node }`, the building closing its tunnel.
+## (A test read.)
+static func get_checkpoint_ground(district: Node2D) -> Array:
+	if district == null:
+		return []
+	return district.get_meta("checkpoint_ground", [])

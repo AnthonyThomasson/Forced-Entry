@@ -1,7 +1,14 @@
 31. **Objects → Vehicles, Character, General: security checkpoints** (`objects/checkpoint/`, `general/passage.gd`, `vehicle/vehicle_passage.gd`).
+    - **The record** (World Generation: `domain-worldgen` (`checkpoints.md`)). `DistrictReads.get_checkpoints(district) -> Array`, a
+      copy of one per checkpoint in `place` order, `[]` for a lone house: `{ place (0 to 7), road (curb bays' numbering), outward,
+      frame, half, left, right, side, arm_y, mouth_y, end_y, line_y, booth: Rect2, gate: { from, to, y }, points: { people: { appear,
+      disappear, gate_in, gate_out, join }, cars: { appear, disappear, wait_in, wait_out, join, leave } }, link: { node, path } }`;
+      `half` through `gate` in the record's own frame (below), `points` and `link` in world space. `get_checkpoint_ground(district)`
+      (test read): `{ place, floors, back: { rect, node } }` each. The gate's waiting points keep clear of its sweep
+      (`CheckpointPartConfig.sweep_margin`, `gate_swing`).
     - **Building one.** `CheckpointFactory.spawn(record: Dictionary, parent: Node) -> Checkpoint`: the moving parts of one checkpoint,
-      shut, and its unseen line: `arm_in` / `arm_out` (`CheckpointArm`), `gate` (`CheckpointGate`), `line` (`CheckpointLine`). The record
-      is World Generation's: `place`, `frame` (own frame -> world: origin on the outer street's edge at the middle of the driving lanes,
+      shut, and its unseen line: `arm_in` / `arm_out` (`CheckpointArm`), `gate` (`CheckpointGate`), `line` (`CheckpointLine`). It reads
+      of the record `place`, `frame` (own frame -> world: origin on the outer street's edge at the middle of the driving lanes,
       -y out of the district, x right looking out, quarter turns, never mirrored) and, in that frame in px, `half`, `left` / `right`
       (the opening's wall faces), `side` (-1 / 1: the booth and gate's side), `arm_y`, `line_y`, `end_y`, `gate` (`{ from, to, y }`).
     - **A part** (`CheckpointPart`): `request_open(by) -> bool` (the gate: a living civilian; an arm: a vehicle one drives with no

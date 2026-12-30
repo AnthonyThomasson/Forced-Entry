@@ -95,6 +95,11 @@ static var ROWS := {
 			+ "for one). Needs curbside parking.",
 		"static": [[WorldGenCurbConfig, &"loading"]],
 	},
+	&"worldgen.checkpoints": {
+		"description": "A generated district has its security checkpoints (off = its ring of "
+			+ "shells stays closed).",
+		"static": [[WorldGenCheckpointConfig, &"enabled"]],
+	},
 	&"nav.rebake": {
 		"description": "The navmesh is re-carved as furniture is shoved around.",
 		"world": { "path": "match_handle:nav:updater", "props": ["enabled"] },

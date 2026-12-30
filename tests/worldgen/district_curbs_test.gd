@@ -87,6 +87,8 @@ func configure(s: TestSetup) -> void:
 	# Curbside parking on, whatever the config's own.
 	s.set_static(WorldGenCurbConfig, &"enabled", true)
 	s.switch(&"worldgen.loading", false)
+	# The curbs-off layout is compared with the one recorded before checkpoints: a closed ring.
+	s.switch(&"worldgen.checkpoints", false)
 
 
 func run(t: TestContext) -> void:

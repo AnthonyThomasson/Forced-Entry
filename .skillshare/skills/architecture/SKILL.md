@@ -13,7 +13,7 @@ A folded sub-domain is a side file `<skill>/<name>.md`.
 
 | Domain | Folder | Skill | Owns |
 |---|---|---|---|
-| World Generation | `worldgen/` | `domain-worldgen` | Floorplan (front door, exits, hallways), building and furnishing a house or tower, its doors, its run-down dressing, the downtown district (towers, streets, lamps, shells). |
+| World Generation | `worldgen/` | `domain-worldgen` | Floorplan (front door, exits, hallways), building and furnishing a house or tower, its doors, its run-down dressing, the downtown district (towers, streets, lamps, shells, checkpoints' ground). |
 | Objects | `objects/` | `domain-objects` | Furniture, walls, floors, the street and the house doors: data, hit / push behaviour, wear and decals, every painter. |
 | Items | `items/` | `domain-items` | What a character holds and does with it (guns, grenades, loadout), and what it wears (outfits). |
 | Character | `character/` | `domain-character` (`body.md`; `character/body/`) | The player character and its components, built so other character types can exist. |
@@ -81,7 +81,7 @@ main ──(MatchBuilder.stage: twin space, 29)──▶ general (TwinSpace), ob
 main ──(Tests button: scene change)──▶ testing (TestBrowser)
 testing ──▶ every domain; builds its worlds through MatchBuilder
 Sandbox ──(recipe_for / render)──▶ SoundBank / SoundSynth (Audio)
-worldgen ──▶ objects (`BuildingWalls`, the factories, `ObjectPrewarm`: 2, `DoorConfig.open_angle`: 24, `PieceCarries`: 28), art (`PixelArt.warm`: 12)
+worldgen ──▶ objects (`BuildingWalls`, the factories, `ObjectPrewarm`: 2, `DoorConfig.open_angle`: 24, `PieceCarries`: 28, `CheckpointPartConfig`: 31), art (`PixelArt.warm`: 12)
 objects ──▶ physics, art, audio (SoundSurface.register), vehicle (VehicleMeshConfig)   (a door posts `&"door"`: 10; a nav bake carves a leaf at its open stop, duck-typed: 9, 24; a door's swing nudges a character clear, duck-typed: 7, 24; a bed's mesh reads `use.active_interaction()`, duck-typed: 8)
 character ──▶ items, interaction, vehicle (CharacterVehicleUse), physics, art   (and a house door, duck-typed: 24, and `DoorConfig.step_degrees`)
 items ──▶ projectile, art    projectile ──▶ physics, art    vehicle ──▶ physics, art    physics ──▶ art (12)

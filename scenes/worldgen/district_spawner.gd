@@ -14,7 +14,7 @@ const HOUSE_BLOCK := DistrictLayout.HOUSE_BLOCK
 ## metadata, read through WorldGen: `house`, `towers`
 ## (`{ block, plan, turn, node, rect, front, wall, podium, awning, sign }`), `rooms`
 ## (`WorldGen.district_rooms`), `streets` and `shells`, `walkways` (`DistrictWalkways.of`), and
-## `lots`, `bays` and `lot_lamps` (`DistrictReads`).
+## `lots`, `bays`, `lot_lamps`, `checkpoints` and `checkpoint_ground` (`DistrictReads`).
 static func spawn(
 	district_seed: int,
 	force_plan: String,
@@ -28,7 +28,10 @@ static func spawn(
 	var root := Node2D.new()
 	root.name = "District"
 	parent.add_child(root)
-	root.set_meta("streets", DistrictStreets.build(layout, delta, root, district_seed))
+	var floors := DistrictStreets.build(layout, delta, root, district_seed)
+	root.set_meta("streets", floors.filter(
+		func(f: Dictionary) -> bool: return not f.has("place"),
+	))
 	root.set_meta("lots", _lots(layout, delta))  # Whole, until `_park` has finished them.
 	var towers := _towers(blocks, delta, root)
 	var lot_lamps := _street_furniture(layout, delta, root, towers, district_seed)
@@ -38,7 +41,40 @@ static func spawn(
 	root.set_meta("walkways", DistrictWalkways.build(layout, delta))
 	_park(lot_lamps, _road_bays(layout, delta), root)
 	root.set_meta("shells", DistrictShells.build(layout["shells"], delta, root, district_seed))
+	_checkpoints(layout, delta, floors, root)
 	return root
+
+
+## Set the checkpoints of `layout`, shifted by `delta`, on `root` as `checkpoints` (their records),
+## and close each one's tunnel with a building; set what stands on the ground of each, its floors of
+## `floors` among them, as `checkpoint_ground` (`DistrictReads.get_checkpoint_ground`).
+static func _checkpoints(layout: Dictionary, delta: Vector2, floors: Array, root: Node2D) -> void:
+	var records: Array = []
+	var ground: Array = []
+	for i in layout["checkpoints"].size():
+		var record := DistrictCheckpoints.shifted(
+			layout["checkpoints"][i],
+			delta,
+			root.get_meta("walkways"),
+		)
+		var place: int = record["place"]
+		var rect := DistrictLayout.shifted(layout["checkpoint_backs"][i], delta)
+		var holder := Node2D.new()
+		holder.name = "Checkpoint %d" % place
+		root.add_child(holder)
+		var building := BuildingWalls.new(holder, WorldGenShellConfig.wall, GeneralCatalog.WALL)
+		var wall := building.add_room(rect, [], "Walls")
+		building.add_floor(rect, GeneralCatalog.FLOORS["concrete"], "Floor")
+		records.append(record)
+		ground.append({
+			"place": place,
+			"floors": floors.filter(
+				func(f: Dictionary) -> bool: return f.get("place", -1) == place,
+			),
+			"back": { "rect": rect, "node": wall },
+		})
+	root.set_meta("checkpoints", records)
+	root.set_meta("checkpoint_ground", ground)
 
 
 ## Finish the lots `root` holds as `lots` (`_lots`): their lamps (`lot_lamps`) set, the fence of

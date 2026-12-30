@@ -1,11 +1,12 @@
 extends GameTest
 ## A district (#182): `WorldGen.generate_district(seed, force_plan, front_entrance_world, parent)`
 ## is a 3 x 3 grid of blocks with one tower each, asphalt streets with sidewalks between every pair
-## of neighbouring blocks and round the grid, and one closed ring of roofless shells past the outer
-## street. The centre tower is the house: the forced plan if there is one (a house plan or a tower
-## plan), else a tower plan; its front door lands on `front_entrance_world`. One seed reproduces the
-## whole district. Neighbours stand further than 160 px (twice the default `invader_margin`) from
-## the house's room bounds, so the invaders' outdoors ring never reaches into one.
+## of neighbouring blocks and round the grid, and one ring of roofless shells past the outer street,
+## closed but at the security checkpoints. The centre tower is the house: the forced plan if there
+## is one (a house plan or a tower plan), else a tower plan; its front door lands on
+## `front_entrance_world`. One seed reproduces the whole district. Neighbours stand further than
+## 160 px (twice the default `invader_margin`) from the house's room bounds, so the invaders'
+## outdoors ring never reaches into one.
 ##
 ## Reads (interface 1): `house_of`, `district_rooms` (the house's keys plain, a neighbour's keyed
 ## `<block>:<key>`), and the test reads `get_towers` (`{ block, plan, turn, node, rect, front }`),
@@ -18,6 +19,8 @@ const SHELLS := 16
 const OUTDOORS_RING := 160.0
 ## How near the shells of the ring stand to a neighbour for the ring to be closed.
 const SHELL_TOUCH := 48.0
+## How far (px) from an opening's face its shells' rects stand, at the most.
+const SHELL_WALL := 8.0
 
 
 func describe() -> Dictionary:
@@ -25,7 +28,8 @@ func describe() -> Dictionary:
 		"name": "A district is nine towers on a grid, streets between and round, and a shell ring",
 		"description": "Same seed, same district: 3 x 3 blocks with a tower each, the house in the "
 			+ "centre with its front door on the entrance, streets between and round the grid, a "
-			+ "closed ring of shells beyond them, neighbours clear of the invaders' ring.",
+			+ "ring of shells beyond them, closed but at checkpoints, neighbours clear of the "
+			+ "invaders' ring.",
 		"tags": ["worldgen", "district", "tower", "street", "shell"],
 		"timeout": 120.0,
 	}
@@ -147,8 +151,16 @@ func _check_streets(t: TestContext, label: String, towers: Array, streets: Array
 		)
 
 
-## The ring of shells: 16 closed buildings, each past the streets, each touching two others.
-func _check_shells(t: TestContext, label: String, streets: Array, shells: Array) -> void:
+## The ring of shells: 16 closed buildings, each past the streets, each touching two others but
+## for those beside a checkpoint's opening (`records`), where the ring is open
+## (`checkpoint_opening`).
+func _check_shells(
+	t: TestContext,
+	label: String,
+	streets: Array,
+	shells: Array,
+	records: Array,
+) -> void:
 	if not t.require(
 		shells.size() == SHELLS,
 		"%s: %d shells, not %d" % [label, shells.size(), SHELLS],
@@ -160,6 +172,8 @@ func _check_shells(t: TestContext, label: String, streets: Array, shells: Array)
 			not streets.any(func(s: Dictionary) -> bool: return rect.intersects(s["rect"])),
 			"%s: the shell at %s lies on a street" % [label, rect],
 		)
+		if records.any(func(r: Dictionary) -> bool: return _beside(rect, r)):
+			continue
 		var touching := shells.filter(
 			func(other: Dictionary) -> bool:
 				return other != shell and _gap(rect, other["rect"]) <= SHELL_TOUCH,
@@ -167,6 +181,17 @@ func _check_shells(t: TestContext, label: String, streets: Array, shells: Array)
 		t.check(touching.size() >= 2,
 			"%s: the shell at %s touches %d neighbours (the ring is open)"
 				% [label, rect, touching.size()])
+
+
+## Whether the shell on `rect` is a side of the opening of `record`.
+func _beside(rect: Rect2, record: Dictionary) -> bool:
+	var own := Rect2(
+		record["left"],
+		record["end_y"],
+		record["right"] - record["left"],
+		-record["end_y"],
+	)
+	return (record["frame"] * own as Rect2).grow(SHELL_WALL).intersects(rect)
 
 
 func _check_house(t: TestContext, label: String, district: Node2D, towers: Array) -> void:
@@ -279,7 +304,9 @@ func run(t: TestContext) -> void:
 		var streets := DistrictReads.get_district_street(district)
 		_check_grid(t, label, towers)
 		_check_streets(t, label, towers, streets)
-		_check_shells(t, label, streets, DistrictReads.get_shells(district))
+		var records := DistrictReads.get_checkpoints(district)
+		t.check(records.size() == 3, "%s: %d checkpoints by default" % [label, records.size()])
+		_check_shells(t, label, streets, DistrictReads.get_shells(district), records)
 		_check_house(t, label, district, towers)
 		_check_clearance(t, label, district, towers)
 		t.check(

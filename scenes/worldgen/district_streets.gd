@@ -18,11 +18,12 @@ const SAME_SIDE := 0.01
 
 
 ## Lay the street floors of `layout` (`DistrictLayout.compute`) under `root`, shifted by `delta`
-## (the lots' asphalt among them): `[{ kind, role, rect, node, block }]`, `rect` in world space.
+## (the lots' asphalt among them), then the checkpoints' (`checkpoint_floors`): `[{ kind, role,
+## rect, node, block }]`, `rect` in world space, a checkpoint's with its `place`.
 static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_seed: int) -> Array:
 	var origin: Vector2 = (layout["extent"] as Rect2).position + delta
 	var out: Array = []
-	var pieces: Array = layout["streets"]
+	var pieces: Array = layout["streets"] + layout["checkpoint_floors"]
 	var rects := _welded(pieces, delta)
 	for i in pieces.size():
 		var piece: Dictionary = pieces[i]
@@ -59,6 +60,8 @@ static func build(layout: Dictionary, delta: Vector2, root: Node2D, district_see
 			"node": node,
 			"block": piece["block"],
 		})
+		if piece.has("place"):
+			out[-1]["place"] = piece["place"]
 	return out
 
 
