@@ -23,7 +23,7 @@ _Avoid_: config (the setup window's choices, which are read into a spec), match 
 **Match handle**:
 What building a match returns, the typed record of the match as built (`MatchHandle`): its world, house, rooms and
 doorways (the house's alone), every room of the site, the district when one was generated, its nav, debug overlay and twin
-space, its combatants and civilians, its squads by side, the human, and the human's stack radio and view. Main wires its
+space, its combatants and civilian crowd, its squads by side, the human, and the human's stack radio and view. Main wires its
 HUDs onto it; a test reads it.
 _Avoid_: match state, match object
 
@@ -37,6 +37,11 @@ A character in a match on no side (a district's, or one whose match spec asks fo
 and crossings, no part of the match's verdict. No NPC ever
 takes one as hostile, though a round hurts one like anyone.
 _Avoid_: pedestrian, NPC (a combat AI), neutral, bystander (any body in a line of fire)
+
+**Civilian crowd**:
+A match's civilians as one (`MatchCivilians`, the match handle's `crowd`), listed in spawn order, the dead among them
+until they leave. The **starting crowd** is those the match was built with; a **joiner** is one added while it runs.
+_Avoid_: population, civilian list, civilian spawner
 
 ### The world
 

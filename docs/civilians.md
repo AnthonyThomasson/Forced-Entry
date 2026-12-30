@@ -1,8 +1,8 @@
 # Civilians
 
-The district's bystanders: who they are (CV13 to CV16), how they walk, and how they flee shooting. The tests named under
+The district's bystanders: who they are (CV13 to CV18), how they walk, and how they flee shooting. The tests named under
 each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walking ground
-(`CivilianGround.of`, interface 1: the walkway graph of `DistrictWalkways`, the parking lots' rects of `DistrictReads.get_lots`) and `MatchCivilians.populate` (interface 23). Tunables: `CivilianTuning`
+(`CivilianGround.of`, interface 1: the walkway graph of `DistrictWalkways`, the parking lots' rects of `DistrictReads.get_lots`) and `MatchCivilians` (interface 23). Tunables: `CivilianTuning`
 (the walk), `CivilianFlightTuning` (the flight).
 
 ## Calm walking
@@ -174,10 +174,11 @@ centre, corners too, so none starts partly over a kerb), out of the front door's
 human, solid furniture and each other, never where it would be shut in (CV5). They are no combatants: they are not
 armed, ranked or in a squad.
 
-Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`.
+Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`,
+`general/match_civilians_same_start`.
 
-**CV14. Look.** Each wears the defenders' crew look (the `merc` / `borg` wardrobe styles, with a look seed of its own)
-in plain clothes with no armour, and holds nothing. Its limbs are worked out less finely than a fighter's: it poses every
+**CV14. Look.** Each wears the defenders' crew look (the `merc` / `borg` wardrobe styles, with a look seed of its own;
+one who joins mid-match wears a starting civilian's, CV17) in plain clothes with no armour, and holds nothing. Its limbs are worked out less finely than a fighter's: it poses every
 second physics frame, civilians taking turns, and its hands and legs do not rest against what is near (crouched facing a
 wall, its knees go into it). Its walk, and what hits it, run every frame.
 
@@ -203,3 +204,23 @@ by a vehicle. Its death is logged, and nothing else follows from it for the matc
 
 Tests: `ai/civilian/civilian_killed_by_round`, `ai/civilian/civilian_killed_by_the_players_round`,
 `ai/civilian/civilian_hurt_by_frag`, `ai/civilian/civilian_killed_by_a_car`.
+
+**CV17. Joining.** One civilian can be added to a match in progress, by the steps the starting crowd comes in by: it is
+dressed, empty-handed, listed with the others and no combatant, and it walks, flees and hides as they do, taking no spot
+another holds (CV9). With a point named it stands exactly there, with no clear-spot check (off the walkway it gets back
+as CV5 says). With none it starts on a spot drawn as CV13 says, clear of where the combatants and civilians stand then;
+with no such spot, none joins. A civilian joins a lone house, and a match that started with none, too (with no walkways
+it stands, CV6). It wears the look (style and look seed) of one of the starting civilians, so nothing new is painted;
+with no starting crowd, a look is drawn for the first to join and kept for the later ones. Its name carries on the
+starting crowd's numbering, and no number is used twice. It is drawn from a stream of the crowd's own, so a match in
+which nobody joins or leaves is the match it was.
+
+Tests: `general/match_civilian_joins`, `ai/civilian/civilian_joined_flees`.
+
+**CV18. Leaving.** One civilian can be taken out of a match at once, whatever it is doing: walking, searching, running,
+hiding, walking out or dead. Its hiding spot and any search under way are let go, it is off the crowd's list, and
+nothing of it is left but the blood it shed. A dead one stays, listed, until it is taken out. Taking out one that has
+left, or a character that is none of the crowd's, does nothing.
+
+Tests: `ai/civilian/civilian_leaves_the_match`, `ai/civilian/civilian_leaves_in_earshot`,
+`general/match_civilians_come_and_go`.
