@@ -18,7 +18,7 @@
       `CheckpointPartConfig.gate_swing` rad out about its hinge. Each is hittable (3) and takes nothing; it is no door, interactable or
       pushable.
     - **The topic** (10): `&"checkpoint"` `{ position (pivot or hinge), part (&"arm" / &"gate"), stage }`, stage `open`, `opened`,
-      `close`, `closed` or `reopen`. A refused request posts nothing. Audio is to voice them.
+      `close`, `closed` or `reopen`. A refused request posts nothing. Audio voices them (`domain-audio`).
     - **Who passes** (`Passage`, statics, duck-typed). A **fighter** is a character not of the civilian faction. `is_civilian(body)` (a
       living one), `is_fighter(body)`, `vehicle_may_pass(vehicle)` (a living civilian sits at its wheel, `use.is_in_vehicle()`, not as it walks up, climbs in or
       gets out, and no seat holds a fighter). Unseen
