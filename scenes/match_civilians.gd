@@ -6,7 +6,8 @@ extends RefCounted
 ## civilians already standing, to the walking ground of the district or lone house.
 ## `MatchBuilder.populate` calls it for a match and the Testing world for its civilian actors. It
 ## takes the clearance, the front door's strip and the way in from the match spawner, so civilians
-## keep them as the combatants do. Mid-match, `join` adds one more by the same steps.
+## keep them as the combatants do. Mid-match, `join` adds one more by the same steps, and `leave`
+## takes one out.
 
 ## What civilians share with the combatants' placement (see match_spawner.gd).
 const MATCH_SPAWNER := preload("res://scenes/match_spawner.gd")
@@ -118,6 +119,22 @@ static func _read_ground(handle: MatchHandle) -> CivilianGround:
 	var site := handle.site()
 	var holes := NavBuilder.furniture_holes(site)
 	return CivilianGround.of(site, holes, NavBuilder.OBSTACLE_MARGIN)
+
+
+## Remove `civilian` from the match at once, whatever it is doing, dead or alive: its hiding spot
+## and any search under way let go, off the list, its node freed (by the frame's end) and its
+## spawn order forgotten. The blood it left stays. Nothing for a character that is not this
+## crowd's, one that has left already among them. Untyped: it may be freed.
+func leave(civilian: Variant) -> void:
+	if not is_instance_valid(civilian) or not civilians.has(civilian):
+		return
+	var body := civilian as Node
+	for child in body.get_children():
+		if child.has_method("let_go"):
+			child.let_go()
+	civilians.erase(body)
+	body.queue_free()
+	WorldRng.forget(body)
 
 
 ## `populate`'s work on this crowd, `handle`'s own, its `count` resolved.

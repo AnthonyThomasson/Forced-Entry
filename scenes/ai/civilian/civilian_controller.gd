@@ -82,6 +82,15 @@ func control(character: Node, delta: float) -> void:
 	character.movement.aim_point = character.global_position + ahead * LOOK_AHEAD
 
 
+## Let go of its hiding spot and any search under way, and heed no more noise: it has died, or it
+## leaves the match (`MatchCivilians.leave`).
+func let_go() -> void:
+	_flight.drop(get_parent())
+	_flight.forget_noises()
+	if EventBus.posted.is_connected(_on_event):
+		EventBus.posted.disconnect(_on_event)
+
+
 ## Carry nothing but the bare hands: no gun, fists, key or grenade.
 func _empty_hands() -> void:
 	var kit := CharacterKit.new()
@@ -109,5 +118,5 @@ func _on_event(topic: StringName, data: Dictionary) -> void:
 
 ## Say in the game's log that this civilian died, and let its hiding spot go.
 func _on_died() -> void:
-	_flight.drop(get_parent())
+	let_go()
 	GameLog.say("%s, a civilian, is dead" % get_parent().name)
