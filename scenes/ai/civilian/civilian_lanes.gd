@@ -101,6 +101,11 @@ func way(
 	return lane.way(here)
 
 
+## Whether a stopped vehicle stands against the step from `from` to `to`.
+func bars(from: Vector2, to: Vector2) -> bool:
+	return Detour.blocked(from, to, cars)
+
+
 ## Whether something does not shut `edge` off from `here` at least one way.
 func open(edge: Vector2i, here: Vector2) -> bool:
 	return [edge, Vector2i(edge.y, edge.x)].any(

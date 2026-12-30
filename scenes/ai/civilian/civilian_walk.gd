@@ -181,6 +181,13 @@ func move(character: Node2D, delta: float) -> Vector2:
 	return _steer.round_others(character, here.direction_to(_path[_next]), lane) * _pace
 
 
+## Whether a stopped vehicle stands against the step from where `character` is to `ahead`: a
+## flight's straight run has no way laid round one.
+func vehicle_ahead(character: Node2D, ahead: Vector2) -> bool:
+	_lanes.see(character)
+	return _lanes.bars(character.global_position, ahead)
+
+
 ## A vehicle that stopped across what is left of its way, or left it: the leg is planned again.
 func _see_vehicles(character: Node2D) -> void:
 	if not _lanes.see(character) or _path.is_empty():

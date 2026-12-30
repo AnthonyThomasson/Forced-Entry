@@ -55,6 +55,12 @@ static func clear_point(
 	return Vector2.INF
 
 
+## Whether the step from `from` to `to` goes against any of the vehicles `cars` (world outlines).
+static func blocked(from: Vector2, to: Vector2, cars: Array[PackedVector2Array]) -> bool:
+	var keep := Lane.CLEAR + Lane.ROUND_SPARE
+	return _barred(from, to, Lane.walls(from, _near(from, to, cars), keep))
+
+
 ## Whether the way through the points `path` enters `outline`.
 static func meets(path: PackedVector2Array, outline: PackedVector2Array) -> bool:
 	for i in range(1, path.size()):

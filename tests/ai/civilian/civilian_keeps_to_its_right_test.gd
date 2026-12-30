@@ -8,7 +8,7 @@ const Ground := preload("res://tests/_ai/civilian_ground_probe.gd")
 ## How far (px) a way lies to the walker's right of a sidewalk's line: half of `apart`.
 const RIGHT := 17.0
 ## The middle of a crossing's strip, px out from the line, away from the sidewalks' side: half of
-## what `crossing_out` (38) has over `crossing_in` (15).
+## what `crossing_off` allows toward the junction (38) over what it allows toward the block (15).
 const MIDDLE := 11.5
 const SLACK := 3.0
 
