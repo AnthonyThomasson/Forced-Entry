@@ -7,6 +7,7 @@ extends RefCounted
 ## and calls it from `build()`. The order and the rooms are those of the decision's context it is
 ## handed (`decision_context.gd`).
 
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
@@ -16,8 +17,8 @@ const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 var _v: SnapshotVocab
 ## The NPC's body, handed in once by `bind`.
 var _character: Node
-## The doorway geometry; see agent_entry.gd.
-var _entry: RefCounted
+## The collaborators, kept for the house's doorways, handed in after `setup`.
+var _sources: SnapshotSources
 ## The allies' entry claims heard on the radio; see stack/claim_ledger.gd.
 var _ledger: RefCounted
 
@@ -26,7 +27,7 @@ var _ledger: RefCounted
 ## `AgentSnapshot.setup()`.
 func setup(vocab: SnapshotVocab, sources: SnapshotSources) -> void:
 	_v = vocab
-	_entry = sources.entry
+	_sources = sources
 	_ledger = sources.ledger
 
 
@@ -58,11 +59,11 @@ func group(ctx: DecisionContext) -> Dictionary:
 	var option := {}
 	match order.kind():
 		"defend_room":
-			option = _defend_order_option(ctx, order, rooms)
+			option = _defend_order_option(order, rooms)
 		"stack":
 			option = _stack_order_option(ctx, order, rooms)
 		"ambush":
-			option = _ambush_order_option(ctx, order, rooms)
+			option = _ambush_order_option(order, rooms)
 	if option.is_empty():
 		return { "summary": "", "options": [] }
 	return { "summary": option["label"], "options": [option] }
@@ -70,7 +71,7 @@ func group(ctx: DecisionContext) -> Dictionary:
 
 ## The ORDER option of a `defend_room` order: a `defend` of the room at this member's defend spot
 ## (`EntryPosts.defend_spot`), its gun on its doorway; {} for a room it does not know or no spot.
-func _defend_order_option(ctx: DecisionContext, order: SquadOrder, rooms: Array) -> Dictionary:
+func _defend_order_option(order: SquadOrder, rooms: Array) -> Dictionary:
 	var room := HouseRooms.by_key(rooms, order.room())
 	if room.is_empty():
 		return {}
@@ -78,12 +79,9 @@ func _defend_order_option(ctx: DecisionContext, order: SquadOrder, rooms: Array)
 		func(m): return is_instance_valid(m),
 	)
 	var nth := maxi(to.find(_character), 0)
-	var at: Dictionary = _entry.posts.defend_spot(
-		_entry,
-		String(room["key"]),
-		Vector2i(nth, to.size()),
-		ctx.map,
-		ctx.space,
+	var doorways := _sources.doorways
+	var at: Dictionary = doorways.posts.defend_spot(
+		doorways, String(room["key"]), Vector2i(nth, to.size()),
 	)
 	if at.is_empty():
 		return {}
@@ -109,13 +107,8 @@ func _stack_order_option(ctx: DecisionContext, order: SquadOrder, rooms: Array) 
 	var into := HouseRooms.by_key(rooms, order.into())
 	if into.is_empty():
 		return {}
-	var g: Dictionary = _entry.geometry(
-		order.opening(),
-		String(into["key"]),
-		ctx.map,
-		ctx.space,
-	)
-	if g.is_empty():
+	var g: DoorwayGeometry = _sources.doorways.geometry(order.opening(), String(into["key"]))
+	if g == null:
 		return {}
 	if order.is_join():
 		# The leader's own stack (LD24, D10): the member's own entry, joining it (no side, no mode
@@ -190,36 +183,35 @@ func ambush_work(ctx: DecisionContext) -> Dictionary:
 	var room := HouseRooms.by_key(rooms, order.room())
 	if room.is_empty():
 		return {}
-	var g: Dictionary = _entry.geometry(
-		order.opening(), String(room["key"]), ctx.map, ctx.space,
-	)
-	if g.is_empty():
+	var doorways := _sources.doorways
+	var g: DoorwayGeometry = doorways.geometry(order.opening(), String(room["key"]))
+	if g == null:
 		return {}
-	var work: Dictionary = _entry.posts.ambush_start(_entry, g, ctx.map)
+	var work: Dictionary = doorways.posts.ambush_start(doorways, g, _character)
 	return {} if work.has("ranking") else work
 
 
 ## One chunk of the ranking in hand (`ambush_work`), `ranking` in it when that was the last.
-func ambush_step(work: Dictionary, ctx: DecisionContext) -> void:
-	_entry.posts.ambush_step(work, ctx.map, ctx.space, _entry.posts.AMBUSH_CHUNK)
+func ambush_step(work: Dictionary) -> void:
+	_sources.doorways.posts.ambush_step(work, _sources.doorways.posts.AMBUSH_CHUNK)
 
 
 ## The ORDER option of an `ambush` order: an `ambush` of the doorway from the ordered room at this
 ## member's post (`EntryPosts.ambush_spot`), its gun on the threshold; {} for a room it does not
 ## know or no post.
-func _ambush_order_option(ctx: DecisionContext, order: SquadOrder, rooms: Array) -> Dictionary:
+func _ambush_order_option(order: SquadOrder, rooms: Array) -> Dictionary:
 	var room := HouseRooms.by_key(rooms, order.room())
 	if room.is_empty():
 		return {}
 	var to: Array = order.to().filter(
 		func(m): return is_instance_valid(m),
 	)
-	var at: Dictionary = _entry.posts.ambush_spot(
-		_entry,
-		_entry.geometry(
-			order.opening(), String(room["key"]), ctx.map, ctx.space,
-		),
-		Vector2i(maxi(to.find(_character), 0), to.size()), ctx.map, ctx.space,
+	var doorways := _sources.doorways
+	var at: Dictionary = doorways.posts.ambush_spot(
+		doorways,
+		doorways.geometry(order.opening(), String(room["key"])),
+		Vector2i(maxi(to.find(_character), 0), to.size()),
+		_character,
 	)
 	if at.is_empty():
 		return {}
@@ -238,7 +230,7 @@ func _ambush_order_option(ctx: DecisionContext, order: SquadOrder, rooms: Array)
 ## would take (`DoorStack.order_place`), after the living recipients of the order named before it in
 ## `to` and after every claim on the doorway from anyone else (the radio), so a dead end's extras
 ## are known before anyone claims (E20).
-func _has_place(order: SquadOrder, g: Dictionary, ctx: DecisionContext) -> bool:
+func _has_place(order: SquadOrder, g: DoorwayGeometry, ctx: DecisionContext) -> bool:
 	var to: Array = order.to().filter(
 		func(m): return is_instance_valid(m) and not ("health" in m and m.health.is_dead),
 	)

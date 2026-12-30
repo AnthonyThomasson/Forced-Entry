@@ -122,7 +122,7 @@ func _check(t: TestContext, label: String, handle: MatchHandle) -> int:
 ## The front door of match `handle` framed from its first room (`Slots.frame`), {} with none.
 func _front_frame(handle: MatchHandle) -> Dictionary:
 	var front := {}
-	for o: Dictionary in handle.openings:
+	for o: Dictionary in handle.doorways.openings():
 		if o.get("front", false):
 			front = Slots.frame(o, String(o["rooms"][0]), handle.rooms)
 	return front

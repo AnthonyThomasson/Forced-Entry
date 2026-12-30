@@ -8,7 +8,8 @@ extends RefCounted
 ## human's `PlayerStack` read it beside it. Static, preloaded (no `class_name`).
 
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
+const StackGround := preload("res://scenes/ai/perception/stack_ground.gd")
 ## How far (px) out in front of the door a slot stands when the doorway has no file to lay it in.
 const NO_FILE_OUT := 28.0
 
@@ -17,7 +18,7 @@ const NO_FILE_OUT := 28.0
 ## the wall) where that side has room: `[{ n, point, side, row }]`, slot 1 (the point) first. The
 ## one rule every stack is laid out by (E20 to E22, `EntrySlots.lay`): one slot per member, but on a
 ## dead end only as many as its room holds.
-static func slots(g: Dictionary, count: int, side: int) -> Array:
+static func slots(g: DoorwayGeometry, count: int, side: int) -> Array:
 	var members: Array = []
 	var out: Array = []
 	for n in range(1, count + 1):
@@ -31,7 +32,7 @@ static func slots(g: Dictionary, count: int, side: int) -> Array:
 		out.append({
 			"n": m["slot"],
 			"point": at["point"],
-			"side": m["side"] if on_wall(g, n) else AgentEntry.side_of(g, at["point"]),
+			"side": m["side"] if on_wall(g, n) else g.side_of(at["point"]),
 			"row": at["row"],
 		})
 	return out
@@ -42,13 +43,14 @@ static func slots(g: Dictionary, count: int, side: int) -> Array:
 ## that side's wall has room for it, else the other side's while it has, else a second file on its
 ## side, then on the other. Past what the wall holds (`seq`), and on a layout with no files
 ## (`views`, `open_floor`, `dead_end`), the side its slot lies on.
-static func side_for(g: Dictionary, claims: Array, slot: int, preferred: int) -> int:
+static func side_for(g: DoorwayGeometry, claims: Array, slot: int, preferred: int) -> int:
 	var pref := preferred if preferred != 0 else 1
-	if g.get("kind", "wall") != "wall" or slot > int(g.get("wall_n", AgentEntry.MAX_SLOTS)):
+	var ground := g.ground()
+	if ground.kind() != "wall" or slot > ground.wall_n():
 		var at := laid(g, claims, slot, pref)
-		return AgentEntry.side_of(g, at["point"]) if at["point"] != Vector2.INF else pref
-	var files: Dictionary = g["files"]
-	var row1: Dictionary = g["row1"]
+		return g.side_of(at["point"]) if at["point"] != Vector2.INF else pref
+	var files := ground.files()
+	var row1 := ground.row1()
 	var here := place(claims, pref, slot)
 	var there := place(claims, -pref, slot)
 	if here <= int(row1[pref]):
@@ -64,54 +66,62 @@ static func side_for(g: Dictionary, claims: Array, slot: int, preferred: int) ->
 
 ## Where the member holding slot `slot` on side `side` stands, among the stack's `members` (the
 ## claims, its own among them or not); INF for a slot a dead end does not hold.
-static func point(g: Dictionary, members: Array, slot: int, side: int) -> Vector2:
+static func point(g: DoorwayGeometry, members: Array, slot: int, side: int) -> Vector2:
 	return laid(g, members, slot, side)["point"]
 
 
 ## Whether a stack going in by `g` has a slot `slot` at all: a dead end holds only as many as its
 ## wall and open floor do (E20); any slot elsewhere.
-static func holds_slot(g: Dictionary, slot: int) -> bool:
-	return (not g.get("capped", false)
-			or slot <= int(g.get("wall_n", 0)) + (g.get("seq", []) as Array).size())
+static func holds_slot(g: DoorwayGeometry, slot: int) -> bool:
+	if g == null:
+		return true
+	var ground := g.ground()
+	return not ground.capped() or slot <= ground.wall_n() + ground.seq().size()
 
 
 ## Whether slot `slot` of a stack going in by `g` is one of its tail (E20's fallback: the members a
 ## small room cannot hold, who hold in the room they came by as rear security and never cross).
-static func is_tail(g: Dictionary, slot: int) -> bool:
-	return not g.get("capped", false) and g.has("seq") and slot >= int(g.get("tail_from", 999))
+static func is_tail(g: DoorwayGeometry, slot: int) -> bool:
+	if g == null:
+		return false
+	var ground := g.ground()
+	return not ground.capped() and ground.laid() and slot >= ground.tail_from()
 
 
 ## Whether slot `slot` of a stack going in by `g` stands in a file against the wall (`wall`, within
 ## `wall_n`): its side is the one it was laid on; past it, the side its point lies on.
-static func on_wall(g: Dictionary, slot: int) -> bool:
-	return g.get("kind", "wall") == "wall" and slot <= int(g.get("wall_n", AgentEntry.MAX_SLOTS))
+static func on_wall(g: DoorwayGeometry, slot: int) -> bool:
+	if g == null:
+		return slot <= StackGround.MAX_SLOTS
+	return g.ground().kind() == "wall" and slot <= g.ground().wall_n()
 
 
 ## `{ point, row }` of slot `slot` on side `side` among `members` (see `point`).
-static func laid(g: Dictionary, members: Array, slot: int, side: int) -> Dictionary:
-	var wall_n := int(g.get("wall_n", AgentEntry.MAX_SLOTS))
-	if slot > wall_n and g.has("seq"):
-		var seq: Array = g["seq"]
+static func laid(g: DoorwayGeometry, members: Array, slot: int, side: int) -> Dictionary:
+	var ground := g.ground()
+	var wall_n := ground.wall_n()
+	if slot > wall_n and ground.laid():
+		var seq := ground.seq()
 		var i := slot - wall_n - 1
-		if seq.is_empty() or (g.get("capped", false) and i >= seq.size()):
+		if seq.is_empty() or (ground.capped() and i >= seq.size()):
 			return { "point": Vector2.INF, "row": 1 }
 		return seq[mini(i, seq.size() - 1)]
-	if g.get("kind", "wall") == "views":
+	if ground.kind() == "views":
 		var before := func(m): return int(m["slot"]) != slot and int(m["slot"]) <= wall_n
 		var count := mini(maxi(members.filter(before).size() + 1, slot), wall_n)
 		var lead := side
 		for m in members:
 			if int(m["slot"]) == 1 and int(m["side"]) != 0:
 				lead = int(m["side"])
-		var lay := AgentEntry.views_layout(g, count, lead if lead != 0 else 1)
+		var lay := ground.views_layout(count, lead)
 		if lay.is_empty():
-			return { "point": g["pos"] + (g["out"] as Vector2) * NO_FILE_OUT, "row": 1 }
+			return { "point": g.pos() + g.out() * NO_FILE_OUT, "row": 1 }
 		return lay[clampi(slot - 1, 0, lay.size() - 1)]
-	var file: Array = g["files"][side if side != 0 else 1]
+	var file: Array = ground.files()[side if side != 0 else 1]
 	if file.is_empty():
-		file = g["files"][-side if side != 0 else -1]
+		file = ground.files()[-side if side != 0 else -1]
 	if file.is_empty():
-		return { "point": g["pos"] + (g["out"] as Vector2) * NO_FILE_OUT, "row": 1 }
+		return { "point": g.pos() + g.out() * NO_FILE_OUT, "row": 1 }
 	return file[clampi(place(members, side, slot) - 1, 0, file.size() - 1)]
 
 
@@ -226,13 +236,28 @@ static func _settles(verdict: int, self_id: int, other: Dictionary) -> bool:
 ## wall to stack against; when both have the same, the side `self_pos` is on. Every member works it
 ## out the same way, so the stack forms on one side unless a member cannot get there
 ## (`stack_side_from`, E19).
-static func stack_side(g: Dictionary, claims: Array, self_pos: Vector2) -> int:
+static func stack_side(g: DoorwayGeometry, claims: Array, self_pos: Vector2) -> int:
 	for m in claims:
 		if m["slot"] == 1 and m["side"] != 0:
 			return m["side"]
-	if int(g["side"]) != 0:
-		return int(g["side"])
-	return AgentEntry.side_of(g, self_pos)
+	if g.ground().side() != 0:
+		return g.ground().side()
+	return g.side_of(self_pos)
+
+
+## The side a member standing at `from` stacks on in `stack` (a doorway's `DoorStack`) (E19): the
+## team's side (`DoorStack.team_side`), unless its way to the first slot on it crosses the doorway's
+## view (`doorways.cuts_view`): then its own side, and the stack is split across the door.
+static func stack_side_from(stack: RefCounted, doorways: Doorways, from: Vector2) -> int:
+	var g: DoorwayGeometry = stack.geometry
+	var team_side: int = stack.team_side(from)
+	var own := g.side_of(from)
+	var first := point(g, [], 1, side_for(g, [], 1, team_side))
+	if own == team_side or first == Vector2.INF:
+		return team_side
+	if not doorways.cuts_view(g, from, first):
+		return team_side
+	return own
 
 
 ## The members of a stack (`members`: claims with `id`, `slot` and `side`, this member's own among

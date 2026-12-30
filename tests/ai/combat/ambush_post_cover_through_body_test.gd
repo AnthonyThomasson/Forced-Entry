@@ -15,7 +15,7 @@ extends GameTest
 ## would win on its depth.
 ##
 ## A defender in the room is ordered (by its squad's leader, a household puppet in the hall, by the
-## doorway's id) to ambush the doorway from the room, its ranking the one every NPC on the map
+## doorway's id) to ambush the doorway from the room, its ranking the one every NPC in the house
 ## shares. Its post (the ORDER leaf's `spot`) has the rack as the first thing on its line to the
 ## threshold, bodies looked through (the test's own ray, as D17 words the rank), though the
 ## bystander stands on that line (a premise: the line, bodies not looked through, meets the

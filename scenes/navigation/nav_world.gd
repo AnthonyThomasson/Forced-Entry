@@ -312,8 +312,8 @@ func _await_regions(probe: Vector2) -> void:
 
 
 ## The one end of the nav's state: frees its steering, ring and avoid maps, forgets what was learned
-## of them, tells `NavBuilder.on_map_gone`'s callables and leaves the index. Run by the planning
-## region's `tree_exited` or this node's `_exit_tree`, whichever comes first; the second is a no-op.
+## of them and leaves the index. Run by the planning region's `tree_exited` or this node's
+## `_exit_tree`, whichever comes first; the second is a no-op.
 func _teardown() -> void:
 	if _state != null:
 		_state.teardown()

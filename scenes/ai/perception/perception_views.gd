@@ -9,6 +9,7 @@ extends RefCounted
 ## sibling parts.
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 const SquadOrder := preload("res://scenes/ai/perception/squad_order.gd")
 ## The longest (game ms, `GameClock`) a decision waits for the avoid map its routes are measured on
@@ -87,13 +88,7 @@ func threshold_ahead(path: PackedVector2Array, from_idx: int, max_dist: float) -
 ## `{ opening, into, dist }`, or {} (see agent_door_views.gd `passing_ahead`): a doorway to be
 ## secured before the NPC crosses its view (E15, E18).
 func passing_ahead(path: PackedVector2Array, from_idx: int, max_dist: float) -> Dictionary:
-	return views.passing_ahead(
-		path,
-		from_idx,
-		perception._character.global_position,
-		max_dist,
-		perception._character.get_world_2d(),
-	)
+	return views.passing_ahead(path, from_idx, perception._character.global_position, max_dist)
 
 
 ## Whether room `key` counts as safe to walk past: cleared within
@@ -149,9 +144,8 @@ func _stack_room() -> String:
 	var opening := held.opening()
 	for m in perception.entry.stack(opening).team:
 		if m["order_id"] == held.id() and StackClaim.in_slot(m["step"]):
-			_held_room = str(
-				perception.entry.geometry(opening, held.into()).get("from", "")
-			)
+			var way: DoorwayGeometry = perception.entry.geometry(opening, held.into())
+			_held_room = way.ground().from() if way != null else ""
 			break
 	return _held_room
 
@@ -161,9 +155,7 @@ func _stack_room() -> String:
 ## the bake. After `WARM_CAP_MS` of waiting it is true anyway, so a decision never waits for good.
 func routes_ready() -> bool:
 	var world: World2D = perception._character.get_world_2d()
-	if views.warm(
-			perception._character.global_position, NavWorld.map_in(world), TwinSpace.space_in(world)
-	):
+	if views.warm(perception._character.global_position, NavWorld.map_in(world)):
 		_warming_since = -1
 		return true
 	var now := GameClock.msec()
@@ -175,12 +167,7 @@ func routes_ready() -> bool:
 ## The doorway views the NPC's walks keep out of from where it stands, each `{ id, into, poly }`
 ## (see agent_door_views.gd `avoided`): what the entry plan overlay draws.
 func avoided() -> Array:
-	var world: World2D = perception._character.get_world_2d()
-	return (views.views_from(
-		perception._character.global_position, NavWorld.map_in(world), TwinSpace.space_in(world),
-	)
-			if views.avoid_views
-			else [])
+	return views.views_from(perception._character.global_position) if views.avoid_views else []
 
 
 ## The route the NPC walks from where it stands to `to` (see agent_door_views.gd `walk_route`): the

@@ -167,7 +167,8 @@ radioed done is held no more and the menu offers no cancel for it; a refused one
 **LD8. Defend a room.** Ordered to defend a room, the members share out its doorways (D2): member `n` of the order's recipients (in the
 order `to` names them) takes doorway `n` (by id) of the room, the extras doubling up on the other side of the doorways in turn. Each walks
 to a spot back in the room, off its doorway's axis and out of every doorway's fatal funnel, with a sight line to its doorway and low cover
-(the real 3D lines from a standing eye at the doorway to a body ducked at the spot all stopped, `AgentVision.hiding_piece`, `docs/cover-and-stance.md` A4) on that line where there is some (`EntryPosts.defend_spot`): a guarded walk for an invader, as any of its walks, and a plain one for a
+(the real 3D lines from a standing eye at the doorway to a body ducked at the spot all stopped, `AgentVision.hiding_piece`, `docs/cover-and-stance.md` A4) on that line where there is some (`EntryPosts.defend_spot`). Defend spots, ambush posts and hard corners are the house's:
+judged from a standing eye with no viewer, whatever the asking member's posture or sight. The walk there is a guarded walk for an invader, as any of its walks, and a plain one for a
 defender. There it holds, still, its gun on its doorway; a lone member of a room with several doorways takes the spot from which it sees
 the most of them and turns among them. The watch stage turns it to a threat in sight and shoots, as in every primitive. A fight its own
 shots begin (a hostile in its sector) is the decision's to weigh, as is one where it is shot at: in a fight Von still picks the tactic, but
@@ -183,7 +184,9 @@ a rule on its fight options, not on the reflex. The order lasts until it is canc
 Tests: `ai/combat/defend_room_stays_inside` (recorded Von: an ordered defender shot at from the hall fights and never leaves the kitchen; its
 squad bound, `s.squads`, its leader left in the hall about 510 px off, beyond the leash, which binds no ordered member, LD23),
 `ai/combat/defend_room_shares_doorways` (two members, two doorways, one each, off-axis and back from the wall, guns on them),
-`ai/combat/defend_room_evade_returns` (a frag drives a defender out of the box room; after the burst it walks back in and holds).
+`ai/combat/defend_room_evade_returns` (a frag drives a defender out of the box room; after the burst it walks back in and holds),
+`ai/combat/defend_post_kept_when_ducked` (a defender ducking at its post is given the same spot and stays) and
+`ai/entry/doorway_standing_eye` (corners and defend spots asked for by a ducked or sight-off NPC are a standing one's).
 
 **LD9. Stack on a door.** Ordered to stack on a doorway, the members go in by it as one stack (`docs/tactical-entry.md` E1 to E22), from
 wherever in the house they are, invaders and defenders alike, whatever `tuning.entry.enabled` says (D4). The ORDER node's option is an `entry`
@@ -466,7 +469,7 @@ before the stack is in: quiet, `bang_off`, claims saying `order_mode` frag, noth
 **LD15. Ambush a door.** An `ambush` order `{ opening, room, beyond, pos }` names a doorway and the room it is ambushed from: the room on
 the side of the doorway's wall plane the leader's click lies on (D17; an exterior door: the house's room), `beyond` the room on the other
 side ("" for an exterior door). The member waits in that room for whoever comes through the doorway.
-- **The post (D17).** `EntryPosts.ambush_spot(entry, geometry, place, map, space)` (`geometry` the entry geometry of `opening` into `room`, `place` x the member's
+- **The post (D17).** `EntryPosts.ambush_spot(doorways, geometry, place, body)` (`geometry` the doorway geometry of `opening` into `room`, `place` x the member's
   post, y of how many), beside `defend_spot`: candidates `AMBUSH_DEPTHS`
   (40 to 160 px) back from the doorway's wall and `AMBUSH_LATERALS` (30 to 260 px) along it past the jamb, inside the room's walls by
   `AMBUSH_INSET` (22 px), snapped onto the navmesh, with a sight line to the threshold and off the doorway's axis (past its jamb by
@@ -479,7 +482,7 @@ side ("" for an exterior door). The member waits in that room for whoever comes 
   side of the axis (`RANK_SIDE`, 1e9) outweighs them all: a post on the member's own side wins over any post on the other, however many
   lookouts see it. Members alternate sides of the axis by their place in `to` (the side with more wall first), two on one side at least
   `AMBUSH_SPACING` (44 px) apart. Every line of the ranking (a lookout's sight of the post, the post's sight of the threshold and its
-  cover on that line, a grenade's burst) looks through the characters' bodies: the crew shares the ranking, so who stands where while it
+  cover on that line, a grenade's burst) looks through the characters' bodies: everyone in the house shares the ranking, so who stands where while it
   is worked out has no say in it, and a body never shields nor hides a post. A hidden post lies tucked against the door's wall well along from it; in the Terrace house only the
   hall / living room doorway (`door_150_360`, from the living room) has one, every other doorway the least-seen fallback.
 - **Shielded from the bang (D17).** The landings are where an entry's grenade thrown into the room by that doorway comes down: the bang's
@@ -996,8 +999,8 @@ The cases the behaviours above cite as D1 to D38.
 | A member stands in its slot within, and steps back in when further off than | 6 px | `StackClaim.SLOT_REACH` |
 | A member in its slot looks for a lower slot to move up into every | 0.25 s | `EntryClaim.MOVE_UP_EVERY` |
 | ... within (1.5 x the stack's spacing) | 66 px | `EntryClaim.MOVE_UP_REACH` (`Entry.SPOT_SPACING` 44) |
-| ... by a plain walk no longer than 1.5 x the straight line plus | 32 px | `Locomotion.PASS_CLEARANCE` |
-| A walk round resting bodies may end this far short, the rest walked on the plain map | 64 px | `Locomotion`'s `crowd.LAST_LEG` |
+| ... by a plain walk no longer than 1.5 x the straight line plus | 32 px | `WalkModel.PASS_CLEARANCE` |
+| A walk round resting bodies may end this far short, the rest walked on the plain map | 64 px | `WalkModel.LAST_LEG` |
 | A walk held short of a body re-plans once the steering map shows the body this far off it, or after | 16 px, 2 s | `Locomotion`'s `crowd.CARVED_GAP`, `CARVE_WAIT` |
 | An unordered joiner is waited for, from when every recipient stands in its slot | 6 s | `tuning.entry.ready_timeout` |
 | The human's slot is withdrawn once its walk back to the doorway is longer than | 450 px (300 x 1.5) | `PlayerStack.reserve_range` x `leave_factor` |
@@ -1030,14 +1033,15 @@ but the leader following it), open their window only once the sides are in conta
 standard (`Perf.SMOOTH_*`: average 16.7 ms, p95 20 ms, max 33.4 ms a frame; the grenade match's own p95 and max are `docs/grenades.md`'s).
 Tests: `perf/match_5v5_stress`, `perf/match_10v10_stress`, `perf/grenade_match_stress`.
 
-**An ambush order** (LD29). The ranking of a doorway's ambush posts is worked out once a navigation map, not once a member: every NPC on the
-map shares it, keyed by the geometry's and the sight's tunables, until the house changes. The grenade landings are
+**An ambush order** (LD29). The ranking of a doorway's ambush posts is worked out once a house, not once a member: it is kept on the house's
+`Doorways` (whose openings and rooms are fixed for its life) for every NPC in it, and dies with the match. The grenade landings are
 counted only for the posts still open that tie on the least `seen` and side (`_best_post`): every rank below `seen` adds up to less than one
 `RANK_SEEN`, so the picks are those of the full ranking.
 Tests: `ai/combat/ambush_posts_capture_terrace`, `ai/combat/ambush_posts_capture_house`, `perf/ambush_order_stress`.
 
-**Spread work.** The stack geometry of a way in is laid ahead, at most one a physics frame among every NPC (`AgentEntry.warm_geometry`). An
-approach's avoid map carves the entered room's floor only when the way round would go into it. The part of an escape search that depends on
+**Spread work.** The stack geometry of a way in is laid ahead, at most one a physics frame for the house (`Doorways.warm_geometry`). A
+doorway's view area, its ambush posts' ranking and the sets of bodies walks are carved round are worked out once for the house too, by
+whoever asks first. An approach's avoid map carves the entered room's floor only when the way round would go into it. The part of an escape search that depends on
 the burst alone is shared by every NPC planning on the same physics frame.
 Tests: `ai/entry/entry_ordered_approach_keeps_out_of_entered_room`, `ai/grenade/evade_wave_spots_match_own_plan`.
 

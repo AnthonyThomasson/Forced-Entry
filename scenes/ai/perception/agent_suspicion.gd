@@ -32,8 +32,8 @@ const LEAVE_STEP := 1.0
 
 ## The event memory (read-only); see agent_memory.gd.
 var memory: RefCounted
-## The doorway geometry (`room_doorways`); see agent_entry.gd.
-var entry: RefCounted
+## The house's doorways (`room_doorways`); see doorways.gd.
+var doorways: RefCounted
 ## A lost hostile slower than this (px/s) was not heading anywhere (set by the perception, as the
 ## next).
 var still_speed: float
@@ -85,7 +85,7 @@ func lost_rooms(rooms: Array, c: Dictionary) -> Dictionary:
 		var k := str(room["key"])
 		if k == key or out.has(k):
 			continue
-		if entry.room_doorways(k).any(
+		if doorways.room_doorways(k).any(
 				func(d): return (d["pos"] as Vector2).distance_to(pos) <= LOST_NEAR_DOOR,
 		):
 			out[k] = LOST_BY_DOOR

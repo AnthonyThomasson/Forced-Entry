@@ -45,9 +45,11 @@ extends RefCounted
 ## `begin()` on an adopted ENTER leaf's first tick and `step()` every tick until it reports done;
 ## however it ends, `end()` ends it.
 
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 ## The entry claim's wire format, step lists and slot distances (perception's stack module).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const EntryWorld := preload("res://scenes/ai/behavior/entry/entry_world.gd")
 const EntryClaim := preload("res://scenes/ai/behavior/entry/entry_claim.gd")
@@ -133,7 +135,7 @@ func begin(params: Dictionary) -> bool:
 	state.into = str(params.get("into", ""))
 	state.secure = bool(params.get("secure", false))
 	state.geo = world.perception.entry.geometry(state.opening, state.into)
-	if state.geo.is_empty():
+	if state.geo == null:
 		end()
 		return false
 	claim.read_stack()
@@ -175,7 +177,7 @@ func reset() -> void:
 	state.secure = false
 	state.secured = false
 	state.bang = false
-	state.geo = {}
+	state.geo = null
 	state.held_back = false
 	state.clock = 0.0
 	state.time = 0.0
@@ -214,14 +216,14 @@ func hold_claim_back(held: bool) -> void:
 	state.held_back = held
 
 
-## Whether the entry `params` names can begin on its doorway's slots: they are laid (`wall_n` and
-## the rest, `AgentPerception.entry.geometry`) only on a baked nav map, and a stack claims by them.
-## True for a doorway the perception does not know (`begin` then fails at once).
+## Whether the entry `params` names can begin on its doorway's slots: its stack's ground
+## (`StackGround.laid`) is laid only on a baked nav map, and a stack claims by it. True for a
+## doorway the perception does not know (`begin` then fails at once).
 func laid(params: Dictionary) -> bool:
-	var g: Dictionary = world.perception.entry.geometry(
+	var g: DoorwayGeometry = world.perception.entry.geometry(
 		str(params.get("opening", "")), str(params.get("into", "")),
 	)
-	return g.is_empty() or g.has("wall_n")
+	return g == null or g.ground().laid()
 
 
 ## The points the approach still walks through to its slot, in order (its waypoints, then the slot),
@@ -297,16 +299,17 @@ func debug() -> Dictionary:
 	if state.phase == "":
 		return {}
 	var hidden: Array = []
-	for i in state.geo.get("corners", []).size():
+	var corners: Array = state.geo.corners() if state.geo != null else []
+	for i in corners.size():
 		if not sweep.corners_seen.get(i, false):
-			hidden.append(state.geo["corners"][i]["pos"])
+			hidden.append(corners[i]["pos"])
 	return {
 		"opening": state.opening, "into": state.into, "slot": state.member.slot,
 		"side": state.member.side, "place": state.member.place, "solo": state.solo,
 		"phase": state.phase, "secure": state.secure,
 		"seen_fraction": pie.seen_fraction, "pie_sides": pie.sides,
 		"hidden_corners": hidden, "corner": sweep.corner,
-		"stack_point": state.member.point if not state.geo.is_empty() else Vector2.INF,
+		"stack_point": state.member.point if state.geo != null else Vector2.INF,
 		"team": readiness.team_size, "covering": hold.covering,
 		"watch_doors": sweep.watch.map(func(w): return w["id"]), "bang": state.bang,
 		"bang_off": grenade.off, "upgraded": listen.upgraded, "bang_stage": grenade.stage,
@@ -320,7 +323,7 @@ func debug() -> Dictionary:
 ## this NPC's role, slot, approach and gaze, the ready-barrier timers, the team off the radio, and
 ## once the room is clear the doorways on it covers. {} when no entry is running.
 func debug_view() -> Dictionary:
-	if not state.running() or state.geo.is_empty():
+	if not state.running() or state.geo == null:
 		return {}
 	var team: Array = claim.stack.team
 	var corners := _view_corners()
@@ -334,18 +337,18 @@ func debug_view() -> Dictionary:
 	var follow_left := _view_follow_left()
 	return {
 		"door": {
-			"pos": state.geo["pos"],
-			"width": state.geo["width"],
-			"out": state.geo["out"],
-			"along": state.geo["along"],
-			"room": state.geo["room"],
-			"funnel": StackClaim.FUNNEL_DEPTH,
+			"pos": state.geo.pos(),
+			"width": state.geo.width(),
+			"out": state.geo.out(),
+			"along": state.geo.along(),
+			"room": state.geo.room(),
+			"funnel": HouseRooms.FUNNEL_DEPTH,
 		},
 		"opening": state.opening, "into": state.into, "phase": state.phase, "role": role,
 		"slot": state.member.slot, "side": state.member.side, "place": state.member.place,
-		"slots": state.geo["slots"],
+		"slots": state.geo.ground().slots(),
 		"order": order.map(func(m): return "me" if m.get("me", false) else str(m["name"])),
-		"my_slot": state.member.point, "pie": state.geo["pie"], "pie_queue": pie.queue.duplicate(),
+		"my_slot": state.member.point, "pie": state.geo.pie(), "pie_queue": pie.queue.duplicate(),
 		"pie_side": pie.side, "pie_sides": pie.sides, "corners": corners, "corner": sweep.corner,
 		"waypoints": approach.waypoints.duplicate(),
 		"unseen": sweep.unseen.duplicate() if state.phase == "pie" else [],
@@ -373,8 +376,8 @@ func debug_view() -> Dictionary:
 ## The doorway's corners for `debug_view`, each with whether the pie saw it (`seen`).
 func _view_corners() -> Array:
 	var corners: Array = []
-	for i in (state.geo["corners"] as Array).size():
-		var c: Dictionary = (state.geo["corners"][i] as Dictionary).duplicate()
+	for i in state.geo.corners().size():
+		var c: Dictionary = (state.geo.corners()[i] as Dictionary).duplicate()
 		c["seen"] = sweep.corners_seen.get(i, false)
 		corners.append(c)
 	return corners
@@ -508,8 +511,8 @@ func way_blocked() -> bool:
 			if approach.blocked_count < 2:
 				# The member ahead is still in the doorway: it moves on into the room in a moment.
 				return false
-			var off: Vector2 = world.character.global_position - (state.geo["pos"] as Vector2)
-			if off.dot(state.geo["out"]) >= -StackClaim.THROUGH_DEPTH:
+			var off: Vector2 = world.character.global_position - state.geo.pos()
+			if off.dot(state.geo.out()) >= -StackClaim.THROUGH_DEPTH:
 				end(&"abort")
 				return true
 			sweep.corner = world.character.global_position

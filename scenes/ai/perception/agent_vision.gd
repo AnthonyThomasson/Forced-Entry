@@ -471,7 +471,7 @@ func raycast(
 ## The first WALL along `from`→`to` (a static body: a wall or a door; furniture, which is a rigid
 ## body, and characters are looked through), or {} when the line reaches `to`: a 3D ray at a
 ## standing eye's height, so a line through a doorway under its lintel is clear. What bounds a
-## doorway's view (`AgentDoorViews.door_view`).
+## doorway's view (`Doorways.door_view`).
 func wall_hit(space: PhysicsDirectSpaceState3D, from: Vector2, to: Vector2) -> Dictionary:
 	if space == null:
 		return {}

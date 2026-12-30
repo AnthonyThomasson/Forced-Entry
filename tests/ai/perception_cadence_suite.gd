@@ -71,14 +71,15 @@ func test_house_intake_repeats_only_changed_setup() -> void:
 	perception.set("_character", body)
 	perception.grenades.throw.bind(body)
 	perception.tuning.entry.enabled = false
-	var openings: Array = []
 	var rooms: Array = [{ "key": &"room", "type": &"living", "rect": Rect2(0, 0, 200, 200) }]
-	perception.house.openings = openings
+	var doorways := Doorways.new(null, [], rooms)
+	perception.set_doorways(doorways)
 	perception.house.take_in(rooms)
+	perception.set_doorways(doorways)
 	perception.house.take_in(rooms)
 	assert_int(_intake_reads(perception, &"house")).is_equal(1)
 	assert_int(_intake_reads(perception, &"carried")).is_equal(1)
-	rooms = rooms.duplicate()
+	perception.set_doorways(Doorways.new(null, [], rooms))
 	perception.house.take_in(rooms)
 	assert_int(_intake_reads(perception, &"house")).is_equal(2)
 	assert_int(_intake_reads(perception, &"carried")).is_equal(1)

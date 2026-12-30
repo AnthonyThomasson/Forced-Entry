@@ -56,10 +56,10 @@ func every_frame() -> bool:
 	var state: RefCounted = behavior.entry_run.entry.state
 	if (behavior.entry_run.doing() != EntryState.Doing.APPROACHING
 			or behavior.entry_run.order()["paused"]
-			or state.geo.is_empty()):
+			or state.geo == null):
 		return true
 	var here: Vector2 = host.character.global_position
-	return here.distance_to(state.geo["pos"]) < ENTRY_FAR
+	return here.distance_to(state.geo.pos()) < ENTRY_FAR
 
 
 ## The entry's phase.

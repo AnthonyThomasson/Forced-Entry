@@ -1,7 +1,7 @@
 extends Node
 ## AI domain · TEAM — the human's place in an AI stack (`docs/tactical-entry.md` E16). A child of
-## the human's character (`Squads.build` attaches it with `attach`, over the `rooms` and `openings`
-## the NPCs are handed): it listens to the same `&"callout"` radio the NPCs use, and when an
+## the human's character (`Squads.build` attaches it with `attach`, over the house's `doorways`, the
+## object the NPCs are handed): it listens to the same `&"callout"` radio the NPCs use, and when an
 ## allied team is stacking at a doorway near the human it reserves the human the first free slot
 ## there, on the team's side of the door or, when its way there would cross the doorway's view, on
 ## the side the human stands on (a split stack, E19), the way an NPC claims one: a `callout` with
@@ -32,7 +32,8 @@ extends Node
 ## `view()` is what the UI's stack markers draw. Observation and radio only: it never moves or
 ## steers the character.
 
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 ## The entry claim's wire format, step lists and slot distances, and the claims heard on the radio
 ## (scenes/ai/perception/stack/).
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
@@ -82,8 +83,9 @@ var squad: Node = null
 var own_claims := false
 ## The human's character (the parent).
 var _char: Node2D = null
-## The doorway geometry (slots), the same the NPCs build.
-var _entry: RefCounted = AgentEntry.new()
+## The house's doorways (`attach`), the object every NPC in the house shares: where the human may
+## step up and the slots of a stack. Empty until attached.
+var _doorways: Doorways = Doorways.new()
 ## The allies' entry claims heard on the radio, the latest per speaker (its side, `callout_range`,
 ## `callout_ttl` on `GameClock`).
 var _ledger: RefCounted = ClaimLedger.new()
@@ -94,8 +96,6 @@ var reservation: PlayerStackReservation = PlayerStackReservation.new()
 var _check := 0.0
 ## doorway id -> true: declined, until nobody stacks there any more.
 var _barred := {}
-## The house's doorways and rooms (`attach`): the doorways the human may step up to.
-var _openings: Array = []
 ## The human stepping up to a doorway nobody stacks at, for its own claim (LD24).
 var step_up: PlayerStackStepUp = PlayerStackStepUp.new(self)
 
@@ -129,17 +129,16 @@ func _physics_process(delta: float) -> void:
 	_keep_reservation(delta, due)
 
 
-## Give `character` its stack radio: the house's `rooms` and `openings` as an NPC controller is
-## handed them. Returns it.
-static func attach(character: Node, rooms: Array, openings: Array) -> Node:
+## Give `character` its stack radio: the house's `doorways` as an NPC controller is handed them.
+## Returns it.
+static func attach(character: Node, doorways: Doorways) -> Node:
 	var existing := character.get_node_or_null("PlayerStack")
 	if existing != null:
 		return existing
 	var stack := new()
 	stack.name = "PlayerStack"
 	stack._char = character as Node2D
-	stack._entry.set_house(openings, rooms)
-	stack._openings = openings
+	stack._doorways = doorways
 	character.add_child(stack)
 	return stack
 
@@ -156,7 +155,7 @@ func join(side_squad: Node, claims_own: bool) -> void:
 ## its holder's side of the door: both sides on a split stack, E19; a free one on the human's side),
 ## `mine` (the human's slot) and `step` (its own radio step).
 func view() -> Dictionary:
-	if reservation.opening == "" or reservation.geo.is_empty():
+	if reservation.opening == "" or reservation.geo == null:
 		return {}
 	var slots: Array = _stack().layout(_me()).map(
 		func(sl):
@@ -164,7 +163,7 @@ func view() -> Dictionary:
 	)
 	return {
 		"opening": reservation.opening,
-		"door": reservation.geo["pos"],
+		"door": reservation.geo.pos(),
 		"slots": slots,
 		"mine": reservation.member.slot,
 		"step": reservation.member.step,
@@ -190,8 +189,6 @@ func _on_posted(topic: StringName, data: Dictionary) -> void:
 ## Reserve the first free slot at the nearest doorway near the human where an allied team is
 ## stacking up.
 func _look_for_team() -> void:
-	var map: RID = NavWorld.map_of(_char)
-	var space: PhysicsDirectSpaceState3D = TwinSpace.space_of(_char)
 	var best := {}
 	var best_dist := INF
 	var claiming := StackMember.new()  # The human claiming now, from where it stands.
@@ -203,10 +200,10 @@ func _look_for_team() -> void:
 		stacking_now[id] = true
 		if _barred.has(id):
 			continue
-		var geo: Dictionary = _entry.geometry(id, at["into"], map, space)
-		if geo.is_empty():
+		var geo: DoorwayGeometry = _doorways.geometry(id, at["into"])
+		if geo == null:
 			continue
-		var dist := _walk_distance(geo["pos"])
+		var dist := _walk_distance(geo.pos())
 		if dist <= reserve_range and dist < best_dist:
 			best_dist = dist
 			best = { "id": id, "into": at["into"], "geo": geo, "stack": _ledger.stack(id, geo) }
@@ -248,7 +245,13 @@ func _claim_own(stacking_now: Dictionary) -> void:
 ## `geo`) leaves free, claiming now from where it stands, on the side it stands on unless its way
 ## there crosses the doorway's view (E19), and radio the claim: its `own` claim (LD24) or a slot in
 ## an allied stack (E16).
-func _reserve(id: String, into: String, geo: Dictionary, stack: RefCounted, own := false) -> void:
+func _reserve(
+	id: String,
+	into: String,
+	geo: DoorwayGeometry,
+	stack: RefCounted,
+	own := false,
+) -> void:
 	reservation.opening = id
 	reservation.into = into
 	reservation.geo = geo
@@ -272,11 +275,7 @@ func _ask_side(stack: RefCounted, n: int) -> void:
 	var now: int = stack.team_side(pos)
 	if not reservation.member.weighs_side(n, now):
 		return
-	var world := _char.get_world_2d()
-	reservation.member.ask(
-		_entry.stack_side_from(stack, pos, NavWorld.map_in(world), TwinSpace.space_in(world)),
-		now,
-	)
+	reservation.member.ask(StackLayout.stack_side_from(stack, _doorways, pos), now)
 
 
 ## Walking distance (px) from the human to `to` over the baked map; the straight line before it is
@@ -318,7 +317,7 @@ func _leaves(stack: RefCounted, due: bool) -> bool:
 	var step := reservation.member.step
 	if (due
 			and step != "in"
-			and _walk_distance(reservation.geo["pos"]) > reserve_range * leave_factor):
+			and _walk_distance(reservation.geo.pos()) > reserve_range * leave_factor):
 		_withdraw("abort")
 		return true
 	if (not (stack.stacking() or stack.team.any(func(m): return m["step"] == "in"))
@@ -406,14 +405,14 @@ func _step_at(pos: Vector2) -> String:
 	var step := reservation.member.step
 	if step == "in":
 		return "in"
-	var door: Vector2 = reservation.geo["pos"]
-	var out: Vector2 = reservation.geo["out"]
+	var door := reservation.geo.pos()
+	var out := reservation.geo.out()
 	var outward := (pos - door).dot(out)
 	var lateral := absf((pos - door).dot(out.orthogonal()))
 	if (outward < -StackClaim.THROUGH_DEPTH
-			and lateral < float(reservation.geo["width"]) * 0.5 + StackClaim.THROUGH_DEPTH):
+			and lateral < reservation.geo.width() * 0.5 + StackClaim.THROUGH_DEPTH):
 		return "in"
-	if StackClaim.in_funnel(outward, lateral, float(reservation.geo["width"]) * 0.5):
+	if HouseRooms.in_funnel(outward, lateral, reservation.geo.width() * 0.5):
 		return "going_in"
 	var spot: Vector2 = reservation.member.settle(_stack())["point"]
 	var d := pos.distance_to(spot)

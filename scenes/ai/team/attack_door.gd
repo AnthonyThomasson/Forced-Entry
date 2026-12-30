@@ -7,11 +7,10 @@ extends RefCounted
 ## doorways alone (`WorldGen.get_rooms` / `get_openings`, interface 1): no navmesh. Static,
 ## preloaded (no `class_name`); the squad's `ambush` part asks it.
 
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 
 
-## The id (`AgentEntry.opening_id`) of the doorway an attack from `point` comes into room
+## The id (`HouseRooms.opening_id`) of the doorway an attack from `point` comes into room
 ## `leader_room` by, or "" for none: `point` in `leader_room` (the fight is already inside), a
 ## leader in no room (`leader_room` ""), `point` at `Vector2.INF`, or no way through.
 static func doorway(point: Vector2, leader_room: String, rooms: Array, openings: Array) -> String:
@@ -28,7 +27,7 @@ static func doorway(point: Vector2, leader_room: String, rooms: Array, openings:
 	while best >= 0:
 		var here: String = walk["landed"][best]
 		if here == leader_room:
-			return AgentEntry.opening_id(openings[best])
+			return HouseRooms.opening_id(openings[best])
 		walk["done"][best] = true
 		_reach(openings, here, openings[best]["pos"], float(walk["cost"][best]), walk)
 		best = _cheapest(walk)

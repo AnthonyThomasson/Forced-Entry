@@ -34,8 +34,8 @@
 
 **Where a stack stands (E20 to E22) and every member reaching its slot.**
 - `tests/_ai/slots_probe.gd` (`const Slots`) judges slots from the house's own data and the test's own geometry (rooms, wall
-  plane, navmesh, carved furniture, its own copies of the other doorways' views and funnels): `frames`, `entry_geometry`
-  (`AgentEntry`, loaded by path), `layout` (the slots, read only through the published rule `StackLayout.slots`), the
+  plane, navmesh, carved furniture, its own copies of the other doorways' views and funnels): `frames`, `doorways_of`
+  (`Doorways`, loaded by path), `layout` (the slots, read only through the published rule `StackLayout.slots`), the
   spec's numbers. Beside it: `slot_rules_probe.gd` (one rule per point: `in_stack_room`, `on_navmesh`, `reachable`, …),
   `slot_faults_probe.gd` (the faults a slot, a stack or a short wall's chain breaks), `slot_capacity_probe.gd` (rule 6: what
   each way in holds). `ai/entry/stack_slots_sweep` runs them over every generated floorplan.

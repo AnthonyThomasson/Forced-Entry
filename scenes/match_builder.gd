@@ -248,7 +248,7 @@ static func _place_sides(
 				handle.rooms,
 				rng,
 				count,
-				MATCH_SPAWNER.front_opening(handle.openings),
+				MATCH_SPAWNER.front_opening(handle.doorways.openings()),
 				_start_of(handle.human) if _invading(handle.human) else Vector2.INF,
 			),
 	)
@@ -293,7 +293,7 @@ static func _step_out_front(handle: MatchHandle, step: float) -> void:
 	if step <= 0.0 or not _invading(human) or human.at != Vector2.INF:
 		return
 	var door: Dictionary = MATCH_SPAWNER.front_door(
-		MATCH_SPAWNER.front_opening(handle.openings),
+		MATCH_SPAWNER.front_opening(handle.doorways.openings()),
 		handle.rooms,
 	)
 	if not door.is_empty():
@@ -470,7 +470,7 @@ static func apply_overlays(npcs: Array, flags: Dictionary, scope: String) -> voi
 ## `seed`, its characters' spawn order). With `wait_nav` the nav's start waits until its maps are
 ## settled (`NavWorld.start`), so an NPC placed afterwards never plans or walks on a map still
 ## showing another navmesh. The stage lights nothing: the 3D view does (interface 20). A coroutine:
-## await it. Returns the match handle with `world`, `house`, `rooms`, `site_rooms`, `openings`,
+## await it. Returns the match handle with `world`, `house`, `rooms`, `site_rooms`, `doorways`,
 ## `nav`, `twins` and, when the world is a district, `district`; or null when `world` was freed
 ## during the wait (the match torn down).
 static func stage(match_spec: Dictionary, world: Node2D) -> MatchHandle:
@@ -497,7 +497,8 @@ static func stage(match_spec: Dictionary, world: Node2D) -> MatchHandle:
 	await handle.nav.start(bool(match_spec["wait_nav"]))
 	if not is_instance_valid(world):
 		return null
-	handle.openings = WorldGen.get_openings(handle.house)
+	# One per house, the object every NPC, squad and human stack in it shares.
+	handle.doorways = Doorways.new(world, WorldGen.get_openings(handle.house), handle.rooms)
 	return handle
 
 
@@ -587,13 +588,12 @@ static func enter(handle: MatchHandle, character: Node2D, at: Vector2) -> void:
 	handle.world.add_child(character)
 
 
-## The facts of the match `handle`'s house as the AI takes them: its rooms, its doorways and the
-## world point of its front entrance (ZERO with none).
+## The facts of the match `handle`'s house as the AI takes them: its doorways and the world point of
+## its front entrance (ZERO with none).
 static func _site_info(handle: MatchHandle) -> SiteInfo:
 	var site := SiteInfo.new()
-	site.rooms = handle.rooms
-	site.openings = handle.openings
-	site.entrance = MATCH_SPAWNER.front_opening(handle.openings).get("pos", Vector2.ZERO)
+	site.doorways = handle.doorways
+	site.entrance = MATCH_SPAWNER.front_opening(handle.doorways.openings()).get("pos", Vector2.ZERO)
 	return site
 
 

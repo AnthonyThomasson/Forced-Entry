@@ -51,6 +51,8 @@ var _authors := SnapshotAuthors.new()
 var _tactics: RefCounted
 ## The NPC's body, handed in once by `bind`.
 var _character: Node
+## The collaborators `setup` captured, the house's doorways among them (`set_doorways`).
+var _sources: SnapshotSources
 
 
 ## Capture the collaborators the author reads (`sources`): the event memory, the combat geometry,
@@ -59,6 +61,7 @@ var _character: Node
 ## fields are set directly by the perception's apply_config() (like the other modules), so there is
 ## no separate configure step.
 func setup(sources: SnapshotSources) -> void:
+	_sources = sources
 	_memory = sources.memory
 	_tactics = sources.tactics
 	_authors.options = _options
@@ -70,6 +73,11 @@ func setup(sources: SnapshotSources) -> void:
 	_options.setup(vocab, sources)
 	_throws.setup(vocab, sources)
 	_orders.setup(vocab, sources)
+
+
+## The perception was handed `doorways`, the house's: what the option groups read from now on.
+func set_doorways(doorways: RefCounted) -> void:
+	_sources.doorways = doorways
 
 
 ## Hand in the NPC's body, for the author and the four parts that read it. Called once by
@@ -252,13 +260,8 @@ func _retreat_piece(staged: SnapshotBuild) -> void:
 ## The AMBUSH piece: a chunk of the ambush ranking the finish's order option reads; the retreat
 ## spots, or the finish, when the ranking is done.
 func _ambush_piece(staged: SnapshotBuild) -> void:
-	_orders.ambush_step(staged.ambush_work, staged.ctx)
-	if staged.ambush_work.get("stale", false):
-		# The house changed under the chunks: begin again, the finish when it is kept already.
-		staged.ambush_work = _orders.ambush_work(staged.ctx)
-		if staged.ambush_work.is_empty():
-			_before_finish(staged)
-	elif staged.ambush_work.has("ranking"):
+	_orders.ambush_step(staged.ambush_work)
+	if staged.ambush_work.has("ranking"):
 		staged.ambush_work = {}
 		_before_finish(staged)
 

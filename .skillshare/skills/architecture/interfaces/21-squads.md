@@ -1,9 +1,10 @@
 21. **Main / Testing (through `MatchBuilder`) → AI team: the squads, their leaders and their orders** (`scenes/ai/team/squad.gd`; spec
     `docs/leadership.md`, rules LD / D; implementation `domain-ai` (`team.md`), the UI `domain-ui` (`command.md`))
-    - **Build:** `Squads.build` makes one `Squad` per side after arming (`Squad.setup(roster: SquadRoster, openings, rooms)`) and joins
-      each member to its side's: `squads-build.md`. The squad reads members only through the Character API (`wardrobe.rank`, `health.is_dead`, `health.died`, `global_position`, the
-      leader's `facing`; an NPC = a child in the group `npc_controllers` at `setup`) and lays stacks and spots on the nav map and
-      physics space of its own viewport's `World2D` (`NavBuilder.snap`, 9).
+    - **Build:** `Squads.build` makes one `Squad` per side after arming (`Squad.setup(roster: SquadRoster, doorways)`, the
+      house's `Doorways`, 23) and joins each member to its side's: `squads-build.md`. The squad reads members only through the
+      Character API (`wardrobe.rank`, `health.is_dead`, `health.died`, `global_position`, the leader's `facing`; an NPC = a
+      child in the group `npc_controllers` at `setup`) and lays stacks over the doorways it was handed, and spots on the nav
+      map of its own viewport's `World2D` (`NavBuilder.snap`, 9).
     - **Reads:**
       - `leader() -> Node` (LD3: the human when it leads, else the highest `wardrobe.rank`), `members() -> Array`, `alive(member) -> bool`.
       - `view() -> Dictionary` is what observers draw: `{ leader, members: [{ node, order, step, held, follow_spot }], stacks, trail, leash

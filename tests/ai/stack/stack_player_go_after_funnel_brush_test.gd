@@ -27,7 +27,7 @@ const Stack := preload("res://tests/_ai/stack_probe.gd")
 const REPEAT := 0.5
 ## How long (s) the squad keeps a claim: the NPCs' `callout_ttl` (6 s).
 const CLAIM_TTL := 6.0
-## How far (px) out from the door the human steps into the funnel (`StackClaim.FUNNEL_DEPTH` 40).
+## How far (px) out from the door the human steps into the funnel (`HouseRooms.FUNNEL_DEPTH` 40).
 const FUNNEL_STEP := 10.0
 ## How long (s) the squad is given to read a claim (a few physics frames).
 const READ := 0.5

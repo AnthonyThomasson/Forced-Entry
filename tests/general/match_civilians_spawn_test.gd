@@ -85,7 +85,9 @@ func run(t: TestContext) -> void:
 func _check_ground(t: TestContext, handle: MatchHandle, civilians: Array) -> void:
 	var streets := DistrictReads.get_district_street(handle.district)
 	var towers := DistrictReads.get_towers(handle.district)
-	var fronts: Array = handle.openings.filter(func(o: Dictionary) -> bool: return o["front"])
+	var fronts: Array = handle.doorways.openings().filter(
+		func(o: Dictionary) -> bool: return o["front"],
+	)
 	var front: Dictionary = fronts[0]
 	var along := (front["outward"][0] as Vector2).orthogonal()
 	var off_walk: Array = []
@@ -234,7 +236,7 @@ func _check_lone_strips(t: TestContext) -> void:
 			"premise: seed %d is crowded" % lone_seed,
 		):
 			return
-		var front: Dictionary = handle.openings.filter(
+		var front: Dictionary = handle.doorways.openings().filter(
 			func(o: Dictionary) -> bool: return o["front"],
 		)[0]
 		var along := (front["outward"][0] as Vector2).orthogonal()

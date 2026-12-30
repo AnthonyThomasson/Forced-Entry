@@ -30,7 +30,7 @@ static func build(
 	var person: Node2D = null
 	if human != null and is_instance_valid(human.character):
 		person = human.character
-		built.player_stack = PLAYER_STACK.attach(person, site.rooms, site.openings)
+		built.player_stack = PLAYER_STACK.attach(person, site.doorways)
 	for faction: StringName in SquadSides.SIDES:
 		var side: Array = members.filter(
 			func(c): return is_instance_valid(c) and c.get("faction") == faction,
@@ -46,7 +46,7 @@ static func build(
 		var squad: Node = SQUAD.new()
 		squad.name = "Squad_%s" % faction
 		world.add_child(squad)
-		squad.setup(roster, site.openings, site.rooms)
+		squad.setup(roster, site.doorways)
 		for member: Node in side:
 			if built.player_stack != null and member == person:
 				built.player_stack.join(squad, SquadSides.own_claims_rally(faction))

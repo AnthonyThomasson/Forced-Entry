@@ -32,8 +32,8 @@ only (the browser also calls it to list the switches).
     with its side's loadout (`MatchBuilder.arm`). Retune a gun for one test with `set_static(GunConfig, "guns", copy)`.
   - `set_props(id, child, props)` sets a child's exports; a key as an indexed path reaches an NPC's tunables
     (`{ "tuning:entry:enabled": true }`, interface 7); the look is the `Wardrobe` child's (`rank`, `look_seed`, `style`).
-  - An NPC actor joins by the match's own rule (`MatchBuilder.enter`), handed the site before it joins the tree (the house's `rooms` and
-    `openings`; an invader's front entrance as its `entry_point`, none in a world without one).
+  - An NPC actor joins by the match's own rule (`MatchBuilder.enter`), handed the site before it joins the tree (the house's
+    `Doorways`, `match_handle.doorways`; an invader's front entrance as its `entry_point`, none in a world without one).
 - **Squads:** `squads(opts)` builds one squad per faction over the setup's actors, in declaration order, as a match
   builds its own (`MatchBuilder.squads_over`), with the squad-leaders overlay. `opts.human` names an actor that leads its
   faction's squad as the human does (given its stack radio by `Squads.build`). `opts.claim_ttl` is how

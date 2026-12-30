@@ -70,9 +70,9 @@ var rooms: Array = []
 ## for it while outside. Handed to the perception once (it offers "the front entrance" as a search
 ## option while outside).
 var entry_point: Vector2 = Vector2.ZERO
-## The house's doorways (`{ pos, width, front, exit, rooms }`) from its site (`enter_site`), for
-## tactical entry.
-var openings: Array = []
+## The house's doorways (`doorways.gd`) from its site (`enter_site`), the one object everyone in
+## the house shares, handed to the perception each beat; empty for an NPC brought into no site.
+var doorways: Doorways = Doorways.new()
 ## The NPC's side's squad (`ai/team/squad.gd`, `docs/leadership.md` LD3), which it joins (`join`):
 ## who leads it and who is in it. The orders themselves come
 ## off the bus (`&"order"`), so an NPC with none still takes the ones that name it.
@@ -200,12 +200,12 @@ func _on_event(topic: StringName, data: Dictionary) -> void:
 
 
 ## Take the site its composer is bringing it into, BEFORE it joins the tree, so its first tick
-## already knows the house: the `rooms` and `openings`, and, when its side (read off the parent's
-## faction, `SquadSides`) heads for the front entrance and the site has one, that as its
+## already knows the house: its `doorways` and their `rooms`, and, when its side (read off the
+## parent's faction, `SquadSides`) heads for the front entrance and the site has one, that as its
 ## `entry_point`. Needs no squad.
 func enter_site(site: SiteInfo) -> void:
-	rooms = site.rooms
-	openings = site.openings
+	rooms = site.doorways.rooms()
+	doorways = site.doorways
 	var body := get_parent()
 	var faction: Variant = body.get("faction") if body != null else null
 	if site.entrance != Vector2.ZERO and SquadSides.heads_for_entrance(faction):
@@ -495,7 +495,7 @@ func _awake() -> bool:
 ## contact is lost) before the gate weighs the hostile belief, which the behaviour packs into its
 ## salient key.
 func _sense(character: Node, delta: float) -> void:
-	_perception.house.openings = openings
+	_perception.set_doorways(doorways)
 	_perception.observe(rooms)
 	_reflexes.follow_squad()
 	_reflexes.react_to_grenades()

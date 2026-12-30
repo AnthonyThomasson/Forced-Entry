@@ -34,10 +34,9 @@ const WAY_CLEARANCE := 32.0
 
 ## The squad whose followers these are: its reads.
 var _squad: Squad = null
-## The house's doorways (`WorldGen.get_openings`): no spot lies in one.
-var _openings: Array = []
-## The house's rooms (`WorldGen.get_rooms`): the rooms the leader has stood in.
-var _rooms: Array = []
+## The house's doorways: no spot lies in an opening, and the rooms the leader has stood in are among
+## its rooms.
+var _doorways: Doorways
 ## The leader's trail, oldest point first: where it was each `TRAIL_STEP` it moved.
 var _trail := PackedVector2Array()
 ## The leader the trail is of.
@@ -67,11 +66,10 @@ var _aside := {}
 var _vision: RefCounted = AgentVision.new()
 
 
-## The follow geometry of `squad`, whose house is `openings` and `rooms`.
-func _init(squad: Squad, openings: Array, rooms: Array) -> void:
+## The follow geometry of `squad`, whose house's doorways are `doorways`.
+func _init(squad: Squad, doorways: Doorways) -> void:
 	_squad = squad
-	_openings = openings
-	_rooms = rooms
+	_doorways = doorways
 
 
 ## The living followers, in roster order: each one's place in the file and on the ring.
@@ -101,7 +99,7 @@ func reset() -> void:
 	_visited = {}
 	if lead is Node2D:
 		_trail.append((lead as Node2D).global_position)
-		_visited[HouseRooms.key_at((lead as Node2D).global_position, _rooms)] = true
+		_visited[HouseRooms.key_at((lead as Node2D).global_position, _doorways.rooms())] = true
 
 
 ## Take a new trail point once the leader has moved a `TRAIL_STEP` from the last, and keep the
@@ -116,7 +114,7 @@ func track() -> void:
 	if here.distance_to(_trail[_trail.size() - 1]) < TRAIL_STEP:
 		return
 	_trail.append(here)
-	_visited[HouseRooms.key_at(here, _rooms)] = true
+	_visited[HouseRooms.key_at(here, _doorways.rooms())] = true
 	_moved_at = GameClock.seconds()
 	var keep: float = (
 		SquadFollowConfig.gap
@@ -302,7 +300,7 @@ func _beside_way(member: Node, here: Vector2, ahead: Vector2, along: float, side
 	for s in [side, -side]:
 		var beside := _open_at(world, here, here + ahead * along + across * s * off)
 		if (beside != Vector2.INF
-				and _visited.has(HouseRooms.key_at(beside, _rooms))
+				and _visited.has(HouseRooms.key_at(beside, _doorways.rooms()))
 				and absf((beside - here).dot(across)) >= WAY_CLEARANCE + arrive
 				and not _taken(beside, member)):
 			_aside[member.get_instance_id()] = { "spot": beside, "from": here, "way": ahead }
@@ -318,7 +316,7 @@ func _further_on(member: Node, here: Vector2, ahead: Vector2) -> Vector2:
 	var step: float = SquadFollowConfig.step
 	for k in range(2, 5):
 		var further := _open_at(world, here, here + ahead * (ring + step * k))
-		if further != Vector2.INF and _visited.has(HouseRooms.key_at(further, _rooms)):
+		if further != Vector2.INF and _visited.has(HouseRooms.key_at(further, _doorways.rooms())):
 			_aside[member.get_instance_id()] = { "spot": further, "from": here, "way": ahead }
 			return further
 	return Vector2.INF
@@ -339,7 +337,7 @@ func _open_at(world: World2D, here: Vector2, want: Vector2) -> Vector2:
 ## Whether `p` lies in one of the house's doorways: within half its width (`WAY_CLEARANCE` at
 ## least) of its middle, where a body would stand in the way through.
 func _in_doorway(p: Vector2) -> bool:
-	for o: Dictionary in _openings:
+	for o: Dictionary in _doorways.openings():
 		var half := maxf(float(o.get("width", 0.0)) / 2.0, WAY_CLEARANCE)
 		if p.distance_to(o["pos"]) < half:
 			return true

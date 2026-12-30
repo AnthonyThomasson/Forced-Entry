@@ -65,10 +65,9 @@ extends Node
 ## entry claims on the radio (the human's `PlayerStack` among them) and laid where the AI stands
 ## them (`DoorStack.layout`): `view()["stacks"]`, which the stack markers draw,
 ## each from its first claim until everyone in it is through, a claim current for the NPCs' own
-## `callout_ttl` (handed in by `setup`) and laid on the navigation map and physics space of the
-## world the squad itself is in (its viewport's `World2D`).
+## `callout_ttl` (handed in by `setup`) and laid over the house's doorways, which `setup` is handed
+## too.
 
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
 ## The room lookups over the house's rooms the perception shares (which room a point lies in, the
 ## room with a key, the rooms a doorway joins and the room beyond it).
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
@@ -98,10 +97,9 @@ const JOIN := StackClaim.JOIN
 var _faction: StringName = &""
 ## The roster, in spawn order (the human leader among them when it leads).
 var _members: Array = []
-## The house's doorways (`WorldGen.get_openings`).
-var _openings: Array = []
-## The house's rooms (`WorldGen.get_rooms`).
-var _rooms: Array = []
+## The house's doorways (`setup`), with its openings and rooms: the object every NPC in the house
+## shares. Empty before it.
+var _doorways: Doorways = Doorways.new()
 ## Who leads now (LD3, LD4); null when nobody is left.
 var _leader: Node = null
 ## The human leader, when the human leads (it keeps the lead while it lives).
@@ -138,16 +136,15 @@ func _physics_process(_delta: float) -> void:
 ## Set the squad up from `roster` (its `faction`, its `members` in spawn order, the `human` when the
 ## human leads (null: the leader is the rule's) and `claim_ttl`, how long its NPCs keep a callout
 ## they heard (their `callout_ttl`, `Squads.build`): a member's entry claim stays in its stacks as
-## long (0: none is kept)) over the house's `openings` and `rooms`. Listens to each member's
-## `health.died` and to the radio from here on.
-func setup(roster: SquadRoster, openings: Array, rooms: Array) -> void:
+## long (0: none is kept)) over the house's `doorways`. Listens to each member's `health.died` and
+## to the radio from here on.
+func setup(roster: SquadRoster, doorways: Doorways) -> void:
 	_faction = roster.faction
 	stacks.ledger.setup({ "faction": roster.faction, "range": 0.0, "ttl": roster.claim_ttl })
 	_members = roster.members.filter(func(m): return m is Node and is_instance_valid(m))
-	_openings = openings
-	_rooms = rooms
-	stacks.entry.set_house(openings, rooms)
-	ambush.setup(roster.ambush_attacks, openings, rooms)
+	_doorways = doorways
+	stacks.doorways = doorways
+	ambush.setup(roster.ambush_attacks, doorways)
 	var human := roster.human
 	_human = human if human != null and _members.has(human) else null
 	for m: Node in _members:
@@ -158,7 +155,7 @@ func setup(roster: SquadRoster, openings: Array, rooms: Array) -> void:
 	if not EventBus.posted.is_connected(_on_event):
 		EventBus.posted.connect(_on_event)
 	_leader = _next_leader()
-	_follow = SquadFollow.new(self, openings, rooms)
+	_follow = SquadFollow.new(self, doorways)
 	_follow.reset()
 
 
@@ -407,17 +404,17 @@ func _release(held: Dictionary, at: Dictionary, auto: bool) -> SquadOrder:
 ## is a room of the house.
 func _room_for(request: Dictionary) -> String:
 	var key := String(request.get("room", ""))
-	if key != "" and not HouseRooms.by_key(_rooms, key).is_empty():
+	if key != "" and not HouseRooms.by_key(_doorways.rooms(), key).is_empty():
 		return key
 	var pos = request.get("pos")
 	if pos is Vector2:
-		return HouseRooms.key_at(pos, _rooms)
+		return HouseRooms.key_at(pos, _doorways.rooms())
 	return ""
 
 
 ## The centre of room `key` (`HouseRooms.by_key`), or the origin for a room it does not know.
 func _centre_of(key: String) -> Vector2:
-	return (HouseRooms.by_key(_rooms, key).get("rect", Rect2()) as Rect2).get_center()
+	return (HouseRooms.by_key(_doorways.rooms(), key).get("rect", Rect2()) as Rect2).get_center()
 
 
 ## Where a click at `pos` stacks (D3): the doorway nearest it within its width (`opening`, and its
@@ -430,7 +427,7 @@ func _door_for(pos: Vector2) -> Dictionary:
 	if pos == Vector2.INF:
 		return {}
 	var best := {}
-	for o in _openings:
+	for o in _doorways.openings():
 		var d := pos.distance_to(o["pos"])
 		if (d <= float(o.get("width", 80.0))
 				and (best.is_empty() or d < pos.distance_to(best["pos"]))):
@@ -441,8 +438,8 @@ func _door_for(pos: Vector2) -> Dictionary:
 	if joins.is_empty():
 		return {}
 	var door: Vector2 = best["pos"]
-	var first: Rect2 = HouseRooms.by_key(_rooms, joins[0]).get("rect", Rect2())
-	var into_first := AgentEntry.normal_into(first, door)
+	var first: Rect2 = HouseRooms.by_key(_doorways.rooms(), joins[0]).get("rect", Rect2())
+	var into_first := HouseRooms.normal_into(first, door)
 	# The click on the first room's side of the wall: the stack forms there and goes into the other
 	# (an exterior door's one room is both).
 	var on_first: bool = joins.size() == 1 or (pos - door).dot(into_first) > 0.0
@@ -471,7 +468,7 @@ func _ambush_door(request: Dictionary) -> Dictionary:
 func _door_of(o: Dictionary, from: String) -> Dictionary:
 	var beyond: Variant = HouseRooms.beyond(o, from)
 	var into := from if beyond == null or beyond == "" else String(beyond)
-	return { "opening": AgentEntry.opening_id(o), "pos": o["pos"], "into": into, "from": from }
+	return { "opening": HouseRooms.opening_id(o), "pos": o["pos"], "into": into, "from": from }
 
 
 ## The leader by the rule (LD3): the human while it leads and lives; else the living member of the
@@ -652,9 +649,9 @@ func _opening_pos(opening: String) -> Vector2:
 	return Vector2.INF if o.is_empty() else o["pos"]
 
 
-## The house's doorway whose id (`AgentEntry.opening_id`) is `opening`, or {}.
+## The house's doorway whose id (`HouseRooms.opening_id`) is `opening`, or {}.
 func _opening(opening: String) -> Dictionary:
-	for o: Dictionary in _openings:
-		if AgentEntry.opening_id(o) == opening:
+	for o: Dictionary in _doorways.openings():
+		if HouseRooms.opening_id(o) == opening:
 			return o
 	return {}

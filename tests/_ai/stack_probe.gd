@@ -5,7 +5,7 @@ extends RefCounted
 ## the first free slot over the radio, shown on the floor, and counts in the team's barrier.
 ##
 ## A puppet stands in for the human. What Main gives the human is
-## `PlayerStack.attach(character, rooms, openings)` (the `PlayerStack` script is loaded by path, so
+## `PlayerStack.attach(character, doorways)` (the `PlayerStack` script is loaded by path, so
 ## a missing script fails the test cleanly instead of a parse error). The stack is read only through
 ## its public `view()`; the team through the same radio callouts the NPCs hear.
 
@@ -35,8 +35,7 @@ static func attach(t: TestContext, id: StringName) -> Node:
 	if not ResourceLoader.exists(STACK_SCRIPT):
 		return null
 	var script: GDScript = load(STACK_SCRIPT)
-	var openings: Array = t.world.get("openings") if t.world != null else []
-	return script.attach(t.actor(id), t.rooms, openings)
+	return script.attach(t.actor(id), t.world.match_handle.doorways)
 
 
 ## What the stack shows the human (`{}` when no slot is reserved): `opening`, `door`, `slots`

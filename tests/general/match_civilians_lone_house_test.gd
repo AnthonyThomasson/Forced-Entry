@@ -53,7 +53,7 @@ func _check_stood(t: TestContext, handle: MatchHandle) -> void:
 	var civilians: Array = handle.civilians
 	t.expect_eq(civilians.size(), ASKED, "the lone house has the civilians asked for")
 	var streets := WorldGen.get_street(handle.house)
-	var front: Dictionary = handle.openings.filter(
+	var front: Dictionary = handle.doorways.openings().filter(
 		func(o: Dictionary) -> bool: return o["front"],
 	)[0]
 	var along := (front["outward"][0] as Vector2).orthogonal()

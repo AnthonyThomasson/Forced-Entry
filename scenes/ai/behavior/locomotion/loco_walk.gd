@@ -88,9 +88,9 @@ func replan(from: Vector2, on_goal: bool) -> void:
 
 
 ## Whether `map` (synchronized) has a route from `from` to the goal that passes no known body at
-## rest (`resting`) closer than `PASS_CLEARANCE`, all the way and not only the first `LOOKAHEAD` px:
-## a body just past that on the route would be met a few strides on, and the walk would be sent
-## round again.
+## rest (`resting`) closer than `WalkModel.PASS_CLEARANCE`, all the way and not only the first
+## `LOOKAHEAD` px: a body just past that on the route would be met a few strides on, and the walk
+## would be sent round again.
 func clear_on(map: RID, from: Vector2, resting: Array) -> bool:
 	if not NavBuilder.ready(map):
 		return false

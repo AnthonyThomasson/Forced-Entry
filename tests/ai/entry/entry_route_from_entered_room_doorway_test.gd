@@ -5,9 +5,9 @@ extends GameTest
 ## and a body's reach of it), on a walk that is part of an entry into the kitchen by the back door,
 ## to a point in the living room: its plain way runs on through the kitchen and in by the
 ## living-kitchen doorway. The walk is asked of the AI's doorway views (`agent_door_views.gd`,
-## loaded by path as `slots_probe.gd` loads the entry geometry: `set_house`, `walk_route`) over the
-## world's house and maps, as an ordered stack's (`ordered_approach`, D4: its way round the room it
-## enters taken however long it is):
+## loaded by path as `slots_probe.gd` loads the entry geometry: its `doorways`, `walk_route`) over
+## the world's house and maps, as an ordered stack's (`ordered_approach`, D4: its way round the room
+## it enters taken however long it is):
 ## - not held: it is in the kitchen already, so the entry keeps it out of nothing, and its way goes
 ##   on through the kitchen;
 ## - held (a held stack's member keeping out of the kitchen, D38): standing in the doorway it is not
@@ -53,7 +53,7 @@ func run(t: TestContext) -> void:
 	):
 		return
 	var views: RefCounted = (load(VIEWS_SCRIPT) as GDScript).new()
-	views.set_house(t.world.openings, t.rooms)
+	views.doorways = Doorways.new(t.world, t.world.openings, t.rooms)
 	views.pass_clear = func(_key: String) -> bool: return false
 	views.ordered_approach = true
 	var plain := await _route(t, views, false)

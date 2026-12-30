@@ -8,7 +8,7 @@ extends RefCounted
 const Entry := preload("res://tests/_ai/entry_probe.gd")
 const SlotRules := preload("res://tests/_ai/slot_rules_probe.gd")
 const Slots := preload("res://tests/_ai/slots_probe.gd")
-## `tuning.entry_geometry.stack_spacing` (44 px) less a few px for snapping: no two slots of a stack
+## `DoorwayConfig.stack_spacing` (44 px) less a few px for snapping: no two slots of a stack
 ## are closer than this (E2, E22).
 const MIN_SPACING := 38.0
 

@@ -13,10 +13,11 @@ The AI controller's surface, part of interface 7 (`interfaces/07-character-and-c
   and the tunables of its `tuning` (`NpcTuning`, `ai/tuning/`: the `Tuning` child, a node per topic, `tuning.<topic>.<name>`; a
   preset overrides them). A composer or test sets one by path (`set_indexed("tuning:entry:enabled", …)`)
   before it joins the tree.
-- A composer brings an NPC in by `enter_site(site: SiteInfo)` (`rooms`, `openings`, `entrance`: `squads-build.md`) before it
-  joins the tree: the controller takes its `rooms`, `openings` and, when its side heads for the entrance, `entry_point` (23).
-  `Squads.build` then has it `join(squad)` (21). A composer may set tunables by path (above) but writes none of the
-  controller's own vars.
+- A composer brings an NPC in by `enter_site(site: SiteInfo)` (`doorways`, `entrance`: `squads-build.md`) before it
+  joins the tree: the controller takes the house's `doorways` (`ai/perception/doorways.gd`, the one object everyone in
+  the house shares; its `rooms` are their rooms) and, when its side heads for the entrance, `entry_point` (23). An NPC
+  brought into no site holds an empty `Doorways`. `Squads.build` then has it `join(squad)` (21). A composer may set
+  tunables by path (above) but writes none of the controller's own vars.
 - Observers: `current_act()` (live decision path ids, e.g. `combat/t_12/flank/side_left`), `debug_status()` (as labels),
   `debug_state() -> Dictionary` (deep: the command server's `ai` dump), `debug_zones() -> Array` (the spectator inspector's pick points;
   `debug_focus` rings one on the tactics overlay, `Vector2.INF` clears it), `known_contacts_for_display()`, and the overlays' `debug_*`

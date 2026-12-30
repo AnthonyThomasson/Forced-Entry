@@ -6,6 +6,7 @@ extends RefCounted
 ## entry's lifecycle is `entry_run.gd`'s. Built once with its `Behavior`, it holds it (a node, so no
 ## reference cycle) for the running leaf, the body, the perception, the locomotion and the run.
 
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 ## The entry's state (what it is doing, `EntryState.Doing`).
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 ## The running leaf's data (the behaviour's `task`).
@@ -96,9 +97,9 @@ func debug_view() -> Dictionary:
 				walk["path"], walk["index"], GUARD_PREVIEW_RANGE,
 			)
 			if not gate.is_empty():
-				var geo: Dictionary = perception.entry.geometry(gate["opening"], gate["into"])
-				if not geo.is_empty():
-					gate["pos"] = geo["pos"]
+				var geo: DoorwayGeometry = perception.entry.geometry(gate["opening"], gate["into"])
+				if geo != null:
+					gate["pos"] = geo.pos()
 					guard_view["ahead"] = gate
 	var leaf: Primitive = behavior.task.module(behavior)
 	return { "entry": leaf.readout.entry_view(), "guard": guard_view }

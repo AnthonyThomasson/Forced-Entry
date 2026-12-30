@@ -20,7 +20,7 @@
 	 - `NavWorld.on(map) -> NavWorld`: the standing one whose planning region is on `map` (newest if shared; null with none or for any other map);
 	 `NavWorld.site_holding(region) -> NavSite`, `NavWorld.state_holding(region) -> NavState`.
 	 - **State and teardown.** A world's maps (steering, ring, avoid), what each awaits and the snaps and routes learned are its `NavWorld.state` (`NavState`),
-	 ended by one idempotent `NavWorld._teardown` (the planning region or the NavWorld leaves the tree), which tells `on_map_gone`. `NavState.of(map) -> NavState` and
+	 ended by one idempotent `NavWorld._teardown` (the planning region or the NavWorld leaves the tree). `NavState.of(map) -> NavState` and
 	 `owner_of(map) -> NavWorld` find a map's world; a map no nav owns is answered uncached.
 	 **All 3D** (ADR 0016): the region sits at `(root.x, 0, root.y)` on the navigation map of the twin
 	 space's `World3D`: `NavWorld.map_of(node) -> RID`, `NavWorld.map_in(world: World2D) -> RID`. A plan point `(x, y)` is `(x, 0, y)`
@@ -34,7 +34,7 @@
    - `NavBuilder.furniture_holes(house) -> Array` — the carved footprints (anchored pieces, open doors and leaning fallen ones, `NavLeaves.fallen_hole`, included) as world-space polygons: what
 	 the overlay draws, the re-baker watches, `clear_of_furniture` keeps off and civilians walk round (23).
    - **Characters at rest are holes too, on a second map.** `NavBuilder.character_holes(parent) -> Array` (footprints of the living characters
-	 at rest among `parent`'s children, none in group `UNCARVED`: civilians; bakes give `root.get_parent()`, so `add`'s `root` sits beside them), `NavBuilder.OBSTACLE_MARGIN` (px every carved footprint is grown by; AI entry geometry grows a body by it), `NavBuilder.steering_map(planning_map) -> RID` (its own map, holding furniture *and*
+	 at rest among `parent`'s children, none in group `UNCARVED`: civilians; bakes give `root.get_parent()`, so `add`'s `root` sits beside them), `NavBuilder.OBSTACLE_MARGIN` (px every carved footprint is grown by; the AI's `Doorways` grow a body by it in `slot_reach`), `NavBuilder.steering_map(planning_map) -> RID` (its own map, holding furniture *and*
 	 those holes; named when `add` returns, answering when `ready`; invalid with none and for any map but a planning one),
 	 `steering_region(region)` and `steering_regions(region)` (one region for a lone house, 512 px tiles for a district). The AI plans on the furniture-only world map; its `Locomotion` puts a `NavigationAgent3D` on the steering map for a walk round a body at rest (`domain-ai` (`behavior-locomotion.md`)).
    - **Map queries** (the AI's): `NavBuilder.ready(map) -> bool` (valid, synchronized, and has taken in
@@ -53,8 +53,6 @@
 	 server path the route is the straight `[from, to]`. The caller judges.
 	 The avoid map is the planning bake plus the holes; `NavWorld.avoid_frames(map) -> int` frames till it lands; `NavWorld.avoid_frames_over(map)` past the base.
 	 `NavBuilder.body_hole(pos, radius) -> PackedVector2Array`: a body's hole, a ring of `NavHoles.CIRCLE_SEGMENTS` corners `radius` px (margin included) round `pos`.
-   - **A map's end:** `NavBuilder.on_map_gone(map, callable) -> bool` calls `callable` once, at the world's teardown; false, never
-	 calling it, when no standing nav has `map` as its planning map. One callable given twice fires once.
    - **Testing only:** `NavBuilder.avoid_map(region, key, holes, repeats = false) -> RID` (over `NavWorld.on(map).region`): the step under `avoid_route`.
 
    `MatchBuilder.stage` (interface 23) makes one `add` and one `start` (`wait`: the spec's `wait_nav`). An NPC's `NavigationAgent3D` (`Locomotion`)

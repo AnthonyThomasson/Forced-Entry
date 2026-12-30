@@ -9,17 +9,11 @@ extends RefCounted
 ## its Locomotion, it holds it (a node, so no reference cycle) for the body, the walk under way and
 ## its way.
 
-## The walk's last-leg rule, held once with the doorway geometry that predicts it
-## (`AgentEntry.slot_reach`).
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
+## The walk's last-leg and pass rules, held once with the slot-reach check that predicts them.
+const WalkModel := preload("res://scenes/ai/perception/walk_model.gd")
 ## How far (px) the steering map's route may end short of the point it was asked for before a body
 ## is taken to seal the way (see `goes_round`).
 const BLOCKED_DISTANCE := 24.0
-## Farthest (px) short of its goal a route round bodies at rest may end when the plain way on from
-## there passes no body: a goal inside the margins the steering map carves round bodies (a stack
-## slot between two taken ones) is reached by that last leg (`Locomotion.last_stretch`). The
-## walk's own number, held on `AgentEntry` (`LAST_LEG`) so the slot prediction reads the same one.
-const LAST_LEG := AgentEntry.LAST_LEG
 ## Seconds a walk is held short before it re-plans (a free spot near a taken destination, else the
 ## caller is told the way is blocked: `take_blocked`), and between later re-plans while it is still
 ## held.
@@ -37,7 +31,7 @@ const CARVED_GAP := 16.0
 const CARVE_WAIT := 2.0
 ## A walker carved out of the steering map looks for its way round from `RIM_POINTS` spots this far
 ## (px) round itself (`_rim`): past the hole the map carves round a body at rest (about 33 to 35
-## px, `Locomotion.PASS_CLEARANCE`), a plain step away.
+## px, `WalkModel.PASS_CLEARANCE`), a plain step away.
 const RIM := 40.0
 const RIM_POINTS := 8
 ## A spot within this (px) of where a map snaps it is on that map; a plain step to a rim spot is no
@@ -197,11 +191,11 @@ func check_held(from: Vector2, resting: Array, body: Vector2, on_goal: bool, del
 
 
 ## Whether the steering map has a way round from `from` to the goal: its route ends at the goal, or
-## within `LAST_LEG` of it with the plain way on from there passing no known body at rest (the last
-## leg, `Locomotion.last_stretch`: of `resting`, or with `held_leg`, a held last leg looking
-## again, of every known body at rest, so a new last leg is never one the body holding it, or
-## another, stands on), and passes no known body at rest (`resting`) closer than
-## `Locomotion.PASS_CLEARANCE`; for a held stack's member, not into the room it keeps out of (D38:
+## within `WalkModel.LAST_LEG` of it with the plain way on from there passing no known body at rest
+## (the last leg, `Locomotion.last_stretch`: of `resting`, or with `held_leg`, a held last leg
+## looking again, of every known body at rest, so a new last leg is never one the body holding it,
+## or another, stands on), and passes no known body at rest (`resting`) closer than
+## `WalkModel.PASS_CLEARANCE`; for a held stack's member, not into the room it keeps out of (D38:
 ## `Locomotion`'s `doors.enters_kept_out`). A held member standing still is carved out of that map
 ## too, and by that room's doorway its carve can leave it a pocket whose only way out runs through
 ## the room: when that is why it has no way round, the way may start from a spot on its own
@@ -238,8 +232,8 @@ func _round_length(from: Vector2, start: Vector2, resting: Array, held_leg: bool
 	if end.distance_to(goal) > BLOCKED_DISTANCE:
 		var leg := NavBuilder.route(plan_map, end, goal)
 		var clear_of := at_rest(goal, INF) if held_leg else resting
-		if (end.distance_to(goal) > LAST_LEG
-				or NavBuilder.path_length(leg) > LAST_LEG
+		if (end.distance_to(goal) > WalkModel.LAST_LEG
+				or NavBuilder.path_length(leg) > WalkModel.LAST_LEG
 				or first_on(end, leg, 0, clear_of, INF) != Vector2.INF):
 			return INF
 	var walk := PackedVector2Array([start]) + route if start != from else route
@@ -292,17 +286,16 @@ func at_rest(around: Vector2, reach: float) -> Array:
 	return out
 
 
-## The body of `resting` standing on `point` (within `Locomotion.PASS_CLEARANCE` of it), or INF.
+## The body of `resting` standing on `point` (within `WalkModel.PASS_CLEARANCE` of it), or INF.
 func taker(resting: Array, point: Vector2) -> Vector2:
-	var clearance: float = loco.PASS_CLEARANCE
 	for pos in resting:
-		if (pos as Vector2).distance_to(point) < clearance:
+		if (pos as Vector2).distance_to(point) < WalkModel.PASS_CLEARANCE:
 			return pos
 	return Vector2.INF
 
 
 ## The first body of `resting` that the walk from `from` along `path` (from waypoint `index` on, the
-## first `reach` px) passes closer than `Locomotion.PASS_CLEARANCE` and closer than the NPC stands
+## first `reach` px) passes closer than `WalkModel.PASS_CLEARANCE` and closer than the NPC stands
 ## to it now (one it already touches, and walks away from, does not stop it), or INF.
 func first_on(
 	from: Vector2,
@@ -324,8 +317,8 @@ func first_on(
 
 
 ## How far (px) along the walk from `from` along `path` (from waypoint `index` on, the first `reach`
-## px) it first passes `body` closer than `AgentEntry.pass_limit` allows
-## (`Locomotion.PASS_CLEARANCE` and closer than the NPC stands to it now), or INF when it does not.
+## px) it first passes `body` closer than `WalkModel.pass_limit` allows
+## (`WalkModel.PASS_CLEARANCE` and closer than the NPC stands to it now), or INF when it does not.
 func _meets_at(
 	from: Vector2,
 	path: PackedVector2Array,
@@ -333,7 +326,7 @@ func _meets_at(
 	body: Vector2,
 	reach: float,
 ) -> float:
-	var limit := AgentEntry.pass_limit(from.distance_to(body))
+	var limit := WalkModel.pass_limit(from.distance_to(body))
 	var walked := 0.0
 	var a := from
 	for i in range(index, path.size()):

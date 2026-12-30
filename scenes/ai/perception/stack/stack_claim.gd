@@ -24,8 +24,6 @@ const HOLDING := ["cover", "rear"]
 const ENDED := ["abort", "done"]
 ## How far (px) inside the wall plane an entrant counts as through the threshold.
 const THROUGH_DEPTH := 26.0
-## A doorway's fatal funnel: within its width and this far (px) of its wall plane, either side.
-const FUNNEL_DEPTH := 40.0
 ## Seconds between repeats of a member's latest call, so its claim stays live on the radio (a heard
 ## callout lapses after the listener's `callout_ttl`).
 const HEARTBEAT := 2.0
@@ -187,14 +185,6 @@ static func cleared(step: String) -> bool:
 ## Whether entry step `step` holds the cleared room (`HOLDING`).
 static func holding(step: String) -> bool:
 	return HOLDING.has(step)
-
-
-## Whether a point `outward` px off a doorway's wall plane and `lateral` px along it from the
-## doorway's centre stands in its fatal funnel: within its half width `half` (grown by `margin`, a
-## body's width for a body standing there) and `FUNNEL_DEPTH` of the plane, either side. The one
-## funnel test of the entry geometry and the human's stack.
-static func in_funnel(outward: float, lateral: float, half: float, margin := 0.0) -> bool:
-	return absf(lateral) < half + margin and absf(outward) < FUNNEL_DEPTH
 
 
 ## The order claims are listed and settled in: lowest slot first, then earliest spawned (`WorldRng`;

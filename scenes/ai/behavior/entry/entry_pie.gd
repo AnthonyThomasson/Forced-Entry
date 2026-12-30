@@ -58,7 +58,7 @@ func start_pie(entry: Entry, team: Array) -> void:
 			# The pie is begun: on the radio at once, so nobody moves up behind it (E2).
 			entry.radio.say(entry, entry.radio.last_call["entry_step"], entry.radio.last_call)
 	side = state.member.side
-	queue = (state.geo["pie"][state.member.side] as Array).duplicate()
+	queue = (state.geo.pie()[state.member.side] as Array).duplicate()
 	sides = 1
 
 
@@ -102,7 +102,7 @@ func tick_pie(entry: Entry, team: Array, delta: float) -> void:
 ## in view (E14).
 func _end_of_pie(entry: Entry, team: Array, delta: float) -> void:
 	world.character.movement.move_input = Vector2.ZERO
-	entry.sweep.look_toward(state.geo["pos"] - (state.geo["out"] as Vector2) * 300.0, delta)
+	entry.sweep.look_toward(state.geo.pos() - state.geo.out() * 300.0, delta)
 	if state.secure:
 		state.secured = true
 		entry.end()
@@ -126,12 +126,12 @@ func _end_of_pie(entry: Entry, team: Array, delta: float) -> void:
 func _pie_other_side() -> void:
 	side = -state.member.side
 	sides = 2
-	queue = (state.geo["pie"][-state.member.side] as Array).duplicate()
+	queue = (state.geo.pie()[-state.member.side] as Array).duplicate()
 	queue.reverse()
 
 
 ## A point through the door, on the line from `from` through the threshold: where to look from a pie
 ## step.
 func _through_door(from: Vector2) -> Vector2:
-	var door: Vector2 = state.geo["pos"]
+	var door: Vector2 = state.geo.pos()
 	return door + (door - from).normalized() * 300.0

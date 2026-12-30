@@ -14,8 +14,9 @@ var district: Node2D = null
 var rooms: Array = []
 ## Every room the nav map and the lights cover: a district's towers' too.
 var site_rooms: Array = []
-## The house's doorways (`WorldGen.get_openings`).
-var openings: Array = []
+## The house's doorways (`doorways.gd`: its openings and rooms), the object every NPC, squad and
+## human stack in the match holds.
+var doorways: Doorways = Doorways.new()
 ## The world's nav (`NavWorld`, interface 9): its maps, holes overlay and re-baker.
 var nav: NavWorld = null
 ## The world's twin space (interface 29).

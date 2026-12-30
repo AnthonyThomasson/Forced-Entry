@@ -4,17 +4,19 @@ extends RefCounted
 ## investigate, which room to search or explore and which furniture to use. Options are places and
 ## things, never verbs; each carries the facts that tell it from its siblings. A pure read of the
 ## event memory, the tactics geometry, the shared vocabulary and the decision's context it is handed
-## (`decision_context.gd`). `agent_snapshot.gd` calls it.
-## The grenade throws are `snapshot_throws.gd`'s and the leader's order `snapshot_orders.gd`'s.
+## (`decision_context.gd`). `agent_snapshot.gd` calls it. The grenade throws are
+## `snapshot_throws.gd`'s and the leader's order `snapshot_orders.gd`'s.
 
 const SnapshotVocab = preload("res://scenes/ai/perception/snapshot/snapshot_vocab.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const AgentSuspicion = preload("res://scenes/ai/perception/agent_suspicion.gd")
 const StackMember := preload("res://scenes/ai/perception/stack/stack_member.gd")
+const StackLayout := preload("res://scenes/ai/perception/stack/stack_layout.gd")
 const GroupBuild := preload("res://scenes/ai/perception/snapshot/group_build.gd")
 const SnapshotLeadMemo = preload("res://scenes/ai/perception/snapshot/snapshot_lead_memo.gd")
 ## How far (px) out of its held room's doorway a held stack's member is back on its stack's side
-## (`_held_back_point`): past the doorway's funnel (`StackClaim.FUNNEL_DEPTH`, 40 px), where its
+## (`_held_back_point`): past the doorway's funnel (`HouseRooms.FUNNEL_DEPTH`, 40 px), where its
 ## stack stands.
 const HELD_BACK := 48.0
 
@@ -26,8 +28,8 @@ var _memory: RefCounted
 var _tactics: RefCounted
 ## The NPC's body, handed in once by `bind`.
 var _character: Node
-## The doorway geometry; see agent_entry.gd.
-var _entry: RefCounted
+## The collaborators, kept for the house's doorways, handed in after `setup`.
+var _sources: SnapshotSources
 ## The doorway views and the walk round them; see agent_door_views.gd.
 var _views: RefCounted
 ## Why a room is suspect; see agent_suspicion.gd.
@@ -44,7 +46,7 @@ func setup(vocab: SnapshotVocab, sources: SnapshotSources) -> void:
 	_v = vocab
 	_memory = sources.memory
 	_tactics = sources.tactics
-	_entry = sources.entry
+	_sources = sources
 	_views = sources.views
 	_suspicion = sources.suspicion
 	_ledger = sources.ledger
@@ -353,12 +355,12 @@ func _held_back_point(ctx: DecisionContext) -> Vector2:
 	var order := ctx.knowledge.combat.order
 	if held == "" or order == null:
 		return Vector2.INF
-	var o: Dictionary = _views.opening_of(order.opening())
-	var rect: Rect2 = _views.room_rect(held)
+	var o: Dictionary = _sources.doorways.opening_of(order.opening())
+	var rect: Rect2 = _sources.doorways.room_rect(held)
 	if o.is_empty() or not rect.has_area():
 		return Vector2.INF
 	var pos: Vector2 = o["pos"]
-	return pos - _views.normal_into(rect, pos) * HELD_BACK
+	return pos - HouseRooms.normal_into(rect, pos) * HELD_BACK
 
 
 ## The order retreat spots are offered in: out of every threat's sight first, then with cover close
@@ -683,7 +685,7 @@ func begin_entry_group(ctx: DecisionContext) -> RefCounted:
 	var why: Dictionary = _suspicion.rooms_suspected(rooms, world.lost, ctx.callouts)
 	var picks: Array = []
 	var units: Array[Callable] = []
-	for e in _entry.entries_from(str(here.get("key", ""))):
+	for e in _sources.doorways.entries_from(str(here.get("key", ""))):
 		units.append(func():
 			var pick := _entry_pick(ctx, e, known, why)
 			if not pick.is_empty():
@@ -718,8 +720,8 @@ func _entry_pick(
 		if _memory.age_of(&"cleared_room", "key", into) <= _v.tuning.memory.search_ttl:
 			return {}  # Cleared lately: nothing to clear.
 		status = "unsearched"
-	var g: Dictionary = _entry.geometry(e["id"], into, ctx.map, ctx.space)
-	if g.is_empty():
+	var g: DoorwayGeometry = _sources.doorways.geometry(e["id"], into)
+	if g == null:
 		return {}
 	# The slot and side its entry's `begin` would take, claiming now from where it stands, by a
 	# stack member of its own (`StackMember.claim`), the side asked for its own from there.
@@ -728,7 +730,7 @@ func _entry_pick(
 	member.id = ctx.self_id
 	member.begin(GameClock.frame(), self_pos)
 	member.ask(
-		_entry.stack_side_from(stack, self_pos, ctx.map, ctx.space),
+		StackLayout.stack_side_from(stack, _sources.doorways, self_pos),
 		stack.team_side(self_pos),
 	)
 	var at: Dictionary = member.claim(stack)
@@ -758,12 +760,7 @@ func _entry_option(p: Dictionary, rooms: Array, self_pos: Vector2, here: Diction
 		"desc": " — ".join([place]
 				+ (p["suspect"] if not p["suspect"].is_empty() else [p["status"]])
 				+ ["%s route" % _v.route_band(p["len"])]),
-		"params": {
-			"opening": e["id"],
-			"into": e["into"],
-			"point": p["point"],
-			"slot": p["slot"],
-		},
+		"params": { "opening": e["id"], "into": e["into"], "point": p["point"], "slot": p["slot"] },
 		"tags": { "inside": not here.is_empty() },
 	}
 

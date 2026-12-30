@@ -33,7 +33,7 @@ A test with one squad per side declares it (`s.squads`, the human leader a puppe
 - Ambush (LD15, LD29): `ambush_maps.gd` (`AmbushMap`: one room over a hall, as `flank_maps.gd` lays maps), `ambush_rule_probe.gd`
   (`AmbushRule.combat_call`: a COMBAT callout placing a hostile, returning the ambush order it gave rise to, read with
   `Order.ambushes`), `ambush_posts_probe.gd` (`AmbushPosts`: where every member of an ambush order waits at every doorway
-  of a house, read through the published entry geometry with no NPC; `ai/combat/ambush_posts_capture_terrace` / `_house`
+  of a house, read through the published `Doorways` with no NPC; `ai/combat/ambush_posts_capture_terrace` / `_house`
   pin it to a capture of the full ranking).
 
 The squad, menu and markers are loaded by path and read duck-typed, so a missing piece fails an assertion that names it.

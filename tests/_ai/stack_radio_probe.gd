@@ -5,6 +5,8 @@ extends RefCounted
 ## doorway, which `tests/ai/stack_claim_suite.gd`, `tests/ai/door_stack_suite.gd` and
 ## `tests/ai/stack_member_suite.gd` feed the stack module (`scenes/ai/perception/stack/`).
 
+const DoorwayBuilder := preload("res://tests/_ai/doorway_builder.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
 
 
@@ -33,17 +35,17 @@ static func callout(
 
 
 ## A doorway in a wall along x at the origin into the hall, the stack's side out along +y: each
-## side's file of six slots against the wall, 30 px apart from 40 px off the door (agent_entry.gd
-## `geometry`, its `wall` kind).
-static func door() -> Dictionary:
+## side's file of six slots against the wall, 30 px apart from 40 px off the door (doorways.gd
+## `geometry`, its `wall` kind), with `over` in place of what it says.
+static func door(over := {}) -> DoorwayGeometry:
 	var files := {}
 	for s in [1, -1]:
 		files[s] = range(1, 7).map(func(n): return { "point": slot_at(s, n), "row": 1 })
-	return {
+	return DoorwayBuilder.way({
 		"id": "o_1", "into": "hall", "pos": Vector2.ZERO, "out": Vector2(0, 1),
 		"along": Vector2(1, 0), "width": 40.0, "side": 0, "kind": "wall", "files": files,
 		"row1": { 1: 6, -1: 6 }, "wall_n": 6,
-	}
+	}.merged(over, true))
 
 
 ## The point of the `place`th slot of side `side`'s file of `door()`.

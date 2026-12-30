@@ -5,14 +5,15 @@ extends RefCounted
 ## spot, its radio step, the frame its latest crossing began on and whether it is the human's own
 ## claim) and the clocks a held reservation keeps. It holds no owner; `clear` gives it up in place.
 
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const StackMember := preload("res://scenes/ai/perception/stack/stack_member.gd")
 
 ## The doorway reserved ("" = no reservation).
 var opening := ""
 ## The key of the room the reserved doorway leads into.
 var into := ""
-## The reserved doorway's geometry (`AgentEntry.geometry`).
-var geo := {}
+## The reserved doorway's geometry (`Doorways.geometry`), null with no reservation.
+var geo: DoorwayGeometry
 ## The human's own claim in the stack (stack_member.gd): `slot` (1 = the point; 0 = none: the order
 ## it claimed in), `side` (where its slot stands: the side it asks for, `want`, or the other while
 ## that side's wall is full, E21), `claim_frame` / `claim_pos` (E2: same-frame claims settle by
@@ -40,7 +41,7 @@ func own() -> bool:
 func clear() -> void:
 	opening = ""
 	into = ""
-	geo = {}
+	geo = null
 	member.clear()
 	ahead_through_at = -1.0
 	in_at = -1.0

@@ -2,10 +2,11 @@ extends RefCounted
 ## AI domain · TEAM — the human stepping up to a doorway (`docs/leadership.md` LD24, D27), a part
 ## its `PlayerStack` builds once and holds as `step_up`: which doorway nobody stacks at the human
 ## has stood stepped up to for `PlayerStack.STEP_UP_TIME`, where its own claim goes. It holds its
-## stack (a node, so no reference cycle) for the human, the house's doorways, the doorways the human
-## declined and the doorway geometry.
+## stack (a node, so no reference cycle) for the human, the house's doorways and the doorways the
+## human declined.
 
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const PlayerStack := preload("res://scenes/ai/team/player_stack.gd")
 
 ## The stack it belongs to.
@@ -28,24 +29,21 @@ func _init(human_stack: PlayerStack) -> void:
 ## changes), so it is called once per check.
 func stepped(stacking_now: Dictionary) -> Dictionary:
 	var pos := stack._char.global_position
-	var world := stack._char.get_world_2d()
 	var found := {}
-	for o: Dictionary in stack._openings:
+	for o: Dictionary in stack._doorways.openings():
 		var door: Vector2 = o["pos"]
 		var half := float(o.get("width", 80.0)) * 0.5
-		var id := AgentEntry.opening_id(o)
+		var id := HouseRooms.opening_id(o)
 		if (pos.distance_to(door) > half + PlayerStack.STEP_UP_REACH * 2.0
 				or stacking_now.has(id)
 				or stack._barred.has(id)):
 			continue
 		for key in o.get("rooms", []):
-			var geo: Dictionary = stack._entry.geometry(
-				id, str(key), NavWorld.map_in(world), TwinSpace.space_in(world),
-			)
-			if geo.is_empty() or not stack._entry.slots.on_stack_side(stack._entry, geo, pos):
+			var geo: DoorwayGeometry = stack._doorways.geometry(id, str(key))
+			if geo == null or not stack._doorways.slots.on_stack_side(stack._doorways, geo, pos):
 				continue
-			var out := (pos - door).dot(geo["out"])
-			var lateral := absf((pos - door).dot(geo["along"]))
+			var out := (pos - door).dot(geo.out())
+			var lateral := absf((pos - door).dot(geo.along()))
 			if (out > 0.0
 					and out <= PlayerStack.STEP_UP_REACH
 					and lateral >= half

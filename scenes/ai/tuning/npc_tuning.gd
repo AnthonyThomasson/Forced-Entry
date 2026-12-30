@@ -1,7 +1,7 @@
 class_name NpcTuning extends Node
 ## An NPC's tunables, the AI's one authoring surface: the controller's `Tuning` child
 ## (`GoalController.tuning`), holding one topic node per concern, each only exports. Per NPC:
-## `npc.tscn` authors the hub and its fifteen topics as its children, a preset overrides a topic's
+## `npc.tscn` authors the hub and its fourteen topics as its children, a preset overrides a topic's
 ## values on its scene (`Tuning/Hostility.on_trespass`), and a test or switch sets one NPC's value
 ## as an indexed path on its controller (`tuning:entry:ready_timeout`). The scene hands the hub its
 ## topics as node references, resolved as the NPC is instantiated, so they are there before it joins
@@ -25,8 +25,6 @@ class_name NpcTuning extends Node
 @export var radio: NpcRadioTuning
 ## Tactical entry: whether, and its timing and team.
 @export var entry: NpcEntryTuning
-## The doorway geometry of a tactical entry.
-@export var entry_geometry: NpcEntryGeometryTuning
 ## The entry guard and the doorway views.
 @export var entry_guard: NpcEntryGuardTuning
 ## Grenades: the evade reflex, throw spots, blind fire.
@@ -39,7 +37,7 @@ class_name NpcTuning extends Node
 @export var pace: NpcPaceTuning
 
 
-## A hub with its fifteen topics at their defaults, built in code (each topic its child, so freeing
+## A hub with its fourteen topics at their defaults, built in code (each topic its child, so freeing
 ## the hub frees them): for a unit test that builds a module alone, with no NPC scene.
 static func defaults() -> NpcTuning:
 	var hub := NpcTuning.new()
@@ -53,7 +51,6 @@ static func defaults() -> NpcTuning:
 	hub.senses = _topic(hub, NpcSensesTuning.new(), "Senses")
 	hub.radio = _topic(hub, NpcRadioTuning.new(), "Radio")
 	hub.entry = _topic(hub, NpcEntryTuning.new(), "Entry")
-	hub.entry_geometry = _topic(hub, NpcEntryGeometryTuning.new(), "EntryGeometry")
 	hub.entry_guard = _topic(hub, NpcEntryGuardTuning.new(), "EntryGuard")
 	hub.grenades = _topic(hub, NpcGrenadesTuning.new(), "Grenades")
 	hub.watch = _topic(hub, NpcWatchTuning.new(), "Watch")

@@ -2,7 +2,7 @@ extends UnitSuite
 ## Native unit suite (pure logic): an NPC's tunables live in per-NPC topic nodes under its
 ## controller's `Tuning` child (`NpcTuning`). A test
 ## world and the match builder set them on an NPC before it joins the tree, so its scene must hand
-## the controller its `tuning` hub and the hub its fifteen topics at `instantiate`; an indexed path
+## the controller its `tuning` hub and the hub its fourteen topics at `instantiate`; an indexed path
 ## (`tuning:entry:ready_timeout`) must reach that NPC's own topic; two NPCs must never share one;
 ## the presets keep their authored data (the defender hostile to trespassers, the invader unfamiliar
 ## with the house); and the hub a unit test builds alone in code frees with its topics. Read by
@@ -13,10 +13,10 @@ const DEFENDER := "res://scenes/ai/npc_defender.tscn"
 const INVADER := "res://scenes/ai/npc_invader.tscn"
 ## The hub's script, loaded by path.
 const HUB := "res://scenes/ai/tuning/npc_tuning.gd"
-## The fifteen topics the hub holds (the ADR's list).
+## The fourteen topics the hub holds (the ADR's list).
 const TOPICS := [
 	&"decision", &"context", &"tactics", &"combat", &"coverage", &"memory", &"senses", &"radio",
-	&"entry", &"entry_geometry", &"entry_guard", &"grenades", &"watch", &"hostility", &"pace",
+	&"entry", &"entry_guard", &"grenades", &"watch", &"hostility", &"pace",
 ]
 
 

@@ -1,43 +1,36 @@
 extends RefCounted
-## AI PERCEPTION sub-domain — DOORWAY VIEWS. What an NPC knows about the doorways it walks past
-## (`docs/tactical-entry.md` E18): each doorway's VIEW (`door_view`: the area outside it that
-## someone inside the room sees through it) and, from the views of the doorways into rooms not clear
-## for passing, the walk that keeps out of them (`walk_route`), plus the doorway or view a walk
-## comes to first (`threshold_ahead`, `passing_ahead`: what the behaviour's entry guard secures, E9
-## / E15).
+## AI PERCEPTION sub-domain — DOORWAY VIEWS: one NPC's walk past the doorways of the house it is in
+## (`docs/tactical-entry.md` E18): from the views of the doorways into rooms not clear for passing,
+## the walk that keeps out of them (`walk_route`), plus the doorway or view a walk comes to first
+## (`threshold_ahead`, `passing_ahead`: what the behaviour's entry guard secures, E9 / E15).
 ##
-## Pure geometry over the house's openings (Main's `WorldGen.get_openings`, injected), its rooms,
-## the nav map (the ways round are `NavBuilder.avoid_route`'s) and wall rays (via the vision sense).
-## The walls never move, so a doorway's view is laid out once, the first time it is asked for on a
-## baked map, and kept. The one thing it holds between calls is a snapshot build's walked-route memo
-## (`begin_decision`), closed when the build ends. No policy: it never decides which way to walk.
-## The entry geometry (`agent_entry.gd`) reads a doorway's view for a split stack (`cuts_view`);
-## this module never reads it.
+## Only what is the NPC's own: which rooms it passes (`pass_clear`), whether and how far it goes
+## round (`avoid_views`, `ordered_approach`, `door_avoid_ratio`, `door_avoid_slack`), the set of
+## views that gives it this frame, and a snapshot build's walked-route memo (`begin_decision`),
+## closed when the build ends. The openings, the rooms and each doorway's view area are the house's
+## (`doorways`, shared by everyone in it). Pure geometry over those and the nav map (the ways round
+## are `NavBuilder.avoid_route`'s). No policy: it never decides which way to walk. The doorways load
+## none of this.
 
 const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
-const AgentVision := preload("res://scenes/ai/perception/agent_vision.gd")
+const WalkModel := preload("res://scenes/ai/perception/walk_model.gd")
 ## How far (px) `threshold_ahead` extends the end of a walk, so a destination in the doorway itself
 ## crosses it.
 const THRESHOLD_EXTEND := 30.0
 ## How far (px) past the doorway's width a step may cross the wall plane and still count as through
 ## it.
 const THRESHOLD_SLACK := 8.0
-## How far (px) off the wall plane a doorway view's rays start (clear of the wall's thickness), and
-## how many rays one fan casts along each side edge of the view and across its far edge.
-const VIEW_APEX_OUT := 8.0
-const VIEW_SIDE_RAYS := 6
-const VIEW_FAR_RAYS := 10
-## How far (px) the door-avoiding route may end short of the point it was asked for before it counts
-## as not reaching it.
-const AVOID_REACH := 24.0
 ## How deep (px) into a room a walker still stands in one of its doorways, not yet in the room: half
 ## a wall's thickness and a body's radius.
 const DOORWAY_DEPTH := 20.0
 
-## The sight sense (wall rays): the perception hands in its own.
-var vision: RefCounted = AgentVision.new()
-## How far (px) out of a doorway its view reaches, along its edge rays (E18).
-var door_view_depth: float = 450.0
+## The house's doorways: its openings, its rooms and each doorway's view area, the one object
+## everyone in the house holds (an empty one until handed in).
+var doorways: Doorways = Doorways.new():
+	set(value):
+		if value != doorways:
+			doorways = value
+			_avoided_for = []
 ## A walk round the views is taken when no longer than this many times the plain route...
 var door_avoid_ratio: float = 2.0
 ## ... plus this many px.
@@ -52,12 +45,6 @@ var pass_clear: Callable
 ## room being entered and its doorway's view is taken however long it is (no `door_avoid_ratio` cap;
 ## `walk_route`).
 var ordered_approach := false
-## The house's doorways (`{ pos, width, front, exit, rooms }`), as injected.
-var _openings: Array = []
-## The house's rooms (`{ key, type, rect }`).
-var _rooms: Array = []
-## "<opening id>><room key>@<depth>" -> the view out of that doorway (a polygon).
-var _views := {}
 ## What `avoided` last worked out its answer for: `[physics frame, here_key ("" = outside), entering
 ## ("<opening id>><room key>", "" = none), pass_clear rule]` ([] for nothing yet)...
 var _avoided_for: Array = []
@@ -69,50 +56,6 @@ var _walked := {}
 var _decision_depth := 0
 ## How many walks this module has computed; a memo hit does not increase it.
 var walk_queries := 0
-
-
-## Hand in the house: its doorways and rooms. Forgets the views laid out when they changed.
-func set_house(openings: Array, rooms: Array) -> void:
-	if openings == _openings and rooms == _rooms:
-		return
-	_openings = openings
-	_rooms = rooms
-	_views.clear()
-	_avoided_for = []
-
-
-## The stable id of doorway `o` ("door_<x>_<y>", its rounded world position): what the snapshot's
-## options, the behaviour and the radio call it.
-static func opening_id(o: Dictionary) -> String:
-	var p: Vector2 = o["pos"]
-	return "door_%d_%d" % [roundi(p.x), roundi(p.y)]
-
-
-## The unit normal pointing into `rect` from the edge door `pos` lies on (the nearest edge). Also
-## read, through `AgentEntry.normal_into`, by the entry geometry and the squad (`ai/team/squad.gd`),
-## which tells which side of a doorway's wall a leader clicked.
-static func normal_into(rect: Rect2, pos: Vector2) -> Vector2:
-	var edges := [
-		[absf(pos.x - rect.position.x), Vector2.RIGHT],
-		[absf(pos.x - rect.end.x), Vector2.LEFT],
-		[absf(pos.y - rect.position.y), Vector2.DOWN],
-		[absf(pos.y - rect.end.y), Vector2.UP],
-	]
-	edges.sort_custom(func(a, b): return a[0] < b[0])
-	return edges[0][1]
-
-
-## The house's doorway whose `opening_id` is `id`, or `{}` (the entry geometry asks it too).
-func opening_of(id: String) -> Dictionary:
-	for o in _openings:
-		if opening_id(o) == id:
-			return o
-	return {}
-
-
-## The rect of room `key`, or an empty Rect2 (the entry geometry asks it too).
-func room_rect(key: String) -> Rect2:
-	return HouseRooms.by_key(_rooms, key).get("rect", Rect2())
 
 
 ## The first doorway on a walk that leads into a room the NPC has not cleared: the polyline from
@@ -138,7 +81,7 @@ func threshold_ahead(
 	var tail: Vector2 = (pts[-1] as Vector2) - (pts[-2] as Vector2)
 	if tail.length() > 0.001:
 		pts.append((pts[-1] as Vector2) + tail.normalized() * THRESHOLD_EXTEND)
-	var here := HouseRooms.key_at(_outside_of(from_pos, kept_out), _rooms)
+	var here := HouseRooms.key_at(_outside_of(from_pos, kept_out), doorways.rooms())
 	var walked := 0.0
 	for i in range(1, pts.size()):
 		var a: Vector2 = pts[i - 1]
@@ -171,7 +114,7 @@ func _step_threshold(
 	walked: float,
 ) -> Dictionary:
 	var best := {}
-	for o in _openings:
+	for o in doorways.openings():
 		for key in o.get("rooms", []):
 			var into := str(key)
 			if into == here or is_cleared.call(into):
@@ -181,18 +124,18 @@ func _step_threshold(
 				continue
 			var d := walked + step
 			if best.is_empty() or d < best["dist"]:
-				best = { "opening": opening_id(o), "into": into, "dist": d }
+				best = { "opening": HouseRooms.opening_id(o), "into": into, "dist": d }
 	return best
 
 
 ## The px from `a` to where the step `a` -> `b` crosses the wall plane of doorway `o` from outside
 ## room `into` to its far side within the doorway's width, or INF when it does not.
 func _crossing(o: Dictionary, into: String, a: Vector2, b: Vector2) -> float:
-	var room := room_rect(into)
+	var room := doorways.room_rect(into)
 	if room.size == Vector2.ZERO:
 		return INF
 	var pos: Vector2 = o["pos"]
-	var inward := normal_into(room, pos)
+	var inward := HouseRooms.normal_into(room, pos)
 	var sa := (a - pos).dot(inward)
 	var sb := (b - pos).dot(inward)
 	if sa >= 0.0 or sb < 0.0:
@@ -209,28 +152,19 @@ func _crossing(o: Dictionary, into: String, a: Vector2, b: Vector2) -> float:
 ## the view of a doorway of a room the walk goes into (by any of its doors: that is an entry,
 ## `threshold_ahead`'s, and it clears the room and covers its doorways), nor of the room the NPC
 ## stands in. `{ opening, into, dist }` (`dist` = px of walking until it is in the view), or {}. The
-## view of any doorway counts, outside the house and at its exterior doors too. The views are those
-## of `world`'s navigation map and physics space.
+## view of any doorway counts, outside the house and at its exterior doors too.
 func passing_ahead(
 	path: PackedVector2Array,
 	from_idx: int,
 	from_pos: Vector2,
 	max_dist: float,
-	world: World2D,
 ) -> Dictionary:
 	var pts := _walk_points(path, from_idx, from_pos)
 	if pts.size() < 2:
 		return {}
 	var best := {}
-	for v in _crossed_views(
-			pts,
-			avoided(
-				HouseRooms.key_at(from_pos, _rooms),
-				NavWorld.map_in(world),
-				TwinSpace.space_in(world),
-			)["views"],
-			max_dist,
-	):
+	var views: Array = avoided(HouseRooms.key_at(from_pos, doorways.rooms()))["views"]
+	for v in _crossed_views(pts, views, max_dist):
 		if best.is_empty() or v["dist"] < best["dist"]:
 			best = { "opening": v["id"], "into": v["into"], "dist": v["dist"] }
 	return best
@@ -325,11 +259,8 @@ func _plain_walk_route(
 	}
 	if not avoid_views or not NavBuilder.ready(NavWorld.map_in(world)):
 		return out
-	var here := HouseRooms.key_at(from, _rooms)
-	var avoid_set := _left_from(
-		avoided(here, NavWorld.map_in(world), TwinSpace.space_in(world), entering),
-		from,
-	)
+	var here := HouseRooms.key_at(from, doorways.rooms())
+	var avoid_set := _left_from(avoided(here, entering), from)
 	var crossed := _crossed_views([from] + Array(plain), avoid_set["views"], INF, entering)
 	out["views"] = crossed
 	var keep_out := _keep_out(from, here, entering.get_slice(">", 1), held)
@@ -397,7 +328,7 @@ func _left_from(views_set: Dictionary, from: Vector2) -> Dictionary:
 		return views_set
 	var keys: Array = kept.map(func(v): return "%s>%s" % [v["id"], v["into"]])
 	return {
-		"key": "%d:%s" % [int(door_view_depth), ",".join(keys)],
+		"key": "%d:%s" % [int(DoorwayConfig.door_view_depth), ",".join(keys)],
 		"holes": kept.map(func(v): return v["poly"]),
 		"views": kept,
 	}
@@ -418,7 +349,7 @@ func _round(
 	# With no planning region there is no map to bake, which reads as pending too.
 	if way.is_empty() or way.has("pending"):
 		return { "pending": true }
-	if way["end_gap"] > AVOID_REACH:
+	if way["end_gap"] > WalkModel.AVOID_REACH:
 		return {}
 	var path: PackedVector2Array = way["path"]
 	# The walk's length: the route, and the steps onto it and on from its end to `to` (a goal by a
@@ -434,7 +365,7 @@ func _round(
 ## `views_set` (`avoided`) with room `key`'s floor carved out as well (its rect), for an approach
 ## that keeps out of the room it is entering.
 func _with_room(views_set: Dictionary, key: String) -> Dictionary:
-	var r := room_rect(key)
+	var r := doorways.room_rect(key)
 	if r.size == Vector2.ZERO:
 		return views_set
 	var room := PackedVector2Array([
@@ -468,7 +399,7 @@ func _entering_set(views_set: Dictionary, entering: String) -> Dictionary:
 			holes.append(v["poly"])
 			views.append(v)
 	return {
-		"key": "%d:%s" % [int(door_view_depth), ",".join(keys)],
+		"key": "%d:%s" % [int(DoorwayConfig.door_view_depth), ",".join(keys)],
 		"holes": holes,
 		"views": views,
 	}
@@ -478,10 +409,10 @@ func _entering_set(views_set: Dictionary, entering: String) -> Dictionary:
 ## avoid map for the doorway views from the room it is in exists. Asks for it, which starts its bake
 ## on the worker thread, so it is under way before a decision is. True when there is nothing to
 ## avoid (no views, no planning region, door avoidance off) and once the map answers.
-func warm(from: Vector2, map: RID, space: PhysicsDirectSpaceState3D) -> bool:
+func warm(from: Vector2, map: RID) -> bool:
 	if not avoid_views or not NavBuilder.ready(map):
 		return true
-	var avoid_set := avoided(HouseRooms.key_at(from, _rooms), map, space)
+	var avoid_set := avoided(HouseRooms.key_at(from, doorways.rooms()))
 	if avoid_set["views"].is_empty():
 		return true
 	# Only whether the map answers is read, so the way asked is the shortest there is.
@@ -489,8 +420,8 @@ func warm(from: Vector2, map: RID, space: PhysicsDirectSpaceState3D) -> bool:
 
 
 ## The views a walk from point `from` keeps out of, each `{ id, into, poly }` (see `avoided`).
-func views_from(from: Vector2, map: RID, space: PhysicsDirectSpaceState3D) -> Array:
-	return avoided(HouseRooms.key_at(from, _rooms), map, space)["views"]
+func views_from(from: Vector2) -> Array:
+	return avoided(HouseRooms.key_at(from, doorways.rooms()))["views"]
 
 
 ## The doorway views a walk from room `here_key` ("" = outside) keeps out of: the view out of every
@@ -500,188 +431,37 @@ func views_from(from: Vector2, map: RID, space: PhysicsDirectSpaceState3D) -> Ar
 ## doorway joins). Empty until the map is baked. With `entering` (`"<opening id>><room key>"`, the
 ## entry a walk is the approach of), that doorway's view into the room counts even from inside the
 ## room, and clear or not: the stack never walks its own doorway's view.
-func avoided(
-	here_key: String,
-	map: RID,
-	space: PhysicsDirectSpaceState3D,
-	entering := "",
-) -> Dictionary:
+func avoided(here_key: String, entering := "") -> Dictionary:
 	var asked := [Engine.get_physics_frames(), here_key, entering, pass_clear]
 	if asked == _avoided_for:
 		return _avoided_set
 	var keys: Array = []
 	var holes: Array = []
 	var views: Array = []
-	for o in _openings:
+	for o in doorways.openings():
 		for k in o.get("rooms", []):
 			var into := str(k)
-			var own := entering == "%s>%s" % [opening_id(o), into]
+			var own := entering == "%s>%s" % [HouseRooms.opening_id(o), into]
 			if not own and (into == here_key or (pass_clear.is_valid() and pass_clear.call(into))):
 				continue
-			var poly := door_view(opening_id(o), into, map, space)
+			var poly := doorways.door_view(HouseRooms.opening_id(o), into)
 			if poly.is_empty():
 				continue
-			keys.append("%s>%s" % [opening_id(o), into])
+			keys.append("%s>%s" % [HouseRooms.opening_id(o), into])
 			holes.append(poly)
 			views.append({
-				"id": opening_id(o),
+				"id": HouseRooms.opening_id(o),
 				"into": into,
 				"poly": poly,
 				"joins": HouseRooms.joins(o),
 			})
 	_avoided_set = {
-		"key": "%d:%s" % [int(door_view_depth), ",".join(keys)],
+		"key": "%d:%s" % [int(DoorwayConfig.door_view_depth), ",".join(keys)],
 		"holes": holes,
 		"views": views,
 	}
 	_avoided_for = asked
 	return _avoided_set
-
-
-## The view out of doorway `id` seen from inside room `into` through it, as a polygon in world space
-## (empty when either is unknown or the map is not baked): the area bounded by the rays from the
-## room's two far corners through the opposite jambs, `door_view_depth` px long, and stopped at
-## walls, and, for a doorway between two rooms, cut at the edge of the room in front of it. It is
-## laid out once per doorway (walls do not move) from three points in the gap, the middle and each
-## jamb, so what one of them sees past a wall's end counts.
-func door_view(
-	id: String,
-	into: String,
-	map: RID,
-	space: PhysicsDirectSpaceState3D,
-) -> PackedVector2Array:
-	var key := "%s>%s@%d" % [id, into, int(door_view_depth)]
-	if _views.has(key):
-		return _views[key]
-	var opening := opening_of(id)
-	var room := HouseRooms.by_key(_rooms, into)
-	if opening.is_empty() or room.is_empty() or space == null or not NavBuilder.ready(map):
-		return PackedVector2Array()
-	# A view lies in the room (or the open) in front of the doorway: it does not run on through the
-	# next doorway into another room.
-	var in_front := Rect2()
-	for k in opening.get("rooms", []):
-		if str(k) != into:
-			in_front = room_rect(str(k))
-	var view := _build_view(opening, room["rect"], space)
-	if in_front.size != Vector2.ZERO:
-		var front_ring := PackedVector2Array([
-			in_front.position,
-			Vector2(in_front.end.x, in_front.position.y),
-			in_front.end,
-			Vector2(in_front.position.x, in_front.end.y),
-		])
-		var cut: Array = Geometry2D.intersect_polygons(view, front_ring)
-		if not cut.is_empty():
-			cut.sort_custom(func(a, b): return absf(_area(a)) > absf(_area(b)))
-			view = cut[0]
-	_views[key] = view
-	return view
-
-
-## The area of polygon `ring` (positive or negative by its winding).
-func _area(ring: PackedVector2Array) -> float:
-	var total := 0.0
-	for i in ring.size():
-		total += ring[i].cross(ring[(i + 1) % ring.size()])
-	return total * 0.5
-
-
-## The view of `opening` into the room `rect`: see `door_view`.
-func _build_view(
-	opening: Dictionary,
-	rect: Rect2,
-	space: PhysicsDirectSpaceState3D,
-) -> PackedVector2Array:
-	var pos: Vector2 = opening["pos"]
-	var out := -normal_into(rect, pos)
-	var along := out.orthogonal()
-	var half := float(opening.get("width", 80.0)) * 0.5
-	var jambs := [pos - along * half, pos + along * half]
-	var boundary := _view_boundary(rect, pos, out, jambs)
-	var merged: Array = []
-	for apex in [pos, jambs[0] + along * 2.0, jambs[1] - along * 2.0]:
-		var ring := _view_fan(space, apex + out * VIEW_APEX_OUT, jambs, boundary)
-		if merged.is_empty():
-			merged = [ring]
-			continue
-		var fused := Geometry2D.merge_polygons(merged[0], ring)
-		var outer: Array = fused.filter(
-			func(poly: PackedVector2Array) -> bool:
-				return not Geometry2D.is_polygon_clockwise(poly)
-		)
-		if outer.size() == 1:
-			merged = [outer[0]]
-	return merged[0]
-
-
-## The outline of a doorway view, from jamb to jamb (`jambs`, of the doorway at `pos` whose wall
-## faces `out`, away from room `rect`) the long way round, sampled for the rays: each jamb is seen
-## past by the far corner of the room on the other side of the door's axis, `door_view_depth` px
-## out.
-func _view_boundary(rect: Rect2, pos: Vector2, out: Vector2, jambs: Array) -> Array:
-	var jamb_a: Vector2 = jambs[0]
-	var jamb_b: Vector2 = jambs[1]
-	var ends := view_ends(rect, pos, out, jambs, door_view_depth)
-	var end_a: Vector2 = ends[0]
-	var end_b: Vector2 = ends[1]
-	var boundary: Array = []
-	for i in range(1, VIEW_SIDE_RAYS + 1):
-		boundary.append(jamb_a.lerp(end_a, float(i) / VIEW_SIDE_RAYS))
-	for i in range(1, VIEW_FAR_RAYS):
-		boundary.append(end_a.lerp(end_b, float(i) / VIEW_FAR_RAYS))
-	for i in range(VIEW_SIDE_RAYS, 0, -1):
-		boundary.append(jamb_b.lerp(end_b, float(i) / VIEW_SIDE_RAYS))
-	return boundary
-
-
-## The far ends of the view out of the doorway at `pos` (whose wall faces `out`, away from room
-## `rect`), `[end a, end b]`, one per jamb of `jambs` (`[a, b]`): each `depth` px out from its jamb,
-## along the line from the far corner that sees past it (`_far_corners`). The view's outline and
-## the slot rules' frame of it (`EntrySlots`) both end there.
-static func view_ends(rect: Rect2, pos: Vector2, out: Vector2, jambs: Array, depth: float) -> Array:
-	var seen_by := _far_corners(rect, pos, out)
-	var jamb_a: Vector2 = jambs[0]
-	var jamb_b: Vector2 = jambs[1]
-	return [
-		jamb_a + (jamb_a - (seen_by[0] as Vector2)).normalized() * depth,
-		jamb_b + (jamb_b - (seen_by[1] as Vector2)).normalized() * depth,
-	]
-
-
-## The two corners of room `rect` farthest from the doorway at `pos` (whose wall faces `out`), as
-## `[seeing jamb a, seeing jamb b]`: each jamb is seen past by the far corner on the other side of
-## the door's axis.
-static func _far_corners(rect: Rect2, pos: Vector2, out: Vector2) -> Array:
-	var along := out.orthogonal()
-	var corners := [
-		rect.position,
-		Vector2(rect.end.x, rect.position.y),
-		rect.end,
-		Vector2(rect.position.x, rect.end.y),
-	]
-	corners.sort_custom(func(a, b): return (a - pos).dot(out) < (b - pos).dot(out))
-	var far_a: Vector2 = corners[0]
-	var far_b: Vector2 = corners[1]
-	var for_a: Vector2 = far_a if (far_a - pos).dot(along) > (far_b - pos).dot(along) else far_b
-	var for_b: Vector2 = far_b if for_a == far_a else far_a
-	return [for_a, for_b]
-
-
-## One fan of a doorway view: from `eye`, a ray to each point of `boundary`, stopped at the first
-## wall, between the two `jambs`.
-func _view_fan(
-	space: PhysicsDirectSpaceState3D,
-	eye: Vector2,
-	jambs: Array,
-	boundary: Array,
-) -> PackedVector2Array:
-	var ring := PackedVector2Array([jambs[0]])
-	for target in boundary:
-		var hit: Dictionary = vision.wall_hit(space, eye, target)
-		ring.append(hit["position"] if not hit.is_empty() else target)
-	ring.append(jambs[1])
-	return ring
 
 
 ## Whether the route from `from` to `to` on navigation map `map` (the world's: the plain route) goes
@@ -696,13 +476,13 @@ func plain_enters(from: Vector2, to: Vector2, map: RID, key: String) -> bool:
 ## (on the room's side of its wall plane by `DOORWAY_DEPTH` at most, within its width) it is not in
 ## the room yet, so the point just across that plane, on the doorway's outer side; `from` otherwise.
 func _outside_of(from: Vector2, key: String) -> Vector2:
-	var room := room_rect(key)
+	var room := doorways.room_rect(key)
 	if not room.has_point(from):
 		return from
-	for o in _openings:
+	for o in doorways.openings():
 		if not HouseRooms.joins(o).has(key):
 			continue
-		var inward := normal_into(room, o["pos"])
+		var inward := HouseRooms.normal_into(room, o["pos"])
 		var depth := (from - (o["pos"] as Vector2)).dot(inward)
 		var across := absf((from - (o["pos"] as Vector2)).dot(inward.orthogonal()))
 		if depth <= DOORWAY_DEPTH and across <= float(o.get("width", 80.0)) * 0.5:
@@ -719,7 +499,7 @@ func _in_doorway_of(p: Vector2, key: String) -> bool:
 ## The keys of the rooms the walk `pts` goes into, by any of their doorways.
 func _entered_rooms(pts: Array) -> Dictionary:
 	var entered := {}
-	for o in _openings:
+	for o in doorways.openings():
 		for k in o.get("rooms", []):
 			var key := str(k)
 			if entered.has(key):

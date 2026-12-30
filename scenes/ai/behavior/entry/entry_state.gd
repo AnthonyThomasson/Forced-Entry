@@ -20,6 +20,7 @@ enum Doing {
 	DONE,
 }
 
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
 const StackMember := preload("res://scenes/ai/perception/stack/stack_member.gd")
 const PHASE_DOING := {
 	"": Doing.NONE, "approach": Doing.APPROACHING, "stack": Doing.STACKED, "pie": Doing.PIE,
@@ -38,7 +39,7 @@ const ENTRY_PROGRESS := {
 ## approach / stack / pie / bang / cross / corner / clear / cover / rear / done ("" = idle). Only
 ## `Entry.end` makes it done.
 var phase := ""
-## The doorway's id (agent_entry.gd `opening_id`).
+## The doorway's id (`HouseRooms.opening_id`).
 var opening := ""
 ## The key of the room behind it.
 var into := ""
@@ -67,8 +68,8 @@ var gaze_held := false
 ## clear line to where it stood): nobody crosses (E14). The entry holds where it is, outside, and
 ## the watch stage fires; it goes in once the hostile is gone.
 var hostile_in_view := false
-## The doorway's geometry (agent_entry.gd `geometry`).
-var geo := {}
+## The doorway's geometry (doorways.gd `geometry`), null with no entry.
+var geo: DoorwayGeometry
 ## Seconds into the phase.
 var clock := 0.0
 ## Seconds since `begin()`.

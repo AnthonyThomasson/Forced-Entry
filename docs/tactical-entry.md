@@ -78,22 +78,22 @@ Tests: `entry_stages_beside_opening`, `entry_approach_off_door_axis`.
 **E2. Stack beside the opening.** Several invaders heading for the same opening queue in single file on
 the wall beside it, one slot each, ordered by arrival (the order of the claims on the radio: a member takes the lowest slot the claims it
 has heard leave free; two claims made on the same frame settle by distance, the member nearer the slot taking it, so their walks do not
-cross; the human's claim among them, settled the same way, since it radios the frame and spot it claimed on as any member does, E16), each clear of the one in front (`tuning.entry_geometry.stack_spacing`, 44 px: outside
+cross; the human's claim among them, settled the same way, since it radios the frame and spot it claimed on as any member does, E16), each clear of the one in front (`DoorwayConfig.stack_spacing`, 44 px: outside
 the footprint a body on the next slot keeps clear around it, so no slot is a spot inside a teammate), none in the doorway's line of
 sight. The file forms on one side of the door, unless a member would have to cross the doorway's view to get there (E19). A member
-walks into its slot along the wall from a point past it (`APPROACH_LEAD`, 60 px), which stops a body's clearance (`Locomotion.PASS_CLEARANCE`,
+walks into its slot along the wall from a point past it (`APPROACH_LEAD`, 60 px), which stops a body's clearance (`WalkModel.PASS_CLEARANCE`,
 32 px) short of the next slot along its side a teammate claims, re-planned as claims come in, so the walk into a slot never aims at a
 teammate's body (`Entry.claim.approach_lead`). A member walks round the teammates already in the stack (the human among them), stops short of one on its own slot and takes a
 free spot beside it, and gives way to one walking across the way its walk still goes (`domain-ai` (`behavior-locomotion.md`), Locomotion). When a body seals the only way to where a phase
 walks and stays, the member re-plans within a few seconds rather than waiting on it: on to its next point the hold does not seal (the
 point it was walking to is dropped, and with it each next one at the slot or whose plain way passes the body holding it, `entry.gd`
 `approach.drop_sealed`; test `ai/entry/entry_held_walks_unsealed_waypoint`). With none left, and on a walk straight into the slot, it walks on into the slot unless the slot is sealed, by a body between the member
-and its slot, not on it (one standing within `Locomotion.PASS_CLEARANCE` of the slot is Locomotion's body on the goal: the walk goes on and ends
+and its slot, not on it (one standing within `WalkModel.PASS_CLEARANCE` of the slot is Locomotion's body on the goal: the walk goes on and ends
 at a free spot beside it, test `ai/movement/npc_dest_taken_stops_nearby`): its plain way passes that body and no way reaches it with the holder and every other body at rest the member sees, or saw within half a second,
 standing in the way at body width, teammates of this stack still at `claim` (on their way) left out: no route on the plan map that ends at
 the slot, or short of it by a last stretch walked straight and clear of those bodies, as a walk goes into a slot between two taken ones
 (`approach.slot_sealed`, `AgentPerception.entry.slot_reach`). So a member walks round by another way (out by the hall and in) rather than give
-its slot up. The bodies within `AgentEntry.BODY_CORRIDOR` (64 px) of the plain route to the slot are carved first (a body further off cannot be met by it: none near, and the plain map answers); when the way round that map leaves the corridor and passes a body not carved (within a carved body's margin and the agent's radius of it), that body is carved too and the way asked again, once (a bake only for a set not seen before). One avoid map stands for every set of bodies that stand within `EntryBodyMaps.TOLERANCE` (4 px) of the same bodies of a kept one (a body swaying, one seen twice, an ally asking about the same stack),
+its slot up. The bodies within `Doorways.BODY_CORRIDOR` (64 px) of the plain route to the slot are carved first (a body further off cannot be met by it: none near, and the plain map answers); when the way round that map leaves the corridor and passes a body not carved (within a carved body's margin and the agent's radius of it), that body is carved too and the way asked again, once (a bake only for a set not seen before). One avoid map stands for every set of bodies that stand within `EntryBodyMaps.TOLERANCE` (4 px) of the same bodies of a kept one (a body swaying, one seen twice, an ally asking about the same stack; the sets are the house's, kept on its `Doorways` until the match ends),
 so a hold bakes a district-size map only when the bodies about its way really are another set. The map is asked for only in the last `EntryApproach.warm_lead` (`WARM_LEAD`, 0.6 s, longer by the frames the avoid bake's count is over 22 on a bigger district floor: `NavWorld.avoid_frames_over`, so the margin of 14 frames holds) before a reader of the verdict, not from the first frame of the hold (the bodies it carves move on, and each set asked for is a bake): the held walk's re-plan (`crowd.replan_in`), the end of the wait on a stack forming at `HELD_BY_FORMING_CAP` (`_end_forming_wait`), and a waypoint a hold sealed put back by a re-plan of the approach (`_redrop_sealed`). A verdict read on a map not baked yet (-1: the bodies moved more than the tolerance since it was asked for) is no seal, and pulls the walk's next re-plan in to `WARM_LEAD` s from then (`crowd.pull_replan`, instead of `REPLAN_EVERY` s), where it is asked for again, with the map landed (`NavBakeConfig.avoid_frames`, 22 frames, more on a bigger floor) unless its bake was held: when more bakes are asked than run at once (`NavBakeConfig.at_once`) the map's waits its turn and lands later, and one held over 14 frames (the lead's 36 less the 22; the wait has no bound) has not landed by its reader. A first bake then reads -1 (one more pulled re-plan, about 0.6 s); a map being re-baked after the planning bake changed answers from its old mesh, as a ready one. One still waiting that the hold has stopped asking for (the bodies moved, or the hold ended) is not baked (a re-bake dropped so leaves the old mesh answering until it is asked again). Tests: `slot_reach_shares_body_maps`, `slot_reach_carves_bodies_off_the_plain_route`, `entry_held_by_forming_cap_moved_body`, `held_bake_nobody_asks_for_is_dropped`, `entry_warm_lead_follows_the_avoid_count` (the lead over 200 seeds' floors, parking on and off), `entry_lead_reads_the_floor` (the verdict's reader and a re-plan pulled in take it on a big floor). A walk round the bodies that ends short of the slot and walks the rest straight, held there, keeps looking for a way round:
 one that ends at the slot, or another last stretch clear of every body at rest it knows of (`Locomotion`, test
 `ai/entry/entry_last_leg_sealed_goes_round`). One the stack itself keeps
@@ -115,7 +115,7 @@ within `MOVE_UP_REACH` (66 px) whose holder is not there yet: its claim still at
 (its last radioed position), not the human, not moving up itself and the only one claiming it; the slot must lie on this member's side once
 the two swap and be reached by a short plain walk (at most 1.5 x the straight line plus 32 px). It waits while the latecomer's way to the
 slot it would take runs through the step: the latecomer may be within `MOVE_UP_REACH` + a step (`MOVE_UP_MARGIN`, 132 px in all) of that
-slot, and its straight way from there passes the vacancy closer than a body's clearance (`Locomotion.PASS_CLEARANCE`), or the two meet
+slot, and its straight way from there passes the vacancy closer than a body's clearance (`WalkModel.PASS_CLEARANCE`), or the two meet
 mid-swap, each a stride off the other's slot, and the stack jams. Where the latecomer may be is a worst-case bound: its newest known place,
 seen or radioed, brought nearer by its age x its walking pace (`Entry.claim._latecomer_crosses`). It is the crossing that makes it wait, not
 the distance alone: a latecomer coming up behind the mover on the same lane follows it in (tests `stack_move_up_waits_for_near_latecomer`,
@@ -142,7 +142,7 @@ across the door's front close in when a way round exists, and never bumping a te
 A known gap: on the bungalow's seed 1 the furniture leaves slot 4 in a pocket whose only way in runs past slot 3's holder, and the member sent there never arrives
 (`stack_slot_reached_through_another`, tagged `gap`, the same reach check; `stack_reach_bungalow_kitchen_door` runs on seed 8; issue #170).
 
-**E3. Slice the pie.** The first in the stack walks a short arc outside the opening (`tuning.entry_geometry.pie_steps` points, 100 px from
+**E3. Slice the pie.** The first in the stack walks a short arc outside the opening (`DoorwayConfig.pie_steps` points, 100 px from
 the threshold, from 55° to 25° off the door's axis), turning its gaze through the doorway at each, before it crosses. What it sees from outside it engages from
 outside, and it notes the share of the room seen and which corners are still hidden. Why: it is the cheapest way
 to learn the room, and the farthest the entrant ever is from a threat. Built on the perception's `sight.visible_points` and the
@@ -294,8 +294,8 @@ still slices; judged from his `ready` to the `going_in` of the member ahead of h
 corners; the later slots hold the stack side as security and never step into the doorway. The game's rule for "too
 small": a room under 150 px on either side (three bodies), whose door wall cannot hold a third corner. Why: a third
 body in a box room has no point of domination to take and blocks the two who do. In the code, the doorway's geometry
-carries a `capacity` (`AgentEntry.geometry`: 2 for a room with a side under `short_room`, the NPC's
-`tuning.entry_geometry.short_room`; else every slot). A member with that many ahead of it in the crossing order (both sides of a split stack, E19) stays in `stack` (`Entry.readiness._holds_outside`,
+carries a `capacity` (`Doorways.geometry`: 2 for a room with a side under `DoorwayConfig.short_room`; else
+every slot). A member with that many ahead of it in the crossing order (both sides of a split stack, E19) stays in `stack` (`Entry.readiness._holds_outside`,
 `readiness._tick_security`), facing back along the line (E12), while the two ahead are still on the radio and after the room is
 called clear, and radios `done` once a teammate that held the room has moved on (or `rear_security_time` after the call).
 It does not stand in for the two: with nobody ahead and the room not called clear (they died or gave up) it takes the lead,
@@ -442,7 +442,7 @@ the ordered frag (scripted): `ai/grenade/order_frag_entry` (at the burst no memb
 **E18. Keep out of a doorway's view; a cleared room is safe to pass for a minute.** Any walk the entry guard covers (a search or
 explore, an investigation, an advance or flank, the way to an object or to a throw spot, the approach to a stack) stays out of the **view** of every
 open doorway into a room that is not clear for passing, inside the house or out. The view of a doorway is the area outside it that
-someone inside the room sees through it: bounded by the rays from the room's two far corners through the opposite jambs, `door_view_depth`
+someone inside the room sees through it: bounded by the rays from the room's two far corners through the opposite jambs, `DoorwayConfig.door_view_depth`
 (450 px) long, and stopped at walls (a doorway between two rooms: cut at the edge of the room in front of it, so a view does not run on through
 the next doorway into another room). When the plain route goes into such a view and a route that keeps out of all of them reaches the
 destination no longer than `door_avoid_ratio` (2.0) x the plain route + `door_avoid_slack` (300 px), the NPC walks that one: round the
@@ -456,13 +456,14 @@ doorway's view too, cleared room or not, and out of the room it goes into (a wal
 way round every view within the cap it goes round those two at least, and an ordered member takes that way round however long it is
 (`docs/leadership.md` D4). Why: a threshold crossed in the open is how a team is shot from a room it has not cleared
 (E4, E9); the real answer is to give an open door a wide berth, and cover it only when the way leads past it. In the code
-`AgentDoorViews` (`agent_door_views.gd`) lays out each view once per doorway (`door_view`, a ray fan at a standing eye's height in the twin space that a wall or a door stops and looks through furniture and
-characters) and the route (`walk_route`); the Navigation domain bakes the house's planning bake with those views as extra holes
+the house's `Doorways` lays out each view once per doorway for everyone in it (`door_view`, a ray fan at a standing eye's height in the twin space that a wall or a door stops and looks through furniture and
+characters), and each NPC's `AgentDoorViews` (`agent_door_views.gd`) weighs the route (`walk_route`); the Navigation domain bakes the house's planning bake with those views as extra holes
 (`NavBuilder.avoid_route`, baked on the worker thread, cached per set of views), and `Locomotion` walks that map (its third way, beside the
 plain and steering ones; a body at rest in the way still takes the walk to the steering map or holds it, and E15 secures the views that
 route crosses; once the route on the avoid map passes no body it knows of, the walk goes back to it). A decision waits the few frames the avoid map takes to bake (`views.routes_ready`; a forced one does not) so its route bands are the
 walked ones.
-Tunables (the NPC's `tuning.entry_guard`): `door_view_depth`, `door_avoid_ratio`, `door_avoid_slack`, `pass_clear_time`. The entry plan overlay
+Tunables (the NPC's `tuning.entry_guard`): `door_avoid_ratio`, `door_avoid_slack`, `pass_clear_time`; the view's depth
+is the house's, `DoorwayConfig.door_view_depth`. The entry plan overlay
 (`show_entry`) draws the views the NPC keeps out of.
 Tests: `entry_route_round_door_view_outside` (a one-room house, gunfire on its far side: the invader goes round the north side, never in
 the front door's view; recorded Von), `entry_route_round_door_view_inside` (a hall with a store room's view across it: it goes round the
@@ -484,7 +485,7 @@ take both sides together, the other side's front man counting as ready once its 
 the human is given a slot on the side it stands on when the way to the team's side would cross the view (E16). A stack whose members all
 arrive from one side is one-sided and behaves as E1 to E17 say. Why: walking across the door to reach the stack is the funnel crossed
 outside it (E15, E18); the criss-cross is how real teams enter from both sides of a door, each man covering the half of the room the other
-cannot see, and the crossing paths keep each entrant's sector clear of the other's. In the code, `AgentEntry.stack_side_from` takes the
+cannot see, and the crossing paths keep each entrant's sector clear of the other's. In the code, `StackLayout.stack_side_from` takes the
 team's side (`StackLayout.stack_side`, `scenes/ai/perception/stack/stack_layout.gd`: the point's, else the side whose wall holds more of the file against it (E21), else its own) unless `cuts_view` says the member's plain route there
 starts outside the doorway's view (E18) and crosses the door's axis inside it (a walk that starts in the view, or goes round it, does not
 split the stack); `StackLayout.place` is a member's place in its side's file (its slot less the claims ahead of it on the other side), and
@@ -495,10 +496,10 @@ Test: `entry_split_stack_criss_cross` (two invaders at the Terrace house's back 
 **E20. Every slot in the stack's room.** Every slot of a stack, both sides and every row, lies in the room on the stack side of the
 doorway's wall (at an exterior door, outdoors: outside every room of the house and out from the wall): never across a wall, round a
 corner or in another room. It is on the navmesh, reached from the stack side by a route that does not go through the doorway, and out of
-every other doorway's fatal funnel (its width, `StackClaim.FUNNEL_DEPTH` 40 px either side of its wall) and view (E18). The file is sought in a band
+every other doorway's fatal funnel (its width, `HouseRooms.FUNNEL_DEPTH` 40 px either side of its wall) and view (E18). The file is sought in a band
 beside the door: from a body (`SLOT_BODY`, 14 px) past the jamb to the stack room's corner (outdoors `OUTDOOR_REACH`, 320 px), and 14 to
 110 px out from the wall plane (`SLOT_OUT_MIN` / `SLOT_OUT_MAX`; within `ROW1_DEPTH`, 50 px, a slot is against the wall, past it a step
-out); it is the most bodies that band holds `tuning.entry_geometry.stack_spacing` apart, against the wall first, nearest the door first. Where the rule
+out); it is the most bodies that band holds `DoorwayConfig.stack_spacing` apart, against the wall first, nearest the door first. Where the rule
 cannot be met, a chain of fallbacks, in this order:
 - *The fewest-seen spots.* When every spot against the wall beside the door is in some other doorway's view, the stack takes the band's
   spots seen from the fewest other doorways that still hold it (never one in a funnel).
@@ -513,15 +514,15 @@ cannot be met, a chain of fallbacks, in this order:
 - *The dead-end cap.* A small room whose only doorway is the one being entered (and the outdoors past a short wall) has nowhere for a tail:
   it takes only as many slots as its wall and open floor hold at the normal spacing, never squeezed. A member past that gets no slot: it
   claims nothing, holds where it is, and an ordered one shows its order refused (`docs/leadership.md` LD9).
-It is the same for every stack, ordered or not, the human's included (E16): one layout for each way in, laid once per navigation map and
-shared by every NPC on it. Why: a slot across a wall or in another room is not a place in this stack: the member there cannot see the point
+It is the same for every stack, ordered or not, the human's included (E16): one layout for each way in, laid once per house (its `Doorways`) and
+shared by every NPC, squad and the human's stack in it. Why: a slot across a wall or in another room is not a place in this stack: the member there cannot see the point
 nor follow it through, and one in another doorway's view or funnel stands in the open before a room nobody has cleared (E15, E18). A room
 too small for the team leaves the rest waiting where they came from, covering the way behind, as a short room's members do outside (E13).
 In the code `EntrySlots.lay` lays a way in (`kind` `wall`, `views`, `open_floor` or `dead_end`; `wall_n` the slots its wall holds, `seq`
 the open floor and the tail past them, `tail_from`, `capped`), and the static `StackLayout.slots(g, count, side)` (`[{ n, point, side, row
 }]`, `scenes/ai/perception/stack/stack_layout.gd`) is the one rule the entry, `PlayerStack`, `Squad.view()` and the tests read, with `side_for`,
 `point`, `holds_slot` and `is_tail`;
-`warm_geometry` lays one way in a physics frame, among every NPC, in the frames after the nav bake.
+`warm_geometry` lays one way in a physics frame for the house, in the frames after the nav bake.
 Tests: `stack_slots_sweep` (geometry, no simulation: every doorway of the 11 generated floorplans, 3 fixed seeds each, furnished, and the
 Terrace house, both sides, stacks of 1 to 6; every slot read through `StackLayout.slots` and judged by the test's own geometry: in the
 stack-side room, on the navmesh, reached, out of every other doorway's view and funnel, off furniture, spacing kept, and each fallback by its
@@ -558,7 +559,7 @@ tactical door use of #159. Test: `ai/movement/door_in_the_way` (an invader entry
 A defender reacting to a stack at its door is modelled in one piece, on its leader's order only: the **ambush** (`docs/leadership.md`
 LD15). Ordered to ambush a doorway, a member waits in the room on its side at a post off the doorway's axis, back from its wall and out of
 the fatal funnel, with a sight line to the threshold and hidden from every slot and pie step of an entry by that doorway (E2's and E3's
-geometry, before it is snapped onto the navmesh: `AgentEntry.geometry`'s `lookouts`), crouched, its gun on the threshold, and fires the
+geometry, before it is snapped onto the navmesh: `Doorways.geometry`'s `lookouts`), crouched, its gun on the threshold, and fires the
 moment a line opens. So the pie (E3) sees nothing of it, and the first entrant into the funnel (E4) meets its fire. Its order ends at first
 contact, and it fights on its own. A stack's rules do not change for it. Tests: `ai/combat/ambush_door_post`, `ai/combat/ambush_ends_on_shot_at`,
 `ai/combat/ambush_vs_stack` (recorded Von: a real invader stack against it).
@@ -601,12 +602,13 @@ the stack toward the door's axis, clear of the slots.
 
 ## How the rules are enforced
 
-- **What the AI knows.** The match builder hands every NPC the house's openings (`WorldGen.get_openings`, through
-  the controller's `enter_site`, before it joins the tree; Main's match and the test world alike). Perception's `agent_entry.gd` turns each one,
+- **What the AI knows.** The match builder builds one `Doorways` (`ai/perception/doorways.gd`) on the house's openings
+  (`WorldGen.get_openings`) and rooms and hands every NPC that one object (through the controller's `enter_site`, before it
+  joins the tree; Main's match and the test world alike; the squads and the human's stack hold it too). It turns each opening,
   entered into one of the rooms it joins, into geometry: the door's outward normal and the axis along its
   wall (taken from the room edge it lies on; the data has none), the stack slots (E20 to E22), the pie arc, and the four corners of the
-  room behind tagged hard or soft by a sight ray. Built once per opening and navigation map and shared by every NPC on it, since walls do
-  not move; laid one a physics frame in the frames after the nav bake (`warm_geometry`), so no decision waits on it.
+  room behind tagged hard or soft by a sight ray from a standing eye, whatever the asker's posture or sight. Laid once
+  per way in for the house and shared by everyone in it, since walls do not move; laid one a physics frame in the frames after the nav bake (`warm_geometry`), so no decision waits on it.
 - **What Von decides.** Whether to enter, and by which doorway. (With a stun grenade in the stack SEARCH offers **STUN ENTRY** beside
   ENTER: the same doorways, a bang before the crossing, E17.) SEARCH offers a child **ENTER**
   (`decision_tree.gd`) beside its rooms and unexplored areas; its options are the `entries` group
@@ -635,7 +637,7 @@ the stack toward the door's axis, clear of the slots.
   (`Behavior.fight.into_the_shots`, over `AgentPerception.hearing.shots_from_room`). Any entry into a room the NPC suspects (`AgentPerception.hearing.room_suspicion`,
   the shots' room among them) is a bang one when the stack carries a stun (`Entry.begin`, E17). The NPC's tuning holds `tuning.entry_guard.enabled`, `reach`
   and `rearm` (test switch `ai.entry_guard`). It acts only where entry does, on invaders (`tuning.entry.enabled`).
-- **The views (E18).** `AgentDoorViews.door_view(opening, into)` lays out a doorway's view once (walls do not move); `avoided(here)` is
+- **The views (E18).** `Doorways.door_view(opening, into)` lays out a doorway's view once a house (a door leaf stops its rays where it stands at that first ask); `AgentDoorViews.avoided(here)` is
   the set of views of the doorways into rooms not clear for passing (`AgentPerception.views._is_pass_clear`, from the `cleared_room`
   memory's age against `tuning.entry_guard.pass_clear_time`), less the room the NPC stands in; `walk_route(from, to, entering)` weighs the plain route
   against the one `NavBuilder.avoid_route` gives (planning bake plus the views as holes, async, cached by the set) with
@@ -695,7 +697,7 @@ Interpretations and the game's own rules, where the sources leave a choice:
   claims, `slot_for`, the barrier, the follow rule) reads it like any teammate's, so `entry.gd` has no case for a human but one: its
   claims say `human`, and no member moves up into that slot (E2), nor does the human move up, nor throw the stack's grenade; while the
   human leads its side's squad they say `leader` too (`docs/leadership.md` LD17). Its side comes from the same
-  `AgentEntry.stack_side_from` (E19) and `DoorStack.settle` (E21), its slot's point too (E20). `view()` gives the markers the doorway,
+  `StackLayout.stack_side_from` (E19) and `DoorStack.settle` (E21), its slot's point too (E20). `view()` gives the markers the doorway,
   the slots (`DoorStack.layout`, each where it stands, on either side) and which is the human's.
 
 ## Sources

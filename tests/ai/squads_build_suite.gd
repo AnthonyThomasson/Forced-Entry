@@ -225,8 +225,7 @@ func test_a_squad_of_no_npc_keeps_no_claim() -> void:
 
 func test_only_the_household_s_squad_ambushes_the_doorway_an_attack_comes_through() -> void:
 	var site := SiteInfo.new()
-	site.rooms = ROOMS
-	site.openings = OPENINGS
+	site.doorways = Doorways.new(null, OPENINGS, ROOMS)
 	var guard := _npc(NpcScenes.DEFENDER)
 	var trooper := _npc(NpcScenes.INVADER)
 	guard.position = Vector2(100, 60)

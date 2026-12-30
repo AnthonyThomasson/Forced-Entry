@@ -39,10 +39,11 @@ var district: Node2D:
 var rooms: Array:
 	get:
 		return match_handle.rooms if match_handle != null else []
-## Its doorways (`WorldGen.get_openings`), which every injected NPC is handed beside `rooms`.
+## Its openings (`WorldGen.get_openings`), off the doorways every injected NPC is handed
+## (`match_handle.doorways`).
 var openings: Array:
 	get:
-		return match_handle.openings if match_handle != null else []
+		return match_handle.doorways.openings() if match_handle != null else []
 ## The squads `TestSetup.squads` declared, by faction, or the declared match's own.
 var squads: Dictionary:
 	get:

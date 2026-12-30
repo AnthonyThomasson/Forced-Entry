@@ -105,7 +105,7 @@ func _breach(t: TestContext, facing: Vector2, seed_value: int) -> void:
 
 ## The frame of the house's front door (`Slots.frame` into the room it opens to), {} with none.
 func _front_frame(handle: MatchHandle) -> Dictionary:
-	for o: Dictionary in handle.openings:
+	for o: Dictionary in handle.doorways.openings():
 		if o.get("front", false):
 			return Slots.frame(o, String(o["rooms"][0]), handle.rooms)
 	return {}

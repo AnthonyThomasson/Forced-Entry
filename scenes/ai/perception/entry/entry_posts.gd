@@ -1,16 +1,15 @@
 extends RefCounted
-## AI PERCEPTION sub-domain — ENTRY GEOMETRY's posts, a part the entry geometry holds as `posts`:
-## where a member ordered to defend a room stands (`defend_spot`, `docs/leadership.md` D2) and where
-## one ordered to ambush a doorway waits (`ambush_spot`, LD15). Built once by `AgentEntry`, it holds
-## nothing of it: the geometry is handed in at the call (`entry`), so no reference cycle forms.
-## Where a helper would take more parameters than the style allows, the entry rides in the frame it
-## already takes (`f["entry"]`, set by `_ambush_ranking`), which dies with the call. The two public
-## calls take the member's place in its order as one `Vector2i` (x which post, y of how many).
+## AI PERCEPTION sub-domain — the doorways' posts, a part `Doorways` holds as `posts`: where a
+## member ordered to defend a room stands (`defend_spot`, `docs/leadership.md` D2) and where one
+## ordered to ambush a doorway waits (`ambush_spot`, LD15), judged from a standing eye whoever asks
+## (`Doorways.vision`). Built once by `Doorways`, it holds nothing of it: the house is handed in at
+## the call (`doorways`), so no reference cycle forms. Where a helper would take more parameters
+## than the style allows, the doorways ride in the frame it already takes (`f["doorways"]`, set by
+## `ambush_begin`), which dies with the call. The two public calls take the member's place in its
+## order as one `Vector2i` (x which post, y of how many).
 
-## The entry geometry this part is one of, handed in at the call (never held: it holds the part).
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
-## Where the ambush posts every NPC on a map shares are kept (`EntryLayouts.per_map`).
-const EntryLayouts := preload("res://scenes/ai/perception/entry/entry_layouts.gd")
+const DoorwayGeometry := preload("res://scenes/ai/perception/doorway_geometry.gd")
+const HouseRooms := preload("res://scenes/ai/perception/house_rooms.gd")
 const AgentThrow := preload("res://scenes/ai/perception/agent_throw.gd")
 ## Where an entry's grenade into the room by the doorway may land (the bang's own rule).
 const EntryLandings := preload("res://scenes/ai/perception/entry/entry_landings.gd")
@@ -65,21 +64,12 @@ const RANK_NO_COVER := 300.0
 ## The grenades an entry may throw in, in the order an ambush post is shielded from them.
 const BANG_KINDS: Array[StringName] = [&"frag", &"stun"]
 
-## The ambush posts every NPC on a navigation map shares (map RID -> "<geometry key>|<opening id>>
-## <room key>" -> a ranking, `_ambush_ranking`): a doorway's posts are the house's and the map's,
-## ranked by nothing of the NPC but the tunables its key names (the geometry's and the sight's,
-## `EntryLayouts.key`), every line of the ranking looking through
-## the characters' bodies, so they are ranked once a map, not once a member. Only an NPC's ranking
-## is kept here (a geometry with no body keeps its own). Forgotten with the map's planning region.
-static var _shared := {}
-
 ## "<opening id>><room key>" -> the ranking of that doorway's ambush posts, room side
-## (`_ambush_ranking`).
+## (`_ambush_ranking`), kept once worked out on a baked map, for everyone in the house: every line
+## of it looks through the characters' bodies, so who stands where has no say in it. A ranking
+## asked with no body (no NPC asks so) is kept under a key of its own ("...|bare") and never answers
+## an ask that looks through bodies.
 var cache := {}
-## The NPC's body, handed in by the perception once it knows its body: the characters under its
-## world root (the group `characters`, interface 7), itself among them, are the bodies a sight line
-## passes through. Null for a geometry built with no NPC (it then excludes none).
-var body: Node = null
 
 
 ## Where member `nth` of `count` (`place`: x which post, y of how many) holds room `room_key` it was
@@ -92,18 +82,15 @@ var body: Node = null
 ## lone member of a room with several: it turns among `doors`, the room's doorways), `door_pos` that
 ## doorway's centre (INF for none). {} for a room it does not know.
 func defend_spot(
-	entry: AgentEntry,
+	doorways: Doorways,
 	room_key: String,
 	place: Vector2i,
-	map: RID,
-	space: PhysicsDirectSpaceState3D,
 ) -> Dictionary:
-	var nth := place.x
-	var count := place.y
-	var rect: Rect2 = entry.views.room_rect(room_key)
+	var map := doorways._map()
+	var rect: Rect2 = doorways.room_rect(room_key)
 	if rect.size == Vector2.ZERO:
 		return {}
-	var doors := entry.room_doorways(room_key)
+	var doors := doorways.room_doorways(room_key)
 	doors.sort_custom(func(a, b): return String(a["id"]) < String(b["id"]))
 	if doors.is_empty():
 		return {
@@ -112,12 +99,13 @@ func defend_spot(
 			"door_pos": Vector2.INF,
 			"doors": doors,
 		}
-	var lone := count <= 1 and doors.size() > 1
-	var own: Dictionary = doors[posmod(nth, doors.size())]
-	var round_no := int(float(nth) / float(doors.size()))
+	var lone := place.y <= 1 and doors.size() > 1
+	var own: Dictionary = doors[posmod(place.x, doors.size())]
+	var round_no := int(float(place.x) / float(doors.size()))
 	var best := {}
 	for d in (doors if lone else [own]):
-		var at := _defend_best(entry, _defend_frame(rect, d, doors, round_no, lone), map, space)
+		var frame := _defend_frame(rect, d, doors, round_no, lone)
+		var at := _defend_best(doorways, frame, map, doorways._space())
 		if not at.is_empty() and (best.is_empty() or float(at["score"]) < float(best["score"])):
 			best = at
 	return {
@@ -140,7 +128,7 @@ func _defend_frame(
 	lone: bool,
 ) -> Dictionary:
 	var pos: Vector2 = d["pos"]
-	var into := AgentEntry.normal_into(rect, pos)
+	var into := HouseRooms.normal_into(rect, pos)
 	var along := into.orthogonal()
 	var first := _first_side(rect, pos, along)
 	return {
@@ -160,14 +148,14 @@ func _defend_frame(
 ## `DEFEND_LATERALS` past the jamb either side (`_defend_candidate`), the first with the lowest
 ## score (`_defend_score`). `{ score, spot }`, or {} when there is none.
 func _defend_best(
-	entry: AgentEntry,
+	doorways: Doorways,
 	f: Dictionary,
 	map: RID,
 	space: PhysicsDirectSpaceState3D,
 ) -> Dictionary:
 	var best := {}
 	for at: Array in _offsets(DEFEND_DEPTHS, DEFEND_LATERALS):
-		var c := _defend_candidate(entry, f, _offset_point(f, at), map, space)
+		var c := _defend_candidate(doorways, f, _offset_point(f, at), map, space)
 		if c.is_empty():
 			continue
 		var score := _defend_score(f, c, at)
@@ -223,8 +211,8 @@ func _offset_point(f: Dictionary, at: Array) -> Vector2:
 
 ## The side (1 / -1 along `along`) with more of room `rect`'s wall from door `pos`, 1 when even.
 func _first_side(rect: Rect2, pos: Vector2, along: Vector2) -> int:
-	return (1 if AgentEntry.wall_length(rect, pos, along)
-			>= AgentEntry.wall_length(rect, pos, -along) else -1)
+	return (1 if HouseRooms.wall_length(rect, pos, along)
+			>= HouseRooms.wall_length(rect, pos, -along) else -1)
 
 
 ## A candidate defend spot near `raw` in frame `f` (`_defend_frame`, `_ambush_ranking`: its `room`
@@ -236,7 +224,7 @@ func _first_side(rect: Rect2, pos: Vector2, along: Vector2) -> int:
 ## them.
 ## {} when it is no spot.
 func _defend_candidate(
-	entry: AgentEntry,
+	doorways: Doorways,
 	f: Dictionary,
 	raw: Vector2,
 	map: RID,
@@ -254,15 +242,15 @@ func _defend_candidate(
 	var cover: Dictionary = {}
 	for d in f["doors"]:
 		var pos: Vector2 = d["pos"]
-		var into := AgentEntry.normal_into(f["room"], pos)
+		var into := HouseRooms.normal_into(f["room"], pos)
 		var off := p - pos
 		if (absf(off.dot(into.orthogonal())) < float(d["width"]) * 0.5 + DEFEND_BODY
 				and off.dot(into) < DEFEND_FUNNEL_DEPTH):
 			funnel += 1
 		var aim := pos + into * DEFEND_DOOR_IN
-		if entry._sees(space, p, aim, bodies):
+		if doorways._sees(space, p, aim, bodies):
 			sees[d["id"]] = true
-			if _low_cover(entry, space, p, aim, bodies):
+			if _low_cover(doorways, space, p, aim, bodies):
 				cover[d["id"]] = true
 	return { "spot": p, "funnel": funnel, "sees": sees.size(), "sees_door": sees, "cover": cover }
 
@@ -272,7 +260,7 @@ func _defend_candidate(
 ## (`AgentVision.hiding_piece`, `docs/cover-and-stance.md` A4; a body is no cover, `bodies` is
 ## unused in a twin world). A coffee table does not count: it hides nobody.
 static func _low_cover(
-	entry: AgentEntry,
+	doorways: Doorways,
 	space: PhysicsDirectSpaceState3D,
 	from: Vector2,
 	to: Vector2,
@@ -280,12 +268,12 @@ static func _low_cover(
 ) -> bool:
 	if space == null:
 		return false
-	return entry.vision.hiding_piece(space, from, to, -1.0, bodies) != null
+	return doorways.vision.hiding_piece(space, from, to, -1.0, bodies) != null
 
 
 ## Where member `nth` of `count` (`place`: x which post, y of how many) ordered to ambush a doorway
-## from the room it leads into waits, `g` being that way in's entry geometry
-## (`AgentEntry.geometry(id, room_key, map, space)`) (`docs/leadership.md` LD15, D17): a post in the
+## from the room it leads into waits, `g` being that way in's geometry
+## (`Doorways.geometry(id, room_key)`) (`docs/leadership.md` LD15, D17): a post in the
 ## room, off the doorway's axis, back from its wall and inside the room's walls, out of the fatal
 ## funnel of every doorway of the room, with a sight line to the threshold, and unseen from outside:
 ## no sight line to it from any slot or pie step of an entry into the room by that doorway. Among
@@ -296,25 +284,25 @@ static func _low_cover(
 ## hidden wherever within `AMBUSH_SLACK` of the post the ambusher stops. Members alternate sides of
 ## the axis (member `nth`: the side with more wall first), and two on one side stand
 ## `AMBUSH_SPACING` apart. `{ spot, door_pos, seen }`: `door_pos` is the doorway's centre, where its
-## gun goes, `seen` how many of those slots and pie steps see the post (0: hidden). {} for an empty
+## gun goes, `seen` how many of those slots and pie steps see the post (0: hidden). {} for a null
 ## `g` (a doorway or room it does not know), or no post.
 func ambush_spot(
-	entry: AgentEntry,
-	g: Dictionary,
+	doorways: Doorways,
+	g: DoorwayGeometry,
 	place: Vector2i,
-	map: RID,
-	space: PhysicsDirectSpaceState3D,
+	body: Node = null,
 ) -> Dictionary:
 	var nth := place.x
 	var count := place.y
-	if g.is_empty():
+	if g == null:
 		return {}
-	var bodies := _bodies()
-	var ranking := _ambush_ranking(entry, g, map, space, bodies)
+	var space := doorways._space()
+	var bodies := _bodies(body)
+	var ranking := _ambush_ranking(doorways, g, bodies)
 	var posts: Array = ranking["posts"]
 	if posts.is_empty():
 		return {}
-	var first := _first_side(g["room"], g["pos"], g["along"])
+	var first := _first_side(g.room(), g.pos(), g.along())
 	var taken: Array = []
 	var pick := {}
 	for k in mini(nth, maxi(count - 1, 0)) + 1:
@@ -327,7 +315,7 @@ func ambush_spot(
 		if pick.is_empty():
 			return {}
 		taken.append(pick["spot"])
-	return { "spot": pick["spot"], "door_pos": g["pos"], "seen": pick["seen"] }
+	return { "spot": pick["spot"], "door_pos": g.pos(), "seen": pick["seen"] }
 
 
 ## Of the ambush posts `open` (of `ranking`, `_ambush_ranking`), the best for a member on side
@@ -373,75 +361,59 @@ func _expose(ranking: Dictionary, c: Dictionary, space: PhysicsDirectSpaceState3
 	c["exposed"] = true
 
 
-## The ranking of the ambush posts of entry geometry `g` (into its room `into`, the side the
-## ambusher waits on), kept once worked out on a baked map, the NPC's own (`cache`) and shared on
-## the map (`_shared`): `{ posts, landings }`, `posts` the candidates `{ spot, side, seen, score,
-## exposed }` (`side` the side of the axis it lies on, `seen` how many slots and pie steps see it,
-## `score` the post's rank before the side is weighed, the lower the better: hidden first, shielded
-## from an entry's grenade once `exposed` (`_expose`, counted only for a post that can be picked),
-## out of every funnel, cover on its line, then nearest `AMBUSH_DEPTH`) and `landings` where an
-## entry's grenades land (`_bang_landings`), the lines of sight passed through `bodies` (`_bodies`).
-func _ambush_ranking(
-	entry: AgentEntry,
-	g: Dictionary,
-	map: RID,
-	space: PhysicsDirectSpaceState3D,
-	bodies: Array,
-) -> Dictionary:
-	var work := ambush_begin(entry, g, map, bodies)
+## The ranking of the ambush posts of doorway geometry `g` (into its room `into`, the side the
+## ambusher waits on), kept once worked out on a baked map (`cache`): `{ posts, landings }`, `posts`
+## the candidates `{ spot, side, seen, score, exposed }` (`side` the side of the axis it lies on,
+## `seen` how many slots and pie steps see it, `score` the post's rank before the side is weighed,
+## the lower the better: hidden first, shielded from an entry's grenade once `exposed` (`_expose`,
+## counted only for a post that can be picked), out of every funnel, cover on its line, then nearest
+## `AMBUSH_DEPTH`) and `landings` where an entry's grenades land (`_bang_landings`), the lines of
+## sight passed through `bodies` (`_bodies`).
+func _ambush_ranking(doorways: Doorways, g: DoorwayGeometry, bodies: Array) -> Dictionary:
+	var work := ambush_begin(doorways, g, bodies)
 	while not work.has("ranking"):
-		ambush_step(work, map, space, AMBUSH_WHOLE)
+		ambush_step(work, AMBUSH_WHOLE)
 	return work["ranking"]
 
 
 ## `ambush_begin` for a build's piece, the characters' bodies read as `ambush_spot` reads them.
-func ambush_start(entry: AgentEntry, g: Dictionary, map: RID) -> Dictionary:
-	return ambush_begin(entry, g, map, _bodies())
+func ambush_start(doorways: Doorways, g: DoorwayGeometry, body: Node = null) -> Dictionary:
+	return ambush_begin(doorways, g, _bodies(body))
 
 
-## The ranking of `g`'s ambush posts, begun: `{ ranking }` when it is worked out already (the NPC's
-## own `cache` or the map's `_shared`), else the work in hand for `ambush_step`, which goes through
+## The ranking of `g`'s ambush posts, begun: `{ ranking }` when it is worked out already (`cache`),
+## else the work in hand for `ambush_step`, which goes through
 ## the candidate offsets a chunk at a time and ends with `ranking` in it. The same ranking whatever
 ## the chunk, and kept (as `_ambush_ranking` keeps it) when the last chunk is done.
-func ambush_begin(
-	entry: AgentEntry, g: Dictionary, map: RID, bodies: Array = []
-) -> Dictionary:
-	var room_key := String(g["into"])
-	var key := "%s>%s" % [g["id"], room_key]
+func ambush_begin(doorways: Doorways, g: DoorwayGeometry, bodies: Array = []) -> Dictionary:
+	var room_key := g.into()
+	var key := "%s>%s%s" % [g.id(), room_key, "|bare" if bodies.is_empty() else ""]
 	if cache.has(key):
 		return { "ranking": cache[key] }
-	# Only an NPC's ranking (its body known: every body under its world root looked through) is
-	# shared; a geometry with no NPC keeps its own.
-	var npc := is_instance_valid(body)
-	var shared_key := "%s|%s" % [entry.layouts.key(entry), key]
-	if npc and EntryLayouts.per_map(_shared, map).has(shared_key):
-		cache[key] = EntryLayouts.per_map(_shared, map)[shared_key]
-		return { "ranking": cache[key] }
 	var f := {
-		"id": g["id"],
-		"pos": g["pos"],
-		"width": float(g["width"]),
-		"into": -(g["out"] as Vector2),
-		"along": g["along"],
-		"room": g["room"],
-		"doors": entry.room_doorways(room_key),
-		"entry": entry,
+		"id": g.id(),
+		"pos": g.pos(),
+		"width": g.width(),
+		"into": -g.out(),
+		"along": g.along(),
+		"room": g.room(),
+		"doors": doorways.room_doorways(room_key),
+		"doorways": doorways,
 		"bodies": bodies,
 	}
 	return {
-		"key": key, "shared_key": shared_key, "npc": npc, "g": g, "f": f,
+		"key": key, "g": g, "f": f,
 		"observers": _observers_of(g), "offsets": _offsets(AMBUSH_DEPTHS, AMBUSH_LATERALS),
-		"cursor": 0, "posts": [], "layout": entry.layouts.key(entry),
+		"cursor": 0, "posts": [],
 	}
 
 
 ## The next `count` candidate offsets of the ranking in hand (`ambush_begin`), the last of them
-## ending it: `ranking` is `{ posts, landings }` (`_ambush_ranking`) and is kept on a baked map. A
-## ranking whose house or tunables (`EntryLayouts.key`) changed since `ambush_begin` is a mix of two
-## layouts: it is kept nowhere and the work says `stale`, for its owner to begin again.
-func ambush_step(
-	work: Dictionary, map: RID, space: PhysicsDirectSpaceState3D, count: int
-) -> void:
+## ending it: `ranking` is `{ posts, landings }` (`_ambush_ranking`) and is kept on a baked map.
+func ambush_step(work: Dictionary, count: int) -> void:
+	var doorways: Doorways = work["f"]["doorways"]
+	var map := doorways._map()
+	var space := doorways._space()
 	var offsets: Array = work["offsets"]
 	var posts: Array = work["posts"]
 	var end := mini(int(work["cursor"]) + count, offsets.size())
@@ -452,21 +424,16 @@ func ambush_step(
 	work["cursor"] = end
 	if end < offsets.size():
 		return
-	var entry: AgentEntry = work["f"]["entry"]
-	if work["layout"] != entry.layouts.key(entry):
-		work["stale"] = true  # The house or a tunable changed under the chunks: keep nothing.
-		return
 	var ranking := { "posts": posts, "landings": _bang_landings(work["g"]) }
 	if NavBuilder.ready(map):
-		# Only keep what was snapped onto a baked map.
-		cache[work["key"]] = ranking
-		if work["npc"]:
-			EntryLayouts.per_map(_shared, map)[work["shared_key"]] = ranking
+		# Only keep what was snapped onto a baked map; the first kept is everyone's, should two
+		# builds have ranked it a chunk at a time side by side.
+		ranking = cache.get_or_add(work["key"], ranking)
 	work["ranking"] = ranking
 
 
 ## The ambush post at offset `at` (`_offsets`) in frame `f` (`_ambush_ranking`: the doorway, its
-## room and the room's doorways, the entry geometry it is one of, `entry`, and the characters'
+## room and the room's doorways, the house's `doorways`, and the characters'
 ## bodies its line to the doorway passes through), seen from `observers` (`_observers_of`):
 ## `{ spot, side, seen, score, exposed }`, its exposures to an entry's grenade not counted yet
 ## (`_expose`), or {} when it is no post (outside the room's inset, no spot there, no sight line to
@@ -478,30 +445,30 @@ func _ambush_post(
 	map: RID,
 	space: PhysicsDirectSpaceState3D,
 ) -> Dictionary:
-	var entry: AgentEntry = f["entry"]
+	var doorways: Doorways = f["doorways"]
 	var rect: Rect2 = f["room"]
 	var raw := _offset_point(f, at)
 	if not rect.grow(-AMBUSH_INSET).has_point(raw):
 		return {}
-	var c := _defend_candidate(entry, f, raw, map, space)
+	var c := _defend_candidate(doorways, f, raw, map, space)
 	if c.is_empty() or not c["sees_door"].has(f["id"]):
 		return {}
 	var p: Vector2 = c["spot"]
 	if absf((p - (f["pos"] as Vector2)).dot(f["along"])) < float(f["width"]) * 0.5 + DEFEND_BODY:
 		return {}  # On the axis.
-	var seen := _seen_by(entry, space, observers, p, f["bodies"])
+	var seen := _seen_by(doorways, space, observers, p, f["bodies"])
 	var score := (float(seen) * RANK_SEEN + float(c["funnel"]) * RANK_FUNNEL
 			+ (0.0 if c["cover"].has(f["id"]) else RANK_NO_COVER)
 			+ absf(float(at[0]) - AMBUSH_DEPTH))
 	return { "spot": p, "side": at[2], "seen": seen, "score": score, "exposed": false }
 
 
-## Where an entry's grenade of each kind (`BANG_KINDS`) thrown into the room of entry geometry `g`
+## Where an entry's grenade of each kind (`BANG_KINDS`) thrown into the room of doorway geometry `g`
 ## by its doorway may land (`EntryLandings.spots`, within the reach of a thrower that knows the
 ## grenade, `AgentThrow.reach_of`): kind -> `{ landings, radius, reach }`, `radius` its danger
 ## radius and `reach` how near furniture must be to shield a body from it (a stun's flash), from the
 ## grenade's own numbers (`GrenadeConfig.stats_of`).
-func _bang_landings(g: Dictionary) -> Dictionary:
+func _bang_landings(g: DoorwayGeometry) -> Dictionary:
 	var thrower := AgentThrow.new()
 	var out := {}
 	for kind: StringName in BANG_KINDS:
@@ -552,10 +519,11 @@ static func _reaches(
 	return space == null or not Explosion.shields(space, burst, p, cover)
 
 
-## The twin rids of every character under the world root of `body` (a sight line passes through
-## bodies, and who stands where while a post is worked out has no say in where it is), read once a
-## call of `ambush_spot` for its ranking and its picks alike; none without a body in the tree.
-func _bodies() -> Array:
+## The twin rids of every character under the world root of `body`, the NPC asking (a sight line
+## passes through bodies, and who stands where while a post is worked out has no say in where it
+## is), read once a call of `ambush_spot` for its ranking and its picks alike; none without a body
+## in the tree.
+func _bodies(body: Node) -> Array:
 	if not is_instance_valid(body) or not body.is_inside_tree():
 		return []
 	var root: Node = body.world_root()
@@ -568,32 +536,32 @@ func _bodies() -> Array:
 	return rids
 
 
-## Who could see an ambush post of entry geometry `g` from outside: its `lookouts`, then each side's
-## slots and pie steps (side 1 first).
-func _observers_of(g: Dictionary) -> Array:
-	var observers: Array = (g["lookouts"] as Array).duplicate()
+## Who could see an ambush post of doorway geometry `g` from outside: its `lookouts`, then each
+## side's slots and pie steps (side 1 first).
+func _observers_of(g: DoorwayGeometry) -> Array:
+	var observers: Array = g.lookouts().duplicate()
 	for side in [1, -1]:
-		observers.append_array(g["slots"][side])
-		observers.append_array(g["pie"][side])
+		observers.append_array(g.ground().slots()[side])
+		observers.append_array(g.pie()[side])
 	return observers
 
 
 ## How many of `observers` see post `p` (`_sees_from`, `bodies` looked through); for a post none
 ## sees, the most that see any of the 8 points `AMBUSH_SLACK` round it.
 func _seen_by(
-	entry: AgentEntry,
+	doorways: Doorways,
 	space: PhysicsDirectSpaceState3D,
 	observers: Array,
 	p: Vector2,
 	bodies: Array,
 ) -> int:
-	var seen := observers.filter(func(o): return _sees_from(entry, space, o, p, bodies)).size()
+	var seen := observers.filter(func(o): return _sees_from(doorways, space, o, p, bodies)).size()
 	if seen == 0:
 		for k in 8:
 			var q := p + Vector2.from_angle(TAU * k / 8.0) * AMBUSH_SLACK
 			seen = maxi(
 				seen,
-				observers.filter(func(o): return _sees_from(entry, space, o, q, bodies)).size(),
+				observers.filter(func(o): return _sees_from(doorways, space, o, q, bodies)).size(),
 			)
 	return seen
 
@@ -602,10 +570,10 @@ func _seen_by(
 ## `bodies` looked through), at any distance and whichever way it faces: what a stack outside could
 ## see of a post once it looks.
 func _sees_from(
-	entry: AgentEntry,
+	doorways: Doorways,
 	space: PhysicsDirectSpaceState3D,
 	from: Vector2,
 	to: Vector2,
 	bodies: Array,
 ) -> bool:
-	return space == null or entry.vision.sight_hit(space, from, to, bodies).is_empty()
+	return space == null or doorways.vision.sight_hit(space, from, to, bodies).is_empty()

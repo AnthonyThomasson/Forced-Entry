@@ -84,12 +84,13 @@ The API is interface 23; these are the reasons behind it.
   knows no bake order: the ring, overlay, re-baker, the wait and its time-out are the node's. With `wait_nav` no NPC is placed
   while a map still shows another navmesh; a world freed during the wait returns null. Main's match and every test world keep it on.
 - **One house in a district.** A match generates a district (interface 1) unless the spec names a `house`: the NPCs get only the centre
-  tower's `rooms` / `openings` (the handle's), so a neighbour tower counts as outside; only the nav bake and the lighting take every tower.
+  tower's `rooms` / `doorways` (the handle's), so a neighbour tower counts as outside; only the nav bake and the lighting take every tower.
 - **Lights are the 3D view's.** `MatchBuilder.stage` builds no lights; Main's 3D view builds `WorldLighting3D` (interface 20,
   `docs/lighting.md`) after the carrier, from the world's `get_lights()` and rooms.
-- **The site before the tree.** `MatchBuilder.enter` places each NPC, hands its controller the site (`enter_site`, a `SiteInfo`) and
-  adds it (the spawner calls it), so the first tick knows the house; `npc.tscn` authors the controller in group `npc_controllers`
-  (interface 7) so that holds. The root writes no AI property: which side heads for the front entrance is the AI's (`SquadSides`).
+- **The site before the tree.** `MatchBuilder.enter` places each NPC, hands its controller the site (`enter_site`, a `SiteInfo`:
+  the house's `doorways` and front entrance) and adds it (the spawner calls it), so the first tick knows the house; `npc.tscn`
+  authors the controller in group `npc_controllers` (interface 7) so that holds. The root writes no AI property: which side
+  heads for the front entrance is the AI's (`SquadSides`).
 - **Placement RNG.** One RNG seeded with `seed` places defenders, then the invader team. Guns draw from `seed ^ LOADOUT_SEED_SALT`
   and styles from `seed ^ STYLE_SEED_SALT`, so a pinned seed pins loadouts and styles without shifting placement or each other.
 - **The human's start**: the spec's `human.at`; else a defender gets a clear spot in a random room, an invader starts where it

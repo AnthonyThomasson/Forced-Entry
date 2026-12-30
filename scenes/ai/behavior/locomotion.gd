@@ -40,19 +40,13 @@ const Aim := preload("res://scenes/ai/behavior/locomotion/loco_aim.gd")
 const Way := Walk.Way
 ## The walk's agent in plan terms: the walk's seam to the nav's 3D (`NavigationAgent3D`).
 const Agent := Walk.Agent
-## The walk's last-leg rule (`PASS_CLEARANCE`), held once with the doorway geometry that predicts
-## it (`AgentEntry.slot_reach`).
-const AgentEntry := preload("res://scenes/ai/perception/agent_entry.gd")
+## The walk's last-leg and pass rules, held once with the slot-reach check that predicts them.
+const WalkModel := preload("res://scenes/ai/perception/walk_model.gd")
 ## A known character whose smoothed track is slower than this (px/s) is AT REST: it stands where it
 ## is, and a walk goes round it or stops short of it; any faster one is a walker, given way to
 ## (`give_way`). A walking pace is 150; a body standing still but jostled by another reads 20 to
 ## 30.
 const REST_SPEED := 40.0
-## A walk that passes a body's centre closer than this (px) walks into it. Two bodies touch at 28
-## px; the steering map's hole round a body at rest keeps a route about 33 to 35 px off it (body
-## radius + `NavBuilder.OBSTACLE_MARGIN` + agent radius). Held on `AgentEntry` (`PASS_CLEARANCE`),
-## whose slot prediction walks by the same number (`slot_reach`).
-const PASS_CLEARANCE := AgentEntry.PASS_CLEARANCE
 ## How far along the walk (px) the bodies at rest on it are looked for.
 const LOOKAHEAD := 400.0
 ## A walk held short of a body stands this far (px, centre to centre) from it.
@@ -264,7 +258,7 @@ func _begin(destination: Vector2, within := 0.0) -> void:
 		walk.walk_dest = dest
 		if (walk.goal != walk.walk_dest
 				and crowd.taker(
-					crowd.at_rest(walk.walk_dest, PASS_CLEARANCE),
+					crowd.at_rest(walk.walk_dest, WalkModel.PASS_CLEARANCE),
 					walk.walk_dest,
 				) == Vector2.INF):
 			# Done at the free spot beside it, and nobody stands on the destination now: on to it
@@ -283,7 +277,7 @@ func _begin(destination: Vector2, within := 0.0) -> void:
 ## A walk round the doorway views whose avoid map ends short of the goal walks the last stretch on
 ## the plain map: a goal by a view's edge (a stack slot beside the doorway) is off that map, which
 ## keeps the body its radius out of the view, and `walk_route` takes a route that ends within
-## `AgentDoorViews.AVOID_REACH` of it. Without it the walk would be over where the avoid route ends.
+## `WalkModel.AVOID_REACH` of it. Without it the walk would be over where the avoid route ends.
 ## So does a walk round bodies at rest whose steering map ends short of a goal no body stands on (a
 ## stack slot between two that are taken lies inside their carved margins): the rest is walked plain
 ## (`crowd.last_leg`), held short of a body on it; held, it looks again every `RECHECK` for a way
@@ -298,7 +292,7 @@ func last_stretch() -> void:
 		return
 	if walk.way == Way.DOORS:
 		doors.map = RID()  # Decided: no way round for the rest of this walk.
-	elif crowd.taker(crowd.at_rest(walk.goal, PASS_CLEARANCE), walk.goal) == Vector2.INF:
+	elif crowd.taker(crowd.at_rest(walk.goal, WalkModel.PASS_CLEARANCE), walk.goal) == Vector2.INF:
 		crowd.last_leg = true
 	else:
 		return  # A body stands on the goal: the hold and the free spot beside it are `check`'s.
@@ -307,9 +301,8 @@ func last_stretch() -> void:
 
 
 ## Whether the plain way from where the NPC stands to `p` passes the body the walk is held short of
-## (closer than `PASS_CLEARANCE` and than it stands to it now, `crowd.first_on`): the hold seals `p`
-## too.
-## False while the walk is not held.
+## (closer than `WalkModel.PASS_CLEARANCE` and than it stands to it now, `crowd.first_on`): the hold
+## seals `p` too. False while the walk is not held.
 func seals(p: Vector2) -> bool:
 	if walk.way != Way.HELD or crowd.blocker == Vector2.INF or walk.character == null:
 		return false
@@ -342,7 +335,7 @@ func check() -> bool:
 	crowd.checked_frame = frame
 	var delta := crowd.step
 	var from: Vector2 = walk.character.global_position
-	var resting := crowd.at_rest(from, LOOKAHEAD + PASS_CLEARANCE)
+	var resting := crowd.at_rest(from, LOOKAHEAD + WalkModel.PASS_CLEARANCE)
 	var was_map := walk.agent.get_navigation_map()
 	var was_goal := walk.goal
 	doors.update(delta)

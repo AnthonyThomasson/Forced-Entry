@@ -12,6 +12,7 @@ extends RefCounted
 const Entry := preload("res://scenes/ai/behavior/entry.gd")
 const Locomotion := preload("res://scenes/ai/behavior/locomotion.gd")
 const StackClaim := preload("res://scenes/ai/perception/stack/stack_claim.gd")
+const WalkModel := preload("res://scenes/ai/perception/walk_model.gd")
 const EntryState := preload("res://scenes/ai/behavior/entry/entry_state.gd")
 const EntryWorld := preload("res://scenes/ai/behavior/entry/entry_world.gd")
 ## How far (px) out from the wall an entrant crosses in front of a door it must get past.
@@ -128,12 +129,12 @@ func _lead() -> float:
 ## on it. Its plain way passes the body the walk is held by (`Locomotion.seals`) and no way at all
 ## reaches it with that body and each other body standing still in the way at body width
 ## (`_standing_bodies`, `AgentPerception.entry.slot_reach`). A body standing on the slot (within
-## `Locomotion.PASS_CLEARANCE` of it, Locomotion's own read of a body on the goal) is no seal: the
+## `WalkModel.PASS_CLEARANCE` of it, Locomotion's own read of a body on the goal) is no seal: the
 ## walk goes on, and Locomotion ends it at a free spot beside the slot. A way round there is, though
 ## the steering map does not show it yet (a teammate on its way still crossing it), is no seal. Nor
 ## is one not known yet (its map still being baked): the hold's next re-plan asks again.
 func slot_sealed(entry: Entry, spot: Vector2, warming := false) -> bool:
-	if world.loco.crowd.held_at().distance_to(spot) < Locomotion.PASS_CLEARANCE:
+	if world.loco.crowd.held_at().distance_to(spot) < WalkModel.PASS_CLEARANCE:
 		return false
 	if not world.loco.seals(spot):
 		return false
@@ -243,9 +244,9 @@ func enter_approach(entry: Entry, stack: RefCounted) -> void:
 ## the slot, then in to the wall there. The lead is shortened until its points can be walked to
 ## (`_fit_lead`).
 func _lay_wall_approach(lead: float) -> void:
-	var door: Vector2 = state.geo["pos"]
-	var out: Vector2 = state.geo["out"]
-	var along: Vector2 = state.geo["along"]
+	var door: Vector2 = state.geo.pos()
+	var out: Vector2 = state.geo.out()
+	var along: Vector2 = state.geo.along()
 	var target := state.member.point
 	var target_out := (target - door).dot(out)
 	var target_lat := absf((target - door).dot(along))
@@ -271,9 +272,9 @@ func _cross_in_front(depth: float, lat: float, target_out: float) -> float:
 	_round_pending = round_way < 0
 	if round_way == 0:
 		depth = maxf(depth, _cross_depth())
-		var door: Vector2 = state.geo["pos"]
-		var out: Vector2 = state.geo["out"]
-		var along: Vector2 = state.geo["along"]
+		var door: Vector2 = state.geo.pos()
+		var out: Vector2 = state.geo.out()
+		var along: Vector2 = state.geo.along()
 		waypoints.append(door + out * depth + along * lat)
 	elif crossing:
 		depth = target_out
@@ -298,10 +299,10 @@ func _fit_lead(lead: float, depth: float, deep: bool) -> float:
 ## Whether the points `lead` px past the slot can be walked to (`_fit_lead`): the one at the wall,
 ## then, on a `deep` walk, the one sideways at `depth` (no less than the slot's own).
 func _lead_fits(lead: float, depth: float, deep: bool) -> bool:
-	var door: Vector2 = state.geo["pos"]
+	var door: Vector2 = state.geo.pos()
 	var target := state.member.point
-	var target_out := (target - door).dot(state.geo["out"])
-	var lat := absf((target - door).dot(state.geo["along"])) + lead
+	var target_out := (target - door).dot(state.geo.out())
+	var lat := absf((target - door).dot(state.geo.along())) + lead
 	if not _lead_ok(_wall_point(target_out, lat)):
 		return false
 	return not deep or _lead_ok(_wall_point(maxf(depth, target_out), lat))
@@ -309,9 +310,9 @@ func _lead_fits(lead: float, depth: float, deep: bool) -> bool:
 
 ## The point `out_px` out from the doorway's wall and `lat_px` along it on this NPC's side.
 func _wall_point(out_px: float, lat_px: float) -> Vector2:
-	var door: Vector2 = state.geo["pos"]
-	var out: Vector2 = state.geo["out"]
-	var along: Vector2 = state.geo["along"]
+	var door: Vector2 = state.geo.pos()
+	var out: Vector2 = state.geo.out()
+	var along: Vector2 = state.geo.along()
 	return door + out * out_px + along * state.member.side * lat_px
 
 
@@ -353,7 +354,7 @@ func _waypoint(p: Vector2) -> Vector2:
 ## Point `p` kept inside the room the stack stands in, `CROSS_INSET` off its walls (an approach
 ## waypoint past the room's end would be reached by some other way round); outside the house, `p`.
 func _in_stack_room(p: Vector2) -> Vector2:
-	var room: Rect2 = (state.geo.get("from_room", Rect2()) as Rect2).grow(-CROSS_INSET)
+	var room := state.geo.ground().from_room().grow(-CROSS_INSET)
 	if room.size.x <= 0.0 or room.size.y <= 0.0:
 		return p
 	return p.clamp(room.position, room.end)
@@ -363,7 +364,7 @@ func _in_stack_room(p: Vector2) -> Vector2:
 ## `CROSS_DEPTH`, but no deeper than the room the stack stands in allows, a body (`CROSS_INSET`) off
 ## its far wall; outside the house, `CROSS_DEPTH`.
 func _cross_depth() -> float:
-	return minf(CROSS_DEPTH, float(state.geo.get("from_depth", INF)) - CROSS_INSET)
+	return minf(CROSS_DEPTH, state.geo.ground().from_depth() - CROSS_INSET)
 
 
 ## Whether the walk from here to `target` has a way round this doorway's view (E18): 1 when the way

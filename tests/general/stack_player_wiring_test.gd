@@ -23,8 +23,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var me := t.actor(&"me")
 	var site := SiteInfo.new()
-	site.rooms = t.rooms
-	site.openings = t.world.get("openings")
+	site.doorways = t.world.match_handle.doorways
 	var human := SquadHuman.new()
 	human.character = me
 	var stack: Node = Squads.build(t.world, [me], site, human).player_stack
