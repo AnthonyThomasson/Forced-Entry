@@ -2,7 +2,8 @@ extends GameTest
 ## V6 / V10 (#360): a vehicle is a free 3D body that leads its 2D footprint and leans on its
 ## suspension, but never flips: struck far harder than a round can at its roof, at its sill and at
 ## its nose, blow after blow, and driven flat out into a wall, it rocks, its lean never passing the
-## cap of 3.5 degrees, left on the floor, and stands level again.
+## cap of 3.5 degrees, left on the floor, and stands level again. Rocked as hard toward each side,
+## end and corner, a car's and a van's hull never comes within the solver's reach of the floor.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const Street := preload("res://tests/_vehicle/vehicle_street_probe.gd")
@@ -15,6 +16,20 @@ const ROCKED := deg_to_rad(1.0)
 const LEVEL := deg_to_rad(0.2)
 ## The arena floor's top (px).
 const FLOOR := 0.1
+## How near a floor the solver already meets it (px): `speculative_contact_distance`.
+const REACH := 1.5
+## The car struck again and again is asked to stay clear of the floor up to here (px down the arena,
+## short of its south wall): it reaches that wall at four times any top speed, and the wall's push
+## drives it into the floor however it leans.
+const SHORT_OF_WALL := 2700.0
+## Where the fans stand, clear of the arena, on a floor of their own.
+const FAN_AT := Vector2(800, 4000)
+## The blows that rock a car and a van each way: kind, its impulse's size, how high it lands, and
+## the point of the body it rocks toward (its ends, its sides and its wheels' four corners).
+const FANS := [
+	[&"car", 120_000.0, 55.0, Vector2(70.0, 50.0)],
+	[&"van", 210_000.0, 70.0, Vector2(85.0, 57.0)],
+]
 ## Each blow: the vehicle it strikes, its impulse, where on the body (px from the origin, in the
 ## car's frame), how high and how many frames in a row.
 const BLOWS := [
@@ -41,6 +56,23 @@ func configure(s: TestSetup) -> void:
 	for i in BLOWS.size():
 		s.vehicle(BLOWS[i][0], &"car", Vector2(1000, 300 + 500 * i))
 	s.vehicle(&"crasher", &"car", Vector2(4000, 2400))
+	for i in FANS.size() * _ways(Vector2.ONE).size():
+		var at := FAN_AT + Vector2(1300 * (i % 4), 1100 * int(i / 4.0))
+		s.vehicle(_fan(i), FANS[int(i / 8.0)][0], at)
+
+
+## The eight ways toward the sides, ends and corners of a body whose corner is at `corner`.
+func _ways(corner: Vector2) -> Array:
+	var ways: Array = []
+	for x: float in [-1.0, 0.0, 1.0]:
+		for y: float in [-1.0, 0.0, 1.0]:
+			if x != 0.0 or y != 0.0:
+				ways.append(Vector2(x * corner.x, y * corner.y).normalized())
+	return ways
+
+
+func _fan(i: int) -> StringName:
+	return StringName("f%d" % i)
 
 
 func run(t: TestContext) -> void:
@@ -55,6 +87,9 @@ func run(t: TestContext) -> void:
 	var ids: Array = BLOWS.map(func(blow): return blow[0]) + [&"crasher"]
 	for id in ids:
 		runs.append({ "worst": 0.0, "lifted": 0.0, "slid": (t.vehicle(id) as Node2D).position })
+	var touched := {}
+	for id in ids:
+		touched[id] = false
 	crasher.set("linear_velocity", Vector2(1280.0, 0.0))
 	for frame in 150:
 		for i in BLOWS.size():
@@ -65,9 +100,41 @@ func run(t: TestContext) -> void:
 			var v := t.vehicle(ids[i])
 			runs[i]["worst"] = maxf(runs[i]["worst"], Street.tilt(v))
 			runs[i]["lifted"] = maxf(runs[i]["lifted"], Street.height(v))
+			if ids[i] != &"again" or (v as Node2D).position.y < SHORT_OF_WALL:
+				touched[ids[i]] = touched[ids[i]] or not Street.clear_of_floors(t, v, REACH)
 	await t.seconds(2.0)
 	for i in ids.size():
 		_judge(t, ids[i], runs[i])
+		t.check(not touched[ids[i]], "the %s car's hull never nears the floor" % ids[i])
+	await _rock_every_way(t)
+
+
+## Every car and van of the fans is shoved high toward one side, end or corner at once: it rocks,
+## and its hull never comes within the solver's reach of the floor.
+func _rock_every_way(t: TestContext) -> void:
+	Street.lay(t, Rect2(FAN_AT - Vector2(1000, 1000), Vector2(6000, 5500)), "sidewalk", "FanFloor")
+	await t.frames(3)
+	var ways: Array = []
+	var near: Array[bool] = []
+	var worst: Array[float] = []
+	for fan: Array in FANS:
+		for way: Vector2 in _ways(fan[3]):
+			var i := ways.size()
+			Knockback.push(t.vehicle(_fan(i)), way * fan[1], Vector2.ZERO, fan[2])
+			ways.append(way)
+			near.append(false)
+			worst.append(0.0)
+	for _frame in 90:
+		await t.frames(1)
+		for i in ways.size():
+			var v := t.vehicle(_fan(i))
+			near[i] = near[i] or not Street.clear_of_floors(t, v, REACH)
+			worst[i] = maxf(worst[i], Street.tilt(v))
+	for i in ways.size():
+		var what := "the %s rocked toward %s" % [FANS[int(i / 8.0)][0], ways[i].snappedf(0.01)]
+		t.check(worst[i] >= ROCKED, "%s rocks (%.2f deg)" % [what, rad_to_deg(worst[i])])
+		t.check(not near[i], "%s keeps its hull clear of the floor (%.2f deg)"
+			% [what, rad_to_deg(worst[i])])
 
 
 func _strike(t: TestContext, blow: Array) -> void:
@@ -87,7 +154,7 @@ func _judge(t: TestContext, id: StringName, run_of: Dictionary) -> void:
 			run_of["worst"] >= ROCKED,
 			"the %s car rocks (%.2f deg)" % [id, rad_to_deg(run_of["worst"])],
 		)
-	t.check(run_of["lifted"] < 9.0, "the %s car is not thrown up (%.2f px)"
+	t.check(run_of["lifted"] < 2.0, "the %s car is not thrown up (%.2f px)"
 		% [id, run_of["lifted"]])
 	t.expect_near(Street.height(v), FLOOR, 0.25, "the %s car stands on the floor again" % id)
 	t.check(

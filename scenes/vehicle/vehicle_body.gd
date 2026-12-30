@@ -60,7 +60,7 @@ func _init(of: Node2D = null) -> void:
 	grip.friction = 0.0
 	grip.bounce = row["bounce"]
 	physics_material_override = grip
-	suspension = VehicleSuspension.new(row)
+	suspension = VehicleSuspension.new(row, float(heights["sill"]))
 	# gravity is applied by the suspension's step, against the springs (`VehicleSuspension`)
 	custom_integrator = true
 
@@ -123,7 +123,7 @@ func push(impulse: Vector2, at: Vector2 = Vector2.ZERO, height: float = -1.0) ->
 	apply_impulse(Vector3(lift.x, 0.0, lift.y), offset)
 	var state := PhysicsServer3D.body_get_direct_state(get_rid())
 	if state != null:
-		VehicleSuspension.hold_upright(state, 1.0 / Engine.physics_ticks_per_second)
+		suspension.hold_upright(state, 1.0 / Engine.physics_ticks_per_second)
 
 
 ## The vehicle's velocity in plan space (px/s), as the physics server has it now, shoves given this

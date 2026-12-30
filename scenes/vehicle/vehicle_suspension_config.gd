@@ -21,9 +21,14 @@ static var damping: float = 0.5
 static var droop: float = 5.0
 ## How far above a wheel's point the ground is felt for: above any kerb or climb a wheel meets.
 static var feel_above: float = 12.0
+## How far below a wheel's point a floor slab is felt for before the twin space's ground plane is
+## asked instead: further than any floor lies under a wheel near enough to the plane to touch it, so
+## the plane, which lies over the road, never stands in for a floor that is there.
+static var feel_below: float = 20.0
 ## The furthest the body may lean from upright, whichever way: more than a straddled kerb and the
-## driving lean ask, short of what would bring the hull's edges down to the floor. A blow at any
-## height rocks it and no further.
+## driving lean ask. Toward a way where the hull's underside would near level ground sooner the cap
+## is lower (`VehicleSuspension.cap_toward`: by kind, pitch, roll and corner each their own). A blow
+## at any height rocks it and no further.
 static var tilt_cap: float = deg_to_rad(3.5)
 ## A correction smaller than this in a step (px/s, the turn measured at the hull's end) is not
 ## written: a write wakes the body, and a vehicle settled on its springs must be let sleep.

@@ -10,7 +10,8 @@ extends RefCounted
 ## weight and what holds it cancel to the last bit): only what the springs hold beyond or short of
 ## it is written to the velocities, so a vehicle settled on its springs is written nothing, lies
 ## exactly still and sleeps; a wheel with no ground within reach carries nothing and the body falls.
-## The body rolls and pitches with what its four wheels push, never past `tilt_cap`.
+## The body rolls and pitches with what its four wheels push, never past `tilt_cap`, and less toward
+## where its hull would near level ground sooner (`cap_toward`).
 ##
 ## **Ground** is what stands in the twin space and is no solid body of the sim (`TwinSpace.BODIES`):
 ## a floor's slab. A wall, a piece, a door or a vehicle under a wheel is passed over, and a
@@ -31,9 +32,16 @@ var _shares := PackedFloat64Array()
 var _felt := PackedFloat64Array([NAN, NAN, NAN, NAN])
 var _was := Vector3.INF
 var _ray := PhysicsRayQueryParameters3D.new()
+## The hull's lowest points, in the body's frame, and how near a floor the physics engine already
+## meets them (px).
+var _under: PackedVector3Array
+var _reach: float = ProjectSettings.get_setting(
+		"physics/jolt_physics_3d/simulation/speculative_contact_distance") / RenderConfig.unit
 
 
-func _init(row: Dictionary) -> void:
+## The suspension of a vehicle of kind row `row` whose drawn sill is `sill` px up.
+func _init(row: Dictionary, sill: float) -> void:
+	_under = VehicleTwins.underside(row, sill)
 	wheels = VehicleConfig.wheels_of(row)
 	var front: float = row["axle_front"]
 	var rear: float = row["axle_rear"]
@@ -76,20 +84,39 @@ func level_under(space: PhysicsDirectSpaceState3D, xf: Transform3D) -> float:
 	return level
 
 
-## Keep the body's lean within `tilt_cap`: its roll and pitch rates are cut to what a step of `dt` s
+## The furthest (rad) the body may lean toward `way` (a unit plan direction in its own frame, x its
+## nose): `tilt_cap`, or less where a point of the hull's underside would by then be as near level
+## ground as the physics engine already meets it (`speculative_contact_distance`).
+func cap_toward(way: Vector2) -> float:
+	var cap := VehicleSuspensionConfig.tilt_cap
+	for point in _under:
+		var out := point.x * way.x + point.z * way.y
+		if out > 0.0:
+			cap = minf(cap, asin(clampf((point.y / RenderConfig.unit - _reach)
+					/ (out / RenderConfig.unit), 0.0, 1.0)))
+	return cap
+
+
+## The cap on a lean that turns a body standing as `basis` about the flat unit `axis`.
+func _cap_about(basis: Basis, axis: Vector3) -> float:
+	# the way its top tips, in its own frame
+	var tipped := basis.inverse() * axis.cross(Vector3.UP)
+	return cap_toward(Vector2(tipped.x, tipped.z).normalized())
+
+
+## Keep the body's lean within its cap: its roll and pitch rates are cut to what a step of `dt` s
 ## would take it to the cap by, and a lean already past it is turned back to it about the centre of
 ## mass.
-static func hold_upright(state: PhysicsDirectBodyState3D, dt: float) -> void:
-	var cap := VehicleSuspensionConfig.tilt_cap
+func hold_upright(state: PhysicsDirectBodyState3D, dt: float) -> void:
 	var xf := state.transform
 	var up := xf.basis.y.normalized()
 	var lean := up.angle_to(Vector3.UP)
 	var spin := state.angular_velocity
-	var flat := Vector3(spin.x, 0.0, spin.z)
-	var axis := Vector3.UP.cross(up) if lean > 1e-4 else flat
+	var axis := Vector3.UP.cross(up) if lean > 1e-4 else Vector3(spin.x, 0.0, spin.z)
 	if axis.length_squared() < 1e-12:
 		return
 	axis = axis.normalized()
+	var cap := _cap_about(xf.basis, axis)
 	var outward := spin.dot(axis)
 	if lean + outward * dt > cap:
 		state.angular_velocity = spin - axis * (outward - maxf(0.0, cap - lean) / dt)
@@ -153,11 +180,11 @@ func _give(state: PhysicsDirectBodyState3D, held: float, torque: Vector3, dt: fl
 		state.angular_velocity = spin
 
 
-## The ground's height (px) under plan point `at`, felt from above a wheel standing at `height` px
-## down to where it droops, `-INF` with none within reach.
+## The ground's height (px) under plan point `at` of a wheel standing at `height` px: the floor
+## slab felt from above it down to `feel_below`, else the ground plane, `-INF` with neither.
 func _ground_at(space: PhysicsDirectSpaceState3D, at: Vector2, height: float) -> float:
 	_ray.from = PlanSpace.lift(at, height + VehicleSuspensionConfig.feel_above)
-	_ray.to = PlanSpace.lift(at, height - VehicleSuspensionConfig.droop - 1.0)
+	_ray.to = PlanSpace.lift(at, height - VehicleSuspensionConfig.feel_below)
 	_ray.collision_mask = PhysicsLayers.TWIN_WORLD
 	_ray.exclude = []
 	var hit := space.intersect_ray(_ray)

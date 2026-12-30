@@ -138,7 +138,7 @@ func _init() -> void:
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	process_physics_priority = PRIORITY
 	# the plane a free piece of furniture rests on where no floor slab is (a shove past a room's
-	# edge must not drop it out of the world); no ray or sweep asks for its layer
+	# edge must not drop it out of the world); of the rays only a vehicle's wheels ask for its layer
 	var ground := StaticBody3D.new()
 	ground.name = "TwinGround"
 	ground.collision_layer = PhysicsLayers.TWIN_GROUND
