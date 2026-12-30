@@ -115,7 +115,8 @@ class OffTheMacTests(TempHomeCase):
         self.assertFalse(self.home.exists())
 
     def test_bad_arguments_exit_2(self):
-        for args in (("--nope",), ("--broken=nonsense",), ("--late",), ("--broken=implausible", "--late")):
+        load_only = tuple(("--broken=" + mode, "--late") for mode in ("implausible", "doubled", "noisy", "dip"))
+        for args in (("--nope",), ("--broken=nonsense",), ("--late",), *load_only):
             with self.subTest(args=args):
                 run = build(self.home, *args)
                 self.assertEqual(run.returncode, 2, run.stdout + run.stderr)
@@ -146,15 +147,17 @@ class BuildTests(TempHomeCase):
         self.assertEqual(library.stat().st_mtime_ns, stamp)
         self.assertEqual(self.assert_built(build(self.home, "--check")), path)
 
-    def test_a_source_change_rebuilds_beside_the_old_build(self):
+    def test_a_source_or_header_change_rebuilds_beside_the_old_build(self):
         script = self.tree_copy() / "build.sh"
-        first = self.assert_built(build(self.home, script=script))
-        source = next(script.parent.glob("*.c"))
-        source.write_text(source.read_text() + "\n/* changed */\n")
-        self.assertEqual(build(self.home, "--check", script=script).returncode, 1)
-        second = self.assert_built(build(self.home, script=script))
-        self.assertNotEqual(first.parent, second.parent)
-        self.assertTrue(first.is_file(), "the other version's build stays")
+        built = [self.assert_built(build(self.home, script=script))]
+        for kind in ("*.c", "*.h"):
+            with self.subTest(changed=kind):
+                source = next(script.parent.glob(kind))
+                source.write_text(source.read_text() + "\n/* changed */\n")
+                self.assertEqual(build(self.home, "--check", script=script).returncode, 1)
+                built.append(self.assert_built(build(self.home, script=script)))
+                self.assertEqual(len({path.parent for path in built}), len(built), "a folder of its own")
+                self.assertTrue(all(path.is_file() for path in built), "the other versions' builds stay")
 
     def test_no_compiler_fails_with_the_reason(self):
         no_tools = fake_program(self.tmp / "bin", "xcode-select", "exit 2")
@@ -248,9 +251,16 @@ class LoadedTests(unittest.TestCase):
         self.assertEqual(seen["main"], [-1, -1], "a broken counter gives no number")
         self.assertEqual(seen["worker"], [-1, -1])
 
+    def test_a_busy_machines_first_plays_over_the_bound_do_not_break_a_sound_counter(self):
+        # noisy: each of the first 40 plays of the load-time check reads 500000 over, then the counter reads true.
+        seen = self.load("--broken=noisy")
+        self.assertEqual((seen["error_at_load"], seen["error"]), ("", ""))
+        self.assertGreater(seen["main"][0], 0)
+
     def test_a_counter_broken_from_the_start_says_so_at_load(self):
+        # implausible halves every reading and doubled doubles it; dip reads one play under, then true.
         for mode, says in (("error", "failed"), ("zero", "zero"), ("stuck", "stood still"),
-                           ("implausible", "implausible")):
+                           ("implausible", "implausible"), ("doubled", "implausible"), ("dip", "implausible")):
             with self.subTest(mode=mode):
                 seen = self.load(f"--broken={mode}")
                 self.assert_broken(seen, says, "error_at_load")
@@ -261,6 +271,12 @@ class LoadedTests(unittest.TestCase):
                 seen = self.load(f"--broken={mode}", "--late")
                 self.assertEqual(seen["error_at_load"], "", "the load-time check passed")
                 self.assert_broken(seen, says, "error")
+
+    def test_one_bad_read_breaks_the_counter_for_good(self):
+        # once: the first read after load reads zero, every later one would read true.
+        seen = self.load("--broken=once")
+        self.assertEqual(seen["error_at_load"], "")
+        self.assert_broken(seen, "read zero", "error")
 
 
 if __name__ == "__main__":

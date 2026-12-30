@@ -12,6 +12,10 @@ from tools.lint_rules import runner
 from tools.lint_rules.tests.support import RULES, ROOT, TempTree, run_runner, write
 
 TEXTS = ("tools/frame_counter", "fe_frame_counter", "FeFrameCounter", "FE_FRAME_COUNTER")
+# The library's name has a `lib` ahead, the entry symbol and a longer variable a tail: each is still the counter.
+SPELLINGS = (*TEXTS, "libfe_frame_counter", "fe_frame_counter_init", "FE_FRAME_COUNTER_PATH", "_FeFrameCounter")
+# Other words that hold those letters.
+OTHER_WORDS = ("strafe_frame_counter", "SAFE_FRAME_COUNTER", "devtools/frame_counter", "StrafeFrameCounter")
 PLACES = {"scenes": "scenes/general/brain.gd", "tests": "tests/perf/x_test.gd", "addons": "addons/kit/plugin.gd"}
 NAMES = ("fe_frame_counter.gdextension", "libfe_frame_counter.dylib", "frame_counter.gdextension",
          "tools/frame_counter/x.gd")
@@ -39,14 +43,24 @@ def planted(text: str) -> str:
 class BreachTests(unittest.TestCase):
     def test_each_reserved_text_in_each_place_is_found_with_its_line(self):
         rule = the_rule()
-        for text in TEXTS:
+        for text in SPELLINGS:
             for rel in [*PLACES.values(), "project.godot", "tests/_perf/other.gd", "tests/_harness/x_probe.gd"]:
                 with self.subTest(text=text, rel=rel), TempTree() as root:
                     clean_tree(root)
                     write(root, rel, planted(text))
                     found = [tuple(f) for f in rule.check(root, None)]
                     self.assertEqual([(p, l) for p, l, _m in found], [(rel, 3)], found)
-                    self.assertIn(text, found[0][2])
+                    self.assertTrue(any(t in found[0][2] for t in TEXTS if t in text), found)
+
+    def test_the_game_may_not_name_the_reader_either(self):
+        rule = the_rule()
+        line = f'const Counter := preload("res://{READER}")'
+        for rel in ("scenes/general/brain.gd", "addons/kit/plugin.gd", "project.godot"):
+            with self.subTest(rel=rel), TempTree() as root:
+                clean_tree(root)
+                write(root, rel, planted(line))
+                found = [(f.path, f.line) for f in rule.check(root, None)]
+                self.assertEqual(found, [(rel, 3)])
 
     def test_a_file_of_the_shims_in_each_place_is_found(self):
         rule = the_rule()
@@ -86,6 +100,14 @@ class PassTests(unittest.TestCase):
             write(root, "tests/perf/x_test.gd",
                   "extends GameTest\nconst Counter := preload(\"res://tests/_perf/instruction_counter.gd\")\n"
                   "var frame_counter := 0  # counts frames\n")
+            self.assertEqual(the_rule().check(root, None), [])
+
+    def test_other_words_holding_the_letters_are_free(self):
+        with TempTree() as root:
+            clean_tree(root)
+            write(root, "scenes/ai/strafe_frame_counter.gd", "".join(planted(t) for t in OTHER_WORDS))
+            write(root, "scenes/ai/b.gd", planted("cpu_instruction_counter.gd"))
+            write(root, "addons/kit/safe_frame_counter/x.gd", "extends Node\n")
             self.assertEqual(the_rule().check(root, None), [])
 
     def test_the_real_tree_passes(self):

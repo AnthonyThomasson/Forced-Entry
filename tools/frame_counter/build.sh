@@ -3,10 +3,11 @@
 # .gdextension, which GDExtensionManager.load_extension takes. The one build the bootstrap's `counter` step and a test
 # run use. No binary is in the repo, and nothing here is seen by the editor or the import (.gdignore).
 #
-#   tools/frame_counter/build.sh [--check] [--broken=error|zero|stuck|implausible [--late]]
+#   tools/frame_counter/build.sh [--check] [--broken=MODE [--late]]
 #     --check    compile nothing: exit 0 with the path when the build is current, else exit 1
-#     --broken   a deliberately broken counter, for the tests (the modes: fe_frame_counter.c); --late breaks it only after
-#                its load-time check has passed (not with implausible, which only that check can tell)
+#     --broken   a counter with a stand-in fault, for the tests; MODE is error, zero, stuck, implausible, once, doubled,
+#                noisy or dip (what each does: fe_frame_counter.c). --late breaks it only after its load-time check has
+#                passed: error, zero and stuck; once is always late
 #
 # A build goes to <fe home>/frame_counter/<key>/ (broken ones under frame_counter/broken/<mode>/<key>/), the key a hash
 # of the source, the header, the flags and the extension file: a build whose key is there is current and nothing is
@@ -21,7 +22,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/../setup/lib.sh"
 
 die() { echo "frame_counter: $2" >&2; exit "$1"; }
-usage() { die 2 "$1 (tools/frame_counter/build.sh [--check] [--broken=error|zero|stuck|implausible [--late]])"; }
+usage() { die 2 "$1 (tools/frame_counter/build.sh [--check] [--broken=MODE [--late]])"; }
 
 CHECK=0
 MODE=""
@@ -42,11 +43,17 @@ case "$MODE" in
   zero) FLAGS+=(-DFE_BREAK=2) ;;
   stuck) FLAGS+=(-DFE_BREAK=3) ;;
   implausible) FLAGS+=(-DFE_BREAK=4) ;;
+  once) FLAGS+=(-DFE_BREAK=5); LATE=1 ;;
+  doubled) FLAGS+=(-DFE_BREAK=6) ;;
+  noisy) FLAGS+=(-DFE_BREAK=7) ;;
+  dip) FLAGS+=(-DFE_BREAK=8) ;;
   *) usage "unknown --broken mode: $MODE" ;;
 esac
 if [[ $LATE -eq 1 ]]; then
-  [[ -n "$MODE" && "$MODE" != implausible ]] || usage "--late goes with --broken=error|zero|stuck"
-  FLAGS+=(-DFE_BREAK_LATE)
+  case "$MODE" in
+    error | zero | stuck | once) FLAGS+=(-DFE_BREAK_LATE) ;;
+    *) usage "--late goes with --broken=error|zero|stuck|once" ;;
+  esac
 fi
 [[ "$(fe_os)" == macos ]] || die 3 "not built: only macOS counts instructions (this is $(fe_os))"
 

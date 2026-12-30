@@ -29,7 +29,7 @@ The rules:
 |---|---|
 | `comment_ticket_refs` | no `#NN` ticket reference (`ticket #N` / `issue #N` too) in a comment under `scenes/` or `sandboxes/` (tests may name the ticket whose spec they check) |
 | `coverage_isolation` | nothing in `scenes/`, `tests/`, `addons/` or `project.godot` names the coverage tool (`tools/coverage/`) |
-| `frame_counter_isolation` | nothing in `scenes/`, `addons/`, `project.godot` or `tests/` names the instruction counter (`tools/frame_counter/`), but its one reader, `tests/_perf/instruction_counter.gd` |
+| `frame_counter_isolation` | nothing in `scenes/`, `addons/`, `project.godot` or `tests/` names the instruction counter (`tools/frame_counter/`), but its one reader, `tests/_perf/instruction_counter.gd`, which only the tests may name |
 | `static_assignment_in_tests` | no direct write under `tests/` to a static (through a `class_name`, a preload or an alias of one, or the script's own named bare), an autoload's property or `Engine.time_scale`, `.set("prop", v)` and `Engine.set_time_scale` included: `StaticLedger.override` puts it back (the rule's docstring says what it cannot see) |
 | `timing_in_perf` | `Time.get_ticks_usec()` under `tests/` only in `tests/perf/` and `tests/_perf/`: a wall-clock budget is a perf guard, which the pre-commit hook leaves out |
 | `doc_comments` | every function (lifecycle overrides exempt) and every top-level `var` / `@export` / `@onready` / `signal` under `scenes/` has a `##` doc comment: above a function, trailing a member or above its run of declarations |

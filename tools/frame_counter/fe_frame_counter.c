@@ -11,8 +11,11 @@
  *
  * Built by build.sh beside this file, on the machine that runs it. Plain C against gdextension_interface.h, which is the
  * pinned Godot's own (`Godot --headless --dump-gdextension-interface`, unchanged, its licence at the top).
- * FE_BREAK (1 error, 2 zero, 3 stuck, 4 implausible) and FE_BREAK_LATE (only once the load-time check has passed) stand
- * a broken system call in for the real one; only `build.sh --broken` defines them, and only the tests use those builds.
+ * FE_BREAK stands a faulty system call in for the real one; only `build.sh --broken` defines it, and only the tests use
+ * those builds: 1 every read errors, 2 reads zero, 3 stands still, 4 reads half, 6 reads double, 5 the first read after
+ * the load-time check reads zero and the rest true, 7 each of the first 40 plays of that check reads over (a sound
+ * counter on a busy machine), 8 its first play reads under and the rest true. FE_BREAK_LATE: only once that check has
+ * passed.
  */
 #include <errno.h>
 #include <pthread.h>
@@ -38,14 +41,17 @@ struct selfcounts_cpi {
 
 /*
  * The load-time check. The loop is two instructions a turn (subtract, branch), written in assembly so no compiler can
- * change the number: a sound counter cannot count fewer. It can count more, by the instructions of the reads themselves
- * (about 1500) and of any interrupt taken in between (up to 135000 on one play at load 14, M2 Max), so the least of
- * several plays is held to 5 % over. Cycles, nanoseconds or a scaled count land outside those bounds.
+ * change the number: a sound counter cannot count fewer, so one play under it fails at once. It can count more, by the
+ * instructions of the reads themselves (about 1500) and of any interrupt taken in between: on a busy machine (load about
+ * 25, M2 Max) one play read up to 412000 over natively and 932000 under Rosetta. So a play over the 5 % is played again,
+ * up to 50 times, and the first one inside the bounds passes: a quiet machine plays it once, and at load 31 the slowest
+ * of 1.7 million checks (P-cores, E-cores, Rosetta) passed on its 18th. Cycles, nanoseconds or a scaled count are
+ * outside the bounds every time.
  */
 #define CHECK_TURNS 1000000
 #define CHECK_INSTRUCTIONS (2 * CHECK_TURNS)
 #define CHECK_SLACK (CHECK_INSTRUCTIONS / 20)
-#define CHECK_PLAYS 5
+#define CHECK_PLAYS 50
 
 /* ---- the failure ------------------------------------------------------------------------------------------------- */
 
@@ -107,6 +113,28 @@ static int sample(uint64_t *instructions) {
 	*instructions = last_reading ? last_reading : 1;
 #elif FE_BREAK == 4
 	*instructions /= 2;
+#elif FE_BREAK == 5
+	static int spent;
+	if (!spent) {
+		spent = 1;
+		*instructions = 0;
+	}
+#elif FE_BREAK == 6
+	*instructions *= 2;
+#elif FE_BREAK == 7
+	/* Two reads a play, each 500000 further on than the last. */
+	static int reads;
+	static uint64_t extra;
+	if (reads < 80) {
+		reads++;
+		extra += 500000;
+	}
+	*instructions += extra;
+#elif FE_BREAK == 8
+	static int reads;
+	if (++reads == 2) {
+		*instructions -= 1500000;
+	}
 #endif
 #endif
 	return 0;
@@ -153,16 +181,22 @@ static void check_at_load(void) {
 			return;
 		}
 		const int64_t counted = after - before;
+		if (counted < CHECK_INSTRUCTIONS) {
+			fail("implausible count: a loop of %d instructions read %lld, fewer than it retires", CHECK_INSTRUCTIONS,
+					(long long)counted);
+			return;
+		}
+		if (counted <= CHECK_INSTRUCTIONS + CHECK_SLACK) {
+#ifdef FE_BREAK
+			check_passed = 1;
+#endif
+			return;
+		}
 		least = counted < least ? counted : least;
 	}
-	if (least < CHECK_INSTRUCTIONS || least > CHECK_INSTRUCTIONS + CHECK_SLACK) {
-		fail("implausible count: a loop of %d instructions read %lld (it must read %d to %d)", CHECK_INSTRUCTIONS,
-				(long long)least, CHECK_INSTRUCTIONS, CHECK_INSTRUCTIONS + CHECK_SLACK);
-		return;
-	}
-#ifdef FE_BREAK
-	check_passed = 1;
-#endif
+	fail("implausible count: a loop of %d instructions read %lld at its least in %d plays (it must read %d to %d)",
+			CHECK_INSTRUCTIONS, (long long)least, CHECK_PLAYS, CHECK_INSTRUCTIONS,
+			CHECK_INSTRUCTIONS + CHECK_SLACK);
 }
 
 /* ---- the Godot class --------------------------------------------------------------------------------------------- */
