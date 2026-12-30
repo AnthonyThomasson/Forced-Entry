@@ -1,5 +1,6 @@
 extends GameTest
 ## #270, docs/civilians.md CV12: a hidden civilian with no way out stays crouched until it leaves.
+## Re-pinned for #343: block 8 lies 140 px further east and south (340 px roads), and `out` with it.
 
 const Indoors := preload("res://tests/_ai/civilian_indoors_probe.gd")
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
@@ -29,7 +30,7 @@ func run(t: TestContext) -> void:
 		return
 	door.open_fully(null)
 	var map := NavWorld.map_of(civ)
-	var out := Vector2(1640, 810)
+	var out := Vector2(1780, 950)
 	var sealed := func() -> bool:
 		var way := NavBuilder.route(map, Indoors.SEALED, out)
 		return way[way.size() - 1].distance_to(out) > 40.0

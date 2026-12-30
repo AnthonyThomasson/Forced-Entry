@@ -2,15 +2,17 @@ extends GameTest
 ## #270, docs/civilians.md CV12: one civilian with no way out of a building does not keep the
 ## others from theirs. One stands in a pocket of a tower the map seals, with no way it went in to
 ## go back by; another in the same tower, spawned after it, still walks out.
+## Re-pinned for #343: the roads between the house and block 8 are 340 px, not 200, so block 8
+## and its places lie 140 px further east and south.
 
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const SEED := 23
 const BLOCK := 8
-const DOOR := Vector2(1584, 740)
+const DOOR := Vector2(1724, 880)
 ## Behind the open leaf, and clear of it, in the same tower.
-const SEALED := Vector2(1558, 810)
-const FREE := Vector2(1548, 725)
+const SEALED := Vector2(1698, 950)
+const FREE := Vector2(1688, 865)
 
 
 func describe() -> Dictionary:
@@ -45,7 +47,7 @@ func run(t: TestContext) -> void:
 		return
 	door.open_fully(null)
 	var map := NavWorld.map_of(stuck)
-	var out := Vector2(1640, 810)
+	var out := Vector2(1780, 950)
 	var sealed := func() -> bool:
 		var way := NavBuilder.route(map, SEALED, out)
 		return way[way.size() - 1].distance_to(out) > 40.0

@@ -3,6 +3,7 @@ extends GameTest
 ## the glyph lies on, among every street floor of the layout. A road wider than `tile_max` is cut
 ## across into floors side by side, each ending at the junction with a glyph of its own; with lots
 ## on, the same glyph numbers come out wherever the lot-less tiling has that floor (#295).
+## Re-pinned for #343: the roads that are not the wide ones are the district's 340 px, not 200.
 
 const SEED := 1
 ## Wider than `WorldGenDistrictConfig.tile_max`, so the road's end is cut into two floors.
@@ -27,12 +28,12 @@ func configure(s: TestSetup) -> void:
 	s.set_static(
 		WorldGenDistrictConfig,
 		&"road_widths_across",
-		[200.0, WIDE, 200.0, 200.0] as Array[float],
+		[340.0, WIDE, 340.0, 340.0] as Array[float],
 	)
 	s.set_static(
 		WorldGenDistrictConfig,
 		&"road_widths_down",
-		[200.0, 200.0, WIDE, 200.0] as Array[float],
+		[340.0, 340.0, WIDE, 340.0] as Array[float],
 	)
 
 

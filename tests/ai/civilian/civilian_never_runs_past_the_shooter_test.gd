@@ -2,11 +2,15 @@ extends GameTest
 ## #270, docs/civilians.md CV9: cover that lies past the shooter is not taken. A civilian is shot
 ## at from the south along its sidewalk, with good cover beyond the gunman: it hides without ever
 ## coming nearer where the shot came from.
+## Re-pinned for #343: the road east of the house is 340 px, not 200, so the block with the cover
+## lies 140 px further east (and 40 north), and both places move east with it (unmoved, that cover
+## is 672 px off, past
+## `search_radius`, and with no spot a civilian runs straight and crouches seen or not: CV9).
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
-const START := Vector2(740, -1138)
-const GUNMAN := Vector2(686, -820)
+const START := Vector2(880, -1138)
+const GUNMAN := Vector2(826, -820)
 
 
 func describe() -> Dictionary:

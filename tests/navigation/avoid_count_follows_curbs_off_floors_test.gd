@@ -1,20 +1,22 @@
 extends GameTest
 ## The avoid count follows the floor with curbside parking off as well (`NavBake.frames_for`,
 ## `avoid_count_follows_the_floor`): a floor no bigger than the one it was measured on
-## (`NavBakeConfig.avoid_area`), as seed 7's (16.4 million px2), keeps `avoid_frames`, and a
-## district floor over it (103 of 200 seeds are, up to 26.0 million) gets the count in proportion,
+## (`NavBakeConfig.avoid_area`), as seed 11's (18.0 million px2), keeps `avoid_frames`, and a
+## district floor over it (192 of 200 seeds are, up to 32.0 million) gets the count in proportion,
 ## as its thread is longer. The count is not held at `avoid_frames` for the districts without
 ## parking: a fixed 22 was under what the bigger of them needed, and what is held without parking
 ## is the layout (`district_curbs`'s digests), not a bake's count.
+##
+## Re-pinned for #343: seed 11, was 7, whose floor with 340 px roads is over `avoid_area`.
 
-const SEED := 7
+const SEED := 11
 const SEEDS := 200
 
 
 func describe() -> Dictionary:
 	return {
 		"name": "A district without parking lanes has the avoid count of its floor",
-		"description": "With worldgen.curbs off seed 7's floor, under the measured one, has "
+		"description": "With worldgen.curbs off seed 11's floor, under the measured one, has "
 			+ "avoid_frames and every seed's floor the count in proportion to its area.",
 		"tags": ["navigation", "district", "bake", "parking"],
 		"timeout": 60.0,
@@ -35,7 +37,7 @@ func run(t: TestContext) -> void:
 		return
 	t.check(
 		area <= NavBakeConfig.avoid_area,
-		"seed 7's floor (%.0f) is no bigger than avoid_area (%.0f)"
+		"seed 11's floor (%.0f) is no bigger than avoid_area (%.0f)"
 			% [area, NavBakeConfig.avoid_area],
 	)
 	t.check(

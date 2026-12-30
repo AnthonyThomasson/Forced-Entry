@@ -3,6 +3,8 @@ extends GameTest
 ## painter as pinned, for the furniture, the structure and the streets, so a change to
 ## how the requests are put together cannot silently drop (or add) any. The numbers move with the
 ## catalogue, the house and tower plans and the road tunables.
+## Re-pinned for #343: the config's road width is the driving width (340), so one road width is
+## warmed, not two: crossings 64 (was 96), lane glyphs 1376 (was 2752).
 
 ## The distinct requests of each family, by painter file, at the default tunables.
 const COUNTS := {
@@ -19,7 +21,7 @@ const COUNTS := {
 		"podium_painter": 19, "shell_decor_painter": 10, "item_painter": 352,
 	},
 	"structure": { "wall_painter": 1, "floor_painter": 14, "street_painter": 2 },
-	"streets": { "road_text_painter": 32, "crossing_painter": 96, "road_glyph_painter": 2752 },
+	"streets": { "road_text_painter": 32, "crossing_painter": 64, "road_glyph_painter": 1376 },
 }
 
 

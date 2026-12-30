@@ -1,14 +1,16 @@
 extends GameTest
 ## #270, docs/civilians.md CV9 to CV11: a civilian by the front door of a tower that is not the
 ## house, shot at from across the road, opens the shut door, hides inside and stays crouched there.
+## Re-pinned for #343: the road south of the house's block is 340 px, not 200, so block 7, its door
+## and both places lie 140 px further south.
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 ## Block 7's tower, its front door, and a civilian on the sidewalk before it.
 const BLOCK := 7
-const DOOR := Vector2(-86, 860)
-const START := Vector2(-86, 900)
-const GUNMAN := Vector2(-86, 1090)
+const DOOR := Vector2(-86, 1000)
+const START := Vector2(-86, 1040)
+const GUNMAN := Vector2(-86, 1230)
 
 
 func describe() -> Dictionary:

@@ -9,6 +9,8 @@ extends GameTest
 ## block without room beside its door grows along that street. The seed reproduces its zones and
 ## shifts no other draw; with `worldgen.loading` off a district's curbs are as before there were
 ## zones.
+## Re-pinned for #343: every road drives 340 px wide (was 200 without parking, 300 with it), so the
+## digests are re-recorded (at the old widths all ten old ones still match).
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const Curbs := preload("res://tests/_worldgen/curb_probe.gd")
@@ -33,19 +35,19 @@ const LENGTH := 320.0
 ## A zone keeps this far (px) off every door strip, crossing, landing and lot mouth.
 const MARGIN := 20.0
 ## `_curbs_of` each seed's layout as a district with curbside parking and no loading zones in its
-## code builds it (recorded from `e331631a`, before #298): with loading off every one is built
-## again.
+## code builds it (recorded from `e331631a`, before #298, and again for #343 with 340 px roads):
+## with loading off every one is built again.
 const BEFORE := {
-	1: 3_617_586_302,
-	2: 1_589_336_689,
-	3: 3_692_517_256,
-	4: 2_693_724_625,
-	5: 2_352_002_689,
-	7: 874_410_975,
-	8: 320_462_887,
-	11: 765_780_691,
-	16: 1_593_287_335,
-	33: 221_143_648,
+	1: 3_932_591_251,
+	2: 1_111_790_755,
+	3: 3_191_516_877,
+	4: 3_537_413_930,
+	5: 1_828_028_146,
+	7: 35_641_125,
+	8: 882_777_444,
+	11: 1_420_063_342,
+	16: 4_283_467_957,
+	33: 3_374_355_221,
 }
 
 ## What the sweep has seen, for its premises.

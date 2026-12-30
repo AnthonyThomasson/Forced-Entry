@@ -2,6 +2,8 @@ extends GameTest
 ## The district's shared-art requests are painted by the pre-warm with the same keys and pixels as
 ## the synchronous renderer. References are painted first, their cache entries removed, then the
 ## worker warm must restore exactly those images before the ordinary render fallback is asked.
+## Re-pinned for #343: a parked road drives 340 px wide, not 300, so its crossing is 340 px and its
+## lane glyph 150 (was 130).
 
 const SHARED := "res://scenes/objects/object_prewarm.gd"
 
@@ -123,7 +125,7 @@ func _every_road_width_is_warmed(t: TestContext) -> void:
 	_curbside_widths_are_warmed(t)
 
 
-## With curbside parking on, a road with parking is 300 px of driving lanes (a crossing and a lane
+## With curbside parking on, a road with parking is 340 px of driving lanes (a crossing and a lane
 ## glyph of that width, wherever the config has none) and its parking lane has a crossing 145 px
 ## wide, with no lane glyph of its own.
 func _curbside_widths_are_warmed(t: TestContext) -> void:
@@ -132,12 +134,12 @@ func _curbside_widths_are_warmed(t: TestContext) -> void:
 	var requests := DistrictPrewarm.requests()
 	var crossings := _counts_by_size(requests, "crossing_painter")
 	t.check(
-		crossings == { Vector2(200, 58): 32, Vector2(300, 58): 32, Vector2(145, 58): 32 },
+		crossings == { Vector2(200, 58): 32, Vector2(340, 58): 32, Vector2(145, 58): 32 },
 		"crossings: the street's, the driving lanes' and a parking lane's: %s" % crossings,
 	)
 	var glyphs := _counts_by_size(requests, "road_glyph_painter").keys()
 	t.check(
-		glyphs == [Vector2(80, 124), Vector2(130, 124)],
+		glyphs == [Vector2(80, 124), Vector2(150, 124)],
 		"a lane glyph for the street and the driving lanes only: %s" % [glyphs],
 	)
 

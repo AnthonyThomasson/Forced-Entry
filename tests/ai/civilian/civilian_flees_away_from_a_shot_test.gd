@@ -2,12 +2,14 @@ extends GameTest
 ## #270, docs/civilians.md CV8 and CV9: a shot to the east of a civilian sends it west, or into
 ## cover, never east. It runs, never comes nearer where the shot came from than it started, and
 ## ends crouched where that place cannot see it.
+## Re-pinned for #343: the road south of the house's block is 340 px, not 200, so the block START
+## and GUNMAN stand on lies 140 px further south.
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 ## On the south sidewalk of the block south of the house, and a gunman east of it.
-const START := Vector2(150, 900)
-const GUNMAN := Vector2(600, 900)
+const START := Vector2(150, 1040)
+const GUNMAN := Vector2(600, 1040)
 
 
 func describe() -> Dictionary:

@@ -10,7 +10,7 @@ pinned worlds (seed-7 nav baseline, seed 98, the civilian indoors probes, `light
   loading zone besides is added by `with_side(pick, toward, before)`, which lists it in `forced`; `is_cut(pick, toward)` says
   whether a side is a kerb extension (its road drew `cut_in`, or it is forced). Ask it, never `option` alone: a road may have a
   lane on one side and an extension on the other.
-- **Built width.** A road with parking is `driving_width` (300) plus `lane` (145) per parked side; one without keeps its config width. `DistrictLayout._axis`
+- **Built width.** A road with parking is `driving_width` (340) plus `lane` (145) per parked side; one without keeps its config width (340 by default: two 170 px lanes, as a parked road's). `DistrictLayout._axis`
   lays the built widths (`roads` reports them, `curbs` the choices, `leads` and `drives` where the driving lanes lie in each road) and so moves every block,
   tower, lot and shell past a road. `_plain_keys` lays the config widths with no parking: mark keys and glyph numbers do not move, and a floor that district
   has no key for (a junction cut into tiles by its width, a parked side) takes a key of its own from its `slot`, so a lot reseeds none of them.
@@ -22,7 +22,7 @@ pinned worlds (seed-7 nav baseline, seed 98, the civilian indoors probes, `light
   covers whole. Across a lot driveway's mouth an extension is `curb_lane` asphalt, with a curb at each end of it (`mouths`).
 - **Cut.** A parked side is cut at `WorldGenCurbConfig.lane_tile_max` (720), not `tile_max`: one lane wide, a block's side is one floor, not two (floors
   cost per frame in a match: the civilian match's p95 measured 19.4 to 19.7 ms against 20.7 with the 360 cut, and 18.6 with curbs off).
-  With parking on, a junction is one floor up to `WorldGenDistrictConfig.junction_tile_max` (720; the widest built is 590), not 2 x 2; with it off, `tile_max` as before.
+  With parking on, a junction is one floor up to `WorldGenDistrictConfig.junction_tile_max` (720; the widest built is 630), not 2 x 2; with it off, `tile_max` as before.
 - **Crossings.** Every crossing, the lane's too, has its landing (the strip grown by `sidewalk` each side), so over a parked road the union spans the lane.
   The walkway graph is unchanged and its crossing edges only grow longer.
 - **Curb bays** (`DistrictCurbs.plan(seed, grid, blocks, zones) -> { runs, bays, bands, sides }`, `grid` `{ across, down, lots }`, pure data in the layout's frame, beside

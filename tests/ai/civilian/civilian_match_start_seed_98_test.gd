@@ -1,10 +1,12 @@
 extends "res://tests/_ai/civilian_match_start.gd"
 ## #270, docs/civilians.md: seed 98's district has a stretch of sidewalk shut in between two seals,
 ## where a civilian would be placed but for the rule against it.
+## Re-pinned for #343: the roads west and north of the house are 340 px, not 200, so SHUT, on the
+## block past both, lies 140 px further west and north.
 
 const Controller := preload("res://scenes/ai/civilian/civilian_controller.gd")
 ## A point of that stretch.
-const SHUT := Vector2(-528, -578)
+const SHUT := Vector2(-668, -718)
 
 
 func seed_of() -> int:
