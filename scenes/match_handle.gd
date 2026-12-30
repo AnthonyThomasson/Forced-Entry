@@ -25,7 +25,7 @@ var twins: TwinSpace = null
 var combatants: Array = []
 ## The match's civilians: the list of them in spawn order (`crowd.civilians`) and the way they
 ## come in (`MatchCivilians`).
-var crowd := MatchCivilians.new()
+var crowd := MatchCivilians.new(self)
 ## Each side's squad, by faction (`squad_of`).
 var squads: Dictionary = {}
 ## The human's stack radio (interface 17), or null with no human.

@@ -6,7 +6,7 @@ extends RefCounted
 ## civilians already standing, to the walking ground of the district or lone house.
 ## `MatchBuilder.populate` calls it for a match and the Testing world for its civilian actors. It
 ## takes the clearance, the front door's strip and the way in from the match spawner, so civilians
-## keep them as the combatants do.
+## keep them as the combatants do. Mid-match, `join` adds one more by the same steps.
 
 ## What civilians share with the combatants' placement (see match_spawner.gd).
 const MATCH_SPAWNER := preload("res://scenes/match_spawner.gd")
@@ -15,6 +15,8 @@ const DISTRICT_CIVILIANS := 100
 ## Salt mixed into the seed for the new civilians' spots and looks, so a match's combatants are
 ## placed, armed and styled alike with or without them ("CIVS").
 const CIVILIAN_SEED_SALT := 0x43495653
+## The same for the crowd's own stream, which those who join are drawn from ("JOIN").
+const JOINER_SEED_SALT := 0x4a4f494e
 ## Candidate points tried for one civilian before no more are placed.
 const CIVILIAN_TRIES := 64
 ## How far (px) off a building's body (a tower's podium band and margin, a lone house's margin) and
@@ -34,10 +36,27 @@ const BODY_RIM := [
 
 ## The civilians, in spawn order.
 var civilians: Array = []
+## The match this is the crowd of; weak, as its handle holds the crowd.
+var _match: WeakRef
 ## The hide spots every civilian bound in this match shares.
 var _spots := CivilianHideSpots.new()
-## The walking ground, as `populate` last read it; null until then.
+## The walking ground, as last read; null until then.
 var _ground: CivilianGround = null
+## The civilians `populate` bound where they stood, which are not listed.
+var _placed: Array = []
+## The looks those who join are dressed in (`MatchBuilder.drawn_style`): the starting crowd's.
+var _looks: Array = []
+## How many civilians the match has numbered.
+var _numbered := 0
+## The match's seed and spawn clearance, as `populate` was last given them.
+var _seed := 0
+var _clearance: float = MATCH_SPAWNER.CLEARANCE
+## The crowd's own stream, made when the first one joins.
+var _joiners: RandomNumberGenerator = null
+
+
+func _init(handle: MatchHandle) -> void:
+	_match = weakref(handle)
 
 
 ## Bring civilians into the staged match `handle`, into its `crowd`. `count` new ones (negative:
@@ -55,11 +74,43 @@ static func populate(
 	placed: Array = [],
 	clearance: float = MATCH_SPAWNER.CLEARANCE,
 ) -> Array:
+	var crowd := handle.crowd
+	crowd._seed = match_seed
+	crowd._clearance = clearance
 	if count < 0:
 		count = DISTRICT_CIVILIANS if handle.district != null else 0
 	if count == 0 and placed.is_empty():
 		return []
-	return handle.crowd._bring_in(handle, count, match_seed, placed, clearance)
+	return crowd._bring_in(handle, count, placed)
+
+
+## Add one civilian to the match now, by the starting crowd's steps: standing exactly `at`, or,
+## with none named, on one spot drawn by the crowd's rules (`_place`), clear of where the
+## combatants and civilians stand now. It is dressed in the look of one of the starting civilians
+## (with none, one drawn and kept for later joiners), bound to the walking ground as last read,
+## and listed. Its draws come from the crowd's own stream. Null, saying so in the log, when there
+## is no spot; null for a match torn down.
+func join(at := Vector2.INF) -> Node2D:
+	var handle := _match.get_ref() as MatchHandle
+	if handle == null or not is_instance_valid(handle.world):
+		return null
+	if _ground == null:
+		_ground = _read_ground(handle)
+	if _joiners == null:
+		_joiners = RandomNumberGenerator.new()
+		_joiners.seed = _seed ^ JOINER_SEED_SALT
+	var spawner := _spawner(handle)
+	var added: Array = (
+		_place(spawner, 1, _joiners, handle.combatants + civilians + _placed)
+		if at == Vector2.INF
+		else [_stand(spawner, at)]
+	)
+	if added.is_empty():
+		return null
+	_dress(added, _joiners, true)
+	_bind(added, _ground, _joiners.randi(), _spots)
+	civilians.append_array(added)
+	return added[0]
 
 
 ## The walking ground of `handle`'s district or lone house as it stands.
@@ -70,40 +121,39 @@ static func _read_ground(handle: MatchHandle) -> CivilianGround:
 
 
 ## `populate`'s work on this crowd, `handle`'s own, its `count` resolved.
-func _bring_in(
-	handle: MatchHandle,
-	count: int,
-	match_seed: int,
-	placed: Array,
-	clearance: float,
-) -> Array:
+func _bring_in(handle: MatchHandle, count: int, placed: Array) -> Array:
 	_ground = _read_ground(handle)
 	var added: Array = []
 	if count > 0:
-		var spawner = MATCH_SPAWNER.new()
-		spawner.handle = handle
-		spawner.spawn_clearance = clearance
 		var rng := RandomNumberGenerator.new()
-		rng.seed = match_seed ^ CIVILIAN_SEED_SALT
-		added = _place(spawner, _ground, count, rng, placed)
+		rng.seed = _seed ^ CIVILIAN_SEED_SALT
+		added = _place(_spawner(handle), count, rng, handle.combatants + placed)
 		_dress(added, rng)
 		_bind(added, _ground, rng.randi(), _spots)
 		civilians.append_array(added)
-	_bind(placed, _ground, match_seed, _spots)
+	_bind(placed, _ground, _seed, _spots)
+	_placed.append_array(placed)
 	return added
+
+
+## The match spawner civilians are placed through in `handle`, at the crowd's clearance.
+func _spawner(handle: MatchHandle) -> RefCounted:
+	var spawner = MATCH_SPAWNER.new()
+	spawner.handle = handle
+	spawner.spawn_clearance = _clearance
+	return spawner
 
 
 ## Stand `count` new civilians outside through `spawner`, each at a candidate point (`_candidate`)
 ## out of the straight strip of the front entrance and clear (`is_clear`) of solid furniture, of
-## the match's combatants, of the `placed` characters and of each other, and none where one could
-## not walk away over `ground` (the controller's `shut_in`). Fewer when `CIVILIAN_TRIES` draws find
-## no such point; none where there is no ground outside (`_sidewalks`). Returns them.
-static func _place(
+## the `others` standing (freed ones apart) and of each other, and none where one could not walk
+## away over the ground (the controller's `shut_in`). Fewer when `CIVILIAN_TRIES` draws find no
+## such point; none where there is no ground outside (`_sidewalks`). Returns them.
+func _place(
 	spawner: RefCounted,
-	ground: CivilianGround,
 	count: int,
 	rng: RandomNumberGenerator,
-	placed: Array,
+	others: Array,
 ) -> Array:
 	var handle: MatchHandle = spawner.handle
 	var walks := _sidewalks(handle.site())
@@ -115,23 +165,32 @@ static func _place(
 		MATCH_SPAWNER.front_opening(handle.doorways.openings()),
 		handle.rooms,
 	)
-	var stood: Array = (handle.combatants + placed).filter(is_instance_valid).map(
+	var stood: Array = others.filter(is_instance_valid).map(
 		func(c: Node2D) -> Vector2: return c.global_position,
 	)
 	var fits := func(p: Vector2) -> bool:
 		return (p != Vector2.INF
 				and not MATCH_SPAWNER.in_strip(p, door)
 				and spawner.is_clear(p, stood)
-				and not CivilianController.shut_in(ground, p))
+				and not CivilianController.shut_in(_ground, p))
 	var out: Array = []
 	for i in count:
 		var at := _spot(walks, bodies, rng, fits)
 		if at == Vector2.INF:
-			GameLog.say("No clear spot outside for civilian %d; %d placed" % [i + 1, i])
+			GameLog.say("No clear spot outside for civilian %d; %d placed" % [_numbered + 1, i])
 			break
 		stood.append(at)
-		out.append(spawner.add(NpcScenes.CIVILIAN, spawner.npc_name("Civilian", i), at))
+		out.append(_stand(spawner, at))
 	return out
+
+
+## One more civilian through `spawner`, standing at `at`, named by the next number.
+func _stand(spawner: RefCounted, at: Vector2) -> Node:
+	var civilian: Node = spawner.add(
+		NpcScenes.CIVILIAN, spawner.npc_name("Civilian", _numbered), at,
+	)
+	_numbered += 1
+	return civilian
 
 
 ## The first of `CIVILIAN_TRIES` candidate points (`_candidate`) that `fits` (`fits.call(p)`), or
@@ -202,12 +261,18 @@ static func _building_bodies(site: Node2D) -> Array:
 
 
 ## Dress each of `added` from `rng`: one of the civilians' styles (`MatchBuilder.styles_of`)
-## with a look seed of its own, in the plain clothes of `LoadoutConfig.default_outfit` (no armour).
-static func _dress(added: Array, rng: RandomNumberGenerator) -> void:
-	var looks := MatchBuilder.styles_of(Factions.CIVILIAN)
+## with a look seed of its own, kept in `_looks`, or, when it `borrows` and a look is kept, one of
+## those; in the plain clothes of `LoadoutConfig.default_outfit` (no armour).
+func _dress(added: Array, rng: RandomNumberGenerator, borrows := false) -> void:
+	var styles := MatchBuilder.styles_of(Factions.CIVILIAN)
 	for civilian: Node in added:
-		var drawn := MatchBuilder.drawn_style(rng, CharacterStyleConfig.default_style, looks, true)
-		civilian.wardrobe.set_style(drawn["look"], drawn["seed"])
+		var look: Dictionary
+		if borrows and not _looks.is_empty():
+			look = _looks[rng.randi() % _looks.size()]
+		else:
+			look = MatchBuilder.drawn_style(rng, CharacterStyleConfig.default_style, styles, true)
+			_looks.append(look)
+		civilian.wardrobe.set_style(look["look"], look["seed"])
 		civilian.wardrobe.outfit.set_ids(LoadoutConfig.default_outfit)
 
 
