@@ -170,3 +170,17 @@ static func outline_of(row: Dictionary) -> PackedVector2Array:
 		Vector2(-half.x + c, half.y), Vector2(-half.x, half.y - c), Vector2(-half.x, -half.y + c),
 		Vector2(-half.x + c, -half.y), Vector2(half.x - c, -half.y),
 	])
+
+
+## The four wheels (local) of a vehicle of kind row `row`: front left, front right, rear left, rear
+## right, on the axles, just inside the body's sides. Where the mesh draws them and where the
+## suspension feels the ground.
+static func wheels_of(row: Dictionary) -> PackedVector2Array:
+	var half: Vector2 = (row["size"] as Vector2) * 0.5
+	var across := half.y - (row["wheel_size"] as Vector2).y * 0.35
+	var front: float = row["axle_front"]
+	var rear: float = row["axle_rear"]
+	return PackedVector2Array([
+		Vector2(front, -across), Vector2(front, across),
+		Vector2(rear, -across), Vector2(rear, across),
+	])

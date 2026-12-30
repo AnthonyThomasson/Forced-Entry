@@ -2,8 +2,8 @@
 
 A drivable **car** and **van** (issue #54), in the sandbox and parked in a match's district (V9, issue #346), for the player: get in and out with **Space** by the nearest door, with the
 door and the character animated throughout, drive with WASD and the handbrake, crash, shove furniture, run people down, and hear
-all of it. Behaviours V1 to V12 are the spec; each has its tests named under it, following the convention of `docs/grenades.md`.
-The driving, boarding and harm tests (V1 to V8) are in `tests/vehicle/` (`tools/run_tests.sh --domain=vehicle`) plus
+all of it. Behaviours V1 to V13 are the spec; each has its tests named under it, following the convention of `docs/grenades.md`.
+The driving, boarding and harm tests (V1 to V8 and V13) are in `tests/vehicle/` (`tools/run_tests.sh --domain=vehicle`) plus
 `tests/audio/vehicle_sounds_test.gd`, `tests/audio/vehicle_door_tone_test.gd`, `tests/general/camera_zooms_out_driving_test.gd` and
 `tests/general/space_vehicle_key_test.gd`. They drive puppets (no AI) and read the game only through the drivable contract
 (`architecture` interface 19), via `tests/_vehicle/vehicle_probe.gd`, which keeps the plan's numbers as its own consts so a test checks
@@ -21,7 +21,8 @@ The code is the Vehicles domain (`scenes/vehicle/`, skill `domain-vehicle`); V9'
 `scenes/navigation/nav_vehicles.gd`.
 
 All distances are px, speeds px/s and times seconds. The numbers are the Vehicles holders' (`scenes/vehicle/vehicle_*_config.gd`: `VehicleConfig`'s per-kind rows and the
-shared `VehicleBoardingConfig`, `VehicleDoorConfig`, `VehicleDriveConfig`, `VehicleCollisionConfig`, `VehicleArtConfig`, `VehicleMeshConfig`). A
+shared `VehicleBoardingConfig`, `VehicleDoorConfig`, `VehicleDriveConfig`, `VehicleCollisionConfig`, `VehicleSuspensionConfig`, `VehicleArtConfig`,
+`VehicleMeshConfig`). A
 vehicle's own frame has x forward (its nose) and y toward its right side.
 
 ## Behaviours
@@ -130,8 +131,8 @@ and passenger click the trigger of a loaded pistol: no shot, hit or shot sound, 
 
 ### Collisions
 
-**V6. Collisions: full physical.** The vehicle is a free 3D body locked upright (`VehicleBody`, a `RigidBody3D` in the twin space: it
-cannot roll or pitch, it turns about up and slides on the floor; its mass, its grip and its driving model are the 2D body's) and its
+**V6. Collisions: full physical.** The vehicle is a free 3D body on its suspension (`VehicleBody`, a `RigidBody3D` in the twin space: it
+turns about up, slides, and rides, rolls and pitches as V10 says; its mass, its grip and its driving model are the 2D body's) and its
 2D body is a plain `Node2D` plan handle (no 2D shape or layer) the twin space writes from it. It is the same vehicle: the
 numbers below hold.
 - Walls stop it; it loses most of its speed on the impact (`bounce` **0.025**: a crash at the top speed rebounds slower than rolling
@@ -141,9 +142,9 @@ numbers below hold.
   adds to that at the height it meets a piece (`strike_height`, the sill and half the bumper: 14.5 px for a car): a piece first met
   faster than `crash_min_speed` is struck with `strike_share` **0.4** of the closing speed times its mass there, so a tall thin
   piece (a bookshelf) is kicked low and goes over, and a low heavy one (a sofa) only slides on, upright. The blow is momentum **added on top of** the engine's own solve of the contact (the car does not
-  lose it): energy put in on purpose so a strike tips a tall piece, tuned by `strike_share`. A vehicle cannot be tipped:
-  a blow at any height turns it about up or slides it. Only its roll and pitch are locked, not its height: gravity and the floor
-  hold it down, and a piece tipped under the hull could lift it a little (it comes back down; not asserted).
+  lose it): energy put in on purpose so a strike tips a tall piece, tuned by `strike_share`. A vehicle cannot be tipped over:
+  a blow turns it, slides it and at most rocks it (V10). A piece tipped under the hull could lift it a little (its wheels stand on
+  floors only; it comes back down; not asserted).
 - A character struck is knocked back (`apply_impulse`) and takes `health.take_damage(health.current x (closing − 90) / (300 − 90))`: nothing below
   `harm_min_speed` **90**, death at `harm_kill_speed` **300** or faster. One run-in is one blow: a character struck again within
   `rehit_time` **0.5** s of the last time it was against the vehicle is shoved on but not hurt again. A dead body is rolled over, and
@@ -166,8 +167,8 @@ numbers below hold.
 - Bullets hit it like furniture: `get_surface()` is metal, penetration **90**; `take_hit` dents it
   (at most 3 px deep, the last 24 dents kept), throws debris and shoves it at the hit. It is never destroyed, and its
   occupants are not hit through the body.
-Tests: `vehicle/vehicle_is_a_locked_upright_3d_body` (the vehicle's truth is a `RigidBody3D` locked about the horizontal axes: a huge
-shove at its roof height turns it and slides it, never leans it), `vehicle/car_tips_a_bookshelf_but_slides_a_sofa` (a car rolling at 500
+Tests: `vehicle/rocks_but_never_flips` (huge shoves at its roof, sill and nose, again and again, and a run into a wall: it rocks,
+never past the tilt cap, and stands level on the floor again), `vehicle/car_tips_a_bookshelf_but_slides_a_sofa` (a car rolling at 500
 into a bookshelf lays it over, into a sofa only slides it), `vehicle/drive_script_matches_the_2d_body` (a fixed input script's path,
 heading and speed within 3 px, 0.01 rad and 2 % of what the 2D body did; the 3D body is read), `vehicle/vehicle_started_before_its_3d_body_drives` (a car started the
 frame it is built drives at once and may not sleep), `vehicle/vehicle_rolled_to_a_stop_goes_to_sleep` (a stopped vehicle, engine off, sleeps: the step writes a
@@ -181,6 +182,29 @@ the open hit's harm and the shielded one half of it; 0.1 s after the touch the c
 shielded) and shoves the chair; on the wall it posts a crash; measured harm 25.4 open, 25.4 pinned on the chair and on the wall, 17.6
 behind the chair; kept 130 / 168 / 139 px/s, the chair shoved 63 and 57 px), `vehicle/bullet_dents_vehicle` (a metal surface with
 60+ and penetration 80+, a recorded dent, debris; six more rounds leave it standing).
+
+### Suspension
+
+**V10. The ride: natural.** The vehicle stands on its four wheels under gravity: it rises, falls, pitches and rolls with what is under
+them. Each wheel feels the floor under its own point and pushes there with a spring and damper (**2 Hz**, damping **0.5** of critical,
+`VehicleSuspensionConfig`): a spring only pushes, a wheel with nothing within `droop` **5** px below it carries nothing, and the damper
+acts against the body's motion relative to the floor's rise under that wheel, so a kerb kicks the wheel up. Only floors carry a wheel;
+a wall, a piece, a door or a body under it is not ground.
+- **It rocks but never flips.** Its lean is capped at **3.5 degrees**; crashes, blasts and hits on the roof only rock it. A body
+  driven down into the floor by a crash is lifted back out.
+- **The hull never touches a floor or a kerb**, full braking included: its underside is **5 px** up between the axles and rises to the
+  drawn sill (car **9**, van **11**) at nose and tail. A car still stops a grenade.
+- **It sleeps** once settled with the engine off, on a road, on a sidewalk or tilted across a kerb. A vehicle built or placed by a
+  script settles to the ground under it (a parked one on one level is set down there asleep).
+- Over the street's kerb (3 px), from 100 px/s to the top speed, up, down, straight and at 45 degrees: it rises at most 9 px (measured
+  under 0.8), loses at most 5 % more speed than on the flat (measured under 0.1 %) and is steady within 1 s (measured 0.3 s); it
+  pitches up to about 1.7 degrees (car) and 1.4 (van), and at 45 degrees rolls about 1.
+- Each wheel says whether it touches the floor and how high that floor is (`VehicleSuspension.touching` and `ground`). Steering, grip
+  and the drive do not read them.
+Tests: `vehicle/drives_over_street_seams_and_kerbs` (the kerb and the seams between slabs, far from the origin),
+`vehicle/tilts_over_a_kerb_and_settles`, `vehicle/stands_still_on_flat_street` (parked and idling: no bob, no lean, asleep when parked),
+`vehicle/rests_on_a_sidewalk_and_across_a_kerb` (placed or built there: each wheel on its floor, leaning as they lie, asleep),
+`vehicle/rocks_but_never_flips`, `vehicle/hull_clears_the_ground` (the underside, a grenade stopped at the flank, braking into kerbs).
 
 ### Presentation
 
@@ -276,7 +300,8 @@ vehicle has a front door that opens, with a way on foot to it from the street).
 ## How the rules are enforced
 
 - **Vehicles** (`scenes/vehicle/`): `VehicleConfig` (one `kinds` and one `looks` row per kind) and the topic holders (the shared numbers), `vehicle.gd` (the plan handle, the
-  contracts, `still_for()`, idle at rest and the `rested` signal), `vehicle_body.gd` (the 3D body), `vehicle_rest.gd` (whether it
+  contracts, `still_for()`, idle at rest and the `rested` signal), `vehicle_body.gd` and `vehicle_suspension.gd` (the 3D body and
+  its wheels), `vehicle_rest.gd` (whether it
   stands, and since when: V10's nudge), `vehicle_events.gd` (every `vehicle` event), `vehicle_cabin.gd` (seats and doors),
   `vehicle_contacts.gd` (contacts and harm), `vehicle_paint_config.gd` (`VehiclePaintConfig`: V9's paints),
   `vehicle_drive.gd` (the bicycle, the drive intent, the engine and the skids), `vehicle_door.gd` (the open
@@ -312,11 +337,12 @@ vehicle has a front door that opens, with a way on foot to it from the street).
 
 Shared: reach 60; board and exit below 20; doors 0.35 open and shut, a slide 0.5; fold 0.5; slide across 0.6; turn 9 rad/s; harm from 90,
 lethal at 300, one blow per run-in (0.5 s); a pile's bodies within 4 px, at most 4; crash from 60; camera zoom out 0.35 at top speed.
+Suspension: 2 Hz, damping 0.5, droop 5, tilt cap 3.5 degrees, underside 5 px between the axles.
 
 ## This game's own rules
 
-Everything numeric; the bicycle model itself (no suspension, no gearbox beyond the engine sound's rev bands, no engine braking beyond
-rolling and drag); the static grip below 1 px/s; the handbrake as the run key; boarding only below 20 and getting out braking to a stop
+Everything numeric; the bicycle model itself (it does not feel the suspension; no gearbox beyond the engine sound's rev bands, no
+engine braking beyond rolling and drag); the static grip below 1 px/s; the handbrake as the run key; boarding only below 20 and getting out braking to a stop
 first; the slide across from the passenger seat; the steering lock at speed set by the front grip; harm proportional to the closing
 speed between 90 and 300 with a fixed bounce, one blow per run-in; a character and what it is pressed against struck as one pile; harm
 through a piece only from a vehicle; a dead body rolled over; no destruction; no vehicle parked in a match unless it is

@@ -95,14 +95,14 @@ func step(state: PhysicsDirectBodyState3D, row: Dictionary) -> void:
 
 
 ## Give `state` the velocity `along` (plan space, px/s) and the turn `spin` (a 2D body's sign), the
-## vertical speed left to the floor and gravity. Written only when it changed: the physics engine
-## counts a write that changes anything, however little (a rounding), as a push and would never let
-## a vehicle at rest go back to sleep.
+## vertical speed, roll and pitch left to the suspension and gravity. Written only when it changed:
+## the physics engine counts a write that changes anything, however little (a rounding), as a push
+## and would never let a vehicle at rest go back to sleep.
 func _write(state: PhysicsDirectBodyState3D, along: Vector2, spin: float) -> void:
 	var moving := Vector3(along.x, state.linear_velocity.y, along.y) * RenderConfig.unit
 	if not moving.is_equal_approx(state.linear_velocity):
 		state.linear_velocity = moving
-	var turning := Vector3(0.0, -spin, 0.0)
+	var turning := Vector3(state.angular_velocity.x, -spin, state.angular_velocity.z)
 	if not turning.is_equal_approx(state.angular_velocity):
 		state.angular_velocity = turning
 

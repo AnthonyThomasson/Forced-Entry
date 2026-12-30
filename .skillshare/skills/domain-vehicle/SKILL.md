@@ -5,12 +5,12 @@ description: Use when editing scenes/vehicle/ or working on cars and vans: drivi
 
 # Vehicles domain
 
-A drivable **car** and **van** (one scene each, inheriting `vehicle.tscn`). `sandboxes/vehicle_sandbox.gd`, the tests (`TestSetup.vehicle`) and `match_vehicles.gd` (V9; `VehiclePaintConfig`) place them; the nav map carves a stopped one (V10). Spec, rule by rule with its tests: `docs/vehicles.md` (V1 to V12, with the numbers). Tests: `tests/vehicle/`, probed through `tests/_vehicle/` (`vehicle_probe.gd`, `vehicle_frame_probe.gd`, `vehicle_ride_probe.gd`; `domain-testing`) plus `tests/audio/vehicle_*`, `tests/general/camera_zooms_out_driving_test.gd`, `tests/general/space_vehicle_key_test.gd`.
+A drivable **car** and **van** (one scene each, inheriting `vehicle.tscn`). `sandboxes/vehicle_sandbox.gd`, the tests (`TestSetup.vehicle`) and `match_vehicles.gd` (V9; `VehiclePaintConfig`) place them; the nav map carves a stopped one (V10). Spec, rule by rule with its tests: `docs/vehicles.md` (V1 to V13, with the numbers). Tests: `tests/vehicle/`, probed through `tests/_vehicle/` (`vehicle_probe.gd`, `vehicle_frame_probe.gd`, `vehicle_ride_probe.gd`, `vehicle_street_probe.gd`; `domain-testing`) plus `tests/audio/vehicle_*`, `tests/general/camera_zooms_out_driving_test.gd`, `tests/general/space_vehicle_key_test.gd`.
 
 ```
 player_controller (Space) ─▶ Character.use.try_interact (when a vehicle's door is the thing nearest the mouse: `use.interact_target()`) ─▶ CharacterVehicleUse ─▶ vehicle.board(character, door) ─▶ VehicleBoarding (the ride)
 VehicleBoarding ──(movement.move_input / aim_point, use.set_ride_pose, use.end_ride)──▶ Character;  seated driver: move_input / run_input ─▶ vehicle.drive_input
-VehicleBody._integrate_forces (3D) ─▶ drive.step (VehicleDrive), contacts.remember   /   vehicle._physics_process ─▶ contacts.read (VehicleContacts: shape queries) ─▶ crash events, characters struck
+VehicleBody._integrate_forces (3D) ─▶ suspension.step (VehicleSuspension), drive.step (VehicleDrive), contacts.remember   /   vehicle._physics_process ─▶ contacts.read (VehicleContacts: shape queries) ─▶ crash events, characters struck
 ```
 
 ## Files
@@ -18,7 +18,8 @@ VehicleBody._integrate_forces (3D) ─▶ drive.step (VehicleDrive), contacts.re
 | File | Role |
 |---|---|
 | `vehicle.gd` | Root `Node2D`, the plan handle (no `class_name`; group `vehicles`) of the 3D body that leads it: set-up, the old rigid reads and writes answered by it (`linear_velocity`, `angular_velocity`, `sleeping`), pushable (`get_mass`; a no-op `apply_impulse`), the drivable contract (interface 19), the hittable contract, its parts (`cabin`, `drive`, `contacts`, `row`), `still_for()` by `vehicle_rest.gd`; idle at rest (`at-rest.md`). `vehicle_events.gd` posts every `vehicle` event. |
-| `vehicle_body.gd` (`VehicleBody`) | The vehicle's truth: a `LedBody` (29) locked upright in the twin space (`TwinSpace.leader_of`), the drive stepped in its `_integrate_forces` in plan space, `push` / `plan_velocity` as a piece's; its own `wake`. |
+| `vehicle_body.gd` (`VehicleBody`) | The vehicle's truth: a `LedBody` (29) in the twin space (`TwinSpace.leader_of`) on its `suspension`, the drive stepped in its `_integrate_forces` in plan space, `push` / `plan_velocity` as a piece's; its own `wake`. |
+| `vehicle_suspension.gd` (`VehicleSuspension`) | V13: each wheel's spring and ground, the tilt cap (`body.md`). |
 | `vehicle_cabin.gd` (`VehicleCabin`) | Doors, seats and whose ride is whose (`take_seat` starts a ride, `release` ends it). |
 | `vehicle_passage.gd` (`VehiclePassage`) | Whether a checkpoint's unseen line stops it, and whether a fighter may board (interface 31). |
 | `vehicle_drive.gd` | The bicycle model, stepped in `_integrate_forces`; the drive `intent`, engine, skids. `tyre_solve.gd` (`TyreSolve`) is one step's sideways solve. |
@@ -26,20 +27,15 @@ VehicleBody._integrate_forces (3D) ─▶ drive.step (VehicleDrive), contacts.re
 | `vehicle_door.gd` | One door: eased open amount, pose, stand and entry points, `is_clear`. |
 | `vehicle_boarding.gd` | One character's ride: a timed phase machine (`Phase`, `Pose`), from Space to the last step out. |
 | `character_vehicle_use.gd` | The character's component (`CharacterUse.attach`): picks the door, steps the ride, abandons it on death. |
-| `vehicle_twins.gd` (`VehicleTwins`) | The builder of the `VehicleBody` for General's twin space (29): the outline from the ground to `VehicleMeshConfig.heights[kind].belt` and the cabin (`looks.roof`, `roof_half`) on to the roof, on `PhysicsLayers.TWIN_VEHICLE`; dents are not in it. One source for heights: `VehicleMeshConfig.heights` (the prop car and the mirror read it). Tests: `tests/vehicle/twin_vehicle_follows_test.gd`, `vehicle_heights_are_one_source_test.gd`. |
+| `vehicle_twins.gd` (`VehicleTwins`) | The builder of the `VehicleBody` for General's twin space (29): the outline from the underside (V10: `clearance` between the axles, the drawn sill at nose and tail) to `VehicleMeshConfig.heights[kind].belt` and the cabin (`looks.roof`, `roof_half`) on to the roof, on `PhysicsLayers.TWIN_VEHICLE`; dents are not in it. One source for heights: `VehicleMeshConfig.heights` (the prop car and the mirror read it). Tests: `tests/vehicle/twin_vehicle_follows_test.gd`, `vehicle_heights_are_one_source_test.gd`. |
 | `art/` | The painters and the 3D mesh: read `art.md` before touching them. |
 | `vehicle_config.gd` (`VehicleConfig`) | `kinds` row per kind (`car`, `van`: size, mass, engine, axles, grips, `seats`, `doors`) and `looks` row per kind (the painters' proportions). Shared numbers: `VehicleBoardingConfig`, `VehicleDoorConfig`, `VehicleDriveConfig`, `VehicleCollisionConfig`, `VehicleArtConfig`, `VehicleMeshConfig` (the 3D heights and part sizes). |
 
 **Frames.** Rotation 0 = nose toward +x; the vehicle's own frame has x forward, y to its right. Every door, seat, axle and `looks` entry is in that frame. Art is painted in Art's canonical frame (front toward +y) and drawn turned by `BODY_TURN`.
 
-## Body and driving (V5)
+## Body, suspension and driving (V5, V10)
 
-- Collider: one convex polygon, `VehicleConfig.outline_of`; dents (`hit_marks()`) do not rebuild it. `can_sleep` is off while the engine runs.
-- The 3D body's `_integrate_forces` runs `drive.step`, which writes the velocities (plan space `(x, z)`, the turn about up; its vertical part is the floor's) for the next step from the `intent` (`throttle`, `steer`, `handbrake`, `brake`: from `drive_input`, driver only and engine running, or `drive.brake_input`, which holds to a stop and never reverses).
-- **Steering lock is derived, not tuned.** Slow, full lock is `steer_angle`; at speed it is the angle that asks the front axle for exactly the sideways grip it holds (`lock(row, speed)`), so full lock never plows or spins. `steer_share` eases at `steer_rate / steer_angle` per second, so full lock takes the same time at any speed.
-- **Throttle tapers to the top speed.** `_engine` falls with the cube of the speed share to exactly rolling + drag at `top_speed`, so full throttle settles there whatever the drag.
-- **Balance.** The rear limit is kept above the front's, so at the limit the front slides first (understeer). A weaker rear would spin on a fast turn. The handbrake leaves the rear `handbrake_grip` of its grip: it must stay a few px/s², as locked tyres still hold sideways; more damps the tail's swing and `vehicle/handbrake_slides_rear` fails.
-- Under `stop_speed` with no push the velocities are zeroed (static grip).
+The collider, the wheels' springs and the bicycle model, with their gotchas: `body.md`. Read it before touching any of them.
 
 ## Doors, seats and the ride (V1 to V4)
 

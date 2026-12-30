@@ -12,6 +12,9 @@ const WALKER_AT := Vector2(150, 150)
 const DRIVER_AT := Vector2(420, 400)
 ## Plan px and radians a mesh may stand off the 2D body.
 const NEAR := 0.05
+## The height (px) a vehicle stands at: on the top of the arena's floor, its suspension holding its
+## origin level with the ground (a character's twin stands at 0).
+const FLOOR := 0.1
 const TURNED := 0.08
 
 
@@ -86,7 +89,8 @@ func _view(t: TestContext) -> MeshCarrier:
 func _off(mesh: Node3D, body: Node2D) -> Vector2:
 	var twin := TwinSpace.twin_for(body)
 	var want := Basis(Vector3.UP, -body.global_rotation)
-	var trail := mesh.global_position.distance_to(PlanSpace.lift(body.global_position))
+	var stands := FLOOR if body.is_in_group(&"vehicles") else 0.0
+	var trail := mesh.global_position.distance_to(PlanSpace.lift(body.global_position, stands))
 	var apart := mesh.global_position.distance_to(twin.global_position)
 	return Vector2(
 		apart if trail <= NEAR else INF,

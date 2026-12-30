@@ -1,0 +1,35 @@
+class_name VehicleSuspensionConfig
+## A vehicle's suspension (`VehicleSuspension`, `docs/vehicles.md` V10): how high its hull clears
+## the ground, how its four wheels' springs hold it there and how far it may lean. A `class_name`
+## holder of `static var`s, read as `VehicleSuspensionConfig.<name>`; there is no instance and no
+## autoload. Distances are px, angles rad.
+
+## The underside of the 3D hull above the ground between the axles; it rises from the axles to the
+## drawn sill (`VehicleMeshConfig.heights`) at the nose and the tail. Over a kerb (3 px) by more
+## than the solver's speculative reach (1.5 px) while the body rides level, so the hull never meets
+## a floor slab's side or a kerb, and under the top of a grenade on the floor (6 px), so it still
+## strikes the hull.
+static var clearance: float = 5.0
+## The natural frequency (Hz) of the body on its springs, in heave, pitch and roll alike
+## (`VehicleBody` sets its inertia so): how quickly it follows the ground. Soft enough that each
+## spring's travel under the body's weight (gravity / (2 pi frequency)², 2.6 px) is most of a kerb.
+static var frequency: float = 2.0
+## The dampers' share of critical damping: under 1 it settles with a little overshoot.
+static var damping: float = 0.5
+## How far below its ride height (the body's origin level with the ground) a wheel still reaches the
+## ground and so touches it: more than a kerb, so a vehicle straddling one has all four down.
+static var droop: float = 5.0
+## How far above a wheel's point the ground is felt for: above any kerb or climb a wheel meets.
+static var feel_above: float = 12.0
+## The furthest the body may lean from upright, whichever way: more than a straddled kerb and the
+## driving lean ask, short of what would bring the hull's edges down to the floor. A blow at any
+## height rocks it and no further.
+static var tilt_cap: float = deg_to_rad(3.5)
+## A correction smaller than this in a step (px/s, the turn measured at the hull's end) is not
+## written: a write wakes the body, and a vehicle settled on its springs must be let sleep.
+static var still: float = 0.05
+## Slower than this (px/s), with the springs balanced, is at rest: the speed is taken away.
+static var creep: float = 0.25
+## A body found this far (px) from where its own velocity took it in a step has been put there by a
+## script: its dampers forget the ground they felt under it before.
+static var jump: float = 8.0
