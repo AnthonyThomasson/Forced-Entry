@@ -17,4 +17,7 @@ static func build(node: Node2D) -> Node3D:
 	var part := node as CheckpointPart
 	var body := CheckpointPartBody.new(part)
 	body.add_child(part.twin_shape())
+	var stopper := part.stopper_shape()
+	if stopper != null:
+		body.add_stopper(stopper)
 	return body

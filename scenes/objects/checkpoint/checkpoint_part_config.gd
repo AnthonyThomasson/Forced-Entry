@@ -26,5 +26,7 @@ static var gate_thickness: float = 5.0
 ## The unseen line: how deep it is across the opening, and how high it stands.
 static var line_thickness: float = 32.0
 static var line_height: float = 200.0
+## Where the wall that holds vehicles at a shut arm starts above the floor.
+static var stopper_base: float = 2.0
 ## How much wider (px) than what it sweeps a closing part watches for people and vehicles.
 static var sweep_margin: float = 12.0

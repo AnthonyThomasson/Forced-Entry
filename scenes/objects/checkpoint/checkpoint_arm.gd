@@ -9,6 +9,19 @@ extends CheckpointPart
 var length := 0.0
 
 
+## The ground under the boom, a margin to each side (`CheckpointPart`).
+func _sweep() -> PackedVector2Array:
+	var wide := CheckpointPartConfig.arm_thickness * 0.5 + CheckpointPartConfig.sweep_margin
+	return PackedVector2Array([
+		Vector2(0.0, -wide), Vector2(length, -wide), Vector2(length, wide), Vector2(0.0, wide),
+	])
+
+
+## The boom stood on end (`CheckpointPart`).
+func _sweep_top() -> float:
+	return CheckpointPartConfig.arm_height + length
+
+
 ## Seconds it takes (`CheckpointPart`).
 func _duration() -> float:
 	return CheckpointPartConfig.arm_time
@@ -33,6 +46,17 @@ func twin_shape() -> CollisionShape3D:
 		Transform2D.IDENTITY,
 		high - thick * 0.5,
 		high + thick * 0.5,
+	)
+
+
+## A wall from near the floor to the boom's top, under the boom (`CheckpointPart`).
+func stopper_shape() -> CollisionShape3D:
+	var thick := CheckpointPartConfig.arm_thickness
+	return TwinShapes.box(
+		Rect2(0.0, -thick * 0.5, length, thick),
+		Transform2D.IDENTITY,
+		CheckpointPartConfig.stopper_base,
+		CheckpointPartConfig.arm_height + thick * 0.5,
 	)
 
 

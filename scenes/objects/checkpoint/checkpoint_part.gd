@@ -9,6 +9,11 @@ extends Node2D
 ## says who may open it (`_may_open`), how long it takes, how it is shaped (`twin_shape`) and
 ## where it stands when open by so much (`twin_pose`).
 ##
+## **It never closes on a living person or a vehicle.** Asked to shut with one in its `_sweep` it
+## stays open and shuts once clear; one coming into the sweep while it closes makes it reopen
+## (`reopen`) and it shuts once clear. A dead body (its twin off its layer) is no reason to wait.
+## Shut, it heeds nothing: a car pressed against a shut arm does not lift it.
+##
 ## It is hittable (interface 3) so a round stops on it, but takes nothing: no hit moves it,
 ## breaks it or wears it, and it has no shove, no interaction and no door contract.
 
@@ -26,22 +31,25 @@ const SURFACE := {
 ## How far the motion is (0 shut .. 1 open, linear in time) and where it is heading (0 or 1).
 var _progress := 0.0
 var _target := 0.0
+## It was asked to shut and waits for its sweep to clear.
+var _waiting := false
 
 
 func _enter_tree() -> void:
 	add_to_group(TwinSpace.BODIES)
 	add_to_group(TwinSpace.HARD)
-	set_physics_process(_progress != _target)
+	set_physics_process(_progress != _target or _waiting)
 
 
 func _physics_process(delta: float) -> void:
+	_heed_the_sweep()
 	var before := _progress
 	_progress = move_toward(_progress, _target, delta / maxf(_duration(), 0.01))
 	if _progress != before:
 		_drive()
 		changed.emit()
 	if _progress == _target:
-		set_physics_process(false)
+		set_physics_process(_waiting)
 		if before != _progress:
 			_post(&"opened" if _target > 0.0 else &"closed")
 
@@ -51,13 +59,18 @@ func _physics_process(delta: float) -> void:
 func request_open(by: Variant) -> bool:
 	if not _may_open(by):
 		return false
+	_waiting = false
 	_head_for(1.0, &"open")
 	return true
 
 
-## Ask for it to shut.
+## Ask for it to shut: at once, or as soon as its sweep is clear.
 func request_close() -> void:
-	_head_for(0.0, &"close")
+	if _target == 0.0:
+		return
+	_waiting = true
+	set_physics_process(true)
+	_heed_the_sweep()
 
 
 ## Whether it is fully open.
@@ -86,10 +99,60 @@ func twin_shape() -> CollisionShape3D:
 	return null
 
 
+## The shape, in the frame of this node, that holds vehicles while it is shut; null: its body
+## alone does.
+func stopper_shape() -> CollisionShape3D:
+	return null
+
+
 ## Where its body stands when open by `amount`, given the lifted transform of this node, `base`.
 func twin_pose(base: Transform3D, _amount: float) -> Transform3D:
 	push_error("CheckpointPart.twin_pose is not overridden by %s" % self)
 	return base
+
+
+## Shut once a wanted shutting finds the sweep clear; reopen while closing when it is not.
+func _heed_the_sweep() -> void:
+	var closing := _target == 0.0 and _progress > 0.0
+	if not (closing or _waiting):
+		return
+	var blocked := _blocked()
+	if blocked and closing:
+		_waiting = true
+		_head_for(1.0, &"reopen")
+	elif not blocked and _waiting:
+		_waiting = false
+		_head_for(0.0, &"close")
+
+
+## Whether a living person or a vehicle stands where it closes.
+func _blocked() -> bool:
+	var space := TwinSpace.space_of(self)
+	if space == null:
+		return false
+	var points := PackedVector3Array()
+	for point in _sweep():
+		points.append(PlanSpace.lift(point, 0.0))
+		points.append(PlanSpace.lift(point, _sweep_top()))
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = PhysicsLayers.TWIN_CHARACTER | PhysicsLayers.TWIN_VEHICLE
+	query.transform = PlanSpace.lift_transform(global_transform)
+	return not space.intersect_shape(query, 1).is_empty()
+
+
+## The ground it passes over as it closes, as points in the frame of this node.
+func _sweep() -> PackedVector2Array:
+	push_error("CheckpointPart._sweep is not overridden by %s" % self)
+	return PackedVector2Array()
+
+
+## How high (px) it reaches as it moves.
+func _sweep_top() -> float:
+	push_error("CheckpointPart._sweep_top is not overridden by %s" % self)
+	return 0.0
 
 
 ## Seconds it takes to open or to shut.

@@ -30,6 +30,7 @@ func _init(of: Node2D = null) -> void:
 		PhysicsLayers.TWIN_WORLD
 		| PhysicsLayers.TWIN_VEHICLE
 		| PhysicsLayers.TWIN_GROUND
+		| PhysicsLayers.TWIN_BARRIER
 	)
 	axis_lock_angular_x = true
 	axis_lock_angular_z = true
