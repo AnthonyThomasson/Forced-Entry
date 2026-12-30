@@ -2,6 +2,7 @@
 
 The arms and gate of a security checkpoint (interface 31) are the seventh family of the library: a worn municipal post, picked by
 ear from the mock-up, so keep the recipe values. Category `checkpoint` (0 dB, 6 voices, 1200 px, no pitch or volume jitter).
+The 6 voices are every part of two checkpoints moving at once, which is enough: past it the oldest is cut.
 
 | Profile | Stages | What it is |
 |---|---|---|
@@ -10,10 +11,11 @@ ear from the mock-up, so keep the recipe values. Category `checkpoint` (0 dB, 6 
 | `checkpoint/gate/open` | `open`, `reopen` | The latch, then dry hinges and the mesh rustling; 0.95 s. |
 | `checkpoint/gate/close` | `close` | The hinges, then the leaf clanging into its frame; 0.95 s. |
 
-**A clip is a whole motion with its stop**, so `opened` and `closed` play nothing. The motion times are
-`SoundCheckpoints.MOTION` (arm 0.95 s, gate 0.9 s): Audio may not read Objects' `CheckpointPartConfig` (it would be a cycle), so
-retuning `arm_time` / `gate_time` means retuning `MOTION` and `LENGTHS`; `checkpoint_sounds_test.gd` fails on a mismatch. The
-category has no jitter for the same reason: a pitch off 1 ends the sound early or late.
+**A clip is a whole motion with its stop**, so `opened` and `closed` play nothing. The service takes the motion's time from the
+event's `duration` (Audio may not read Objects' `CheckpointPartConfig`: it would be a cycle). The clips' `LENGTHS` and their stops'
+delays (0.82 to 0.89 s) are fixed values picked by ear for `arm_time` 0.95 and `gate_time` 0.9, and do not follow them: retune
+both together, or `checkpoint_sounds_test.gd` fails. The category has no jitter for the same reason: a pitch off 1 ends the sound
+early or late.
 
 **Turned round in mid-motion** (`reopen`, or `open` / `close` while it moves the other way) the part's voice is cut and the new
 direction's clip is played from as far in as the part is from the end it now heads for, so it ends with the shorter motion and

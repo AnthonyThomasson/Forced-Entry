@@ -2,13 +2,12 @@ class_name SoundCheckpoints
 ## Audio domain: a security checkpoint's barrier arms and pedestrian gate, one family of the sound
 ## library (SoundBank): `checkpoint/<arm|gate>/<open|close>`. A worn municipal post: a tired
 ## electric motor with its chain and a steel stop for an arm, a mesh leaf on dry hinges for the
-## gate. Each clip is one whole motion with the stop it ends on, so it is as long as the part takes
-## to move (`MOTION`, Objects' `CheckpointPartConfig` times, which Audio may not read), and the
-## `opened` / `closed` stages add nothing. The `profile` function names one without rendering it;
-## the bank renders and caches it, asking `recipe` for its recipe.
+## gate. Each clip is one whole motion with the stop it ends on, so the `opened` / `closed` stages
+## add nothing. The clips' lengths and the stops' delays were picked by ear for Objects'
+## `CheckpointPartConfig` times and must be retuned with them (`checkpoint_sounds_test.gd`). The
+## `profile` function names one without rendering it; the bank renders and caches it, asking
+## `recipe` for its recipe.
 
-## Seconds each part takes to move from one end to the other.
-const MOTION := { "arm": 0.95, "gate": 0.9 }
 ## The clip length (s) of each part's sounds: its motion and the last of its stop.
 const LENGTHS := { "arm": 0.98, "gate": 0.95 }
 ## The level trim (dB) and the saturation (tanh `drive`) of them all.
@@ -20,7 +19,7 @@ const DRIVE := 1.2
 ## motion that opens it (`open`, and `reopen`), `close` for one that shuts it. &"" for a part or a
 ## stage that starts no motion.
 static func profile(part: StringName, stage: StringName) -> StringName:
-	if not MOTION.has(String(part)):
+	if not LENGTHS.has(String(part)):
 		return &""
 	match String(stage):
 		"open", "reopen":
@@ -33,7 +32,7 @@ static func profile(part: StringName, stage: StringName) -> StringName:
 ## The checkpoint profiles, in the library's order (the bank's `profiles` holds them).
 static func profiles() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for part: String in MOTION:
+	for part: String in LENGTHS:
 		for stage: StringName in [&"open", &"close"]:
 			out.append(profile(StringName(part), stage))
 	return out

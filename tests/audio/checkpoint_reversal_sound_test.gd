@@ -48,6 +48,7 @@ func run(t: TestContext) -> void:
 	await _reopened(t, checkpoint.gate)
 	await _turned_twice(t, checkpoint.gate)
 	await _arm_opened_again(t, checkpoint, car)
+	await _told_another_time(t)
 
 
 ## Someone comes under the closing gate: it reopens, with one motor, for as long as it takes.
@@ -101,6 +102,19 @@ func _arm_opened_again(t: TestContext, checkpoint: Checkpoint, car: Node2D) -> v
 	await t.seconds(0.1)
 	_expect_turn(t, out, since, &"open", "checkpoint/arm/open")
 	await _expect_end(t, out, since)
+
+
+## The motion's time is the one its event gives, whatever the clip was made for: a part told to take
+## 0.6 s and turned 0.2 s in has 0.4 s left to skip.
+func _told_another_time(t: TestContext) -> void:
+	var move := {
+		"position": Maps.at(CLEAR.x, CLEAR.y), "part": &"gate", "duration": 0.6,
+	}
+	EventBus.post(&"checkpoint", move.merged({ "stage": &"open" }))
+	await t.seconds(0.2)
+	EventBus.post(&"checkpoint", move.merged({ "stage": &"close" }))
+	var sound: Dictionary = SoundProbe.sounds(t, &"checkpoint").back()
+	t.expect_near(float(sound["from"]), 0.4, SLACK, "the turn starts where the event's time says")
 
 
 ## The last `stage` `part` posted turned a motion it began after `since`: it sounds `profile` from

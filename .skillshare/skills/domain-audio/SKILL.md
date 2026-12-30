@@ -56,7 +56,7 @@ character struck), `leaf/...` (a house door: `doors.md`), `checkpoint/<arm|gate>
 | `&"door"` | `door.gd` | a house door's stage → `leaf/...` (`doors.md`); category `door` |
 | `&"checkpoint"` | `CheckpointPart` | an arm's or gate's `open` / `reopen` / `close` → `checkpoint/...`, one voice a part (`checkpoints.md`) |
 
-It posts `&"sound"` `{ kind, profile, variant, position, volume_db, pitch }` for every sound it accepts; that is what tests assert on.
+It posts `&"sound"` `{ kind, profile, variant, position, volume_db, pitch, from }` (`from`: s into the clip) for every sound it accepts; that is what tests assert on.
 
 ## How a sound is played
 

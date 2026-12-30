@@ -26,8 +26,8 @@
       `running` / `crouched`).
     - `&"reload"`: `Character` posts one at the start (`stage = &"start"`) and one at the finish (`&"done"`, never after a cancelled
       reload): `{ position (weapon hand), gun, stage, power, character (tests) }`.
-    - `&"sound"`: `Sound` posts one per sound it takes: `{ kind, profile, variant, position, volume_db, pitch }` (+ `from`, s in:
-      checkpoints); tests read it.
+    - `&"sound"`: `Sound` posts one per sound it takes: `{ kind, profile, variant, position, volume_db, pitch, from (s into the
+      clip) }`; tests read it.
     - `&"vehicle"`, `&"engine"`, `&"skid"` (Vehicles). `&"vehicle"`: `{ position, kind (&"car" / &"van"), stage }`, stage `ignition`
       (a driver sat down), `door_open` / `slide_open` (at the handle), `door_close` / `slide_close`, `crash` (a new impact above
       `VehicleCollisionConfig.crash_min_speed` on anything but a character, + `speed` and `material` = the struck

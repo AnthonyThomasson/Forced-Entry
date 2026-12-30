@@ -2,7 +2,9 @@ extends GameTest
 ## Ticket #344 rule 8: a checkpoint's arms and gate are heard. The `&"checkpoint"` stages that start
 ## a motion (`open`, `close`) play `checkpoint/<part>/<open|close>` at the part's pivot or hinge, a
 ## clip that ends as the motion does; `opened` and `closed` add nothing (the stop is in the clip), a
-## refused request is silent and the pre-warm holds every variant.
+## refused request is silent and the pre-warm holds every variant. Each event says how long the
+## part's motion takes (`duration`), and the clips, whose stops are fixed by ear, must still fit the
+## `CheckpointPartConfig` times. Every play is at the recipe's own pitch and level.
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
@@ -13,8 +15,11 @@ const PROFILES: Array[StringName] = [
 	&"checkpoint/arm/open", &"checkpoint/arm/close",
 	&"checkpoint/gate/open", &"checkpoint/gate/close",
 ]
-## How far (s) past the motion's end a clip may still sound.
-const TAIL := 0.08
+## How far (s) past the motion's end a clip may still sound: more, or less than nothing, and the
+## part's time and the clip's stop no longer fit.
+const TAIL := 0.06
+## The level (dB) at the source of the sounds as picked.
+const PICKED_DB := -5.0
 
 ## The category's range as tuned, read before the test makes everything audible.
 var _range := 0.0
@@ -92,6 +97,9 @@ func _moved(t: TestContext, parts: Array, by: Node, kind: String, motion: float)
 				"%s is heard at its part" % profile,
 			)
 			t.expect_near(float(sound["from"]), 0.0, 0.001, "%s plays from its start" % profile)
+			t.expect_eq(float(sound["pitch"]), 1.0, "%s is not repitched" % profile)
+			t.expect_near(float(sound["volume_db"]), PICKED_DB, 0.001, "%s is as loud" % profile)
+		_told(t, parts, StringName(stage), motion)
 		for variant in SoundLibraryConfig.variants:
 			var stream: AudioStreamWAV = SoundBank.sound(StringName(profile), variant)["stream"]
 			var over := stream.get_length() - motion
@@ -100,6 +108,22 @@ func _moved(t: TestContext, parts: Array, by: Node, kind: String, motion: float)
 				"%s#%d ends as the motion does (%.2f s for %.2f s)"
 					% [profile, variant, stream.get_length(), motion],
 			)
+
+
+## The part's event that started the motion says how long the whole motion takes.
+func _told(t: TestContext, parts: Array, stage: StringName, motion: float) -> void:
+	for part: CheckpointPart in parts:
+		var events := t.events_of(
+			&"checkpoint",
+			func(d: Dictionary) -> bool:
+				return (d["stage"] == stage
+					and (d["position"] as Vector2).is_equal_approx(part.global_position)),
+		)
+		if not t.require(not events.is_empty(), "the %s is posted" % stage):
+			continue
+		t.expect_near(
+			float(events.back().get("duration", 0.0)), motion, 0.001, "%s says how long" % stage
+		)
 
 
 ## The pre-warm renders every variant of every checkpoint sound.

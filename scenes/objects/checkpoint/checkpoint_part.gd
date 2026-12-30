@@ -189,6 +189,8 @@ func _drive() -> void:
 		body.drive()
 
 
-## Post the `checkpoint` topic at `stage`.
+## Post the `checkpoint` topic at `stage`, with the `duration` a whole open or shut takes.
 func _post(stage: StringName) -> void:
-	EventBus.post(&"checkpoint", { "position": global_position, "part": _kind(), "stage": stage })
+	EventBus.post(&"checkpoint", {
+		"position": global_position, "part": _kind(), "stage": stage, "duration": _duration(),
+	})
