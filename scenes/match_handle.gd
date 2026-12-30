@@ -42,6 +42,13 @@ func site() -> Node2D:
 	return district if district != null else house
 
 
+## The vehicles standing in the match's world (those `MatchVehicles` parked, and any added since).
+func vehicles() -> Array:
+	return world.get_children().filter(
+		func(node: Node) -> bool: return node.is_in_group(&"vehicles"),
+	)
+
+
 ## The squad of `faction`, or null when it has none.
 func squad_of(faction: StringName) -> Node:
 	var squad: Variant = squads.get(faction)

@@ -372,6 +372,7 @@ func _base_spec() -> Dictionary:
 		"front_step": run.entrance_distance,
 		"defenders": { "count": run.defender_count },
 		"invaders": { "count": run.invader_count },
+		"vehicles": run.parked_vehicles,
 		"human": human,
 		"spawn_clearance": run.spawn_clearance,
 		"invader_margin": run.invader_margin,

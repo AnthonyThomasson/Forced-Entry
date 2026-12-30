@@ -64,6 +64,7 @@ const SETUP_LOADOUT_KEYS := ["weapon", "magazine", "spares", "stuns", "frags", "
 ## `&"invader"`, whether it leads that side's squad, and optionally where it starts in place of its
 ## side's placement; `{}` = no human), `civilians` (how many civilians stand on the sidewalks
 ## outside; `CIVILIANS_BY_WORLD`, the default: 100 in a district, none in a lone house),
+## `vehicles` (how many vehicles are parked in the district's bays, `MatchVehicles`; 0),
 ## `wait_nav` (`stage` waits for the navigation maps; on),
 ## `spawn_clearance` (px a character is dropped clear of furniture, twice that of another combatant;
 ## 20), `invader_margin` (px out of the house the invaders' group point is drawn; 80), `front_step`
@@ -82,6 +83,7 @@ static func spec(overrides: Dictionary = {}) -> Dictionary:
 		"invaders": { "count": 1, "loadout": INVADER_LOADOUT.duplicate(true), "at": [] },
 		"human": {},
 		"civilians": CIVILIANS_BY_WORLD,
+		"vehicles": 0,
 		"wait_nav": true,
 		"spawn_clearance": MATCH_SPAWNER.CLEARANCE,
 		"invader_margin": 80.0,
@@ -484,6 +486,8 @@ static func stage(match_spec: Dictionary, world: Node2D) -> MatchHandle:
 	handle.district = root if root != handle.house else null
 	handle.rooms = WorldGen.get_rooms(handle.house)
 	handle.site_rooms = site["site_rooms"]
+	# Before the twin space watches and the nav bakes, so the first bake carves them.
+	MatchVehicles.populate(world, root, int(match_spec["vehicles"]), int(match_spec["seed"]))
 	# Before the nav bake: it reads the twins, not the 2D colliders.
 	handle.twins = _twin_space(world)
 	handle.nav = NavWorld.add(world, {
