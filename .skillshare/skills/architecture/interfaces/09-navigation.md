@@ -10,8 +10,8 @@
 	 `NAV_SYNC_MS`, then `push_error`); it ends if the nav is freed.
 	 - `settled() -> bool`: **the one ready rule** for a world: its planning map (and ring) is `NavBuilder.ready`, and so is the
 	 steering map, if any.
-	 - `show_holes(on)`; `clear_of_furniture(point, margin) -> bool`: `point` keeps `margin` px from every `furniture_holes` hole of
-	 `root` or stopped vehicle's (read once a physics frame).
+	 - `show_holes(on)`; `clear_of_furniture(point, margin, vehicles := true) -> bool`: `point` keeps `margin` px from every `furniture_holes` hole of
+	 `root` or (`vehicles`) stopped vehicle's (read once a physics frame).
 	 - `stopped_vehicles() -> Dictionary` `{ outlines, version }`: one world-space `PackedVector2Array` hole per stopped vehicle; `version`
 	 changes when one joins, leaves or moves. Cached a physics frame; read-only.
 	 - `rebake_now(done := Callable(), steering_only := false) -> Array[NavBake]`: a re-bake now, moved or not, by the tick's path:

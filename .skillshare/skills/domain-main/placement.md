@@ -7,7 +7,8 @@ Side file of `domain-main` (`SKILL.md`).
 `populate` builds one per match, over its `MatchHandle`, and records every NPC it places in `combatants` (spawn order).
 
 - **Clear** (`is_clear`): at least `spawn_clearance` from every solid furniture footprint (`handle.nav.clear_of_furniture`,
-  interface 9: read off shapes, right on the frame the house is built) and twice that from every placed combatant. `clear_spot` tries the room's
+  interface 9: read off shapes, right on the frame the house is built; it covers the parked vehicles) and twice that from every
+  placed combatant. `clear_spot` tries the room's
   centre, then `SPAWN_TRIES` random points; nothing clear logs and falls back to the centre. A body spawned inside a piece is
   ejected with the piece's momentum and flung.
 - **Invader team** (`spawn_invader_team`, `docs/leadership.md` LD27), one group packed round a point:
@@ -19,6 +20,11 @@ Side file of `domain-main` (`SKILL.md`).
 
   `_group_spot` walks rings twice `spawn_clearance` apart (`GROUP_RINGS`) for the first spot that is clear, `_outdoors` and,
   beside the front door, outside the doorway's straight strip (`in_strip`); none logs and falls back to the point.
+- **A vehicle shifts no other draw** (`docs/vehicles.md` V9). Every spot is first chosen as if no vehicle stood anywhere
+  (`is_clear(..., false)`), and kept when it is clear of them too; only who is blocked stands elsewhere (an invader: the
+  nearest spot clear of them; a civilian: a draw from `seed` XOR `CIVILIAN_SEED_SALT` XOR `ASIDE_SEED_SALT`). The
+  vehicle-less spot stays on the character (`BARE_SPOT`, `bare_spot`), and later draws weigh that one. Defenders stand
+  in rooms, where no vehicle is.
 - **`add_npc` goes through `MatchBuilder.enter`**, which places it, hands it the site, then adds it. A body added at the world origin and moved
   afterwards overlaps whatever stands there for a frame, and physics launches that piece across the map
   (`match_spawn_origin_test`).

@@ -1,8 +1,8 @@
 # Vehicles
 
-A drivable **car** and **van** (issue #54), for the player in a sandbox: get in and out with **Space** by the nearest door, with the
+A drivable **car** and **van** (issue #54), in the sandbox and parked in a match's district (V9, issue #346), for the player: get in and out with **Space** by the nearest door, with the
 door and the character animated throughout, drive with WASD and the handbrake, crash, shove furniture, run people down, and hear
-all of it. Behaviours V1 to V11 are the spec; each has its tests named under it, following the convention of `docs/grenades.md`.
+all of it. Behaviours V1 to V12 are the spec; each has its tests named under it, following the convention of `docs/grenades.md`.
 The tests are in `tests/vehicle/` (`tools/run_tests.sh --domain=vehicle`) plus `tests/audio/vehicle_sounds_test.gd`,
 `tests/audio/vehicle_door_tone_test.gd`, `tests/general/camera_zooms_out_driving_test.gd` and `tests/general/space_vehicle_key_test.gd`. They drive puppets (no AI) and read
 the game only through the drivable contract (`architecture` interface 19), via `tests/_vehicle/vehicle_probe.gd`, which keeps the
@@ -196,12 +196,30 @@ vehicle's speed (`VehicleDriveConfig.zoom_out` **0.35** at the top speed, in pro
 Tests: `general/camera_zooms_out_driving` (the on-foot zoom while parked, zoomed out at 35 % of the car's top speed and further at 70 %,
 back to the on-foot zoom once stopped, still following the driver).
 
-**V9. Sandbox only.** `sandboxes/vehicle_sandbox.gd` ("Vehicle yard", in the browser's Sandboxes section) has the player (with a
-pistol, to dent the bodywork), a car and a van, an open concrete yard with walls, furniture to shove and three dummies. Nothing in Main,
-World-Gen or the match uses vehicles; the garage's static `car` furniture is unchanged; the AI does not use or perceive vehicles (it
-walks round a parked one by the nav map, V10). Not a behaviour a test asserts: outside the Vehicles domain, only the character and its
-player controller, the camera, Audio (through the events' `vehicle`), Navigation (`still_for()`, V10), the Testing domain and the
-sandbox reach a vehicle; nothing under `scenes/main.gd`, `scenes/worldgen/` or `scenes/ai/` does.
+**V9. Parked in a match.** A match spec's `vehicles` (a whole number, default **0**) says how many vehicles stand parked
+in the district when the match begins; Main's run has `parked_vehicles` (exported, default 0) that fills it, endless runs
+included. **0 places none and changes nothing in a match.**
+- **Which.** The bays, kinds and paints come from a random stream of their own (the match seed XOR a salt), so a seed
+  reproduces them and no other draw (placement, guns, styles, civilians, district) shifts by having vehicles. An invader or a
+  civilian whose spot a vehicle is in the way of stands elsewhere; everyone else starts where they would have.
+- **Fit.** One vehicle a bay, at the bay's `center`, nose along `facing`. Compact and standard bays take a car; a large bay
+  takes a van with a share of **2/3** (`MatchVehicles.van_share`), else a car. Never a loading zone. More asked than usable
+  bays: every one is filled and the number left out is logged. A world with no bays (a lone house) gets none, logged when
+  some were asked for.
+- **Paint**, weighted per kind (`VehiclePaintConfig`). Cars: white, silver, charcoal and black (each three times as common as
+  the rest), dark red, navy, bottle green, sand. Vans: white (most common), silver, charcoal, mustard.
+- **Placed first.** They stand before the first nav bake, which carves them (V10), so they start no re-bake. Defenders,
+  invaders and civilians start clear of them. Their textures are drawn while the match is built. They go with the match's
+  world.
+Tests: `general/match_vehicles_placed` (several seeds and a lone house: count, seed, bays, kinds, paint, loading zones,
+default none, other draws unshifted, the first bake and the ring, textures, gone with the world),
+`general/match_vehicles_spawn_clear` (cars parked on the spots an invader and civilians would have taken, and every bay
+full), `perf/parked_vehicles_cost` (20 parked vehicles add at most 0.2 ms to the average frame).
+
+**V12. Taking one.** Any vehicle with an empty driver's seat can be taken and driven by the player, wherever it stands. With
+somebody at the wheel the player may ride in a free passenger seat (V2) but never drives. The AI neither uses nor perceives
+vehicles (it walks round a stopped one by the nav map, V10).
+Test: `general/match_player_drives_a_parked_car`.
 
 ### Obstacle and rest
 
@@ -259,10 +277,12 @@ Everything numeric; the bicycle model itself (no suspension, no gearbox beyond t
 rolling and drag); the static grip below 1 px/s; the handbrake as the run key; boarding only below 20 and getting out braking to a stop
 first; the slide across from the passenger seat; the steering lock at speed set by the front grip; harm proportional to the closing
 speed between 90 and 300 with a fixed bounce, one blow per run-in; a character and what it is pressed against struck as one pile; harm
-through a piece only from a vehicle; a dead body rolled over; no destruction; the sandbox only.
+through a piece only from a vehicle; a dead body rolled over; no destruction; no vehicle parked in a match unless it is
+asked for.
 
 ## Not modelled
 
-The AI using or perceiving vehicles; vehicles in Main, World-Gen or a match; vehicle destruction, tyres
+The AI using or perceiving vehicles; cars that drive themselves; pulling a driver out; a setup-window setting for parked
+vehicles; vehicle destruction, tyres
 shot out, occupants hit through the body or the glass; shooting from a vehicle; a horn; headlights at night; damage to the vehicle from
 crashes (only bullets dent it); a locked or jammed door.

@@ -58,7 +58,9 @@ var _debug: NAV_DEBUG = null
 var _updater: NAV_UPDATER = null
 ## What `stopped_vehicles` answers from.
 var _vehicles := NavVehicles.new()
-## The holes `clear_of_furniture` last read, and the physics frame it read them on.
+## The holes `clear_of_furniture` last read, without and with the stopped vehicles', and the
+## physics frame it read them on.
+var _pieces: Array = []
 var _holes: Array = []
 var _holes_frame := -1
 
@@ -254,12 +256,14 @@ func stopped_vehicles() -> Dictionary:
 ## Whether `point` (world space) keeps `margin` px from every hole carved for a solid piece (or an
 ## open door's leaf) under the site's root, or for a stopped vehicle. The holes are read once a
 ## physics frame, so a caller trying many points pays for one read, and a piece moved after the
-## first ask of a frame is seen only from the next.
-func clear_of_furniture(point: Vector2, margin: float) -> bool:
+## first ask of a frame is seen only from the next. Without `vehicles`, the stopped vehicles are
+## left out: the answer as if none stood anywhere.
+func clear_of_furniture(point: Vector2, margin: float, vehicles := true) -> bool:
 	if Engine.get_physics_frames() != _holes_frame:
 		_holes_frame = Engine.get_physics_frames()
-		_holes = NavBuilder.furniture_holes(_site.house) + stopped_vehicles()["outlines"]
-	for poly: PackedVector2Array in _holes:
+		_pieces = NavBuilder.furniture_holes(_site.house)
+		_holes = _pieces + stopped_vehicles()["outlines"]
+	for poly: PackedVector2Array in _holes if vehicles else _pieces:
 		if Geometry2D.is_point_in_polygon(point, poly):
 			return false
 		for i in poly.size():

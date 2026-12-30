@@ -23,6 +23,9 @@ const DOOR_SIDE_OFFSET := 220.0
 ## How far (px) out from the house's outside wall the invader team's group point stands
 ## (`_beside_front_door`): across the street from the front wall, which stays in view.
 const DOOR_OUT_OFFSET := 120.0
+## The meta a character carries with the spot it would have taken with no vehicle parked anywhere:
+## later draws weigh that one, so a vehicle moves whom it is in the way of and nobody else.
+const BARE_SPOT := &"bare_spot"
 
 ## The staged match the NPCs come into.
 var handle: MatchHandle = null
@@ -68,13 +71,18 @@ func clear_spot(rect: Rect2, rng: RandomNumberGenerator) -> Vector2:
 	return centre
 
 
-## Whether `p` keeps `spawn_clearance` from every solid piece of furniture and twice that from every
-## point in `taken`.
-func is_clear(p: Vector2, taken: Array) -> bool:
+## Whether `p` keeps `spawn_clearance` from every solid piece of furniture and, with `vehicles`,
+## every stopped vehicle, and twice that from every point in `taken`.
+func is_clear(p: Vector2, taken: Array, vehicles := true) -> bool:
 	for q in taken:
 		if p.distance_to(q) < spawn_clearance * 2.0:
 			return false
-	return handle.nav.clear_of_furniture(p, spawn_clearance)
+	return handle.nav.clear_of_furniture(p, spawn_clearance, vehicles)
+
+
+## Where `character` would stand with no vehicle parked anywhere (`BARE_SPOT`).
+static func bare_spot(character: Node2D) -> Vector2:
+	return character.get_meta(BARE_SPOT, character.global_position)
 
 
 ## Drop an invader team of `count` in one group outside the house, so the squad starts together:
@@ -106,17 +114,22 @@ func spawn_invader_team(
 	var outside := func(p: Vector2) -> bool:
 		return _outdoors(p, rooms, bounds) and not in_strip(p, door)
 	for i in count:
-		var taken: Array = []
-		for c in combatants:
-			if is_instance_valid(c):
-				taken.append((c as Node2D).global_position)
-		if around != Vector2.INF:
-			taken.append(around)
-		add_npc(
-			NpcScenes.INVADER,
-			npc_name("Invader", i),
-			_group_spot(centre, taken, outside),
-		)
+		_add_invader(i, centre, around, outside)
+
+
+## Invader `index` of the team round `centre`, at the spot it would take with no vehicle parked
+## anywhere when that one is clear of them too, else at the nearest that is.
+func _add_invader(index: int, centre: Vector2, around: Vector2, outside: Callable) -> void:
+	var standing := combatants.filter(is_instance_valid)
+	var taken: Array = standing.map(func(c: Node2D) -> Vector2: return c.global_position)
+	var bare: Array = standing.map(bare_spot)
+	if around != Vector2.INF:
+		taken.append(around)
+		bare.append(around)
+	var spot := _group_spot(centre, bare, outside, false)
+	var stands := spot if is_clear(spot, taken) else _group_spot(centre, taken, outside, true)
+	add_npc(NpcScenes.INVADER, npc_name("Invader", index), stands)
+	combatants.back().set_meta(BARE_SPOT, spot)
 
 
 ## The opening of the front entrance among `openings` (`WorldGen.get_openings`: `{ pos, width,
@@ -162,15 +175,15 @@ func _beside_front_door(door: Dictionary, rng: RandomNumberGenerator, bounds: Re
 ## The spot nearest `centre` for one more member of a group: `centre` itself, then the points of
 ## rings twice `spawn_clearance` apart round it (about one per twice `spawn_clearance` along each
 ## ring), the first that is `outside` (the team's rule: `_outdoors`, and, given a front entrance,
-## out of its straight strip, `in_strip`) and clear of furniture and `taken` (`is_clear`). `centre`
-## when none is.
-func _group_spot(centre: Vector2, taken: Array, outside: Callable) -> Vector2:
+## out of its straight strip, `in_strip`) and clear of furniture and `taken` (`is_clear`, with the
+## stopped vehicles or not by `vehicles`). `centre` when none is.
+func _group_spot(centre: Vector2, taken: Array, outside: Callable, vehicles: bool) -> Vector2:
 	var step := spawn_clearance * 2.0
 	for ring in GROUP_RINGS + 1:
 		var slots := maxi(1, floori(TAU * ring))
 		for k in slots:
 			var p := centre + Vector2.from_angle(TAU * k / slots) * step * ring
-			if outside.call(p) and is_clear(p, taken):
+			if outside.call(p) and is_clear(p, taken, vehicles):
 				return p
 	GameLog.say("No clear spawn spot round %s; using it" % centre)
 	return centre

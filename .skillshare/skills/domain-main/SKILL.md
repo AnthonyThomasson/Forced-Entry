@@ -1,19 +1,21 @@
 ---
 name: domain-main
-description: Use when editing scenes/main.gd, match_builder.gd, match_civilians.gd or match_spawner.gd, or working on match start-up, spawn placement, loadout arming, the endless run or how overlays are toggled.
+description: Use when editing scenes/main.gd or scenes/match_*.gd, or working on match start-up, spawn placement, loadout arming, the endless run or how overlays are toggled.
 ---
 
 # Main: the composition root
 
 Files (all in `scenes/`): `main.gd` + `main.tscn` (UI flow), `match_builder.gd` (`MatchBuilder`, interface 23: spec in, `MatchHandle` out; its `stage` builds the world's `TwinSpace`, 29, registering each domain's twin hook;
 its API is in `architecture`), `match_handle.gd`, `match_human.gd` (`MatchHuman`), `match_civilians.gd` (`MatchCivilians`: the one
-way civilians come in, used by `MatchBuilder` and the Testing world), `match_spawner.gd` (NPC placement, used by those two),
+way civilians come in, used by `MatchBuilder` and the Testing world), `match_vehicles.gd` (parked
+vehicles), `match_spawner.gd` (NPC placement, used by those two),
 `main_run.gd` (`MainRun`), `main_endless.gd` (`_endless`), `main_overlays.gd` (`_overlays`). Main and the Testing runner
 (interface 13) are the only code that knows every domain; nothing depends on Main. Main builds no match itself: the Testing
 domain's worlds build through `MatchBuilder` too, so a test measures the match Main plays.
 
 - `main.tscn` authors none of the run's values. Main's `run` (`MainRun`, an exported `Resource`) holds them (`house_seed`,
-  `force_plan`, `entrance_distance`, `defender_count`, `invader_count`, `invader_margin`, `spawn_clearance`, `spectator_mode`,
+  `force_plan`, `entrance_distance`, `defender_count`, `invader_count`, `parked_vehicles`, `invader_margin`, `spawn_clearance`,
+  `spectator_mode`,
   `player_side`, `debug_overlays`: `force_plan` is the district's centre tower, `entrance_distance` the invading human's step out of its
   front door); a scene that authors one gives each Main its own copy. `endless_delay` and `endless_time_limit`
   stay exports on the node (`tools/coverage` reads `endless_time_limit` by name).
@@ -91,6 +93,8 @@ The API is interface 23; these are the reasons behind it.
   the house's `doorways` and front entrance) and adds it (the spawner calls it), so the first tick knows the house; `npc.tscn`
   authors the controller in group `npc_controllers` (interface 7) so that holds. The root writes no AI property: which side
   heads for the front entrance is the AI's (`SquadSides`).
+- **Parked vehicles** (`MatchVehicles.populate`, `docs/vehicles.md` V9) go in before the bake, under the match `World`,
+  never the district root (the nav's wall cache).
 - **Placement RNG.** One RNG seeded with `seed` places defenders, then the invader team. Guns draw from `seed ^ LOADOUT_SEED_SALT`
   and styles from `seed ^ STYLE_SEED_SALT`, so a pinned seed pins loadouts and styles without shifting placement or each other.
 - **The human's start**: the spec's `human.at`; else a defender gets a clear spot in a random room, an invader starts where it

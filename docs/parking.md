@@ -3,8 +3,8 @@
 Surface parking beside the towers of a district (#295): a lot is asphalt inside a block with painted **bays** of three
 variants, straight or angled (#296), an **aisle** and a **driveway** across the sidewalk to the street, and a **finish** (open,
 lamps or a low fence, fresh or worn paint). Along the roads, the seed picks curbside parking per road (#297: P13 to P22), and
-every block without a lot has a **loading zone** at its front door's curb (#298: P28 to P35). Parked cars come later (ambient
-cars). Rules P1 to P35, each enforced by the tests named under it
+every block without a lot has a **loading zone** at its front door's curb (#298: P28 to P35). A match may park cars and vans in
+the lots' and curbs' bays, never in a loading zone (`docs/vehicles.md` V9). Rules P1 to P35, each enforced by the tests named under it
 (`tools/run_tests.sh <id>`), following the convention of `docs/doors.md`. The code: `DistrictLots` and `DistrictLayout`
 (`.claude/skills/domain-worldgen/lots.md`), `DistrictCurbs` and `DistrictLoading` (`curbs.md`, `loading.md`); tuning `WorldGenLotConfig`,
 `WorldGenCurbConfig`. Terms: `GLOSSARY.md` (parking lot, bay, bay angle, bay variant, aisle, driveway, lot finish, parking

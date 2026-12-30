@@ -1,25 +1,27 @@
 23. **Main / Testing → MatchBuilder: building a match** (`scenes/match_builder.gd`, `class_name MatchBuilder`, a `RefCounted` of statics; part of
-    the composition root with `MatchHandle`, `MatchHuman`, `MatchCivilians` and the placement helper `match_spawner.gd`; flow and placement: `domain-main`).
+    the composition root with `MatchHandle`, `MatchHuman`, `MatchCivilians`, `MatchVehicles` and the placement helper `match_spawner.gd`; flow and placement: `domain-main`).
     Main's matches and Testing worlds (13) build through it; no domain knows it.
     - **The match spec**, a plain dict: `MatchBuilder.spec(overrides := {}) -> Dictionary` lays `overrides` over the defaults. `seed` (the
       house's; also pins placement, guns and styles; 0), `plan` (floorplan key, "" = by the seed), `entrance` (where the front entrance
       lands), `house` (a house, layout or arena already built, staged instead of a generated one; null), `defenders` / `invaders` (`{ count,
       loadout, at }`: 1 each, the side's loadout, optional explicit start points, one NPC each; a side given keeps the defaults of what it
       does not name), `human` (`{ node, side, lead, at }`: the human's character, `&"defender"` / `&"invader"`, whether it leads its side's
-      squad, an optional start; `{}` none), `civilians` (`CIVILIANS_BY_WORLD`, -1: 100 in a district, else none; a count: that many), `wait_nav` (true), `spawn_clearance` (20), `invader_margin` (80), `front_step` (px out of the front door, along its way out, an invading human with no `at` starts; 0: where it stands; a human defender ignores it. Main: `run.entrance_distance`), `overlays` (`{ show_<x>:
+      squad, an optional start; `{}` none), `civilians` (`CIVILIANS_BY_WORLD`, -1: 100 in a district, else none; a count: that many), `vehicles` (parked in the district's bays; 0: none, `docs/vehicles.md` V9), `wait_nav` (true), `spawn_clearance` (20), `invader_margin` (80), `front_step` (px out of the front door, along its way out, an invading human with no `at` starts; 0: where it stands; a human defender ignores it. Main: `run.entrance_distance`), `overlays` (`{ show_<x>:
       bool }` by `OverlayRegistry` flag; a flag not named starts off). Side loadouts: `INVADER_LOADOUT` (a stun, a frag, helmet, shirt, plate
       carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Faction ids: `Factions` (11). The NPC and civilian scenes: AI's `NpcScenes` (7).
     - **The handle**, a typed `MatchHandle` (read by field, never by string key), 15 fields: `world`; `house` (where the match is
       fought) with its `rooms` and `doorways`; `district` (null for a lone house); `site_rooms` (the site's every room); `nav` (9);
       `twins` (29); `combatants` (spawn order, the human last); `civilians` (never in `combatants`, armed or squads); `squads` (faction
       -> `Squad`); `player_stack` (17, or null); `leader_overlay`; `view` (the human's `PlayerView`, 25: null with no human or with
-      `VisionConfig.enabled` off); `human` (null with none). Also `squad_of(faction)`, `site()`. It holds no overlay scope.
+      `VisionConfig.enabled` off); `human` (null with none). Also `squad_of(faction)`, `site()`, `vehicles()` (the vehicles
+      standing under `world`, a method: the handle is at its variable cap). It holds no overlay scope.
       `MatchHuman` (`node`, `side`, `lead`, `at`) is the spec's `human` through the one parser, `_human_of`; callers read
       `handle.human`, never the spec's.
     - **Building:** `build(match_spec, world: Node2D) -> MatchHandle` is a coroutine: `stage`, then `populate`; null when the match was torn
       down during the wait.
       - `stage(match_spec, world) -> MatchHandle` (coroutine) is the world stage: `world` is registered with `WorldRng` (11), the spec's
-        `house` moved under it, or a district generated from its `seed`, `plan` and `entrance` (1), and the twin space (29) built. Then its
+        `house` moved under it, or a district generated from its `seed`, `plan` and `entrance` (1), its parked vehicles added under
+        `world` (`MatchVehicles.populate(world, site, count, seed)`), and the twin space (29) built. Then its
         nav: one `NavWorld.add` (9) over the district root (or house) with every tower's rooms, the house's as `focus` and
         `WorldGen.district_bounds` (a house: none), the holes overlay set by the spec's `overlays`, and one `NavWorld.start(wait_nav)`; then the house's one `Doorways` (AI), which the match shares. It lights nothing (20). Makes the handle, its world fields (`world` to `twins`
         above) set; null if `world` is freed in the wait.

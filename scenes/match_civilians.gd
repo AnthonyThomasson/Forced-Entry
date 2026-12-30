@@ -14,6 +14,8 @@ const DISTRICT_CIVILIANS := 100
 ## Salt mixed into the seed for the new civilians' spots and looks, so a match's combatants are
 ## placed, armed and styled alike with or without them ("CIVS").
 const CIVILIAN_SEED_SALT := 0x43495653
+## Salt mixed into that seed for the spot of a civilian a vehicle is in the way of ("STEP").
+const ASIDE_SEED_SALT := 0x53544550
 ## Candidate points tried for one civilian before no more are placed.
 const CIVILIAN_TRIES := 64
 ## How far (px) off a building's body (a tower's podium band and margin, a lone house's margin) and
@@ -74,6 +76,9 @@ static func populate(
 ## the match's combatants, of the `placed` characters and of each other, and none where one could
 ## not walk away over `ground` (the controller's `shut_in`). Fewer when `CIVILIAN_TRIES` draws find
 ## no such point; none where there is no ground outside (`_sidewalks`). Returns them.
+##
+## The spots are drawn from `rng` as if no vehicle stood anywhere; a civilian whose spot a vehicle
+## is in the way of takes one drawn apart (`ASIDE_SEED_SALT`), so vehicles shift no other draw.
 static func _place(
 	spawner: RefCounted,
 	ground: CivilianGround,
@@ -81,33 +86,46 @@ static func _place(
 	rng: RandomNumberGenerator,
 	placed: Array,
 ) -> Array:
-	var handle: MatchHandle = spawner.handle
-	var walks := _sidewalks(handle.site())
+	var walks := _sidewalks(spawner.handle.site())
 	if walks.is_empty():
 		GameLog.say("No ground outside for civilians; none placed")
 		return []
-	var bodies := _building_bodies(handle.site())
+	var bodies := _building_bodies(spawner.handle.site())
+	var standing: Array = (spawner.handle.combatants + placed).filter(is_instance_valid)
+	var stood: Array = standing.map(func(c: Node2D) -> Vector2: return c.global_position)
+	var bare: Array = standing.map(MATCH_SPAWNER.bare_spot)
+	var fits := _fits(spawner, ground)
+	var aside := RandomNumberGenerator.new()
+	aside.seed = rng.seed ^ ASIDE_SEED_SALT
+	var out: Array = []
+	for i in count:
+		var spot := _spot(walks, bodies, rng, fits.bind(bare, false))
+		var at := spot
+		if at != Vector2.INF and not spawner.is_clear(at, stood):
+			at = _spot(walks, bodies, aside, fits.bind(stood, true))
+		if at == Vector2.INF:
+			GameLog.say("No clear spot outside for civilian %d; %d placed" % [i + 1, i])
+			break
+		bare.append(spot)
+		stood.append(at)
+		out.append(spawner.add(NpcScenes.CIVILIAN, spawner.npc_name("Civilian", i), at))
+	return out
+
+
+## Whether a civilian may start at a point, as `(p, taken, vehicles)`: out of the front entrance's
+## straight strip, clear (`is_clear`, keeping off `taken`, and off the stopped vehicles with
+## `vehicles`) and not shut in on `ground`.
+static func _fits(spawner: RefCounted, ground: CivilianGround) -> Callable:
+	var handle: MatchHandle = spawner.handle
 	var door: Dictionary = MATCH_SPAWNER.front_door(
 		MATCH_SPAWNER.front_opening(handle.doorways.openings()),
 		handle.rooms,
 	)
-	var stood: Array = (handle.combatants + placed).filter(is_instance_valid).map(
-		func(c: Node2D) -> Vector2: return c.global_position,
-	)
-	var fits := func(p: Vector2) -> bool:
+	return func(p: Vector2, taken: Array, vehicles: bool) -> bool:
 		return (p != Vector2.INF
 				and not MATCH_SPAWNER.in_strip(p, door)
-				and spawner.is_clear(p, stood)
+				and spawner.is_clear(p, taken, vehicles)
 				and not CivilianController.shut_in(ground, p))
-	var out: Array = []
-	for i in count:
-		var at := _spot(walks, bodies, rng, fits)
-		if at == Vector2.INF:
-			GameLog.say("No clear spot outside for civilian %d; %d placed" % [i + 1, i])
-			break
-		stood.append(at)
-		out.append(spawner.add(NpcScenes.CIVILIAN, spawner.npc_name("Civilian", i), at))
-	return out
 
 
 ## The first of `CIVILIAN_TRIES` candidate points (`_candidate`) that `fits` (`fits.call(p)`), or
