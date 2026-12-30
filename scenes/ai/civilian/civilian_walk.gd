@@ -7,6 +7,7 @@ extends RefCounted
 
 const Steer := preload("res://scenes/ai/civilian/civilian_steer.gd")
 const Lane := preload("res://scenes/ai/civilian/civilian_lane.gd")
+const Lanes := preload("res://scenes/ai/civilian/civilian_lanes.gd")
 const Headway := preload("res://scenes/ai/civilian/civilian_headway.gd")
 const WayOut := preload("res://scenes/ai/civilian/civilian_way_out.gd")
 ## A civilian stands this long (s, drawn between) before its first step.
@@ -43,8 +44,8 @@ var _escaping := false
 ## Whether it is getting anywhere on this leg.
 var _headway := Headway.new()
 var _steer := Steer.new()
-## The lane along the edge walked.
-var _lane := Lane.new()
+## The lanes along the graph's edges, round what is solid and the stopped vehicles.
+var _lanes := Lanes.new()
 ## While it walks straight back to the graph (`_plan_back`), that way as a lane of no bounds in
 ## which only the parking lots are solid, so a bend round another never takes it onto a lot's floor;
 ## else null.
@@ -55,6 +56,8 @@ var _out := WayOut.new()
 
 ## Walk `ground` (see `_ground`), its pace and choices drawn from `walk_seed`.
 func setup(ground: CivilianGround, walk_seed: int) -> void:
+	_lanes = Lanes.new()
+	_lanes.ground = ground
 	_leave_graph()
 	_ground = ground
 	_out = WayOut.new()
@@ -144,7 +147,7 @@ func shut_in(at: Vector2) -> bool:
 		return shut_in(edges[0]["on"])
 	return edges.all(
 		func(edge: Dictionary) -> bool:
-			return edge["far"] > _reach() or not _open(edge["edge"], at),
+			return edge["far"] > _reach() or not _lanes.open(edge["edge"], at),
 	)
 
 
@@ -156,6 +159,7 @@ func move(character: Node2D, delta: float) -> Vector2:
 		_wait -= delta
 		return Vector2.ZERO
 	var here := character.global_position
+	_see_vehicles(character)
 	if _off_edge(here):
 		_leave_graph()
 	if _path.is_empty() and not _plan(character):
@@ -173,8 +177,18 @@ func move(character: Node2D, delta: float) -> Vector2:
 	if held or stuck or _steer.gives_way(character):
 		_give_up()
 		return Vector2.ZERO
-	var lane: RefCounted = _lane if _to >= 0 else _leg
+	var lane: RefCounted = _lanes.walked if _to >= 0 else _leg
 	return _steer.round_others(character, here.direction_to(_path[_next]), lane) * _pace
+
+
+## A vehicle that stopped across what is left of its way, or left it: the leg is planned again.
+func _see_vehicles(character: Node2D) -> void:
+	if not _lanes.see(character) or _path.is_empty():
+		return
+	var left := PackedVector2Array([character.global_position])
+	left.append_array(_path.slice(_next))
+	if _lanes.affects(left):
+		_new_leg()
 
 
 ## Where node `index` of the graph stands.
@@ -182,45 +196,14 @@ func _node(index: int) -> Vector2:
 	return _ground.nodes[index]
 
 
-## Lay `lane` along the edge from node `a` to node `b`, kept to the walker's own right of it:
-## along a sidewalk within `stray` of the line (`over` px of it on the road's side), over a road
-## inside the crossing's strip.
-func _lay(lane: RefCounted, a: int, b: int, over := CivilianTuning.stray) -> void:
-	var bounds := Vector2(-CivilianTuning.stray, CivilianTuning.stray)
-	var keep := -CivilianTuning.apart * 0.5
-	var blocks := _ground.blocks
-	if blocks[a] != blocks[b]:
-		var across := _node(a).direction_to(_node(b)).orthogonal()
-		bounds = (
-			Vector2(-CivilianTuning.crossing_out, CivilianTuning.crossing_in)
-			if _inward(a, across) > 0.0
-			else Vector2(-CivilianTuning.crossing_in, CivilianTuning.crossing_out)
-		)
-		# `across` is the walker's left, so its right is the lesser offset.
-		keep = (bounds.x + bounds.y - CivilianTuning.apart) * 0.5
-	elif _inward(a, _node(a).direction_to(_node(b)).orthogonal()) > 0.0:
-		bounds.x = -over
-	else:
-		bounds.y = over
-	lane.lay(_node(a), _node(b), bounds, keep, _ground.solids)
-
-
-## Which way along `across` the block of node `a` lies from it (1 or -1): where its sidewalk goes.
-func _inward(a: int, across: Vector2) -> float:
-	var blocks := _ground.blocks
-	for b: int in _ground.neighbours[a]:
-		var lies := (_node(b) - _node(a)).dot(across)
-		if blocks[b] == blocks[a] and absf(lies) > 1.0:
-			return signf(lies)
-	return 1.0
-
-
 ## Whether it walks an edge and `here` is well off it (shoved or thrown there).
 func _off_edge(here: Vector2) -> bool:
 	if _to < 0:
 		return false
 	var on := Geometry2D.get_closest_point_to_segment(here, _node(_from), _node(_to))
-	return here.distance_to(on) > _reach()
+	var far := here.distance_to(on)
+	# Out in the road going round a vehicle, it is still on its edge.
+	return far > _reach() and not (_lanes.rounding and far <= CivilianTuning.vehicle_out + LOST)
 
 
 ## How far (px) off an edge it can be and still be on it.
@@ -234,6 +217,7 @@ func _leave_graph() -> void:
 	_to = -1
 	_skip = 0
 	_escaping = false
+	_lanes.rounding = false
 	_new_leg()
 
 
@@ -252,10 +236,15 @@ func _plan(character: Node2D) -> bool:
 	if _to < 0:
 		return _plan_back(character)
 	var here := character.global_position
-	_lay(_lane, _from, _to)
-	_path = _lane.way(here)
-	if _lane.sealed and not _open(Vector2i(_from, _to), here):
+	_path = _lanes.walk(_from, _to, here)
+	if _lanes.walked.sealed and not _lanes.open(Vector2i(_from, _to), here):
 		_escape(Vector2i(_from, _to), here)
+	# No way round a vehicle: it turns back here, and does not walk up to it.
+	elif _lanes.barred:
+		var ahead := _to
+		_to = _from
+		_from = ahead
+		_path = _lanes.walk(_from, _to, here)
 	return true
 
 
@@ -276,14 +265,28 @@ func _plan_back(character: Node2D) -> bool:
 	if not off_lots:
 		edges = _edges_near(here)
 	if not edges.is_empty() and edges[0]["far"] > _reach():
-		var on: Vector2 = edges[_skip % edges.size()]["on"]
-		_leg = _lane_off_lots(here, on) if off_lots else null
-		_path = PackedVector2Array([on])
-		return true
+		return _head_back(here, edges, off_lots)
 	if _get_on(edges, here):
 		return true
 	# Every lot-free edge it is on foot by is shut: one past a lot's rim may be open.
 	if off_lots and _get_on(_edges_near(here), here):
+		return true
+	_wait = RETRY
+	return false
+
+
+## Straight to the nearest point of one of `edges` (the `_skip`th, else the next with a way), round
+## any stopped vehicle in the way. False, and a wait, when the vehicles leave no way to any.
+func _head_back(here: Vector2, edges: Array, off_lots: bool) -> bool:
+	var allows := func(a: Vector2, b: Vector2) -> bool:
+		return not _enters(a, b) and not (off_lots and _crosses_lot(a, b))
+	for k in edges.size():
+		var edge: Dictionary = edges[(_skip + k) % edges.size()]
+		var way := _lanes.back(here, edge, allows)
+		if way.is_empty():
+			continue
+		_leg = _lane_off_lots(here, way[way.size() - 1]) if off_lots else null
+		_path = way
 		return true
 	_wait = RETRY
 	return false
@@ -307,26 +310,14 @@ func _get_on(edges: Array, here: Vector2) -> bool:
 func _join(edge: Vector2i, here: Vector2) -> bool:
 	var first := _rng.randi() % 2
 	for k: int in [first, 1 - first]:
-		_lay(_lane, edge[k], edge[1 - k])
-		var way := _lane.way(here)
-		if not _lane.sealed:
+		var way := _lanes.walk(edge[k], edge[1 - k], here)
+		if not _lanes.walked.sealed:
 			_from = edge[k]
 			_to = edge[1 - k]
 			_path = way
 			_skip = 0
 			return true
 	return false
-
-
-## Whether something does not shut `edge` off from `here` at least one way.
-func _open(edge: Vector2i, here: Vector2) -> bool:
-	return [edge, Vector2i(edge.y, edge.x)].any(
-		func(way: Vector2i) -> bool:
-			var lane := Lane.new()
-			_lay(lane, way.x, way.y)
-			lane.way(here)
-			return not lane.sealed,
-	)
 
 
 ## Shut in on `edge` at `here`: round the nearer seal (else the other), stepping over the curb as
@@ -336,14 +327,12 @@ func _escape(edge: Vector2i, here: Vector2) -> bool:
 	var ways := [edge, Vector2i(edge.y, edge.x)]
 	var short := {}
 	for way: Vector2i in ways:
-		_lay(_lane, way.x, way.y)
-		_lane.way(here)
-		short[way] = _lane.got
+		_lanes.walk(way.x, way.y, here)
+		short[way] = _lanes.walked.got
 	ways.sort_custom(func(x: Vector2i, y: Vector2i) -> bool: return short[x] < short[y])
 	for way: Vector2i in ways:
-		_lay(_lane, way.x, way.y, CivilianTuning.escape_out)
-		var path := _lane.way(here)
-		if not _lane.sealed:
+		var path := _lanes.walk(way.x, way.y, here, CivilianTuning.escape_out)
+		if not _lanes.walked.sealed:
 			_from = way.x
 			_to = way.y
 			_path = path
@@ -432,6 +421,7 @@ func _lane_off_lots(a: Vector2, b: Vector2) -> RefCounted:
 	)
 	var lane := Lane.new()
 	lane.lay(a, b, Vector2(-LEG_WIDTH, LEG_WIDTH), 0.0, lots)
+	lane.block(_lanes.cars)
 	return lane
 
 
@@ -461,6 +451,9 @@ func _arrive(here: Vector2) -> void:
 		_to = next
 		if _rng.randf() < CivilianTuning.pause_chance:
 			_wait = _rng.randf_range(CivilianTuning.pause_min, CivilianTuning.pause_max)
+		# Beside a vehicle standing on the corner, out in the road: it does not stop there.
+		if _lanes.rounding and here.distance_to(_node(_from)) > CivilianTuning.stray:
+			_wait = 0.0
 	_new_leg()
 
 
@@ -468,17 +461,9 @@ func _arrive(here: Vector2) -> void:
 ## from nor one over a side something seals; with no such one, back the way it came.
 func _next_node() -> int:
 	var ways: Array = Array(_ground.neighbours[_to]).filter(
-		func(node: int) -> bool: return node != _from and _passable(_to, node),
+		func(node: int) -> bool: return node != _from and _lanes.passable(_to, node),
 	)
 	return _from if ways.is_empty() else ways[_rng.randi() % ways.size()]
-
-
-## Whether the edge from node `a` to node `b` has a clear lane past all that is solid on it.
-func _passable(a: int, b: int) -> bool:
-	var lane := Lane.new()
-	_lay(lane, a, b)
-	lane.way(_node(a))
-	return not lane.sealed
 
 
 ## Blocked: turn back along the edge, or try the next way back to the graph.
