@@ -23,8 +23,8 @@
       (`[{ id, occupant }]`), `driver() -> Node`, `can_board(character, door_id) -> bool` (the checks of `board`, changing nothing) and `board(character, door_id) -> RefCounted` (the ride, or null when that door cannot be used
       now), `exit(character) -> bool`, `drive_input(character, throttle, steer, handbrake)` (driver only, engine running), and the reads
       `speed()` (px/s, unsigned), `engine_state()` (`{ running, rpm, load }`), `slip()` (0 while the tyres grip), `wheel_angle()`,
-      `brake_lights()`, `still_for()` (game s it has stood still, under `VehicleDriveConfig.stop_speed`: 0 while it moves, INF until it first
-      moves; Navigation reads it, 9), `view_zoom_out()` (`VehicleDriveConfig.zoom_out` × speed / top speed: how far a camera following someone aboard zooms
+      `brake_lights()`, `still_for()` (game s it has stood still: 0 while it moves, INF until it first moves; a nudge, under
+      `VehicleDriveConfig.nudge_speed` and `nudge_slack`, is no movement; Navigation reads it, 9), `view_zoom_out()` (`VehicleDriveConfig.zoom_out` × speed / top speed: how far a camera following someone aboard zooms
       out).
     - **Its other contracts:** hittable (3), `Deformation` dents / debris / impulse (4), pushable (5), the `vehicle` / `engine` / `skid` topics (10),
       its painters (12). At rest (asleep, engine off, no door moving) it does no per-frame work: its physics processing is off until a wake

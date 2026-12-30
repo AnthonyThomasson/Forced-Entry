@@ -205,14 +205,17 @@ sandbox reach a vehicle; nothing under `scenes/main.gd`, `scenes/worldgen/` or `
 
 ### Obstacle and rest
 
-**V10. A stopped vehicle is an obstacle.** A vehicle is stopped once it has stood still (under `stop_speed` **1**) for **1 s**
-(`NavVehicles.stop_time`), driver or engine or not; one placed at rest counts at once. A stopped vehicle is a hole in the planning,
+**V10. A stopped vehicle is an obstacle.** A vehicle is stopped once it has stood still for **1 s**
+(`NavVehicles.stop_time`), driver or engine or not; one placed at rest counts at once. A nudge is no movement: a resting vehicle
+still stands while it is slower than **10** px/s (`nudge_speed`) and within **4** px (`nudge_slack`) of where it came to rest; past
+either it is moving, until it is slower than **1** (`stop_speed`), and its 1 s starts again there. A stopped vehicle is a hole in the planning,
 ring, steering and avoid maps, as a piece of furniture is, its outline grown by the same margin, so people walk round it. A moving one,
 however slow, is none: when it moves off, its hole goes at the next update (up to about 2 s for the planning map). Whoever rides a
 vehicle leaves no hole of their own. A vehicle stopping or leaving re-reads no tower's walls.
 Tests: `navigation/stopped_vehicle_is_carved` (a car and a van, placed, driven by and forced re-bakes, the first bake included),
 `navigation/moving_vehicle_not_carved` (two aboard, at a crawl and at speed), `navigation/vehicle_stop_rereads_no_walls` (a district),
-`ai/movement/npc_walks_round_a_parked_car` (a defender and an invader).
+`ai/movement/npc_walks_round_a_parked_car` (a defender and an invader), `navigation/nudged_vehicle_stays_carved` (hair's
+shoves, a 6 px/s crawl, a real shove).
 
 **V11. At rest it simulates nothing.** A vehicle asleep, its engine off and no door moving, does no per-frame simulation work.
 Boarding, a hit, a blast, a shove or a contact wakes it, and it rests again once all is still. Drawing is not simulation: a vehicle

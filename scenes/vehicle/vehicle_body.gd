@@ -81,8 +81,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	_vehicle.drive.step(state, _vehicle.row)
 	_vehicle.contacts.remember(state)
 	_vehicle.set_physics_process(true)
-	if PlanSpace.plan_of(state.linear_velocity).length() >= VehicleDriveConfig.stop_speed:
-		_vehicle.moved_at = GameClock.seconds()
+	var pace := PlanSpace.plan_of(state.linear_velocity).length()
+	_vehicle.rest.note(pace, PlanSpace.plan_of(state.transform.origin))
 
 
 ## Shove the vehicle: `impulse` (plan space, as `apply_impulse`'s) at the point `at` px from its

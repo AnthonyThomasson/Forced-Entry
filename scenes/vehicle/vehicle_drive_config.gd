@@ -4,9 +4,13 @@ class_name VehicleDriveConfig
 ## `static var`s, read as `VehicleDriveConfig.<name>`; there is no instance and no autoload.
 ## Speeds are px/s.
 
-## Below this (with no throttle) a vehicle holds still: the tyres' static grip. Also what counts as
-## standing still for `still_for()` (V10): the navigation map carves a vehicle that has.
+## Below this (with no throttle) a vehicle holds still: the tyres' static grip. One under way has
+## come to rest once it is this slow (`still_for()`, V10).
 static var stop_speed: float = 1.0
+## A resting vehicle is only nudged, and still stands (V10), while slower than this and within
+## `nudge_slack` px of where it came to rest.
+static var nudge_speed: float = 10.0
+static var nudge_slack: float = 4.0
 ## S reverses (W drives forward again) only once the vehicle is this slow the other way.
 static var reverse_engage_speed: float = 2.0
 ## The tyre impulses are solved this many times a frame (both axles together).

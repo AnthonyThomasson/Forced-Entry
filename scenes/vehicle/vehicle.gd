@@ -33,6 +33,7 @@ extends Node2D
 
 const VehicleDrive = preload("res://scenes/vehicle/vehicle_drive.gd")
 const VehicleBoarding = preload("res://scenes/vehicle/vehicle_boarding.gd")
+const VehicleRest = preload("res://scenes/vehicle/vehicle_rest.gd")
 
 ## Which `VehicleConfig.kinds` row this is.
 @export var kind: StringName = &"car"
@@ -52,8 +53,8 @@ var _marks: Array = []
 var contacts := VehicleContacts.new(self)
 ## Its mass (kg-ish: the kind's row).
 var mass := 1.0
-## When it last moved (`GameClock` seconds), written by its 3D body; -INF until it first moves.
-var moved_at := -INF
+## Whether it stands, and since when (`VehicleRest`), told by its 3D body.
+var rest := VehicleRest.new()
 ## The engine runs: the body may not sleep (the wheels and revs follow the driver even at rest).
 var can_sleep := true:
 	set(value):
@@ -204,12 +205,11 @@ func speed() -> float:
 	return linear_velocity.length()
 
 
-## How long it has stood still (game s): 0 while it moves at `VehicleDriveConfig.stop_speed` or
-## more, INF for one that has never moved (one placed at rest has stood still from the start).
+## How long it has stood still (game s): 0 while it is under way (`VehicleRest`), INF for one that
+## has never moved (one placed at rest has stood still from the start).
 func still_for() -> float:
-	if speed() >= VehicleDriveConfig.stop_speed:
-		return 0.0
-	return GameClock.seconds() - moved_at
+	rest.note(speed(), global_position)
+	return rest.still_for()
 
 
 ## The engine: `{ running, rpm, load }` (revs 0..1 of the redline with a gear-like rise and drop,
