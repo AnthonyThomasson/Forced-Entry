@@ -20,6 +20,8 @@ const LOOK_AHEAD := 100.0
 var _walk := Walk.new()
 ## Its flight's state.
 var _flight := Flight.new()
+## Whether it has let go (`let_go`): it hears and does nothing more.
+var _gone := false
 
 
 func _ready() -> void:
@@ -70,6 +72,8 @@ func holds_its_way() -> bool:
 
 ## Flee while there is something to flee; else walk calmly, never running, looking the way it goes.
 func control(character: Node, delta: float) -> void:
+	if _gone:
+		return
 	_walk.note((character as Node2D).global_position)
 	if _flight.active():
 		if not _flight.move(character, delta, _walk):
@@ -83,8 +87,10 @@ func control(character: Node, delta: float) -> void:
 
 
 ## Let go of its hiding spot and any search under way, and heed no more noise: it has died, or it
-## leaves the match (`MatchCivilians.leave`).
+## leaves the match (`MatchCivilians.leave`). From here on it hears and does nothing, the event
+## being posted included (a disconnect takes effect from the next one) and the rest of this frame.
 func let_go() -> void:
+	_gone = true
 	_flight.drop(get_parent())
 	_flight.forget_noises()
 	if EventBus.posted.is_connected(_on_event):
@@ -102,7 +108,7 @@ func _empty_hands() -> void:
 ## Hear the shooting: a shot or a burst within earshot, and a hit on itself (a burst's own hits
 ## aside: the burst has been heard).
 func _on_event(topic: StringName, data: Dictionary) -> void:
-	if topic != &"shot" and topic != &"explosion" and topic != &"hit":
+	if _gone or (topic != &"shot" and topic != &"explosion" and topic != &"hit"):
 		return
 	var body := get_parent() as Node2D
 	if body.health.is_dead:

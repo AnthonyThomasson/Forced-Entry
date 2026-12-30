@@ -223,4 +223,5 @@ nothing of it is left but the blood it shed. A dead one stays, listed, until it 
 left, or a character that is none of the crowd's, does nothing.
 
 Tests: `ai/civilian/civilian_leaves_the_match`, `ai/civilian/civilian_leaves_in_earshot`,
-`general/match_civilians_come_and_go`.
+`ai/civilian/civilian_leaves_on_the_shot`, `general/match_civilians_come_and_go`,
+`vision/civilian_gone_before_the_view_looks`.
