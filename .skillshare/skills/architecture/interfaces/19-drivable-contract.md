@@ -23,9 +23,11 @@
       (`[{ id, occupant }]`), `driver() -> Node`, `can_board(character, door_id) -> bool` (the checks of `board`, changing nothing) and `board(character, door_id) -> RefCounted` (the ride, or null when that door cannot be used
       now), `exit(character) -> bool`, `drive_input(character, throttle, steer, handbrake)` (driver only, engine running), and the reads
       `speed()` (px/s, unsigned), `engine_state()` (`{ running, rpm, load }`), `slip()` (0 while the tyres grip), `wheel_angle()`,
-      `brake_lights()`, `view_zoom_out()` (`VehicleDriveConfig.zoom_out` × speed / top speed: how far a camera following someone aboard zooms
+      `brake_lights()`, `still_for()` (game s it has stood still, under `VehicleDriveConfig.stop_speed`: 0 while it moves, INF until it first
+      moves; Navigation reads it, 9), `view_zoom_out()` (`VehicleDriveConfig.zoom_out` × speed / top speed: how far a camera following someone aboard zooms
       out).
     - **Its other contracts:** hittable (3), `Deformation` dents / debris / impulse (4), pushable (5), the `vehicle` / `engine` / `skid` topics (10),
-      its painters (12). General's camera reads `target.use.vehicle().view_zoom_out()` duck-typed (`has_method`), never
+      its painters (12). At rest (asleep, engine off, no door moving) it does no per-frame work: its physics processing is off until a wake
+      of its 3D body, a door set moving or a boarding. General's camera reads `target.use.vehicle().view_zoom_out()` duck-typed (`has_method`), never
       `VehicleDriveConfig`; `player_controller.gd` calls `use.try_interact()` on `Keybinds.INTERACT` (Space). Only the sandbox and the
-      tests place a vehicle: Main, World-Gen, the nav map and the AI do not know them.
+      tests place a vehicle: Main, World-Gen and the AI do not know them; Navigation finds them by the group `vehicles` (9).

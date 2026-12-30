@@ -5,7 +5,7 @@ description: Use when editing scenes/vehicle/ or working on cars and vans: drivi
 
 # Vehicles domain
 
-A drivable **car** and **van** (one scene each, inheriting `vehicle.tscn`). Only `sandboxes/vehicle_sandbox.gd` and the tests (`TestSetup.vehicle`) place them. Main, World-Gen and the match never do, the nav map does not carve them, and the AI sees a parked one only as a solid body. The spec, rule by rule with its tests, is `docs/vehicles.md` (V1 to V9, with the numbers). Tests: `tests/vehicle/`, probed through `tests/_vehicle/` (`vehicle_probe.gd`, `vehicle_frame_probe.gd`, `vehicle_ride_probe.gd`; `domain-testing`) plus `tests/audio/vehicle_*`, `tests/general/camera_zooms_out_driving_test.gd`, `tests/general/space_vehicle_key_test.gd`.
+A drivable **car** and **van** (one scene each, inheriting `vehicle.tscn`). Only `sandboxes/vehicle_sandbox.gd` and the tests (`TestSetup.vehicle`) place them. Main, World-Gen and the match never do; the nav map carves a stopped one (V10). The spec, rule by rule with its tests, is `docs/vehicles.md` (V1 to V11, with the numbers). Tests: `tests/vehicle/`, probed through `tests/_vehicle/` (`vehicle_probe.gd`, `vehicle_frame_probe.gd`, `vehicle_ride_probe.gd`; `domain-testing`) plus `tests/audio/vehicle_*`, `tests/general/camera_zooms_out_driving_test.gd`, `tests/general/space_vehicle_key_test.gd`.
 
 ```
 player_controller (Space) ─▶ Character.use.try_interact (when a vehicle's door is the thing nearest the mouse: `use.interact_target()`) ─▶ CharacterVehicleUse ─▶ vehicle.board(character, door) ─▶ VehicleBoarding (the ride)
@@ -17,7 +17,7 @@ VehicleBody._integrate_forces (3D) ─▶ drive.step (VehicleDrive), contacts.re
 
 | File | Role |
 |---|---|
-| `vehicle.gd` | Root `Node2D`, the plan handle (no `class_name`; group `vehicles`) of the 3D body that leads it: set-up, the old rigid body's reads and writes answered by that body (`linear_velocity`, `angular_velocity`, `sleeping`), pushable (`get_mass`; a no-op `apply_impulse`), the drivable contract (interface 19), the hittable contract, its parts (`cabin`, `drive`, `contacts`, `row`) and `post`, through which every `vehicle` event goes. |
+| `vehicle.gd` | Root `Node2D`, the plan handle (no `class_name`; group `vehicles`) of the 3D body that leads it: set-up, the old rigid body's reads and writes answered by that body (`linear_velocity`, `angular_velocity`, `sleeping`), pushable (`get_mass`; a no-op `apply_impulse`), the drivable contract (interface 19), the hittable contract, its parts (`cabin`, `drive`, `contacts`, `row`), `still_for()`; idle at rest (`at-rest.md`). `vehicle_events.gd` posts every `vehicle` event. |
 | `vehicle_body.gd` (`VehicleBody`) | The vehicle's truth: a `LedBody` (29) locked upright in the twin space (`TwinSpace.leader_of`), the drive stepped in its `_integrate_forces` in plan space, `push` / `plan_velocity` as a piece's; its own `wake`. |
 | `vehicle_cabin.gd` (`VehicleCabin`) | Doors, seats and whose ride is whose (`take_seat` starts a ride, `release` ends it). |
 | `vehicle_drive.gd` | The bicycle model, stepped in `_integrate_forces`; the drive `intent`, engine, skids. `tyre_solve.gd` (`TyreSolve`) is one step's sideways solve. |

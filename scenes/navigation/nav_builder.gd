@@ -5,7 +5,7 @@ extends RefCounted
 ## `BOUNDS_PAD`, or a district's explicit `bounds`) minus the walls' twin footprints, so doorways
 ## stay open, minus a hole per solid furniture twin, so paths route around furniture and
 ## through another doorway when the near one is blocked. Any NavigationAgent3D pathfinds against
-## the map. The maps: the PLANNING map (furniture only, what the AI plans and measures
+## the map. The maps: the PLANNING map (no characters, what the AI plans and measures
 ## with: routes, flank and entry geometry, snapping a point to open floor), a STEERING map of its
 ## own that is also carved by every living character at rest (`character_holes`; what a
 ## NavigationAgent3D walks, since carving characters into the planning map would bend every route
@@ -127,7 +127,7 @@ static func _add_steering_tiles(
 	NavTiles.rebake(
 		region,
 		site,
-		furniture_holes(site.house),
+		solid_holes(site.house),
 		character_holes(site.house.get_parent()),
 	)
 
@@ -151,13 +151,14 @@ static func _add_steering(
 
 ## Bake a NavigationPolygon for `site` (its house over its rooms at its agent radius): the house
 ## bounds minus the walls' twin footprints (doorways stay open) minus each solid furniture footprint
-## (carved as a hole) and minus each of `characters` (footprints from `character_holes`; none = the
-## planning bake). Returns null if there are no rooms. In the house's LOCAL frame — the region
-## offsets it into world space. `add_steering_region` bakes a house's first polygon with it. It
-## gathers through `NavSource.job`, as the planning and steering bakes do, so all carve furniture
-## holes identically, and bakes through `NavSource.bake` (the grid baker, interface 9).
+## and stopped vehicle (carved as a hole) and minus each of `characters` (footprints from
+## `character_holes`; none = the planning bake). Returns null if there are no rooms. In the house's
+## LOCAL frame — the region offsets it into world space. `add_steering_region` bakes a house's first
+## polygon with it. It gathers through `NavSource.job`, as the planning and steering bakes do, so
+## all carve furniture holes identically, and bakes through `NavSource.bake` (the grid baker,
+## interface 9).
 static func _bake_polygon(site: NavSite, characters: Array = []) -> NavigationPolygon:
-	var job := NavSource.job(site, furniture_holes(site.house), characters)
+	var job := NavSource.job(site, solid_holes(site.house), characters)
 	if job.is_empty():
 		return null
 	return NavSource.bake(job, site.house.position)
@@ -179,6 +180,12 @@ static func furniture_holes(house: Node2D) -> Array:
 	return NavHoles.furniture(house)
 
 
+## Every hole of a bake of `house` but the characters': the furniture's (`furniture_holes`), then
+## the stopped vehicles' standing beside the house, under its parent (`NavVehicles`).
+static func solid_holes(house: Node2D) -> Array:
+	return furniture_holes(house) + NavVehicles.holes(house.get_parent())
+
+
 ## The footprint holes of the living characters AT REST under `root` (the world the characters stand
 ## in: the house's parent), each a closed WORLD-space polygon, like `furniture_holes`. A character
 ## is a plan handle in the group `characters` that is alive (a corpse is walked over) that moves
@@ -189,8 +196,10 @@ static func furniture_holes(house: Node2D) -> Array:
 ## wall or another body without getting anywhere; when it sets off its hole goes at the next
 ## re-bake. Every body at rest outside the group `UNCARVED` is carved, seen or not: which of them a
 ## walk accounts for is up to the walker (the AI's `Locomotion` goes round by this map only for a
-## body it knows of). Re-measured on every call from the character's twin pose, so the steering
-## re-bakes `nav_updater.gd` drives follow the characters as they stop, set off, appear and die.
+## body it knows of). Whoever rides a vehicle (`use.vehicle()`, duck-typed) leaves none: the
+## vehicle is the obstacle, when it has stopped. Re-measured on every call from the character's twin
+## pose, so the steering re-bakes `nav_updater.gd` drives follow the characters as they stop, set
+## off, appear and die.
 static func character_holes(root: Node) -> Array:
 	var out: Array = []
 	if root == null:
@@ -201,12 +210,19 @@ static func character_holes(root: Node) -> Array:
 				or not body.is_in_group(&"characters")
 				or body.is_in_group(UNCARVED)
 				or body.health.is_dead
-				or TwinSpace.real_velocity_of(body).length() >= REST_SPEED):
+				or TwinSpace.real_velocity_of(body).length() >= REST_SPEED
+				or _riding(body)):
 			continue
 		var hull := NavHoles.hull_of(body)
 		if not hull.is_empty():
 			out.append(hull)
 	return out
+
+
+## Whether character `body` is riding a vehicle, getting in, seated or getting out.
+static func _riding(body: Node) -> bool:
+	var use: Variant = body.get(&"use")
+	return use is Object and use.has_method(&"vehicle") and use.vehicle() != null
 
 
 # --- Avoid maps -----------------------------------------------------------------------------------

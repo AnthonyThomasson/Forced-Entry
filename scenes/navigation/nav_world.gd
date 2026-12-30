@@ -56,6 +56,8 @@ var _state: NavState = null
 var _site: NavSite = null
 var _debug: NAV_DEBUG = null
 var _updater: NAV_UPDATER = null
+## What `stopped_vehicles` answers from.
+var _vehicles := NavVehicles.new()
 ## The holes `clear_of_furniture` last read, and the physics frame it read them on.
 var _holes: Array = []
 var _holes_frame := -1
@@ -240,14 +242,23 @@ func rebake_now(done := Callable(), steering_only := false) -> Array[NavBake]:
 	return _updater.rebake_now(done, steering_only)
 
 
+## The vehicles carved out of the maps, those stood still for `NavVehicles.stop_time`, as
+## `{ outlines: Array, version: int }`: each outline a closed world-space `PackedVector2Array`, the
+## vehicle's footprint grown by `NavBuilder.OBSTACLE_MARGIN` (as a piece's hole is), and `version`
+## a number that changes only when a vehicle joins, leaves or moves. Read once a physics frame, so
+## asking is cheap; the same Dictionary is answered until it changes: do not write to it.
+func stopped_vehicles() -> Dictionary:
+	return _vehicles.told(_site.house.get_parent())
+
+
 ## Whether `point` (world space) keeps `margin` px from every hole carved for a solid piece (or an
-## open door's leaf) under the site's root. The holes are read once a physics frame, so a caller
-## trying many points pays for one read, and a piece moved after the first ask of a frame is seen
-## only from the next.
+## open door's leaf) under the site's root, or for a stopped vehicle. The holes are read once a
+## physics frame, so a caller trying many points pays for one read, and a piece moved after the
+## first ask of a frame is seen only from the next.
 func clear_of_furniture(point: Vector2, margin: float) -> bool:
 	if Engine.get_physics_frames() != _holes_frame:
 		_holes_frame = Engine.get_physics_frames()
-		_holes = NavBuilder.furniture_holes(_site.house)
+		_holes = NavBuilder.furniture_holes(_site.house) + stopped_vehicles()["outlines"]
 	for poly: PackedVector2Array in _holes:
 		if Geometry2D.is_point_in_polygon(point, poly):
 			return false
@@ -277,7 +288,7 @@ func _build(baked_from: NavSite) -> void:
 ## The planning region on the world's map, its steering regions and, round a district's focus, the
 ## ring. Nothing with no rooms or outside the tree.
 func _bake_maps() -> void:
-	var job := NavSource.job(_site, NavBuilder.furniture_holes(_site.house))
+	var job := NavSource.job(_site, NavBuilder.solid_holes(_site.house))
 	if job.is_empty():
 		return
 	var planning := NavWorld.map_of(self)

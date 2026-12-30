@@ -74,10 +74,15 @@ func take_over(footprint: Node2D) -> void:
 
 
 ## The drive's step, in plan space, then what it ended the step at, for the contacts of the next
-## (`VehicleContacts.remember`).
+## (`VehicleContacts.remember`). The engine calls it only for a body that is awake, so it is also
+## where a vehicle at rest is switched on again, before that frame's `_physics_process`, and where
+## the time it last moved is kept (`still_for()`).
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	_vehicle.drive.step(state, _vehicle.row)
 	_vehicle.contacts.remember(state)
+	_vehicle.set_physics_process(true)
+	if PlanSpace.plan_of(state.linear_velocity).length() >= VehicleDriveConfig.stop_speed:
+		_vehicle.moved_at = GameClock.seconds()
 
 
 ## Shove the vehicle: `impulse` (plan space, as `apply_impulse`'s) at the point `at` px from its

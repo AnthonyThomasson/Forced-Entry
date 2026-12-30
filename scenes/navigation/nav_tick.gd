@@ -26,11 +26,14 @@ const CUTS := 32
 const OUTLINES := 400
 const TILES := 16
 
-## What the tick found: the furniture's and the characters' footprints, whether either moved since
-## the baselines it was given, and the tiles due (the whole of them only once `step` has returned
-## true, and only when `moved`).
+## What the tick found: the furniture's, the stopped vehicles' and the characters' footprints,
+## whether any moved since the baselines it was given, and the tiles due (the whole of them only
+## once `step` has returned true, and only when `moved`). `walls_due`: furniture or a character
+## moved, so the walls that reach the due tiles are read again; for a vehicle alone they are not.
 var furniture: Array = []
+var vehicles: Array = []
 var characters: Array = []
+var walls_due := false
 var furniture_moved := false
 var moved := false
 var due: Array[Dictionary] = []
@@ -38,16 +41,16 @@ var _region: NavigationRegion3D
 var _house: Node2D
 var _site: NavSite
 var _threshold := 0.0
-var _baseline: Array
-var _character_baseline: Array
+## The baselines given: the furniture's, the characters', the vehicles'.
+var _baselines: Array
 var _pieces: NavPieces.Reader
 var _scan: NavDue
 var _phase := Phase.FURNITURE
 
 
 ## A tick of `region` over `house` (in the tree) against the baselines the updater holds
-## (`baselines`: the furniture's, then the characters'): a footprint that moved more than
-## `threshold` px is a move.
+## (`baselines`: the furniture's, the characters', then the stopped vehicles', none when left
+## out): a footprint that moved more than `threshold` px is a move.
 func _init(
 	region: NavigationRegion3D,
 	house: Node2D,
@@ -58,8 +61,9 @@ func _init(
 	_region = region
 	_house = house
 	_site = site
-	_baseline = baselines[0]
-	_character_baseline = baselines[1]
+	_baselines = baselines.duplicate()
+	if _baselines.size() < 3:
+		_baselines.append([])
 	_threshold = threshold
 	_pieces = NavPieces.of(house).reader()
 
@@ -72,15 +76,18 @@ func step() -> bool:
 				furniture = _pieces.walked()
 				_phase = Phase.CHARACTERS
 		Phase.CHARACTERS:
-			characters = NavBuilder.character_holes(_house.get_parent())
-			furniture_moved = moves(_baseline, furniture, _threshold)
-			moved = furniture_moved or moves(_character_baseline, characters, _threshold)
+			var world := _house.get_parent()
+			vehicles = NavVehicles.holes(world)
+			characters = NavBuilder.character_holes(world)
+			furniture_moved = moves(_baselines[0], furniture, _threshold)
+			walls_due = furniture_moved or moves(_baselines[1], characters, _threshold)
+			moved = walls_due or moves(_baselines[2], vehicles, _threshold)
 			if not moved:
 				_phase = Phase.DONE
 			else:
 				_scan = NavDue.new(
-					_region, _site, furniture, characters,
-					NavTiles.walking_at(_house.get_parent()),
+					_region, _site, furniture + vehicles, characters,
+					NavTiles.walking_at(world),
 				)
 				_phase = Phase.DUE
 		Phase.DUE:

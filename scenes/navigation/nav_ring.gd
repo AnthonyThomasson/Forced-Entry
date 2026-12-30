@@ -27,7 +27,7 @@ static func add(region: NavigationRegion3D, site: NavSite) -> void:
 	if not rect.has_area():
 		return
 	var baked := _job_of(
-		_reach(region, _ring_site(site), NavBuilder.furniture_holes(site.house), {}))
+		_reach(region, _ring_site(site), NavBuilder.solid_holes(site.house), {}))
 	if baked.is_empty():
 		return  # no ring region, so no re-bake looks for one
 	var state := NavWorld.state_holding(region)

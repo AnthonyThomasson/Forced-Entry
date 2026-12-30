@@ -28,6 +28,7 @@ A leaf: it builds the maps; all else pathfinds. Takes plain `rooms` and a Node; 
 | `nav_routes.gd` (`NavRoutes`) | The exact route answers a world remembers between planning-map re-bakes (`NavState.routes`). |
 | `nav_union.gd` (`NavUnion`) | Fuses overlapping footprints. |
 | `nav_merge.gd`, `nav_bands.gd` | `NavMerge`: merges convex unions. `NavBands`: a big floor baked in welded bands (`baker.md`). |
+| `nav_vehicles.gd` (`NavVehicles`) | Stopped vehicles as holes: `stopped-vehicles.md`. |
 | `nav_debug.gd` | Draw-only overlay of the holes. |
 
 ## Baking
@@ -66,7 +67,7 @@ inside its own hole, and a walking one's would seal the passage round itself and
 
 These holes live in a **second map**: the planning region has a child region `NavSteering` (`steering_region(region)`) on a map of its own
 (`steering_map(planning_map)`, `NavWorld.state.steering`, made with the first steering region and freed at the world's teardown). `steering_map` answers for a planning map only and is valid the moment `add` returns, before the server takes the region in; whether it answers queries yet is `ready`
-(`tests/navigation/steering_map_named_once_built_test.gd`). The world's own map stays furniture-only because the AI **plans** on
+(`tests/navigation/steering_map_named_once_built_test.gd`). The world's own map holds no characters because the AI **plans** on
 it (spots, routes, entry slots, coverage) and a body's hole would bend all of
 them. Only a `NavigationAgent3D` walks the steering map, chosen per walk by the AI's `Locomotion` (`domain-ai` (`behavior-locomotion.md`)).
 The map carves every body at rest; which a walk accounts for is the walker's business.
@@ -103,7 +104,3 @@ toward the room's centre, then `from`, every `SNAP_WITHIN_STEP` (8 px) until its
 remembers the exact `(map, from, to)` answer, including the final answer after any ring-to-district fallback, only while both
 planning maps' iteration IDs stand; a repeat returns a copy, either map's re-bake starts its answers afresh, and the world's teardown drops its entries; a map no `NavWorld` owns is answered uncached. The per-map and whole-cache bounds start full caches afresh (`navigation/route_cache_follows_rebake`);
 `iterations(map)` is `[district, ring]` (-1 without a ring), what an answer is valid for: equal to an earlier read while neither took a re-bake in (the lead-walk memo keys on it). Each query guards the unbaked map itself; `avoid_route` also owns the wait for its bake.
-
-## Debug overlay
-
-`nav_debug.gd`, a draw-only overlay of the holes (`nav.overlay`, `show_holes`): `rebake.md`.

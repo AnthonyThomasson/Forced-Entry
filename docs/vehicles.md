@@ -2,7 +2,7 @@
 
 A drivable **car** and **van** (issue #54), for the player in a sandbox: get in and out with **Space** by the nearest door, with the
 door and the character animated throughout, drive with WASD and the handbrake, crash, shove furniture, run people down, and hear
-all of it. Behaviours V1 to V9 are the spec; each has its tests named under it, following the convention of `docs/grenades.md`.
+all of it. Behaviours V1 to V11 are the spec; each has its tests named under it, following the convention of `docs/grenades.md`.
 The tests are in `tests/vehicle/` (`tools/run_tests.sh --domain=vehicle`) plus `tests/audio/vehicle_sounds_test.gd`,
 `tests/audio/vehicle_door_tone_test.gd`, `tests/general/camera_zooms_out_driving_test.gd` and `tests/general/space_vehicle_key_test.gd`. They drive puppets (no AI) and read
 the game only through the drivable contract (`architecture` interface 19), via `tests/_vehicle/vehicle_probe.gd`, which keeps the
@@ -198,11 +198,25 @@ back to the on-foot zoom once stopped, still following the driver).
 
 **V9. Sandbox only.** `sandboxes/vehicle_sandbox.gd` ("Vehicle yard", in the browser's Sandboxes section) has the player (with a
 pistol, to dent the bodywork), a car and a van, an open concrete yard with walls, furniture to shove and three dummies. Nothing in Main,
-World-Gen or the match uses vehicles; the garage's static `car` furniture is unchanged; the AI ignores vehicles and the nav map does not
-carve them (an NPC sees a parked one only as a solid body). Not a behaviour a test asserts: outside the Vehicles domain, only the
-character and its player controller, the camera, Audio (through the events' `vehicle`), the Testing domain and the sandbox reach a
-vehicle; nothing under
-`scenes/main.gd`, `scenes/worldgen/`, `scenes/ai/` or `scenes/navigation/` does.
+World-Gen or the match uses vehicles; the garage's static `car` furniture is unchanged; the AI does not use or perceive vehicles (it
+walks round a parked one by the nav map, V10). Not a behaviour a test asserts: outside the Vehicles domain, only the character and its
+player controller, the camera, Audio (through the events' `vehicle`), Navigation (`still_for()`, V10), the Testing domain and the
+sandbox reach a vehicle; nothing under `scenes/main.gd`, `scenes/worldgen/` or `scenes/ai/` does.
+
+### Obstacle and rest
+
+**V10. A stopped vehicle is an obstacle.** A vehicle is stopped once it has stood still (under `stop_speed` **1**) for **1 s**
+(`NavVehicles.stop_time`), driver or engine or not; one placed at rest counts at once. A stopped vehicle is a hole in the planning,
+ring, steering and avoid maps, as a piece of furniture is, its outline grown by the same margin, so people walk round it. A moving one,
+however slow, is none: when it moves off, its hole goes at the next update (up to about 2 s for the planning map). Whoever rides a
+vehicle leaves no hole of their own. A vehicle stopping or leaving re-reads no tower's walls.
+Tests: `navigation/stopped_vehicle_is_carved` (a car and a van, placed, driven by and forced re-bakes, the first bake included),
+`navigation/moving_vehicle_not_carved` (two aboard, at a crawl and at speed), `navigation/vehicle_stop_rereads_no_walls` (a district),
+`ai/movement/npc_walks_round_a_parked_car` (a defender and an invader).
+
+**V11. At rest it costs nothing.** A vehicle asleep, its engine off and no door moving, does no per-frame work. Boarding, a hit, a
+blast, a shove or a contact wakes it, and it rests again once all is still.
+Test: `vehicle/parked_vehicle_idles`.
 
 ## How the rules are enforced
 
@@ -245,6 +259,6 @@ through a piece only from a vehicle; a dead body rolled over; no destruction; th
 
 ## Not modelled
 
-The AI using, perceiving or pathing round vehicles (no nav carve); vehicles in Main, World-Gen or a match; vehicle destruction, tyres
+The AI using or perceiving vehicles; vehicles in Main, World-Gen or a match; vehicle destruction, tyres
 shot out, occupants hit through the body or the glass; shooting from a vehicle; a horn; headlights at night; damage to the vehicle from
 crashes (only bullets dent it); a locked or jammed door.

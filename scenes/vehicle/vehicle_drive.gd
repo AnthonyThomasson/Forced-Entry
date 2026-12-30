@@ -21,6 +21,8 @@ extends RefCounted
 ## holds (a node, so no reference cycle) for the events and its sleep.
 ## All tuning is the kind's `VehicleConfig.kinds` row.
 
+const VehicleEvents = preload("res://scenes/vehicle/vehicle_events.gd")
+
 ## The front wheels' steering angle (rad, + = to the right).
 var wheel_angle := 0.0
 ## How far the steering is turned, as a share of full lock (-1..1): it eases toward the input, and
@@ -204,7 +206,7 @@ func start_engine() -> void:
 	running = true
 	vehicle.can_sleep = false  # Its wheels and revs follow the driver even at rest.
 	vehicle.sleeping = false
-	vehicle.post(&"ignition", vehicle.global_position)
+	VehicleEvents.post(vehicle, &"ignition", vehicle.global_position)
 	EventBus.post(&"engine", { "vehicle": vehicle, "kind": vehicle.kind, "stage": &"start" })
 
 

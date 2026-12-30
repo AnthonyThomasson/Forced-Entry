@@ -38,6 +38,14 @@ const PLANNING_META := "nav_planning_bake"
 ## hall's lane closed: `ai/grenade/combat_stun_then_advance`).
 const EDGE_MAX_ERROR := 0.8
 
+## How many times walls were read off the twins (`walls_of`) since the process began, for the tests.
+static var wall_reads := 0
+
+
+## Set `wall_reads` back to 0. Each bump registers it with the `StaticLedger`.
+static func reset_counts() -> void:
+	wall_reads = 0
+
 
 ## The walls as the source takes them: the `obstruction` outlines (on whole pixels)
 ## and, beside them, `traversable` outlines and `projected` obstructions (none: the twins give
@@ -61,6 +69,8 @@ static func walls(
 ## parent's (the obstructions are moved by it before they are snapped to whole pixels): a part of a
 ## larger house, read on its own.
 static func walls_of(house: Node2D, frame := Transform2D.IDENTITY) -> Dictionary:
+	StaticLedger.on_restore(reset_counts)
+	wall_reads += 1
 	var into := frame * house.global_transform.affine_inverse()
 	var obstruction: Array = []
 	for wall in NavTwins.walls_under(house):
