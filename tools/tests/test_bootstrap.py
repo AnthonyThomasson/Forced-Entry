@@ -9,7 +9,8 @@ cannot cover is what needs the network or an installer: the real downloads, wing
 Those are checked by hand (README's list, the ticket's fresh-machine run).
 
 The Godot and skillshare steps are driven with fake `--version` programs; the hooks step with a stub
-tools/install_hooks.sh in a throwaway git repo that carries a copy of tools/setup.
+tools/install_hooks.sh in a throwaway git repo that carries a copy of tools/setup. The counter step (bootstrap.sh alone:
+only a Mac has one) compiles a copy of tools/frame_counter into a per-user root in the temp folder.
 """
 from __future__ import annotations
 
@@ -36,7 +37,7 @@ BASH = shutil.which("bash")
 POWERSHELL = shutil.which("powershell") if WINDOWS else None
 
 # The steps that need a machine-level installer, left out of every run here but the ones that test them.
-SKIP_MACHINE = "git,python,godot,skillshare,hooks"
+SKIP_MACHINE = "git,python,godot,skillshare,hooks,counter"
 
 
 def manifest() -> dict:
@@ -53,9 +54,11 @@ REVISION = manifest()["VON_WEIGHTS_REVISION"]
 
 class Runner:
     """One way to run the bootstrap: `run(args, env)` returns the CompletedProcess. `args` use the bash spelling
-    (`--check`, `--skip=a,b`); the PowerShell runner translates them."""
+    (`--check`, `--skip=a,b`); the PowerShell runner translates them, leaving out of a skip list the step only a Mac
+    has (counter), which it does not know. `machine_skipped` is how many SKIP_MACHINE leaves out here."""
 
     name = "bash"
+    machine_skipped = 6
 
     def __init__(self, tree: Path):
         self.tree = tree
@@ -67,6 +70,7 @@ class Runner:
 
 class PowerShellRunner(Runner):
     name = "powershell"
+    machine_skipped = 5
 
     def run(self, args: list, env: dict) -> subprocess.CompletedProcess:
         translated = []
@@ -74,7 +78,7 @@ class PowerShellRunner(Runner):
             if a == "--check":
                 translated.append("-Check")
             elif a.startswith("--skip="):
-                translated += ["-Skip", a[len("--skip="):]]
+                translated += ["-Skip", ",".join(s for s in a[len("--skip="):].split(",") if s != "counter")]
             else:
                 translated.append(a)
         return subprocess.run([POWERSHELL, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
@@ -93,7 +97,7 @@ def step_lines(out: str) -> dict:
     """`bootstrap: <step>: <status text>` lines as {step: status text}."""
     lines = {}
     for line in out.splitlines():
-        m = re.match(r"bootstrap: (git|python|godot|skillshare|hooks|venv|weights): (.*)", line)
+        m = re.match(r"bootstrap: (git|python|godot|skillshare|hooks|counter|venv|weights): (.*)", line)
         if m:
             lines[m.group(1)] = m.group(2)
     return lines
@@ -151,7 +155,7 @@ class CheckTests(BootstrapCase):
             self.assertTrue(steps["venv"].startswith("up to date"), out.stdout)
             self.assertTrue(steps["weights"].startswith("up to date"), out.stdout)
             self.assertIn("0 installed, 0 upgraded, 2 up to date", out.stdout)
-            self.assertIn("5 skipped", out.stdout)
+            self.assertIn(f"{r.machine_skipped} skipped", out.stdout)
         self.each(check)
 
     def test_check_reports_what_is_missing_and_exits_1(self):
@@ -241,7 +245,7 @@ class CheckTests(BootstrapCase):
         def check(r):
             out = r.run(["--check", f"--skip={SKIP_MACHINE},venv,weights"], self.env())
             self.assertEqual(out.returncode, 0, out.stdout)
-            self.assertIn("7 skipped", out.stdout)
+            self.assertIn("8 skipped", out.stdout)
             self.assertEqual(step_lines(out.stdout)["godot"], "skipped")
         self.each(check, ps=False)
 
@@ -363,7 +367,7 @@ class GodotAndSkillshareTests(BootstrapCase):
 
     def check_godot(self, runner, version_line: str):
         godot = self.fake_program("godot_fake", version_line)
-        return runner.run(["--check", "--skip=git,python,skillshare,hooks,venv,weights"], self.env(GODOT=str(godot)))
+        return runner.run(["--check", "--skip=git,python,skillshare,hooks,counter,venv,weights"], self.env(GODOT=str(godot)))
 
     def test_the_pinned_godot_is_up_to_date_standard_or_mono(self):
         def check(r):
@@ -385,7 +389,7 @@ class GodotAndSkillshareTests(BootstrapCase):
 
     def test_no_godot_at_all_is_missing(self):
         def check(r):
-            out = r.run(["--check", "--skip=git,python,skillshare,hooks,venv,weights"],
+            out = r.run(["--check", "--skip=git,python,skillshare,hooks,counter,venv,weights"],
                         self.env(LOCALAPPDATA=str(self.tmp / "nolocal"), PROGRAMFILES=str(self.tmp / "nopf"),
                                  HOME=str(self.tmp / "nohome"), USERPROFILE=str(self.tmp / "nohome")))
             if step_lines(out.stdout)["godot"].startswith("up to date"):
@@ -404,7 +408,7 @@ class GodotAndSkillshareTests(BootstrapCase):
     def skillshare_status(self, r, version_line=None) -> tuple:
         if version_line is not None:
             self.fake_program("skillshare", version_line)
-        out = r.run(["--check", "--skip=git,python,godot,hooks,venv,weights"], self.skillshare_env())
+        out = r.run(["--check", "--skip=git,python,godot,hooks,counter,venv,weights"], self.skillshare_env())
         return out.returncode, step_lines(out.stdout)["skillshare"]
 
     def test_skillshare_at_or_above_the_pin_is_up_to_date(self):
@@ -435,7 +439,7 @@ class GodotAndSkillshareTests(BootstrapCase):
 
     def test_no_skillshare_is_missing(self):
         def check(r):
-            out = r.run(["--check", "--skip=git,python,godot,hooks,venv,weights"], self.skillshare_env())
+            out = r.run(["--check", "--skip=git,python,godot,hooks,counter,venv,weights"], self.skillshare_env())
             self.assertEqual(step_lines(out.stdout)["skillshare"], f"missing (needs v{manifest()['SKILLSHARE_VERSION']})")
         self.each(check)
 
@@ -462,7 +466,7 @@ class GodotAndSkillshareTests(BootstrapCase):
         old = self.fake_program("skillshare", "skillshare v0.1.0")
         before = old.read_bytes()
         r = PowerShellRunner(self.tree)
-        out = r.run(["--skip=git,python,godot,hooks,venv,weights"], self.skillshare_env())
+        out = r.run(["--skip=git,python,godot,hooks,counter,venv,weights"], self.skillshare_env())
         self.assertEqual(out.returncode, 1, out.stdout)
         self.assertRegex(out.stdout, r"skillshare: FAILED: download of .* failed")
         self.assertEqual(old.read_bytes(), before)
@@ -521,7 +525,7 @@ class ChecksumGateTests(BootstrapCase):
                        FORCED_ENTRY_HOME=str(self.tmp / "home"), LOCALAPPDATA=str(self.tmp / "nolocal"),
                        PROGRAMFILES=str(self.tmp / "nopf"), HOME=str(self.tmp / "nohome"), USERPROFILE=str(self.tmp / "nohome"),
                        **over)
-        out = runner.run(["--skip=git,python,skillshare,hooks,venv,weights"], env)
+        out = runner.run(["--skip=git,python,skillshare,hooks,counter,venv,weights"], env)
         if "godot: up to date" in out.stdout:
             self.skipTest("a Godot of the pinned version is on this machine's PATH")
         return out
@@ -620,7 +624,7 @@ class HooksTests(BootstrapCase):
                     '  --cached) [[ -f "$marker" ]] ;;\n'
                     '  --fetch) [[ -z "${FAKE_FETCH_FAIL:-}" ]] || { echo "no network" >&2; exit 2; }; : > "$marker"; echo "$marker" ;;\n'
                     'esac\n')
-    SKIP = "--skip=git,python,godot,skillshare,venv,weights"
+    SKIP = "--skip=git,python,godot,skillshare,counter,venv,weights"
 
     def setUp(self):
         super().setUp()
@@ -640,14 +644,14 @@ class HooksTests(BootstrapCase):
             subprocess.run(["git", "-C", str(self.tree), "config", "--unset", "core.hooksPath"], capture_output=True)
             shutil.rmtree(self.tree / ".claude", ignore_errors=True)
             self.cached.unlink(missing_ok=True)
-            check = r.run(["--check", "--skip=git,python,godot,skillshare,venv,weights"], self.env())
+            check = r.run(["--check", "--skip=git,python,godot,skillshare,counter,venv,weights"], self.env())
             self.assertEqual(check.returncode, 1, check.stdout)
             self.assertRegex(step_lines(check.stdout)["hooks"], r"^missing")
-            run = r.run(["--skip=git,python,godot,skillshare,venv,weights"], self.env())
+            run = r.run(["--skip=git,python,godot,skillshare,counter,venv,weights"], self.env())
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             self.assertRegex(step_lines(run.stdout)["hooks"], r"^installed")
             self.assertTrue(self.cached.exists(), "the step fetches gdstyle, so the first lint works offline")
-            again = r.run(["--skip=git,python,godot,skillshare,venv,weights"], self.env())
+            again = r.run(["--skip=git,python,godot,skillshare,counter,venv,weights"], self.env())
             self.assertRegex(step_lines(again.stdout)["hooks"], r"^up to date")
             self.assertIn("0 installed", again.stdout)
         self.each(check)
@@ -698,6 +702,57 @@ class HooksTests(BootstrapCase):
             self.assertEqual(out.returncode, 1, out.stdout)
             self.assertRegex(out.stdout, r"hooks: FAILED: .*not every skill")
         self.each(check)
+
+
+class CounterTests(BootstrapCase):
+    """The `counter` step: tools/frame_counter/build.sh through bootstrap.sh, in a per-user root of the temp folder."""
+
+    ONLY = "--skip=git,python,godot,skillshare,hooks,venv,weights"
+
+    def setUp(self):
+        super().setUp()
+        shutil.copytree(ROOT / "tools" / "frame_counter", self.tree / "tools" / "frame_counter")
+        self.home = self.tmp / "home"
+
+    def run_counter(self, *args: str, **env) -> subprocess.CompletedProcess:
+        return Runner(self.tree).run([*args, self.ONLY], self.env(**{"FORCED_ENTRY_HOME": str(self.home), "FE_CC": None, **env}))
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is a Mac's")
+    def test_it_is_reported_missing_then_installed_then_up_to_date(self):
+        checked = self.run_counter("--check")
+        self.assertEqual(checked.returncode, 1, checked.stdout + checked.stderr)
+        self.assertRegex(step_lines(checked.stdout)["counter"], r"^missing or outdated")
+        self.assertIn("1 missing or outdated", checked.stdout)
+        self.assertFalse(self.home.exists(), "--check must not create anything")
+        first = self.run_counter()
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self.assertRegex(step_lines(first.stdout)["counter"], r"^installed \(.*\.gdextension\)")
+        self.assertIn("1 installed", first.stdout)
+        again = self.run_counter()
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        self.assertRegex(step_lines(again.stdout)["counter"], r"^up to date")
+        self.assertIn("0 installed, 0 upgraded, 1 up to date", again.stdout)
+        self.assertRegex(step_lines(self.run_counter("--check").stdout)["counter"], r"^up to date")
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is a Mac's")
+    def test_a_build_that_fails_fails_the_step_with_the_reason(self):
+        out = self.run_counter(FE_CC="/nonexistent/clang")
+        self.assertEqual(out.returncode, 1, out.stdout + out.stderr)
+        self.assertRegex(step_lines(out.stdout)["counter"], r"^FAILED: ")
+        self.assertIn("no clang", out.stderr)
+
+    def test_off_the_mac_it_does_nothing_and_misses_nothing(self):
+        fake = self.bin / "uname"
+        fake.write_text("#!/bin/sh\necho Linux\n", newline="\n")
+        fake.chmod(0o755)
+        path = os.pathsep.join([str(self.bin), os.environ["PATH"]])
+        for args in (("--check",), ()):
+            out = self.run_counter(*args, PATH=path)
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            self.assertRegex(step_lines(out.stdout)["counter"], r"^not needed on \w+")  # Git Bash keeps its own uname
+            self.assertIn("done: 0 installed, 0 upgraded, 0 up to date, 7 skipped", out.stdout)
+            self.assertNotIn("missing", out.stdout)
+        self.assertFalse(self.home.exists())
 
 
 class ManifestUseTests(unittest.TestCase):

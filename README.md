@@ -43,16 +43,17 @@ What it does, step by step (each is logged as `installed`, `upgraded` or `up to 
 | `godot` | the standard Godot 4.4.1 (no .NET, no C# in this project) from the GitHub release, checked against the pinned SHA-512, in the per-user folder below | the same, or the Godot already in `/Applications` when it is exactly that version (mono or not) |
 | `skillshare` | one at or above the pinned version is kept where it is; otherwise the pinned release (checked against its pinned SHA-256) goes into `<per-user folder>\bin` | the same, into `<per-user folder>/bin` |
 | `hooks` | `tools/install_hooks.sh` through Git Bash: the git hooks and the skills links; then the pinned gdstyle (the lint's formatter) into `<per-user folder>\gdstyle`, so the first lint works offline | the same, into `<per-user folder>/gdstyle` |
+| `counter` | no such step: the instructions are counted on a Mac only | the perf guards' instruction counter, compiled from `tools/frame_counter/` by the Xcode command line tools' `clang` into `<per-user folder>/frame_counter` |
 | `venv` | a venv under the Von home with `von-sdk` at the pinned version (built from Python 3.12 even when a newer Python is installed) | the same |
 | `weights` | the Von weights at the pinned revision into `<von home>/checkpoints/von-1.2` (about 3 GB) | the same |
 
 Everything it installs outside the system packages goes into one per-user folder, the **Von home** and Godot's among it:
 `%LOCALAPPDATA%\Forced-Entry` on Windows, `~/Library/Application Support/Forced-Entry` on a Mac. Set `FORCED_ENTRY_HOME` to
 use another folder (the same one for the bootstrap, the game and the scripts). Inside: `von/` (the venv at `von/venv` and
-the weights) and `godot/<version>/`.
+the weights), `godot/<version>/` and, on a Mac, `frame_counter/`.
 
 **Running it again is safe.** A step that is already done is only checked, so a second run installs nothing and its last
-line says so (`done: 0 installed, 0 upgraded, 7 up to date`), and a run with the network off succeeds when everything is
+line says so (`done: 0 installed, 0 upgraded, 8 up to date` on a Mac, `7 up to date` on Windows), and a run with the network off succeeds when everything is
 present. A run that stopped (a failed download, a pip error, a closed terminal) leaves something the next run recognises
 and finishes: a half-built venv or unpacked Godot is redone, a stopped weights download resumes. When a step changes your
 `PATH` (a `winget` install, the skillshare folder) the log ends with a note to open a new terminal; the bootstrap itself
@@ -66,7 +67,7 @@ line is whichever one your `PATH` already finds.
 
 Options (the Windows spelling first): `-Check` / `--check` looks, installs nothing and touches no network, and exits 1 when
 any step is missing or out of date; `-Skip a,b` / `--skip=a,b` leaves steps out (`git python godot skillshare hooks venv
-weights`). `GODOT` and `PYTHON` pick a Godot or a Python for every script (otherwise they look on `PATH`, in the per-user
+weights`, and on a Mac `counter`). `GODOT` and `PYTHON` pick a Godot or a Python for every script (otherwise they look on `PATH`, in the per-user
 folder and in the usual install places); `FE_VON_PYTHON` builds the Von venv from a Python of your choice, whatever version.
 The dev tools (lint, the tool tests, the hooks) need Python 3.12 or newer (`PYTHON_MIN` in `versions.env`): a script skips
 an older `python3` (a fresh Mac's `/usr/bin/python3` is 3.9) and finds `python3.12` from Homebrew by itself, and a

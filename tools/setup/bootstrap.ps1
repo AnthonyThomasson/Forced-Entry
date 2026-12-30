@@ -2,7 +2,8 @@
 # each logged as installed, upgraded or up to date. Every version is pinned in tools\setup\versions.env. Safe to
 # re-run: it carries on where it stopped (a half-finished venv, weights or Godot unpack is detected and redone), a
 # second run installs nothing, and a run with the network off succeeds when everything is already there (no step goes
-# to the network unless it has work). tools/setup/bootstrap.sh is the Mac twin.
+# to the network unless it has work). tools/setup/bootstrap.sh is the Mac twin; its one step more, counter (the perf
+# guards' instruction counter), is for a Mac only.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\setup\bootstrap.ps1 [-Check] [-Skip STEP,...] [-NoPath]
 #     -Check      look, install nothing and touch no network: log each step as up to date or missing/outdated;
