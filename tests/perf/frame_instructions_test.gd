@@ -2,8 +2,9 @@ extends GameTest
 ## Guard of the instruction counts (#354): what `Perf.frame_stats` samples are the main thread's
 ## instructions, frame by frame, between the same two points as the frame's milliseconds. A planted
 ## loop raises its frame's count by the loop's own size, the same loop on a worker thread does not,
-## and in a run paced to the clock what runs after a frame's process-frame mark is no part of it.
-## No wall-clock bound and no instruction budget: the loop dwarfs an empty arena's frame.
+## and in a run paced to the clock what runs after a frame's process-frame mark is no part of it,
+## nor of its ms. No wall-clock bound and no instruction budget: the loop dwarfs an empty arena's
+## frame, and the ms are held against the loop's own in the same run.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const Instructions := preload("res://tests/_perf/instruction_counter.gd")
@@ -43,25 +44,33 @@ func run(t: TestContext) -> void:
 	var before := counter.read()
 	var sum := _work()
 	var size := float(counter.read() - before)
+	if counter.broken():  # it can fail after its load-time check: named, and no number is read
+		t.check(false, "the instruction counter is broken: " + counter.reason)
+		return
 	var ran := sum == SUM and size > TURNS
 	if not t.require(ran, "premise: the loop runs, over an instruction a turn (%d)" % size):
 		return
 	await t.seconds(0.5)
-	var base := _median(await _counts(t))
-	await _check_main_thread(t, base, size)
-	await _check_worker_thread(t, base, size)
-	await _check_paced(t, base, size)
+	var plain := await _measure(t)
+	if plain.is_empty():
+		return
+	var base := _median(plain["instructions"]["samples"])
+	if await _check_main_thread(t, base, size) and await _check_worker_thread(t, base, size):
+		await _check_paced(t, base, size)
 
 
 ## The loop on the main thread: the worst frame holds two of them, the 95th percentile (the second
-## worst of forty, the rule the ms use) one, the average nine in forty.
-func _check_main_thread(t: TestContext, base: float, size: float) -> void:
+## worst of forty, the rule the ms use) one, the average nine in forty. False once the counter is
+## broken, as the checks below.
+func _check_main_thread(t: TestContext, base: float, size: float) -> bool:
 	var plant := func(i: int) -> void:
 		if i % EVERY == 0:
 			_work()
 			if i == 0:
 				_work()
-	var stats := await Perf.frame_stats(t, FRAMES, plant)
+	var stats := await _measure(t, plant)
+	if stats.is_empty():
+		return false
 	var counted: Dictionary = stats["instructions"]
 	_expect_near(t, "the worst frame's raise", counted["max"] - base, 2.0 * size, NEAR * size)
 	_expect_near(t, "the 95th percentile's raise", counted["p95"] - base, size, NEAR * size)
@@ -72,17 +81,21 @@ func _check_main_thread(t: TestContext, base: float, size: float) -> void:
 		9.0 / FRAMES * size,
 		NEAR * size / 4,
 	)
+	return true
 
 
 ## The same loop on a worker thread, waited for: the main thread's count barely moves.
-func _check_worker_thread(t: TestContext, base: float, size: float) -> void:
+func _check_worker_thread(t: TestContext, base: float, size: float) -> bool:
 	var sums: Array[int] = []
 	var plant := func(i: int) -> void:
 		if i % EVERY == 0:
 			var thread := Thread.new()
 			thread.start(_work)
 			sums.append(thread.wait_to_finish())
-	var counts := await _counts(t, plant)
+	var stats := await _measure(t, plant)
+	if stats.is_empty():
+		return false
+	var counts: Array = stats["instructions"]["samples"]
 	t.check(
 		sums.size() == 8 and sums.all(func(s: int) -> bool: return s == SUM),
 		"premise: the worker threads ran the loop (%d)" % sums.size(),
@@ -93,6 +106,7 @@ func _check_worker_thread(t: TestContext, base: float, size: float) -> void:
 		"the loop on a worker thread is not counted (the worst frame reads %d over %d, the loop %d)"
 			% [most - base, base, size],
 	)
+	return true
 
 
 ## A run paced to the clock (the editor's GdUnit panel) also runs iterations that step no physics: a
@@ -120,14 +134,14 @@ func _check_paced(t: TestContext, base: float, size: float) -> void:
 			tree.process_frame.connect(after_the_mark)
 		elif i % EVERY == 0:
 			_work()
-	var counts := await _counts(t, plant)
+	var stats := await _measure(t, plant)
 	unhook.call()
+	if stats.is_empty():
+		return
 	if not t.require(idle_runs[0] >= FRAMES - 1, "premise: idle iterations (%d)" % idle_runs[0]):
 		return
-	var planted: Array = []
-	var plain: Array = []
-	for i in range(1, FRAMES):
-		(planted if i % EVERY == 0 else plain).append(counts[i])
+	var planted := _split(stats["instructions"]["samples"], true)
+	var plain := _split(stats["instructions"]["samples"], false)
 	# against the arena's own frame (unpaced): every paced frame is followed by an idle iteration
 	var most: float = plain.max()
 	t.check(
@@ -136,12 +150,37 @@ func _check_paced(t: TestContext, base: float, size: float) -> void:
 			% [most - base, base, size],
 	)
 	_expect_near(t, "a paced frame's own loop", _median(planted) - base, size, NEAR * size)
+	_check_paced_ms(t, stats["samples"])
 
 
-## The counts of `FRAMES` frames, `each` called at the start of each (as `Perf.frame_stats`).
-func _counts(t: TestContext, each := Callable()) -> Array:
+## The ms end at the mark as the count does. No wall-clock bound: a planted frame is the loop's own
+## ms over a plain one, and a plain one, the loop run after its mark left out, is under half of that
+## (ending where the next frame begins, it would hold a whole loop). Medians, so a busy machine's
+## spikes move neither.
+func _check_paced_ms(t: TestContext, ms: Array) -> void:
+	var plain := _median(_split(ms, false))
+	var loop := _median(_split(ms, true)) - plain
+	t.check(
+		plain < 0.5 * loop,
+		"what runs after a frame's mark is no part of its ms (%.2f, the loop %.2f)" % [plain, loop],
+	)
+
+
+## Of a paced run's `samples`, the planted frames' or the plain ones', frame 0 aside.
+static func _split(samples: Array, planted: bool) -> Array:
+	var out: Array = []
+	for i in range(1, FRAMES):
+		if (i % EVERY == 0) == planted:
+			out.append(samples[i])
+	return out
+
+
+## `Perf.frame_stats` over `FRAMES` frames, `each` called at the start of each; {} once the counter
+## is broken (`frame_stats` has failed the test naming why: there is no count to compare).
+func _measure(t: TestContext, each := Callable()) -> Dictionary:
 	var stats := await Perf.frame_stats(t, FRAMES, each)
-	return stats["instructions"]["samples"]
+	var working: bool = stats["instructions"]["state"] == Instructions.State.WORKING
+	return stats if working else {}
 
 
 func _expect_near(t: TestContext, what: String, got: float, want: float, within: float) -> void:

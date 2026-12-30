@@ -300,7 +300,7 @@ static func time_ms(work: Callable) -> float:
 static func frame_stats(t: TestContext, frames: int, each := Callable()) -> Dictionary:
 	var tree := t.world.get_tree()
 	var points := Points.new()
-	var said := _fail_if_broken(t, points.counter)
+	_fail_if_broken(t, points.counter)
 	var stop := func() -> void:
 		if tree.process_frame.is_connected(points.mark):
 			tree.process_frame.disconnect(points.mark)
@@ -319,8 +319,7 @@ static func frame_stats(t: TestContext, frames: int, each := Callable()) -> Dict
 	stop.call()
 	if counters != null:
 		counters.sample()
-	if not said:
-		_fail_if_broken(t, points.counter)
+	_fail_if_broken(t, points.counter)
 	return _stats_of(points.ms).merged({
 		"samples": points.ms,
 		"ran": counters.ran_per_frame() if counters != null else [],
@@ -332,13 +331,14 @@ static func frame_stats(t: TestContext, frames: int, each := Callable()) -> Dict
 	})
 
 
-## FAIL the test if `counter` is broken. Said as soon as it is known: a library the engine cannot
-## open also logs an error, which ends the test a physics frame later. Returns whether it was.
-static func _fail_if_broken(t: TestContext, counter: Instructions) -> bool:
-	if not counter.broken():
-		return false
-	t.check(false, "the instruction counter is broken: " + counter.reason)
-	return true
+## FAIL the test if `counter` is broken. Said as soon as it is known (a library the engine cannot
+## open also logs an error, which ends the test a physics frame later), and once a test, however
+## many windows it measures: the test's own checks say whether it was.
+static func _fail_if_broken(t: TestContext, counter: Instructions) -> void:
+	const SAID := "the instruction counter is broken: "
+	var told := func(c: Dictionary) -> bool: return c["message"].begins_with(SAID)
+	if counter.broken() and not t.verdict.checks.any(told):
+		t.check(false, SAID + counter.reason)
 
 
 ## Live nodes in the whole scene tree (and detached trees), for leak checks.

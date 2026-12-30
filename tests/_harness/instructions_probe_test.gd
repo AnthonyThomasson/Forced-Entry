@@ -5,6 +5,7 @@ extends GameTest
 ## report is of frame times `frame_stats` did not sample, as `perf/render_3d_post_cost` makes.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
+const Instructions := preload("res://tests/_perf/instruction_counter.gd")
 const FRAMES := 5
 const CHEAP_MS := { "avg_ms": 1.0, "p95_ms": 1.0, "max_ms": 1.0 }
 
@@ -24,6 +25,19 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var stats := await Perf.frame_stats(t, FRAMES)
+	await Perf.frame_stats(t, FRAMES)  # a second window: a broken counter is still said once
 	stats.merge(CHEAP_MS, true)
 	Perf.within_frames(t, "counter probe", stats)
 	Perf.within_frames(t, "own stats probe", CHEAP_MS.duplicate())
+	_check_traced(t, stats["instructions"])
+
+
+## Where the counter works, each of the three is traced too, in millions.
+func _check_traced(t: TestContext, counted: Dictionary) -> void:
+	if counted["state"] != Instructions.State.WORKING:
+		return
+	for metric: String in ["avg", "p95", "max"]:
+		var label := "counter probe %s main-thread instructions/frame M" % metric
+		var series: Array = t.bundle.traces.get(label, [])
+		var kept := series.size() == 1 and absf(series[0][1] - counted[metric] / 1e6) < 0.01
+		t.check(kept, "the %s count is traced (%s)" % [metric, series])

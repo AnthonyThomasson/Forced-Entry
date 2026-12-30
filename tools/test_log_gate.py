@@ -48,6 +48,7 @@ import tomllib
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # run as a script: the repo root, for tools.setup
@@ -58,8 +59,17 @@ RUN = ROOT / "tools" / "run_tests.sh"
 WINDOWS = sys.platform == "win32"
 HEADED = "--headed" in sys.argv
 # A fake engine loads nothing, so no wrapper run here may build the real instruction counter into the person's per-user
-# folder: the runner's test seam stands in for the build. InstructionCounterTests and GdUnitEngineTests drop it.
-os.environ["GAME_TEST_FRAME_COUNTER"] = "unbuilt.gdextension"
+# folder: while this module's tests run, the runner's test seam stands in for the build (InstructionCounterTests and
+# GdUnitEngineTests drop it), and no later module of a discovery inherits it.
+NO_BUILD = mock.patch.dict(os.environ, GAME_TEST_FRAME_COUNTER="unbuilt.gdextension")
+
+
+def setUpModule():
+    NO_BUILD.start()
+
+
+def tearDownModule():
+    NO_BUILD.stop()
 
 
 def native(text: str) -> Path:
@@ -2700,9 +2710,9 @@ class InstructionCounterTests(unittest.TestCase):
         for metric, budget in (("avg", "16.70"), ("p95", "20.00"), ("max", "33.40")):
             self.assertIn(f"PERF counter probe {metric} ms/frame 1.00 (budget {budget})", run.out)
 
-    def assert_broken(self, run, reason):
+    def assert_broken(self, run, reason, test_id=PROBE):
         self.assertEqual(run.code, 1, run.out)
-        self.assertEqual(run.status(self.PROBE), ["FAIL"], run.out)
+        self.assertEqual(run.status(test_id), ["FAIL"], run.out)
         said = re.findall(r"\u2717 the instruction counter is broken: .*" + reason, run.out)
         self.assertEqual(len(said), 1, "one failed check names the counter and the reason\n" + run.out)
         self.assertNotRegex(run.out, self.NUMBER, "a broken counter prints no number")
@@ -2734,6 +2744,15 @@ class InstructionCounterTests(unittest.TestCase):
         self.assertNotIn("instructions/frame", quiet.out, "the lines are printed under --verbose, as the ms are")
 
     @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_the_vehicle_fleet_guard_reports_its_rolling_frames_instructions(self):
+        # it judges its ms itself (no within_frames), so it asks for the lines itself; its ms verdict is not judged here
+        run = self.run_tests("--id=perf/vehicle_fleet_stress", "--no-lint", "--verbose",
+                             GAME_TEST_FRAME_COUNTER=self.built())
+        lines = re.findall(r"(?m)^PERF vehicle fleet rolling (avg|p95|max) main-thread instructions/frame \d+\.\d{3} M",
+                           run.out)
+        self.assertEqual(lines, ["avg", "p95", "max"], run.out)
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
     def test_a_counter_that_errors_reads_zero_stands_still_or_is_implausible_fails_the_guard(self):
         for args, reason in ((("--broken=error",), "thread_selfcounts failed"),
                              (("--broken=zero",), "read zero instructions"),
@@ -2745,6 +2764,14 @@ class InstructionCounterTests(unittest.TestCase):
                 run = self.probe("--verbose", counter=self.built(*args))
                 self.assert_broken(run, reason)
         self.assert_broken(self.probe(counter=self.built("--broken=zero")), "read zero instructions")
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_a_counter_that_fails_after_its_load_check_fails_the_counters_own_guard_naming_it(self):
+        guard = "perf/frame_instructions"
+        run = self.run_tests(f"--id={guard}", "--no-lint", "--verbose",
+                             GAME_TEST_FRAME_COUNTER=self.built("--broken=error", "--late"))
+        self.assert_broken(run, "thread_selfcounts failed", guard)
+        self.assertEqual(len(re.findall("\u2717", run.out)), 1, "nothing is compared with a broken count\n" + run.out)
 
     @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
     def test_a_counter_that_cannot_be_loaded_fails_the_guard_naming_it(self):
