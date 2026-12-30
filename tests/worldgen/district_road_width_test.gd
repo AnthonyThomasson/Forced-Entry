@@ -1,5 +1,7 @@
 extends GameTest
-## Each of a district's eight roads has its own width (#294): `WorldGenDistrictConfig`'s
+## Every road of a district has a driving width of 340 px, two lanes of 170 (#343): at the
+## config's own widths, with curbside parking on and off, every road tile of many seeds is 340 px
+## across. And each of a district's eight roads has its own width (#294): `WorldGenDistrictConfig`'s
 ## `road_widths_across` (the four roads along y, left to right) and `road_widths_down` (the four
 ## along x, top to bottom). Widening one road widens that road alone and moves what lies past it:
 ## its junctions, road tiles, crossings, landings, the walkway's crossing edges and the parting of
@@ -9,33 +11,40 @@ extends GameTest
 ## and glyph it lays is of a size `DistrictPrewarm.street_requests` warms, so none is painted cold.
 ## The case on an outer road checks only the reported widths and the district's growth, not that
 ## road's junctions, tiles, crossings or landings.
+## Re-pinned for #343: the usual width of the widening cases is 340 px, not 200, and each widens
+## past it, up to `tile_max` (360).
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const StreetMesh := preload("res://scenes/objects/art/street_mesh.gd")
 const SEED := 1
+## A road's two driving lanes together (px): 170 each.
+const DRIVING := 340.0
+## The seeds whose roads are held to it.
+const SEEDS := 40
 ## The spec's numbers (px): the street's width, the sidewalk's depth, a crossing's reach, how far
 ## in from the curb the walkway runs, how long a lane glyph is, and how near a road's middle the
 ## shells beside it end.
-const STREET := 200.0
+const STREET := 340.0
 const SIDEWALK := 80.0
 const REACH := 58.0
 const WALKWAY_IN := 40.0
 const GLYPH := 124.0
 const SHELL_PART := 20.0
-## `[the roads are along y, which of the four, its width]`: an inner road each way. 340 is wider
-## than some of this seed's road tiles are long; 260 than none.
-const CASES := [[true, 1, 340.0], [false, 2, 260.0]]
+## `[the roads are along y, which of the four, its width]`: an inner road each way, each wider
+## than some of this seed's road tiles are long and no wider than a floor may be.
+const CASES := [[true, 1, 360.0], [false, 2, 350.0]]
 ## The last road along x, on the district's far edge.
-const OUTER_CASE := [false, 3, 320.0]
+const OUTER_CASE := [false, 3, 355.0]
 ## A lane dash and its paint lie this near (px) the road's middle line.
 const MIDDLE := 6.0
 
 
 func describe() -> Dictionary:
 	return {
-		"name": "Widening one road widens it and everything built from it",
-		"description": "One road wider: its junctions, tiles, crossings, landings, walkway "
-			+ "crossings and painted marks follow it; the other seven stay as they were.",
+		"name": "Roads drive 340 px wide, and widening one widens all that is built from it",
+		"description": "Every road tile takes two 170 px lanes at the default widths. One road "
+			+ "wider: its junctions, tiles, crossings, landings, walkway crossings and painted "
+			+ "marks follow it; the other seven stay as they were.",
 		"tags": ["worldgen", "district", "street", "crossing", "walkway"],
 		"timeout": 120.0,
 	}
@@ -45,12 +54,12 @@ func configure(s: TestSetup) -> void:
 	s.arena(Rect2(0, 0, 200, 200))
 	# The plain grid: curbside parking has its own test (`worldgen/district_curbs`).
 	s.switch(&"worldgen.curbs", false)
-	# The usual widths, whatever the config's own: the plain layout is computed at them.
-	s.set_static(WorldGenDistrictConfig, &"road_widths_across", _widths())
-	s.set_static(WorldGenDistrictConfig, &"road_widths_down", _widths())
 
 
 func run(t: TestContext) -> void:
+	_check_two_lanes(t)
+	# The usual widths, whatever the config's own: the plain layout is computed at them.
+	_set_widths(_widths(), _widths())
 	var plain := DistrictLayout.compute(SEED, "")
 	for case: Array in CASES:
 		var road := _widen(t, case)
@@ -68,6 +77,29 @@ func run(t: TestContext) -> void:
 		await t.frames(2)
 	var outer := _widen(t, OUTER_CASE)
 	_check_moved(t, outer, plain, DistrictLayout.compute(SEED, ""))
+
+
+## At the config's own widths, with curbside parking off and on, every road tile (the driving lanes
+## alone: a parked side is a floor of its own) of every seed is two lanes of 170 px across.
+func _check_two_lanes(t: TestContext) -> void:
+	for parked: bool in [false, true]:
+		var since := StaticLedger.mark()
+		StaticLedger.override(WorldGenCurbConfig, &"enabled", parked)
+		for district_seed in range(1, SEEDS + 1):
+			var narrowest := INF
+			var widest := -INF
+			for piece: Dictionary in _of_role(DistrictLayout.compute(district_seed, ""), "road"):
+				var size: Vector2 = (piece["rect"] as Rect2).size
+				var across := size.y if piece["along_x"] else size.x
+				narrowest = minf(narrowest, across)
+				widest = maxf(widest, across)
+			t.check(
+				absf(narrowest - DRIVING) <= 0.01 and absf(widest - DRIVING) <= 0.01,
+				"seed %d, curbs %s: road tiles are %.1f to %.1f across" % [
+					district_seed, "on" if parked else "off", narrowest, widest,
+				],
+			)
+		StaticLedger.put_back(since)
 
 
 ## Widen the road of `case` alone, and check the layout reports it so.
@@ -167,8 +199,7 @@ func _check_tiles(t: TestContext, road: Road, layout: Dictionary) -> Array:
 		for crossing: Dictionary in piece["crossings"]:
 			expected.append(_landing(t, road, rect, crossing["side"]))
 	t.check(expected.size() == 6, "%s: %d crossings, not 6" % [road.label, expected.size()])
-	if road.width > 300.0:
-		t.require(flat, "premise: %s has a tile wider than it is long" % road.label)
+	t.require(flat, "premise: %s has a tile wider than it is long" % road.label)
 	var landings: Array = layout["landings"]
 	for want: Rect2 in expected:
 		t.check(

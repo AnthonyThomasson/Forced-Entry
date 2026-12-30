@@ -10,16 +10,19 @@ class_name WorldGenDistrictConfig
 static var sidewalk: float = 80.0
 ## The asphalt of each road (px across it). `road_widths_across`: the four met going across the
 ## district, west to east, each running north-south. `road_widths_down`: the four met going down it,
-## north to south, each running west-east. Four each. A road wider than `tile_max` would be cut
-## across, into two floors side by side, each marked as a road of its own: keep each at most that.
-static var road_widths_across: Array[float] = [200.0, 200.0, 200.0, 200.0]
-static var road_widths_down: Array[float] = [200.0, 200.0, 200.0, 200.0]
+## north to south, each running west-east. Four each. A road's two driving lanes are 170 px each,
+## so a car (110 wide) or a van (125) has room in its own and to turn (`docs/parking.md` P14). A
+## road wider than `tile_max` would be cut across, into two floors side by side, each marked as a
+## road of its own: keep each at most that. A road with curbside parking takes
+## `WorldGenCurbConfig.driving_width` instead, the same by default.
+static var road_widths_across: Array[float] = [340.0, 340.0, 340.0, 340.0]
+static var road_widths_down: Array[float] = [340.0, 340.0, 340.0, 340.0]
 ## A street floor is no larger than this on a side (px): a floor is lit as one item, and Godot
 ## lights an item with at most 15 point lights, so a floor the lamps of a whole block reach would
 ## drop some.
 static var tile_max: float = 360.0
 ## A junction is cut into floors of at most this length (px) on a side instead, while curbside
-## parking is on (`WorldGenCurbConfig.enabled`): a road built with parking is up to 590 across, and
+## parking is on (`WorldGenCurbConfig.enabled`): a road built with parking is up to 630 across, and
 ## its junction is one floor, not four. Past 3D's cluster lights a floor has no budget of lights
 ## (`docs/lighting.md` L4-3D); each floor is a body of the twin space and a node, which is what a
 ## district pays for.

@@ -11,8 +11,8 @@ static var enabled: bool = true
 ## draws `both`.
 static var weights := [["none", 0.35], ["one", 0.3], ["both", 0.15], ["cut_in", 0.2]]
 ## A road with parking has this driving width (px), its two lanes together: each at least a van
-## (125) and a margin. A road without keeps its `WorldGenDistrictConfig` width.
-static var driving_width: float = 300.0
+## (125) and a margin. A road without keeps its `WorldGenDistrictConfig` width, by default the same.
+static var driving_width: float = 340.0
 ## A parked side adds this much (px) beside the driving lanes: a parking lane, or the kerb
 ## extension of a cut-in road.
 static var lane: float = 145.0
