@@ -112,6 +112,7 @@ func _report_rolling(t: TestContext, moving: Dictionary, idle: Dictionary) -> vo
 	Perf.within(t, "vehicle fleet rolling avg ms/frame", moving["avg_ms"], Perf.SMOOTH_AVG_MS)
 	Perf.within(t, "vehicle fleet rolling p95 ms/frame", moving["p95_ms"], Perf.SMOOTH_P95_MS)
 	Perf.within(t, "vehicle fleet rolling max ms/frame", moving["max_ms"], Perf.SMOOTH_MAX_MS)
+	Perf.report_instructions(t, "vehicle fleet rolling", moving)
 	Perf.within(
 		t,
 		"vehicle fleet rolling avg ms/frame over the idle lot",

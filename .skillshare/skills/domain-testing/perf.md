@@ -46,7 +46,7 @@ Update the "before" numbers in a test's comment only when its load changes.
 
 - **Measured:** wall-clock ms per frame (`Perf.frame_stats` → avg / p95 / max): the main-loop iteration a frame ran in.
   Headless `--fixed-fps` steps one physics frame an iteration, so this is the CPU cost; rendering is not covered. Also
-  `Perf.time_ms` and exact counts (`Perf.nodes()`, `Despawner.count()`, blood-pool caps).
+  `Perf.time_ms` and exact counts (`Perf.nodes()`, `Despawner.count()`, blood-pool caps). A Mac also reports main-thread instructions (`perf-instructions.md`).
 - **The match guards share one match and warm-up:** `configure_match(s, per_side)` declares it (the downtown district
   `MATCH_SEED` with `MATCH_PLAN` as its centre house, pinned to the largest plan so a catalogue change never shrinks it; `s.declared_match`;
   scripted Von; callouts, vision and pursuit on; `worldgen.doors` off until #178 and #159 make the entry door-aware, the way the older AI
@@ -68,7 +68,7 @@ Update the "before" numbers in a test's comment only when its load changes.
 grenade guards frame the whole fight with the test camera, locked, as a player's screen would show it, so every body is
 drawn; headless (a 64 px viewport) they size the root viewport to the project's window first. 
 
-**Windowed keeps the same budgets:** no windowed exemption and no looser number; what a window costs is fixed at its
+**Windowed keeps the same budgets:** no looser number; what a window costs is fixed at its
 cause, each fix pinned to the old pixels or bytes by a windowed-only test (`tests/vision/vision_mask_3d_windowed_test.gd`). The sound
 library's pre-warm renders on a worker thread (`domain-audio`); a sound was the only first use that hitched a fight in the frame logging of #195 (`domain-audio`).
 

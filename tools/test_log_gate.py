@@ -26,6 +26,8 @@ requires_von test with no server is skipped (FAIL under --require-von), and that
 and --skip-domain given twice add up (in a --list and in a run of native suites), --repeat reruns a native suite and
 names its flaky case (a probe suite in a copy of the checkout), and a selection that holds no test fails ("no test
 matched") while a --list that lists none passes.
+InstructionCounterTests checks a frame guard's main-thread instruction lines through the real runner (the harness probe
+_harness/instructions_probe): three lines with a counter, `no counts` without one, a FAIL naming it with a broken one.
 FreshUserDirTests runs one native suite in a copy of the checkout whose user:// holds no logs/godot.log (a fresh
 clone, CI): gdUnit's own log monitor reads the run's log, nothing is logged outside a test, project.godot is untouched.
 """
@@ -55,6 +57,9 @@ SCAN = ROOT / "tools" / "scan_godot_log.py"
 RUN = ROOT / "tools" / "run_tests.sh"
 WINDOWS = sys.platform == "win32"
 HEADED = "--headed" in sys.argv
+# A fake engine loads nothing, so no wrapper run here may build the real instruction counter into the person's per-user
+# folder: the runner's test seam stands in for the build. InstructionCounterTests and GdUnitEngineTests drop it.
+os.environ["GAME_TEST_FRAME_COUNTER"] = "unbuilt.gdextension"
 
 
 def native(text: str) -> Path:
@@ -2188,7 +2193,7 @@ class GdUnitEngineTests(unittest.TestCase):
     OWN = "_harness/own_process_probe"
     PLAIN = "_harness/plain_process_probe"
     PROBE_ENV = ("GAME_TEST_PROBE_RECORDING", "GAME_TEST_PROBE", "GAME_TEST_VERDICT", "GAME_TEST_GAP", "GAME_TEST_HOLD", "GAME_TEST_VON_PORT",
-                 "GAME_TEST_FLAKY_COUNT", "GAME_TEST_OWN_FAIL", "GAME_TEST_PID_LOG")
+                 "GAME_TEST_FLAKY_COUNT", "GAME_TEST_OWN_FAIL", "GAME_TEST_PID_LOG", "GAME_TEST_FRAME_COUNTER", "FE_CC")
 
     @classmethod
     def setUpClass(cls):
@@ -2650,6 +2655,122 @@ func test_gdunit_reads_this_runs_log() -> void:
 	var run_log := ProjectSettings.globalize_path(TestBatch.option("--out").path_join("godot.log"))
 	assert_str(ProjectSettings.globalize_path(GdUnitSettings.get_log_path())).is_equal(run_log)
 """
+
+
+@unittest.skipUnless(godot_binary(), "no Godot binary (set GODOT=/path/to/Godot)")
+class InstructionCounterTests(unittest.TestCase):
+    """A frame guard's main-thread instructions through the real runner: the harness probe's three lines with a counter,
+    `no counts` without one, and a FAIL naming the counter and the reason with a broken one (built by build.sh --broken,
+    handed over through the runner's seam), the milliseconds' lines and verdicts as they are."""
+
+    PROBE = "_harness/instructions_probe"
+    NUMBER = re.compile(r"main-thread instructions/frame [0-9]")
+    LINE = re.compile(r"^PERF counter probe (avg|p95|max) main-thread instructions/frame (\d+\.\d{3}) M \(no budget\)"
+                      r"( \(load [0-9.]+, \d+ busy Godot\))?$", re.M)
+    MAC = sys.platform == "darwin"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="instruction_counter_"))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def run_tests(self, *args, **given):
+        env = {k: v for k, v in os.environ.items() if k not in GdUnitEngineTests.PROBE_ENV}
+        env.update(GODOT=godot_binary(), TMPDIR=str(Path(tempfile.mkdtemp(dir=self.tmp))), **given)
+        started = time.monotonic()
+        r = subprocess.run(["bash", str(RUN), *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=900)
+        return Run(r.returncode, r.stdout + r.stderr, time.monotonic() - started)
+
+    def probe(self, *flags, counter=None):
+        given = {} if counter is None else {"GAME_TEST_FRAME_COUNTER": str(counter)}
+        return self.run_tests("--self-test", f"--id={self.PROBE}", "--no-lint", *flags, **given)
+
+    def built(self, *args) -> str:
+        env = dict(os.environ, FORCED_ENTRY_HOME=str(self.tmp / "home"))
+        env.pop("FE_CC", None)
+        r = subprocess.run(["bash", str(ROOT / "tools" / "frame_counter" / "build.sh"), *args], env=env,
+                           capture_output=True, text=True, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r.stdout.strip()
+
+    def assert_ms_lines(self, run):
+        for metric, budget in (("avg", "16.70"), ("p95", "20.00"), ("max", "33.40")):
+            self.assertIn(f"PERF counter probe {metric} ms/frame 1.00 (budget {budget})", run.out)
+
+    def assert_broken(self, run, reason):
+        self.assertEqual(run.code, 1, run.out)
+        self.assertEqual(run.status(self.PROBE), ["FAIL"], run.out)
+        said = re.findall(r"\u2717 the instruction counter is broken: .*" + reason, run.out)
+        self.assertEqual(len(said), 1, "one failed check names the counter and the reason\n" + run.out)
+        self.assertNotRegex(run.out, self.NUMBER, "a broken counter prints no number")
+
+    def test_without_a_counter_the_lines_say_no_counts_and_the_verdict_is_the_milliseconds(self):
+        run = self.probe("--verbose")
+        self.assertEqual(run.code, 0, run.out)
+        self.assertEqual(run.status(self.PROBE), ["PASS"], run.out)
+        reason = "this run was handed no counter" if self.MAC else "only macOS counts instructions"
+        for label in ("counter probe", "own stats probe"):
+            self.assertRegex(run.out, rf"(?m)^PERF {label} main-thread instructions/frame: no counts \(.+\)")
+        self.assertIn(f"PERF counter probe main-thread instructions/frame: no counts ({reason}", run.out)
+        self.assertNotRegex(run.out, self.NUMBER)
+        self.assert_ms_lines(run)
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_with_a_counter_three_lines_follow_the_milliseconds(self):
+        run = self.probe("--verbose", counter=self.built())
+        self.assertEqual(run.code, 0, run.out)
+        lines = self.LINE.findall(run.out)
+        self.assertEqual([metric for metric, _, _ in lines], ["avg", "p95", "max"], run.out)
+        for metric, millions, _ in lines:
+            self.assertGreater(float(millions), 0.0, f"{metric}: an empty arena's frame retires instructions")
+        self.assertIn("PERF own stats probe main-thread instructions/frame: no counts (", run.out,
+                      "frames frame_stats did not sample have no counts, and the run goes on")
+        self.assert_ms_lines(run)
+        quiet = self.probe(counter=self.built())
+        self.assertEqual(quiet.code, 0, quiet.out)
+        self.assertNotIn("instructions/frame", quiet.out, "the lines are printed under --verbose, as the ms are")
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_a_counter_that_errors_reads_zero_stands_still_or_is_implausible_fails_the_guard(self):
+        for args, reason in ((("--broken=error",), "thread_selfcounts failed"),
+                             (("--broken=zero",), "read zero instructions"),
+                             (("--broken=stuck",), "stood still"),
+                             (("--broken=implausible",), "implausible count"),
+                             (("--broken=error", "--late"), "thread_selfcounts failed"),
+                             (("--broken=once",), "read zero instructions")):
+            with self.subTest(args=args):
+                run = self.probe("--verbose", counter=self.built(*args))
+                self.assert_broken(run, reason)
+        self.assert_broken(self.probe(counter=self.built("--broken=zero")), "read zero instructions")
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_a_counter_that_cannot_be_loaded_fails_the_guard_naming_it(self):
+        gone = self.tmp / "gone" / "fe_frame_counter.gdextension"
+        self.assert_broken(self.probe("--verbose", counter=gone), "it cannot be loaded: .*is missing")
+        junk = self.tmp / "junk"
+        junk.mkdir()
+        shutil.copy2(self.built(), junk / "fe_frame_counter.gdextension")
+        (junk / "libfe_frame_counter.dylib").write_bytes(b"not a library")
+        self.assert_broken(self.probe("--verbose", counter=junk / "fe_frame_counter.gdextension"), "it cannot be loaded")
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_a_counter_that_cannot_be_built_fails_the_perf_guard_with_the_reason(self):
+        run = self.run_tests("--id=perf/frame_instructions", "--no-lint", FORCED_ENTRY_HOME=str(self.tmp / "nobuild"),
+                             FE_CC="/nonexistent/clang")
+        self.assertEqual(run.code, 1, run.out)
+        self.assertEqual(run.status("perf/frame_instructions"), ["FAIL"], run.out)
+        self.assertIn("frame_counter: no clang: /nonexistent/clang is not a program", run.out, "said on stderr")
+        self.assertRegex(run.out, r"\u2717 .*the instruction counter works \(it could not be built: no clang")
+
+    @unittest.skipUnless(HEADED, "opens a window: run with --headed")
+    def test_a_windowed_run_says_no_counts(self):
+        run = self.probe("--verbose", "--windowed")
+        self.assertEqual(run.status(self.PROBE), ["PASS"], run.out)
+        reason = "a windowed run never loads the counter" if self.MAC else "only macOS counts instructions"
+        self.assertIn(f"PERF counter probe main-thread instructions/frame: no counts ({reason})", run.out)
 
 
 @unittest.skipUnless(godot_binary(), "no Godot binary (set GODOT=/path/to/Godot)")

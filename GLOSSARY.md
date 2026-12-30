@@ -362,6 +362,12 @@ The game tests (`tests/**/*_test.gd`) a change added or modified since its merge
 not; deleted tests, test helpers and sandboxes are not among them. `tools/play_tests.sh` plays them in a window.
 _Avoid_: new tests, my tests, ticket tests
 
+**Instruction counter**:
+The Mac's native shim (`tools/frame_counter/`) that tells a perf guard how many instructions its main thread retired in
+each frame, reported beside the frame's milliseconds and held to no budget. In a run it is working, broken (the guard
+fails) or gives no counts.
+_Avoid_: frame counter (a count of frames), profiler
+
 ### Runtime coverage
 
 **Run source**:

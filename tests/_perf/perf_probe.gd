@@ -7,7 +7,13 @@ extends RefCounted
 ## physics frames, the real CPU cost of a frame. Budgets are wall-clock limits: the `SMOOTH_*`
 ## standard below for a frame loop, or (for one-shot work) a multiple of the baseline stated in the
 ## test.
+##
+## Beside the ms, on a Mac, `frame_stats` samples the instructions the main thread retired in each
+## frame (`instruction_counter.gd`, `frame_points.gd`, perf-instructions.md). No budget is held on
+## them.
 
+const Instructions := preload("res://tests/_perf/instruction_counter.gd")
+const Points := preload("res://tests/_perf/frame_points.gd")
 const Fingerprint := preload("res://tests/_perf/fight_fingerprint.gd")
 const Report := preload("res://tests/_perf/frame_report.gd")
 ## The standard a running match must meet, for every frame-based stress test: the average frame fits
@@ -279,9 +285,11 @@ static func time_ms(work: Callable) -> float:
 
 
 ## Wall-clock cost of `frames` physics frames of the running test: `{ avg_ms, p95_ms, max_ms,
-## samples, ran }`: the ms of each frame, and `ran`, what ran in each (`frame_report.gd`,
-## `report_worst`): an empty Array unless the game's log is on (`--verbose`; nothing is counted
-## otherwise).
+## samples, ran, instructions }`: the ms of each frame; `instructions`, the main thread's between
+## the same two points (`{ state, reason, avg, p95, max, samples }`, `instruction_counter.gd`'s
+## state; a counter that is broken FAILs the test here, naming why); and `ran`, what ran in each
+## (`frame_report.gd`, `report_worst`): an empty Array unless the game's log is on (`--verbose`;
+## nothing is counted otherwise).
 ## `each`, if valid, is called with the frame index at the start of every measured frame (to keep
 ## applying load). A frame costs the main-loop iteration it ran in. Under `--fixed-fps`
 ## (tools/run_tests.sh) every iteration steps physics once and the next one follows at once, so
@@ -291,39 +299,46 @@ static func time_ms(work: Callable) -> float:
 ## process frame begins, so a budget measures the work and not the 60 Hz pace.
 static func frame_stats(t: TestContext, frames: int, each := Callable()) -> Dictionary:
 	var tree := t.world.get_tree()
-	# Main-loop iteration (`Engine.get_process_frames()`) -> usec of its process frame.
-	var processed := {}
-	var mark := func() -> void: processed[Engine.get_process_frames()] = Time.get_ticks_usec()
+	var points := Points.new()
+	var said := _fail_if_broken(t, points.counter)
 	var stop := func() -> void:
-		if tree.process_frame.is_connected(mark):
-			tree.process_frame.disconnect(mark)
-	tree.process_frame.connect(mark)
+		if tree.process_frame.is_connected(points.mark):
+			tree.process_frame.disconnect(points.mark)
+	tree.process_frame.connect(points.mark)
 	t.world.tree_exiting.connect(stop)  # a test that ends mid-measurement
-	var samples: Array[float] = []
 	var counters: RefCounted = Report.counters_of(t) if GameLog.enabled else null
 	await t.frames(1)
-	var last := Time.get_ticks_usec()
-	var last_iteration := Engine.get_process_frames()
+	points.begin()
 	for i in frames:
 		if each.is_valid():
 			each.call(i)
 		if counters != null:
 			counters.sample()
 		await t.frames(1)
-		var now := Time.get_ticks_usec()
-		var ended := now
-		if Engine.get_process_frames() > last_iteration + 1:
-			ended = processed.get(last_iteration + 1, now)
-		samples.append((ended - last) / 1000.0)
-		last = now
-		last_iteration = Engine.get_process_frames()
+		points.end_frame()
 	stop.call()
 	if counters != null:
 		counters.sample()
-	return _stats_of(samples).merged({
-		"samples": samples,
+	if not said:
+		_fail_if_broken(t, points.counter)
+	return _stats_of(points.ms).merged({
+		"samples": points.ms,
 		"ran": counters.ran_per_frame() if counters != null else [],
+		"instructions": _summary(points.instructions).merged({
+			"state": points.counter.state,
+			"reason": points.counter.reason,
+			"samples": points.instructions,
+		}),
 	})
+
+
+## FAIL the test if `counter` is broken. Said as soon as it is known: a library the engine cannot
+## open also logs an error, which ends the test a physics frame later. Returns whether it was.
+static func _fail_if_broken(t: TestContext, counter: Instructions) -> bool:
+	if not counter.broken():
+		return false
+	t.check(false, "the instruction counter is broken: " + counter.reason)
+	return true
 
 
 ## Live nodes in the whole scene tree (and detached trees), for leak checks.
@@ -361,7 +376,7 @@ static func log_late_bakes(label: String) -> void:
 ## against the frame standard every frame-based test holds: `SMOOTH_AVG_MS`, `SMOOTH_P95_MS`,
 ## `SMOOTH_MAX_MS`. A guard whose p95 or worst frame has its own decided budget passes it as
 ## `p95_limit` or `max_limit`; the average and whichever of the two it does not pass keep the
-## standard.
+## standard. The frames' instructions follow (`report_instructions`).
 static func within_frames(
 	t: TestContext,
 	label: String,
@@ -374,6 +389,29 @@ static func within_frames(
 	within(t, label + " avg ms/frame", stats["avg_ms"], SMOOTH_AVG_MS)
 	within(t, label + " p95 ms/frame", stats["p95_ms"], p95_limit)
 	within(t, label + " max ms/frame", stats["max_ms"], max_limit)
+	report_instructions(t, label, stats)
+
+
+## Print and trace the main thread's instructions per frame of a `frame_stats` result beside its
+## milliseconds: `PERF <label> <avg|p95|max> main-thread instructions/frame <n> M (no budget)`, or
+## one `no counts (<reason>)` line where nothing is counted (off the Mac, windowed, a run handed no
+## counter, or frame times `frame_stats` did not sample). No budget and no verdict: a broken counter
+## already failed the test in `frame_stats`, and prints nothing here. A guard that judges its avg /
+## p95 / max itself calls this; `within_frames` calls it for the rest.
+static func report_instructions(t: TestContext, label: String, stats: Dictionary) -> void:
+	var counted: Dictionary = stats.get("instructions", {})
+	var state: int = counted.get("state", Instructions.State.NO_COUNTS)
+	if state == Instructions.State.WORKING:
+		for metric: String in ["avg", "p95", "max"]:
+			var millions: float = counted[metric] / 1e6
+			var line := "%s %s main-thread instructions/frame" % [label, metric]
+			GameLog.say("PERF %s %.3f M (no budget)" % [line, millions])
+			t.trace(line + " M", millions)
+	elif state == Instructions.State.NO_COUNTS:
+		var why: String = counted.get("reason", Instructions.why_none())
+		GameLog.say("PERF %s main-thread instructions/frame: no counts (%s)" % [
+			label, why if why != "" else "these frames were not sampled by the counter",
+		])
 
 
 ## Print (`PERF <label> worst frames:` and a line each) the `WORST_FRAMES` slowest frames of a
@@ -390,15 +428,21 @@ static func report_worst(label: String, stats: Dictionary) -> void:
 
 ## The `{ avg_ms, p95_ms, max_ms }` of the frame times `samples` (ms), zeros for none.
 static func _stats_of(samples: Array[float]) -> Dictionary:
+	var summary := _summary(samples)
+	return { "avg_ms": summary["avg"], "p95_ms": summary["p95"], "max_ms": summary["max"] }
+
+
+## The `{ avg, p95, max }` of one value a frame, zeros for none.
+static func _summary(samples: Array[float]) -> Dictionary:
 	if samples.is_empty():
-		return { "avg_ms": 0.0, "p95_ms": 0.0, "max_ms": 0.0 }
+		return { "avg": 0.0, "p95": 0.0, "max": 0.0 }
 	var sorted := samples.duplicate()
 	sorted.sort()
 	var total := 0.0
 	for s in samples:
 		total += s
 	return {
-		"avg_ms": total / samples.size(),
-		"p95_ms": sorted[mini(sorted.size() - 1, int(sorted.size() * 0.95))],
-		"max_ms": sorted[sorted.size() - 1],
+		"avg": total / samples.size(),
+		"p95": sorted[mini(sorted.size() - 1, int(sorted.size() * 0.95))],
+		"max": sorted[sorted.size() - 1],
 	}

@@ -138,6 +138,14 @@
 #                   finding fails the run before a single test starts. Not run for --list or --self-test, nor when
 #                   the sources are unchanged since the last clean lint (fingerprint kept in $TMPDIR; the lint of
 #                   --changed --staged never records one).
+# Instruction counter (tools/frame_counter/, a Mac only): a perf guard also reports main-thread instructions per frame.
+#   Before a headless process that holds perf tests starts (the lone run, the perf phase, a --repeat rerun of a native
+#   perf suite, an own-process run, a --base run), the wrapper builds the counter (tools/frame_counter/build.sh: a no-op
+#   when current) and hands the process its extension. A failed build is said on stderr, and the perf guards of that
+#   process fail naming it. A run with no perf test builds nothing (filter words: a current build is handed over without
+#   asking whether they list a perf test, which takes an engine start). Windowed (--windowed, --shots) and off the Mac it
+#   is never built or handed over, and a guard says `no counts (<reason>)`, as in a run this wrapper did not start.
+#   What the caller's environment holds for the counter reaches no engine.
 # Fight fingerprint
 #   GAME_TEST_FINGERPRINT_DIR=DIR   every engine process of the run (shards, --base, --repeat's reruns) writes the five
 #                   match guards' fight fingerprints to DIR, `<test id with / as __>.fp` (tests/_perf/fight_fingerprint.gd;
@@ -161,6 +169,8 @@ exec 3>&2   # the run's own stderr: a shard's output is held back, but its wait 
 # Every engine process runs with the dev command server off (over any port the caller set): a test run never drives
 # it, and a port another worktree's game or run holds would otherwise fail the run on its "failed to listen" warning.
 export GODOT_CMD_PORT=off
+# The instruction counter reaches a process from counter_handover alone (tests/_perf/instruction_counter.gd reads it).
+unset FE_FRAME_COUNTER FE_FRAME_COUNTER_FAILED
 # The fight fingerprint's directory (tests/_perf/fight_fingerprint.gd) reaches every engine process as an absolute path: a
 # --base run's engine runs in another checkout, a relative one would land inside it.
 if [[ -n "${GAME_TEST_FINGERPRINT_DIR:-}" ]]; then
@@ -746,13 +756,41 @@ quiet_gate() {
   esac
 }
 
+# Hand the instruction counter to the process about to start with these selection args (the header's "Instruction
+# counter"): FE_FRAME_COUNTER, the built extension to load, or FE_FRAME_COUNTER_FAILED, why it could not be built.
+# GAME_TEST_FRAME_COUNTER=<.gdextension> is the tools tests' seam: handed over in place of a build, to any headless
+# process started here, one holding no perf test too (a harness probe's).
+counter_handover() {
+  local built said why code=0
+  unset FE_FRAME_COUNTER FE_FRAME_COUNTER_FAILED
+  [[ -n "$HEADLESS" ]] || return 0
+  if [[ -n "${GAME_TEST_FRAME_COUNTER:-}" ]]; then export FE_FRAME_COUNTER="$GAME_TEST_FRAME_COUNTER"; return 0; fi
+  [[ "$(fe_os)" == macos ]] || return 0
+  if [[ -z "$ONLY_SUITES" ]] && has_words "$@"; then
+    if built=$(bash "$TOOLS/frame_counter/build.sh" --check 2>/dev/null); then export FE_FRAME_COUNTER="$built"; return 0; fi
+  fi
+  holds_perf "$@" || return 0
+  said=$(mktemp "${TMPDIR:-/tmp}/game_tests_counter.XXXXXX")
+  built=$(bash "$TOOLS/frame_counter/build.sh" 2>"$said") || code=$?
+  cat "$said" >&2
+  if [[ $code -eq 0 ]]; then
+    export FE_FRAME_COUNTER="$built"
+  else
+    why=$(sed -n 's/^frame_counter: //p' "$said" | tail -1)
+    export FE_FRAME_COUNTER_FAILED="${why:-tools/frame_counter/build.sh exited $code}"
+  fi
+  rm -f "$said"
+}
+
 # One foreground process, `bg_wait "$@"` (a runner function, its output dir, its selection args), behind the quiet gate
-# when --quiet is given and the process holds perf tests (the selection args are the third argument on). The gate's
-# `loaded` mark is for that process alone.
+# when --quiet is given and the process holds perf tests (the selection args are the third argument on), and handed the
+# instruction counter. The gate's `loaded` mark is for that process alone.
 perf_run() {
   local rc=0
+  counter_handover "${@:3}"
   if [[ $QUIET_GATE -eq 1 ]] && holds_perf "${@:3}"; then quiet_gate; fi
   bg_wait "$@" || rc=$?
+  unset FE_FRAME_COUNTER FE_FRAME_COUNTER_FAILED
   LOADED_RUN=""
   return $rc
 }
