@@ -63,9 +63,12 @@ Tests: `worldgen/checkpoint_built` (one checkpoint at each place, its arms over 
 **CP9. Ways stay clear.** No piece stands on a driving lane, in the gate's swing, or within a walker of a published point or
 of the walkers' link. Open, the gate and lanes are clear: a civilian walks through the gate both ways, and a civilian's car
 drives each lane with only that lane's arm up. The far end, sign and floodlights also stand off the arms' sweeps and the
-booth, lie over none of the hardware and stay past the outer street.
+booth, lie over none of the hardware and stay past the outer street. No car or van a match parks (`docs/vehicles.md` V9)
+stands on a checkpoint's ground, on a published point or on the walkers' link.
 Tests: `worldgen/checkpoint_closes_opening`, `worldgen/checkpoint_walk_through`, `worldgen/checkpoint_drive_through`,
-`worldgen/checkpoint_drive_wide_roads`, `objects/checkpoint_tunnel_keeps_clear`, `objects/checkpoint_far_end_beside_hardware`.
+`worldgen/checkpoint_drive_wide_roads`, `objects/checkpoint_tunnel_keeps_clear`, `objects/checkpoint_far_end_beside_hardware`,
+`general/match_vehicles_keep_off_checkpoints`, `general/match_checkpoints_with_parked_vehicles` (the gate walked, the match's
+vehicles in their bays).
 
 **CP10. Indestructible.** Every solid piece, arms and gate included, stops rounds and never moves or breaks: not under shots, a
 blast or a car. The booth, barriers and portal hide what is behind them; the chain-link and the thin posts of the sign,
@@ -95,7 +98,8 @@ Tests: `objects/checkpoint_arms_and_gate_move`.
 
 **CP14. Never on anyone.** An arm or the gate never closes on a living person or a vehicle. With one under it, it stays open;
 one coming under it as it closes makes it reopen. It shuts once clear. A dead body holds nothing open.
-Tests: `objects/checkpoint_never_closes_on_anyone`, `objects/checkpoint_civilian_leaves_the_match` (one taken out of the
+Tests: `objects/checkpoint_never_closes_on_anyone`, `objects/checkpoint_never_closes_on_a_car_at_rest` (an empty car asleep,
+`docs/vehicles.md` V11), `objects/checkpoint_civilian_leaves_the_match` (one taken out of the
 match, `docs/civilians.md` CV18, holds nothing; one who joined passes).
 
 **CP15. Sound.** Each motion has its own sound, at the arm or gate, as long as the motion. A part turned round in mid-motion
@@ -120,8 +124,10 @@ nobody follows a civilian through. Civilians and civilian-driven cars pass. A ba
 a crash: no crash sound, no dent and nobody hurt. A walker is judged by the faction it has now: one that changes it is
 stopped, or let through, from the next physics tick.
 Tests: `character/checkpoint_line_stops_fighters`, `character/checkpoint_line_faction_change`,
-`vehicle/checkpoint_line_stops_vehicles`, `vehicle/checkpoint_line_emptied_car`, `worldgen/checkpoint_built` (wall to
-wall), `worldgen/checkpoint_opening` (the city's side).
+`vehicle/checkpoint_line_stops_vehicles`, `vehicle/checkpoint_line_emptied_car`, `vehicle/checkpoint_line_car_at_rest`
+(at rest, V11: shoved, shoved in the tick it is given a new 3D body, or left across the line),
+`general/match_checkpoints_with_parked_vehicles` (the player in a parked car and van), `worldgen/checkpoint_built` (wall
+to wall), `worldgen/checkpoint_opening` (the city's side).
 
 **CP19. Only legs and wheels.** Rounds, sight, grenades and small flying things (casings, chips, dropped items) cross the
 line, and a corpse can lie across it.
@@ -136,8 +142,10 @@ Tests: `character/checkpoint_line_holds_against_shoves`, `character/checkpoint_l
 
 ## Navigation and published points
 
-**CP21. No route out.** The baked area still ends at the outer street. No NPC plans a route into a checkpoint.
-Tests: `navigation/checkpoint_no_route_past_street`, `worldgen/checkpoint_floors` (bounds unchanged).
+**CP21. No route out.** The baked area still ends at the outer street. No NPC plans a route into a checkpoint, with a car
+left stopped on the street before its opening (a hole in the map, `docs/vehicles.md` V10) or without.
+Tests: `navigation/checkpoint_no_route_past_street`, `navigation/checkpoint_car_left_stopped`,
+`worldgen/checkpoint_floors` (bounds unchanged).
 
 **CP22. Published points.** Each checkpoint publishes these, each on a floor, cars keeping right:
 

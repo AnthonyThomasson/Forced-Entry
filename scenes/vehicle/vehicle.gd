@@ -8,10 +8,10 @@ extends Node2D
 ## the twin space writes from the 3D body each frame, so everything that reads where a vehicle is
 ## reads it here; its `linear_velocity`, `angular_velocity` and `sleeping` are a rigid body's reads
 ## and writes, answered by the 3D body (`mass` is its kind row's). Its `cabin`
-## (vehicle_cabin.gd) holds its doors (vehicle_door.gd) and seats, and its `passage`
-## (vehicle_passage.gd) says whether a checkpoint's unseen line stops it. The rides of the
-## characters getting in and out (vehicle_boarding.gd, stepped by each character's
-## CharacterVehicleUse). The 3D mirror shows it (`VehicleMeshRig`, `art/`).
+## (vehicle_cabin.gd) holds its doors (vehicle_door.gd) and seats, and the rides of the characters
+## getting in and out (vehicle_boarding.gd, stepped by each character's CharacterVehicleUse); its
+## `passage` (vehicle_passage.gd) says whether a checkpoint's unseen line stops it. The 3D mirror
+## shows it (`VehicleMeshRig`, `art/`).
 ## Vehicles are found by the group `vehicles`.
 ##
 ## The drivable contract (interface 19): `doors()`, `seats()`, `driver()`, `board(character, door)`,

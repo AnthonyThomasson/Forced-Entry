@@ -24,9 +24,10 @@ func _init(body: Node2D) -> void:
 	vehicle = body
 
 
-## Give the 3D body its answer as things stand now: each frame, and the moment anyone takes or
-## leaves a seat. An empty vehicle already barred and clear of the line has nothing to work out in
-## the frames between: it is barred whatever anyone does, until a seat changes hands.
+## Give the 3D body its answer as things stand now: each frame the vehicle works (none at rest),
+## the moment anyone takes or leaves a seat, and as a body is built (`VehicleBody.take_over`). An
+## empty vehicle already barred and clear of the line has nothing to work out in the frames between:
+## it is barred whatever anyone does, until a seat changes hands.
 func refresh() -> void:
 	var lead := TwinSpace.leader_of(vehicle) as VehicleBody
 	if lead == null:
