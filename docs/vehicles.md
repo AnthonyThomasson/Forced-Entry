@@ -175,8 +175,8 @@ numbers below hold.
 - Bullets hit it like furniture: `get_surface()` is metal, penetration **90**; `take_hit` dents it
   (at most 3 px deep, the last 24 dents kept), throws debris and shoves it at the hit. It is never destroyed, and its
   occupants are not hit through the body.
-Tests: `vehicle/rocks_but_never_flips` (huge shoves at its roof, sill and nose, again and again, and a run into a wall: it rocks,
-never past the tilt cap or near the floor, and stands level on the floor again), `vehicle/car_tips_a_bookshelf_but_slides_a_sofa` (a car rolling at 500
+Tests: `vehicle/rocks_but_never_flips` (huge shoves at its roof, sill and nose, again and again: it rocks; those and a run into a wall
+never take it past the tilt cap or near the floor, and it stands level on the floor again), `vehicle/car_tips_a_bookshelf_but_slides_a_sofa` (a car rolling at 500
 into a bookshelf lays it over, into a sofa only slides it), `vehicle/drive_script_matches_the_2d_body` (a fixed input script's path,
 heading and speed within 3 px, 0.01 rad and 2 % of what the 2D body did; the 3D body is read), `vehicle/vehicle_started_before_its_3d_body_drives` (a car started the
 frame it is built drives at once and may not sleep), `vehicle/vehicle_rolled_to_a_stop_goes_to_sleep` (a stopped vehicle, engine off, sleeps: the step writes a
