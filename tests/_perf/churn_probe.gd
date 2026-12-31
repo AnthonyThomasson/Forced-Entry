@@ -3,8 +3,8 @@ extends RefCounted
 ## `perf/match_civilians_come_and_go`, `perf/civilian_join_drawn`). Not a test. A guard does its
 ## joins and leaves through `join` and `leave` from `Perf.frame_stats`'s `each`, then `judge`s the
 ## frames: the judged ones are each join's or leave's own and the `AFTER` after it; every other
-## measured frame is a plain one, reported beside them so that a red run shows whether the join or
-## the machine was slow.
+## measured frame is a plain one, reported beside them. With the worst frames and what ran in each
+## (`--verbose`), a red run shows whether only join and leave frames were slow.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 ## How many frames after a join's or leave's own are judged with it.
@@ -37,9 +37,13 @@ func count(what: String, how: String) -> int:
 	).size()
 
 
-## Report the frame times `samples` (ms, `frame_stats`) as `PERF <label> ...` lines and check that
-## no join or leave frame, nor the `AFTER` after it, is over `Perf.SMOOTH_MAX_MS`.
-func judge(t: TestContext, label: String, samples: Array) -> void:
+## Report the frames of `stats` (`Perf.frame_stats`) as `PERF <label> ...` lines, the late nav
+## bakes and the worst frames among them, and check that no join or leave frame, nor the `AFTER`
+## after it, is over `Perf.SMOOTH_MAX_MS`.
+func judge(t: TestContext, label: String, stats: Dictionary) -> void:
+	Perf.log_late_bakes(label)
+	Perf.report_worst(label, stats)
+	var samples: Array = stats["samples"]
 	var judged := {}
 	for event: Dictionary in events:
 		for offset in AFTER + 1:

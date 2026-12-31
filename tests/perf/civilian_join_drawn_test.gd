@@ -109,8 +109,18 @@ func run(t: TestContext) -> void:
 		_look_at_joiners(t, frame)
 		if frame % EVERY == FIRST and frame + Churn.AFTER < MEASURE_FRAMES:
 			_happen(t, crowd, frame, ROUND[int(frame / float(EVERY)) % ROUND.size()])
+	Perf.mark_bakes()
 	var stats := await Perf.frame_stats(t, MEASURE_FRAMES, each)
 	window.note_drawn(_noted)
+	_check_all_drawn(t)
+	t.check(window._mean_brightness(t) >= PostProbe.LIT, "the view draws the lit district")
+	_check_happened(t, crowd)
+	DisplayServer.window_set_size(original)
+	_churn.judge(t, "drawn join", stats)
+
+
+## Each measured frame was looked at and was drawn (`_noted`).
+func _check_all_drawn(t: TestContext) -> void:
 	t.check(
 		_noted["undrawn"] == 0 and _noted["sampled"] == MEASURE_FRAMES,
 		(
@@ -118,10 +128,6 @@ func run(t: TestContext) -> void:
 			+ "with tools/run_tests.sh, or these times cannot be judged"
 		) % [_noted["undrawn"], _noted["sampled"]],
 	)
-	t.check(window._mean_brightness(t) >= PostProbe.LIT, "the view draws the lit district")
-	_check_happened(t, crowd)
-	DisplayServer.window_set_size(original)
-	_churn.judge(t, "drawn join", stats["samples"])
 
 
 ## Show the world as Main draws a match, the camera still over the civilian with the most others

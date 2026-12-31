@@ -89,7 +89,7 @@ func run(t: TestContext) -> void:
 			_happen(t, crowd, frame, ROUND[int(frame / float(EVERY)) % ROUND.size()])
 	var stats := await Perf.frame_stats(t, MEASURE_FRAMES, each)
 	_check_happened(t, crowd)
-	_churn.judge(t, "come and go", stats["samples"])
+	_churn.judge(t, "come and go", stats)
 
 
 ## The join or leave `step` (`ROUND`) in the measured frame `frame`. A leave with no civilian in
@@ -98,7 +98,11 @@ func _happen(t: TestContext, crowd: MatchCivilians, frame: int, step: Array) -> 
 	var what: String = step[0]
 	var how: String = step[1]
 	if what == "join":
-		var at := Vector2.INF if how == "on a drawn spot" else _freed
+		var at := Vector2.INF
+		if how == "at a point":
+			if not t.require(_freed != Vector2.INF, "premise: a calm one left a point to join at"):
+				return
+			at = _freed
 		var joiner := _churn.join(crowd, frame, how, at)
 		t.require(joiner != null and crowd.civilians.has(joiner), "one joins %s" % how)
 		return
