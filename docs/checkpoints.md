@@ -95,7 +95,8 @@ Tests: `objects/checkpoint_arms_and_gate_move`.
 
 **CP14. Never on anyone.** An arm or the gate never closes on a living person or a vehicle. With one under it, it stays open;
 one coming under it as it closes makes it reopen. It shuts once clear. A dead body holds nothing open.
-Tests: `objects/checkpoint_never_closes_on_anyone`.
+Tests: `objects/checkpoint_never_closes_on_anyone`, `objects/checkpoint_civilian_leaves_the_match` (one taken out of the
+match, `docs/civilians.md` CV18, holds nothing; one who joined passes).
 
 **CP15. Sound.** Each motion has its own sound, at the arm or gate, as long as the motion. A part turned round in mid-motion
 keeps one sound, as long as what is left. A refused request is silent. NPCs hear nothing of an arm or the gate.
@@ -158,10 +159,17 @@ Tests: `worldgen/checkpoint_waits_clear`.
 
 ## Budget
 
-**CP24. Frame time.** The district performance guards stay in budget at the default count; no budget was loosened.
+**CP24. Frame time.** The district performance guards stay in budget at the default count. One guard's budgets were raised for
+it, by Anthony's decision on #344: `perf/match_civilians_stress`, average 16.7 to 18.0 ms and p95 21.5 to 23.5 ms (worst
+frame 33.4 as before; every other guard keeps its limits). 18.0 ms a frame is under 60 frames a second. Why: with
+checkpoints on, its seed plays another fight (first contact at 8.3 s against 7.2), at about 163 M main-thread instructions
+a frame against 139 M without them; over 5 `--quiet` plays a side after #345, medians of 16.90 ms avg and 22.46 p95 against
+15.28 and 20.65. Measured before #345: checkpoints add about 2% over 14 fights, within chance, and about half of this
+fight's extra cost is unexplained.
 Tests: `perf/ambush_order_stress`, `perf/bake_and_path_stress`, `perf/cone_corner_cost`, `perf/frame_report_nav_counters`,
 `perf/generate_houses_stress`, `perf/grenade_match_stress`, `perf/match_10v10_opening`, `perf/match_10v10_stress`,
-`perf/match_5v5_stress`, `perf/match_civilians_stress`, `perf/match_npc_vision`, `perf/match_npc_vision_relative`,
+`perf/match_5v5_stress`, `perf/match_civilians_come_and_go`, `perf/match_civilians_stress`, `perf/match_npc_vision`,
+`perf/match_npc_vision_relative`,
 `perf/nav_plan_ring_stress`, `perf/nav_rebake_lands_in_a_match`, `perf/nav_snap_repeat_stress`, `perf/render_3d_post_cost`.
 
 ## For traffic through a checkpoint (#347, #348, #350)

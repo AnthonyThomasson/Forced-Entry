@@ -20,12 +20,20 @@ invaders starting in the street), so these gates moved. Each was signed off by t
   stand. `WHOLE_BUDGET_MS` 150: the whole planning and ring bake in the call (`NavSource`, `NavRing`; nothing assigned), about 128 ms, so
   judge it on a quiet machine only. `REBAKE_BUDGET_MS` 150 → 60, the budget `ASYNC_BUDGET_MS` (removed) had: `rebake_now`'s main-thread
   part, about 21 ms. `STEERING_BUDGET_MS` and `QUERY_BUDGET_MS` stay.
-- `perf/match_civilians_stress` `P95_MS` 20 → 21.5 (#297, 2026-12-02; the user's decision; avg 16.7 and max 33.4 stay): with curbside parking the
+- `perf/match_civilians_stress` `P95_MS` 20 → 21.5 (#297, 2026-12-02; the user's decision; avg 16.7 and max 33.4 stayed; raised again on #344, below): with curbside parking the
   match's contact comes at 6.9 s (24.3 s with curbs off), so the 300-frame window covers the opening's fight (deaths, ragdoll steps, a
   grenade) in the wider curbs-on world: p95 19.6 to 20.75 against 18.8 to 19.4. Over 1200 frames of the same match avg / p95 read 13.6 /
   18.8 against 14.3 / 18.7 to 18.9, one 300-frame chunk 16.4 to 21.5 in either world; 100 civilians alone (900 frames) 7.7 to 7.9 / 9.2 to
   9.5 against 7.9 / 9.5; a ragdoll step 0.40 to 0.42 ms against 0.33 to 0.37. So it is the window, not a slower world; 21.5 is the worst
   read plus 0.75 ms.
+- `perf/match_civilians_stress` `AVG_MS` 16.7 → 18.0 and `P95_MS` 21.5 → 23.5 (#344, 2026-12-31; the user's decision; max 33.4 stays,
+  and every other guard keeps its limits): with checkpoints on, its seed (`MATCH_SEED`) plays another fight (first contact at 8.3 s
+  against 7.2, about 163 M main-thread instructions a frame against 139 M). Five `--quiet` plays a side, interleaved, after #345, none
+  `loaded`: avg 16.70 to 17.75 (median 16.90), p95 21.61 to 22.65 (22.46), max 27.75 to 31.18; without checkpoints 14.79 to 15.73
+  (15.28), 19.68 to 21.32 (20.65), 25.42 to 30.68. Measured before #345 and the per-character fix: more bodies fall at once in it,
+  checkpoints add about 2% over 14 fights (within chance), and about half of this fight's extra cost is unexplained. The decision was
+  taken on 5 interleaved runs a side at load about 6 to 11, one a side marked `loaded` (17.42 avg / 22.71 p95 against 15.29 / 20.58).
+  18.0 ms a frame is under 60 frames a second.
 - `perf/match_civilians_stress` runs with straight lots (`worldgen.lot_angles` off, #296; every number above is of straight lots): with
   angled lots and curbs together two of its defenders freeze on the way to their ambush post and no shot is fired (#328), so no guard
   measures 100 civilians in an angled district. `perf/grenade_match_stress` runs with both; its header has its bake figures.

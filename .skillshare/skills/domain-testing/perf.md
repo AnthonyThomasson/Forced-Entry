@@ -24,9 +24,9 @@ guard times a whole planning and ring bake (150 ms), `rebake_now`'s main-thread 
 A match runs without frame loss, so every frame-based test holds `Perf.SMOOTH_AVG_MS` (16.7, one 60 fps frame),
 `SMOOTH_P95_MS` (20) and `SMOOTH_MAX_MS` (33.4, two frames) through `Perf.within_frames(t, label, stats)`, at the scale of
 the largest match (twenty characters), with no looser tail.
-Two exceptions, through their own `P95_MS` (`MAX_MS`) passed to `within_frames` as `p95_limit` (`max_limit`); averages stay 16.7.
-`grenade_match_stress`: p95 25 and worst frame 37, by the user's decisions on #195 (item 4, rule 13); its worst frame reads 27-31 ms
-in single runs but 34.75-36.02 inside the full perf run, at the standard's 33.4. `match_civilians_stress`: p95 21.5, by the user on #297 (`perf-district.md`).
+Two exceptions. `grenade_match_stress`: p95 25 and worst frame 37 (`p95_limit`, `max_limit` of `within_frames`), by the user on
+#195; its worst frame reads 27-31 ms alone but 34.75-36.02 inside the full perf run. `match_civilians_stress`: average 18.0
+(under 60 frames a second) and p95 23.5, by the user on #344; it judges its three itself (`perf-district.md`).
 `render_3d_post_cost` is a windowed-only budget guard (headless skips it: it draws nothing): the 3D view's frames on a fixed camera
 route at 1152x648 and 2560x1440 hold the same standard. It fails if, for any sampled frame, `Engine.get_frames_drawn()`
 did not move or `DisplayServer.window_can_draw()` was false at either end of it (a window that shows nothing would read
@@ -40,7 +40,7 @@ top of its test, about 4x the baseline stated in the comment above it. `Perf.wit
 (budget <limit>)`, traces it and fails the check with the value. Counts (nodes, pools) are asserted tightly.
 
 **The standard is never loosened to fit a slower game:** make the game faster, or state in the test why one load is
-heavier than a match. A budget moves only by the user's decision on a ticket (#195 for `grenade_match_stress`, #297 for `match_civilians_stress`'s p95).
+heavier than a match. A budget moves only by the user's decision on a ticket (#195 for `grenade_match_stress`; #297 and #344 for `match_civilians_stress`).
 Update the "before" numbers in a test's comment only when its load changes.
 
 ## The helper (`tests/_perf/perf_probe.gd`, `const Perf := preload(...)`)

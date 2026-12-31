@@ -1,13 +1,14 @@
 extends GameTest
 ## Performance guard for a district match with its civilians (#270): the 5v5 match of
 ## `perf/match_5v5_stress` (`Perf.configure_match`) with the 100 civilians Main builds on the
-## district's sidewalks, held to the same standard. After the warm-up and first contact 300 frames
-## are measured with both civilian loads in them: calm walkers, and flights (the hide search under
-## its shared budget, the runs). The fight's own shooting is over the house and most civilians are
-## out of its earshot, so every `SHOT_EVERY` frames of the window a `shot` event is posted beside a
-## civilian still walking, which Audio, Lighting and the civilians take as a real round (no NPC
-## listens to `shot`). Some civilians walking in every frame and some running in the window are
-## checked. The fight fingerprint records the civilians after the combatants.
+## district's sidewalks. Its average and p95 budgets are its own, over the standard's (below). After
+## the warm-up and first contact 300 frames are measured with both civilian loads in them: calm
+## walkers, and flights (the hide search under its shared budget, the runs). The fight's own
+## shooting is over the house and most civilians are out of its earshot, so every `SHOT_EVERY`
+## frames of the window a `shot` event is posted beside a civilian still walking, which Audio,
+## Lighting and the civilians take as a real round (no NPC listens to `shot`). Some civilians
+## walking in every frame and some running in the window are checked. The fight fingerprint records
+## the civilians after the combatants.
 ## Headless measures CPU only; rendering is not in these numbers.
 ## The district's parking lots are straight (`worldgen.lot_angles` off, `docs/parking.md` P23).
 ## With angled lots and curbside parking together two of this match's defenders freeze on the way
@@ -17,16 +18,24 @@ extends GameTest
 ## The window plays the same every run. How early the shooting starts sets how many are still
 ## walking in it, and so much of what a frame costs: each civilian is a whole character, though NPC
 ## sight skips civilians and they pose every second frame and sweep no hand or leg
-## (`character/body.md`). The p95 budget is `P95_MS` (21.5 ms), over the standard's 20.0, for a
-## window that covers a fight's opening frames (`docs/parking.md` P22); the avg and max keep the
-## standard (16.7, 33.4).
+## (`character/body.md`).
+## Budgets: average `AVG_MS` (18.0 ms; the standard's is 16.7), p95 `P95_MS` (23.5 ms; the
+## standard's is 20.0), worst frame the standard's 33.4. 18.0 ms a frame is under 60 frames a second
+## (about 55.6). The p95 was 21.5 from #297, for a window that covers a fight's opening frames
+## (`docs/parking.md` P22). Both were raised on #344, by Anthony's decision (the average from 16.7,
+## the p95 from 21.5): with checkpoints on, this seed plays another fight (first contact at 8.3 s
+## against 7.2 before them), at about 163 M main-thread instructions a frame against 139 M. In 5
+## `--quiet` plays a side after #345 the medians were 16.90 ms avg and 22.46 p95, against 15.28 and
+## 20.65 without checkpoints. What is and is not known of why: `domain-testing`
+## (`perf-district.md`).
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const PER_SIDE := 5
 const CIVILIANS := 100
 const MEASURE_FRAMES := 300
-## The p95 budget (ms) of the window; see the header for the number.
-const P95_MS := 21.5
+## The average and p95 budgets (ms) of the window; see the header for the numbers.
+const AVG_MS := 18.0
+const P95_MS := 23.5
 ## A posted shot every this many frames of the window, from its first.
 const SHOT_EVERY := 100
 ## It is posted this far (px) beside the walker it is meant for.
@@ -39,10 +48,11 @@ const RUNNING_AT_ONCE := 15
 
 func describe() -> Dictionary:
 	return {
-		"name": "A 5v5 match with 100 civilians runs without frame loss",
+		"name": "A 5v5 match with 100 civilians stays within its frame budgets",
 		"description": "Five defenders and five invaders fight over a house in a downtown "
 			+ "district with 100 civilians on its streets, some walking and some fleeing; the "
-			+ "average frame stays under 16.7 ms and no frame takes over two.",
+			+ "average frame stays under 18.0 ms (under 60 frames a second), p95 under 23.5 and "
+			+ "no frame over 33.4.",
 		"tags": ["match", "ai", "civilian", "flight", "scripted", "crowd"],
 		"timeout": 50.0,
 		"allowed_logs": Perf.MATCH_LOGS,
@@ -84,7 +94,7 @@ func run(t: TestContext) -> void:
 			% [walking.min(), walking.max(), running.max(), fled]
 			+ "%d shots posted" % posted[0],
 	)
-	Perf.within_frames(t, "civilian match", stats, P95_MS)
+	_within_budgets(t, stats)
 	t.check(walking.min() > 0, "civilians walk in every measured frame")
 	t.check(
 		running.max() >= RUNNING_AT_ONCE,
@@ -94,6 +104,18 @@ func run(t: TestContext) -> void:
 		not DecisionStub.requests.is_empty(),
 		"the NPCs asked for decisions (%d asks)" % DecisionStub.requests.size(),
 	)
+
+
+## What `Perf.within_frames` does, with this guard's own average beside its p95 (that one holds the
+## average at the standard's).
+static func _within_budgets(t: TestContext, stats: Dictionary) -> void:
+	const LABEL := "civilian match"
+	Perf.log_late_bakes(LABEL)
+	Perf.report_worst(LABEL, stats)
+	Perf.within(t, LABEL + " avg ms/frame", stats["avg_ms"], AVG_MS)
+	Perf.within(t, LABEL + " p95 ms/frame", stats["p95_ms"], P95_MS)
+	Perf.within(t, LABEL + " max ms/frame", stats["max_ms"], Perf.SMOOTH_MAX_MS)
+	Perf.report_instructions(t, LABEL, stats)
 
 
 ## Whether `civ` is walking calmly now.

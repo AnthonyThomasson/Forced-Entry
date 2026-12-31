@@ -8,7 +8,7 @@ Every guard that prints avg / p95 / max ms per frame prints after them, under `-
 
 `PERF <label> <avg|p95|max> main-thread instructions/frame <n> M (no budget)`
 
-`Perf.within_frames` does it; a guard that judges its frames itself calls `Perf.report_instructions` (`vehicle_fleet_stress`, the join/leave guards). `tools/perf_ab.sh` reads the ms lines alone.
+`Perf.within_frames` does it; a guard that judges its frames itself calls `Perf.report_instructions` (`vehicle_fleet_stress`, `match_civilians_stress`, the join/leave guards). `tools/perf_ab.sh` reads the ms lines alone.
 
 - **Counted:** the main thread's, between the same two points as the frame's ms (`tests/_perf/frame_points.gd`). Not worker threads, waiting, cache misses or rendering: instructions are not milliseconds.
 - **Compare only runs with the same flags.** `--verbose` adds main-thread work (the log, the worst-frames counters), and so does recording the fight's fingerprint (`GAME_TEST_FINGERPRINT_DIR`, and every play a `perf/*_replay` test makes of a guard): compare a guard's own plays.
@@ -36,6 +36,9 @@ The target: on each match guard, five plays, some under load, spread (max minus 
 | `grenade_match_stress` | 77.323, 77.782, 77.408, 77.298, 77.308 | **0.63%** | 14, 15, 6, 2, 16 |
 | `match_civilians_stress` | 139.148, 139.320, 139.158, 139.199, 139.145 | 0.13% | 10, 21, 5, 6, 17 |
 | `match_npc_vision` | 140.012, 140.252, 140.031, 140.335, 140.215 | 0.23% | 9, 26, 6, 7, 18 |
+
+The `match_civilians_stress` row is of its fight before checkpoints. With them on (#344) the guard plays another fight: five
+`--quiet --verbose` plays on 2026-12-31, after #345, read 163.116, 162.939, 163.003, 163.154, 163.028 (spread 0.13%, loads 5 to 6).
 
 `grenade_match_stress` is an accepted exception to the 0.5% target (#354, 2026-12-31): the target stands for the others, and a difference under about 1% on this guard can be noise (21 unseeded plays spread 0.84%). Its effects draw from the unseeded global `randf` (blood, scorch marks, the grenade's spoon, dropped items), which moves single frames by several M; seeding it removes the large swings, but is not shown to bring the average under the target.
 
