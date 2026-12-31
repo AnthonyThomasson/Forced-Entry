@@ -396,8 +396,8 @@ static func within_frames(
 ## milliseconds: `PERF <label> <avg|p95|max> main-thread instructions/frame <n> M (no budget)`, or
 ## one `no counts (<reason>)` line where nothing is counted (off the Mac, windowed, a run handed no
 ## counter, or frame times `frame_stats` did not sample). No budget and no verdict: a broken counter
-## already failed the test in `frame_stats`, and prints nothing here. A guard that judges its avg /
-## p95 / max itself calls this; `within_frames` calls it for the rest.
+## already failed the test in `frame_stats`, and prints nothing here. A guard that judges its
+## frames itself calls this; `within_frames` calls it for the rest.
 static func report_instructions(t: TestContext, label: String, stats: Dictionary) -> void:
 	var counted: Dictionary = stats.get("instructions", {})
 	var state: int = counted.get("state", Instructions.State.NO_COUNTS)

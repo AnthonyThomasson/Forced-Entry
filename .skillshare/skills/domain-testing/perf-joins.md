@@ -6,7 +6,7 @@ kind's median and max and the `join` / `leave` call times, and with `--verbose` 
 (`tests/_perf/churn_probe.gd`). Judge a run only on a quiet machine. When plain frames are over 33.4 too, the run is
 undecided: it MAY be the machine, but also a fight's spike or a cost a join defers past the two frames (a nav re-bake). Rerun
 quiet and compare, and look at what ran in the slow frame.
-Main-thread instructions of the join, leave and plain frames print beside the ms (median, max; a report, no verdict; windowed: `no counts`).
+Main-thread instructions print beside the ms (a report, no verdict; windowed: `no counts`): the join, leave and plain frames' median and max, and the whole window's avg / p95 / max, join and leave frames included.
 
 - `match_civilians_come_and_go` is headless: the 5v5 with 100 civilians after first contact, joins on drawn spots and at points,
   leaves of calm, fleeing and hiding ones.

@@ -27,14 +27,14 @@ the largest match (twenty characters), with no looser tail.
 Two exceptions, through their own `P95_MS` (`MAX_MS`) passed to `within_frames` as `p95_limit` (`max_limit`); averages stay 16.7.
 `grenade_match_stress`: p95 25 and worst frame 37, by the user's decisions on #195 (item 4, rule 13); its worst frame reads 27-31 ms
 in single runs but 34.75-36.02 inside the full perf run, at the standard's 33.4. `match_civilians_stress`: p95 21.5, by the user on #297 (`perf-district.md`).
-`render_3d_post_cost` is a windowed-only budget guard (headless skips it): the 3D view's frames on a fixed camera
+`render_3d_post_cost` is a windowed-only budget guard (headless skips it: it draws nothing): the 3D view's frames on a fixed camera
 route at 1152x648 and 2560x1440 hold the same standard. It fails if, for any sampled frame, `Engine.get_frames_drawn()`
 did not move or `DisplayServer.window_can_draw()` was false at either end of it (a window that shows nothing would read
 cheap; the counter alone also moves on draws that only free GPU resources). `window_can_draw()` is false when the window
 is minimized, and on macOS also when it is fully covered; on Windows a covered window reads true. The test needs
 `--fixed-fps` (`tools/run_tests.sh`): the in-game runner paces to the clock, so there it can fail (when two samples
 share one main-loop iteration).
-Join/leave guards differ: `perf-joins.md`.
+Joins differ: `perf-joins.md`.
 One-shot work (`Perf.time_ms`) keeps a `const` budget at the
 top of its test, about 4x the baseline stated in the comment above it. `Perf.within` prints `PERF <label> <value>
 (budget <limit>)`, traces it and fails the check with the value. Counts (nodes, pools) are asserted tightly.
@@ -69,7 +69,7 @@ Update the "before" numbers in a test's comment only when its load changes.
 grenade guards frame the whole fight with the test camera, locked, as a player's screen would show it, so every body is
 drawn; headless (a 64 px viewport) they size the root viewport to the project's window first.
 
-**Windowed keeps the same budgets:** no looser number; what a window costs is fixed at its
+**Windowed keeps the same budgets, no exemption:** what a window costs is fixed at its
 cause, each fix pinned to the old pixels or bytes by a windowed-only test (`tests/vision/vision_mask_3d_windowed_test.gd`). The sound
 library's pre-warm renders on a worker thread (`domain-audio`); a sound was the only first use that hitched a fight in the frame logging of #195 (`domain-audio`).
 
