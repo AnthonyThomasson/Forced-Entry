@@ -1,7 +1,7 @@
 extends GameTest
 ## Ticket #344 rule 7: a car the line let through is stopped by it again once its civilian has got
-## out, and an empty car stays stopped by it after it is given a new 3D body (moved under another
-## node).
+## out or been killed at the wheel, and an empty car stays stopped by it after it is given a new 3D
+## body (moved under another node).
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
@@ -14,7 +14,8 @@ func describe() -> Dictionary:
 	return {
 		"name": "The unseen line stops a car once it is empty",
 		"description": "A civilian gets out of their car and the empty car, thrown at the line, is "
-			+ "stopped; moved under another node, it is stopped again.",
+			+ "stopped; moved under another node, it is stopped again; so is the car of a civilian "
+			+ "killed at the wheel.",
 		"tags": ["checkpoint", "vehicle", "line"],
 		"timeout": 30.0,
 	}
@@ -46,6 +47,18 @@ func run(t: TestContext) -> void:
 	car.reparent(holder)
 	await t.frames(TwinSpace.PARK_SPREAD + 2)
 	await _thrown(t, car, "the same car under another node")
+
+	await VehicleRide.move_vehicle(t, car, Maps.at(START.x, START.y), -PI * 0.5)
+	if not t.require(
+			await VehicleRide.board_by(t, &"driver", car, &"front_left")
+				and car.driver() == t.actor(&"driver"),
+			"the civilian takes the wheel again",
+	):
+		return
+	await t.seconds(0.5)
+	t.actor(&"driver").health.take_damage(1.0e6)
+	t.check(car.driver() == null, "killed, the civilian no longer holds the wheel")
+	await _thrown(t, car, "the car its civilian was killed in")
 
 
 ## The empty car, thrown at the line from the start point, ends on the city side of it.
