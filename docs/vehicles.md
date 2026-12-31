@@ -242,8 +242,8 @@ return. Steering, the lamps and the dents are one compare each, made every frame
 Tests: `vehicle/parked_vehicle_idles`, `vehicle/resting_vehicle_mesh` (every change to a resting vehicle reaches its mesh).
 
 **V12. Taking one.** Any vehicle with an empty driver's seat can be taken and driven by the player, wherever it stands. With
-somebody at the wheel the player may ride in a free passenger seat (V2) but never drives. The AI neither uses nor perceives
-vehicles (NPCs walk round a stopped one by the nav map, V10; civilians by their own way, `docs/civilians.md` CV17).
+somebody at the wheel the player may ride in a free passenger seat (V2) but never drives. No AI uses a vehicle. NPCs walk round a
+stopped one by the nav map (V10); civilians see where it stands (`docs/civilians.md` CV17).
 
 A parked vehicle's driver's door may be blocked by its neighbour; the player then boards by the passenger door and slides
 across (V2). Measured over 10 seeds with every bay filled (39 to 78 vehicles): the driver's door was blocked on one or two
@@ -293,7 +293,7 @@ asked for.
 
 ## Not modelled
 
-The AI using or perceiving vehicles; cars that drive themselves; pulling a driver out; a setup-window setting for parked
+An AI using a vehicle, or NPCs perceiving one; cars that drive themselves; pulling a driver out; a setup-window setting for parked
 vehicles; vehicle destruction, tyres
 shot out, occupants hit through the body or the glass; shooting from a vehicle; a horn; headlights at night; damage to the vehicle from
 crashes (only bullets dent it); a locked or jammed door.
