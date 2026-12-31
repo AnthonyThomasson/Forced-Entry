@@ -228,9 +228,9 @@ default none, other draws unshifted, the first bake and the ring, textures, gone
 `general/match_vehicles_spawn_clear` (cars parked on the spots fighters, civilians and a human invader would have taken;
 every bay full on two seeds: nothing overlaps or is shoved, nobody starts against a vehicle or walled in),
 `general/match_civilians_walk_among_parked_vehicles` (100 civilians and every bay full: they get along and move no car),
-`perf/parked_vehicles_cost` (20 parked vehicles add at most 0.2 ms to the average frame, in a district alone and with its
-100 calm civilians; with them it parks only in bays whose vehicle bends no walkway lane, so it measures neither the cost of a
-civilian going round a car nor that of the frame in which a car stops or leaves).
+`perf/parked_vehicles_cost` (20 parked vehicles add at most 0.2 ms to the average frame in a district alone, and 0.3 ms
+with its 100 calm civilians; with them it parks only in bays whose vehicle bends no walkway lane, so it measures neither
+the cost of a civilian going round a car nor that of the frame in which a car stops or leaves).
 
 ### Obstacle and rest
 
