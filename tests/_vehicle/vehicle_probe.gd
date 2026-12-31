@@ -1,5 +1,5 @@
 extends RefCounted
-## Shared bits for the vehicle tests (ticket #54, rules V1 to V10; not a test).
+## Shared bits for the vehicle tests (ticket #54, rules V1 to V13; not a test).
 ## `const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")`.
 ## The vehicle's frame is in `vehicle_frame_probe.gd` (`const VehicleFrame`); placing, the ride
 ## and driving in `vehicle_ride_probe.gd` (`const VehicleRide`).

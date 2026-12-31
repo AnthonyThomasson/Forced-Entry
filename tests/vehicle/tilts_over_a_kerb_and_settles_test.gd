@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): a car or van leans as it goes over the 3 px kerb and then settles, rather than
+## V13 (#360): a car or van leans as it goes over the 3 px kerb and then settles, rather than
 ## staying locked upright through the climb: the nose up going up, down going down, and rolling too
 ## when it meets the kerb at 45 degrees. Each wheel is read on its own floor while the vehicle
 ## straddles the kerb.

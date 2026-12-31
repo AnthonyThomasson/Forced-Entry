@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360), beside `vehicle/bumps_over_a_body`: what is and is not ground for a wheel, and what a
+## V13 (#360), beside `vehicle/bumps_over_a_body`: what is and is not ground for a wheel, and what a
 ## body does to a vehicle that stands. A plate is passed over with no bump; a living character is
 ## struck and never driven up on; a car rolling to rest on a dead body sleeps on it; a person dying
 ## beside or under a parked car does not wake it; a body turning up under the wheel of a standing

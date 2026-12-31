@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): parked on the pavement, on the road or across the kerb, a car or van settles on its
+## V13 (#360): parked on the pavement, on the road or across the kerb, a car or van settles on its
 ## wheels and sleeps: put there by a script, or spawned asleep over a road a kerb below where it is
 ## built, its wheels find their floors, it tilts to them and lies still without bouncing.
 

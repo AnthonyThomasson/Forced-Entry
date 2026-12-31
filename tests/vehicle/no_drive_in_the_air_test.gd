@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): a vehicle is driven only through the wheels that touch the ground. Lifted clear, its
+## V13 (#360): a vehicle is driven only through the wheels that touch the ground. Lifted clear, its
 ## driver's throttle, brake, steering and handbrake do nothing, nor does rolling, drag or the
 ## tyres' static hold: it keeps its velocity and spin. Stood over a pit, so that chosen wheels
 ## hang, each axle grips sideways by its own wheels down (one of two: half; none: none), and the

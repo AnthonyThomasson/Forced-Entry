@@ -51,7 +51,7 @@ static var looks := {
 ## (the rear the more, so at the limit the front lets go first and the vehicle runs wide rather than
 ## spinning); the handbrake leaves the rear `handbrake_grip` of its grip. `lean_height` is how high
 ## above the ground the centre of mass is taken to sit when the drive's forces at the ground lean
-## the body (V10): the higher, the more it squats, dives and rolls. `seats` are local points.
+## the body (V13): the higher, the more it squats, dives and rolls. `seats` are local points.
 ## `doors`: `id`, `kind` (`swing` turns about its front hinge, `slide` rolls back along the body,
 ## `rear` swings out behind about its back corner), `seat` (the seat behind it), `hinge` (where it
 ## turns, or a sliding door's front edge) and `handle` (where it is pulled, on the body's edge),

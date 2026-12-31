@@ -1,5 +1,5 @@
 class_name VehicleSuspensionConfig
-## A vehicle's suspension (`VehicleSuspension`, `docs/vehicles.md` V10): how high its hull clears
+## A vehicle's suspension (`VehicleSuspension`, `docs/vehicles.md` V13): how high its hull clears
 ## the ground, how its four wheels' springs hold it there and how far it may lean. A `class_name`
 ## holder of `static var`s, read as `VehicleSuspensionConfig.<name>`; there is no instance and no
 ## autoload. Distances are px, angles rad.

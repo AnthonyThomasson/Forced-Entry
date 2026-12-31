@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): on flat street a car or van stands still on its springs: it does not bob, its hull is
+## V13 (#360): on flat street a car or van stands still on its springs: it does not bob, its hull is
 ## clear of the floor, and, its engine off, it sleeps. A driver sitting in one with the engine
 ## running finds it just as still; and woken, a parked one does not bob either. On road slabs
 ## (across a seam) and on the pavement, far from the origin. Once settled a vehicle lies exactly

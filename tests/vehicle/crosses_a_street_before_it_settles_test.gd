@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): a car and a van cross a street: off the pavement, down the 3 px kerb into the road
+## V13 (#360): a car and a van cross a street: off the pavement, down the 3 px kerb into the road
 ## and up the other side before they have settled from the first. Roads 150 to 450 px wide, from
 ## 100 px/s to top speed, straight across and at 10, 70 and 80 degrees off it (from nearly straight
 ## to nearly along the kerb). None is stopped or launched, none loses much more speed than on one

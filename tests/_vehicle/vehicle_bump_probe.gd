@@ -1,5 +1,5 @@
 extends RefCounted
-## What a vehicle's wheels bump over (ticket #360, `docs/vehicles.md` V10; not a test): real dead
+## What a vehicle's wheels bump over (ticket #360, `docs/vehicles.md` V13; not a test): real dead
 ## bodies and real fallen doors, and what the wheels felt. `const Bumps :=
 ## preload("res://tests/_vehicle/vehicle_bump_probe.gd")`. The numbers are the spec's.
 

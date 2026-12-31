@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): a car and a van lean from their own driving: tail down under the engine, nose down
+## V13 (#360): a car and a van lean from their own driving: tail down under the engine, nose down
 ## braking, the body rolling outward in a turn, gently, settling as a body on 2 Hz springs damped
 ## at half of critical does, and well inside the tilt cap. It costs nothing on the flat: a car and
 ## a van stop from the same speed in the same distance and turn the same circle as before they

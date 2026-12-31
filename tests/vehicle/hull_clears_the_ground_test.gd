@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): a vehicle's 3D hull never meets a floor or a kerb: its underside lies 7.5 px up
+## V13 (#360): a vehicle's 3D hull never meets a floor or a kerb: its underside lies 7.5 px up
 ## between the axles and rises to the drawn sill (car 9, van 11) at the nose and tail, and it stays
 ## out of the floors through hard braking into a kerb and a fast crossing of it, braking and
 ## steering across it at once included, when the body's own lean is greatest: the physics engine

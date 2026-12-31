@@ -5,7 +5,7 @@ description: Use when editing scenes/vehicle/ or working on cars and vans: drivi
 
 # Vehicles domain
 
-A drivable **car** and **van** (one scene each, inheriting `vehicle.tscn`). `sandboxes/vehicle_sandbox.gd`, the tests (`TestSetup.vehicle`) and `match_vehicles.gd` (V9; `VehiclePaintConfig`) place them; the nav map carves a stopped one (V10). Spec, rule by rule with its tests: `docs/vehicles.md` (V1 to V13, with the numbers). Tests: `tests/vehicle/`, probed through `tests/_vehicle/` (`vehicle_probe.gd`, `vehicle_frame_probe.gd`, `vehicle_ride_probe.gd`, `vehicle_street_probe.gd`, `vehicle_bump_probe.gd`; `domain-testing`) plus `tests/audio/vehicle_*`, `tests/general/camera_zooms_out_driving_test.gd`, `tests/general/space_vehicle_key_test.gd`.
+A drivable **car** and **van** (one scene each, inheriting `vehicle.tscn`). `sandboxes/vehicle_sandbox.gd`, the tests (`TestSetup.vehicle`) and `match_vehicles.gd` (V9; `VehiclePaintConfig`) place them; the nav map carves a stopped one (V13). Spec, rule by rule with its tests: `docs/vehicles.md` (V1 to V13, with the numbers). Tests: `tests/vehicle/`, probed through `tests/_vehicle/` (`vehicle_probe.gd`, `vehicle_frame_probe.gd`, `vehicle_ride_probe.gd`, `vehicle_street_probe.gd`, `vehicle_bump_probe.gd`; `domain-testing`) plus `tests/audio/vehicle_*`, `tests/general/camera_zooms_out_driving_test.gd`, `tests/general/space_vehicle_key_test.gd`.
 
 ```
 player_controller (Space) ─▶ Character.use.try_interact (when a vehicle's door is the thing nearest the mouse: `use.interact_target()`) ─▶ CharacterVehicleUse ─▶ vehicle.board(character, door) ─▶ VehicleBoarding (the ride)
@@ -28,13 +28,13 @@ VehicleBody._integrate_forces (3D) ─▶ suspension.step (VehicleSuspension), d
 | `vehicle_door.gd` | One door: eased open amount, pose, stand and entry points, `is_clear`. |
 | `vehicle_boarding.gd` | One character's ride: a timed phase machine (`Phase`, `Pose`), from Space to the last step out. |
 | `character_vehicle_use.gd` | The character's component (`CharacterUse.attach`): picks the door, steps the ride, abandons it on death. |
-| `vehicle_twins.gd` (`VehicleTwins`) | The builder of the `VehicleBody` for General's twin space (29): the outline from the underside (V10: `clearance` between the axles, the drawn sill at nose and tail) to `VehicleMeshConfig.heights[kind].belt` and the cabin (`looks.roof`, `roof_half`) on to the roof, on `PhysicsLayers.TWIN_VEHICLE`; under the underside, a static `Skirt` on `TWIN_SKIRT` for lines and what lands. Dents are in neither. One source for heights: `VehicleMeshConfig.heights` (the prop car and the mirror read it). Tests: `tests/vehicle/twin_vehicle_follows_test.gd`, `vehicle_heights_are_one_source_test.gd`. |
+| `vehicle_twins.gd` (`VehicleTwins`) | The builder of the `VehicleBody` for General's twin space (29): the outline from the underside (V13: `clearance` between the axles, the drawn sill at nose and tail) to `VehicleMeshConfig.heights[kind].belt` and the cabin (`looks.roof`, `roof_half`) on to the roof, on `PhysicsLayers.TWIN_VEHICLE`; under the underside, a static `Skirt` on `TWIN_SKIRT` for lines and what lands. Dents are in neither. One source for heights: `VehicleMeshConfig.heights` (the prop car and the mirror read it). Tests: `tests/vehicle/twin_vehicle_follows_test.gd`, `vehicle_heights_are_one_source_test.gd`. |
 | `art/` | The painters and the 3D mesh: read `art.md` before touching them. |
 | `vehicle_config.gd` (`VehicleConfig`) | `kinds` row per kind (`car`, `van`: size, mass, engine, axles, grips, `seats`, `doors`) and `looks` row per kind (the painters' proportions). Shared numbers: `VehicleBoardingConfig`, `VehicleDoorConfig`, `VehicleDriveConfig`, `VehicleSuspensionConfig`, `VehicleCollisionConfig`, `VehicleArtConfig`, `VehicleMeshConfig` (the 3D heights and part sizes). |
 
 **Frames.** Rotation 0 = nose toward +x; the vehicle's own frame has x forward, y to its right. Every door, seat, axle and `looks` entry is in that frame. Art is painted in Art's canonical frame (front toward +y) and drawn turned by `BODY_TURN`.
 
-## Body, suspension and driving (V5, V10)
+## Body, suspension and driving (V5, V13)
 
 The collider, the wheels' springs and the bicycle model, with their gotchas: `body.md`. Read it before touching any of them.
 

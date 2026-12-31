@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): each drawn wheel of a car and a van stands on the ground under it while the body
+## V13 (#360): each drawn wheel of a car and a van stands on the ground under it while the body
 ## rocks above, parked on a flat road and across a kerb (one wheel up on the pavement) and driving
 ## up and down one. Read off the drawn mesh: the bottom of each wheel against the floor laid at its
 ## plan point. Far from the origin, on slabs of `GeneralCatalog.STREET`. A wheel over nothing hangs

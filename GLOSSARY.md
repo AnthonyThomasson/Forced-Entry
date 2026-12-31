@@ -238,7 +238,7 @@ _Avoid_: deformation (the Physics math behind it), wear (the decay a building is
 **Suspension**:
 The four sprung wheels a vehicle stands on. Each feels the ground under its own point and pushes there, so the vehicle
 rises, falls, pitches and rolls with what is under it. A wheel is **down** while its ground is within reach, and the
-engine, brakes and tyres act only through wheels down (`docs/vehicles.md` V10, ADR 0023).
+engine, brakes and tyres act only through wheels down (`docs/vehicles.md` V13, ADR 0023).
 _Avoid_: grounded
 
 **Lean**:

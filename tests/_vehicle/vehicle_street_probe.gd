@@ -1,5 +1,5 @@
 extends RefCounted
-## The street a vehicle's suspension is tested on (ticket #360, `docs/vehicles.md` V10; not a
+## The street a vehicle's suspension is tested on (ticket #360, `docs/vehicles.md` V13; not a
 ## test): slabs of `GeneralCatalog.STREET` laid at run time (the road a kerb below the pavement) and
 ## what a vehicle's 3D body does over them. `const Street :=
 ## preload("res://tests/_vehicle/vehicle_street_probe.gd")`. The numbers are the spec's, not the

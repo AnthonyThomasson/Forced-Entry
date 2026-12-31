@@ -1,6 +1,6 @@
 class_name VehicleGround
 extends RefCounted
-## Vehicles domain: what a vehicle's wheels stand on (`docs/vehicles.md` V10), its suspension's
+## Vehicles domain: what a vehicle's wheels stand on (`docs/vehicles.md` V13), its suspension's
 ## `footing`.
 ##
 ## **A floor** is what stands in the twin space and is no solid body of the sim

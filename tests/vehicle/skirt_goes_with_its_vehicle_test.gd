@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): the skirt under a vehicle's hull is where the vehicle is: under it at speed, moved
+## V13 (#360): the skirt under a vehicle's hull is where the vehicle is: under it at speed, moved
 ## with it at once when a script moves it, and gone from every query the moment it leaves the world.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")

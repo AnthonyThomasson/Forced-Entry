@@ -1,5 +1,5 @@
 extends GameTest
-## V6 / V10 (#360): a vehicle is a free 3D body that leads its 2D footprint and leans on its
+## V6 / V13 (#360): a vehicle is a free 3D body that leads its 2D footprint and leans on its
 ## suspension, but never flips: struck far harder than a round can at its roof, at its sill and at
 ## its nose, blow after blow, and driven flat out into a wall, it rocks, its lean never passing the
 ## cap of 3.5 degrees, left on the floor, and stands level again. Rocked as hard toward each side,

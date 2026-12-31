@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): a car and a van thrown up off a road, near the world's origin, where the twin space's
+## V13 (#360): a car and a van thrown up off a road, near the world's origin, where the twin space's
 ## ground plane lies a kerb above that road: in the air their wheels feel the road far below them,
 ## never the plane, so nothing pushes on them until they reach the road again; they land on it.
 

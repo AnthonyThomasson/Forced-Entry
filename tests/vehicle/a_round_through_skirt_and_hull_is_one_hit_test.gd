@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): a vehicle's hull and the skirt under it are one body to a round. A line that crosses
+## V13 (#360): a vehicle's hull and the skirt under it are one body to a round. A line that crosses
 ## both (along the floor's edge of the hull, or falling out of it) penetrates once: one hit, one
 ## dent, and the speed one pass costs.
 

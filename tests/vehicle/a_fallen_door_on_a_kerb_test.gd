@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): a fallen door's leaf lying across a kerb raises a wheel over the floor under it by no
+## V13 (#360): a fallen door's leaf lying across a kerb raises a wheel over the floor under it by no
 ## more than its 6 px, though it stands higher over the road, and the damper still follows that
 ## floor: the kerb under a leaf kicks a wheel as a bare kerb does.
 

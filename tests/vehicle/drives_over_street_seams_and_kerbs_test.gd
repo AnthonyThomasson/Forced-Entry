@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): a car and a van cross the seams between the street's floor slabs, and the 3 px kerb
+## V13 (#360): a car and a van cross the seams between the street's floor slabs, and the 3 px kerb
 ## up and down, straight and at 45 degrees, from 100 px/s to top speed (a car 1280, a van 880), far
 ## from the world's origin (near it the twin space's ground plane holds a vehicle level with the
 ## pavement and hides the fault): none is stopped or launched, none loses much more speed than on a

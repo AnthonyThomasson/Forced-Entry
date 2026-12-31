@@ -1,5 +1,5 @@
 extends GameTest
-## V10 (#360): a vehicle's wheels feel a dead body and a fallen door as ground. A car and a van roll
+## V13 (#360): a vehicle's wheels feel a dead body and a fallen door as ground. A car and a van roll
 ## over real dead bodies and real knocked-down doors on the street's slabs, from 100 px/s to top
 ## speed, straight and at 45 degrees, with the wheels of one side and of both, and with a body lying
 ## across the kerb: each is raised a little and no more than 9 px, loses at most 5 % more speed than

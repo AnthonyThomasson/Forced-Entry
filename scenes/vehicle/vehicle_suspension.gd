@@ -1,6 +1,6 @@
 class_name VehicleSuspension
 extends RefCounted
-## Vehicles domain: the four wheels' suspension of one vehicle's 3D body (`docs/vehicles.md` V10),
+## Vehicles domain: the four wheels' suspension of one vehicle's 3D body (`docs/vehicles.md` V13),
 ## its `VehicleBody`'s `suspension`, stepped in the body's `_integrate_forces`. Each wheel feels the
 ## ground under it by a ray and pushes on the body at the wheel's point with a damped spring, which
 ## only pushes: a wheel holds its share of the weight with the body's origin level with the ground,
