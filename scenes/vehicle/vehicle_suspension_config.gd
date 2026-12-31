@@ -39,6 +39,9 @@ static var bump_reach: float = 100.0
 ## sooner the cap is lower (`VehicleSuspension.cap_toward`: by kind, pitch, roll and corner each
 ## their own). A blow at any height rocks it and no further.
 static var tilt_cap: float = deg_to_rad(3.5)
+## A lean this near its cap (rad) is at it: the springs are asked no further that way. 0.01 px at
+## the hull's end, about 100 px out.
+static var cap_slack: float = 0.0001
 ## A correction smaller than this in a step (px/s, the turn measured at the hull's end) is not
 ## written: a write wakes the body, and a vehicle settled on its springs must be let sleep.
 static var still: float = 0.05

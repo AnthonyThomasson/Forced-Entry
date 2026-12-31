@@ -218,6 +218,7 @@ func _give(state: PhysicsDirectBodyState3D, held: float, torque: Vector3, dt: fl
 		state.linear_velocity = velocity
 	var turn := state.inverse_inertia_tensor * torque * dt
 	turn.y = 0.0
+	turn = _short_of_cap(state.transform.basis, turn)
 	var spin := state.angular_velocity
 	# rad/s, felt at the hull's end, about 100 px out
 	if turn.length() * 100.0 > still:
@@ -226,3 +227,17 @@ func _give(state: PhysicsDirectBodyState3D, held: float, torque: Vector3, dt: fl
 		spin = Vector3(0.0, spin.y, 0.0)
 	if spin != state.angular_velocity:
 		state.angular_velocity = spin
+
+
+## `turn` (a flat turn rate, rad/s) of a body standing as `basis`, without what would lean it
+## further once it leans as far as its cap lets it: asked for step after step and cut again each
+## time, it would never let the body sleep.
+func _short_of_cap(basis: Basis, turn: Vector3) -> Vector3:
+	var up := basis.y.normalized()
+	var lean := up.angle_to(Vector3.UP)
+	if lean <= VehicleSuspensionConfig.cap_slack:
+		return turn
+	var axis := Vector3.UP.cross(up).normalized()
+	if lean < _cap_about(basis, axis) - VehicleSuspensionConfig.cap_slack:
+		return turn
+	return turn - axis * maxf(0.0, turn.dot(axis))

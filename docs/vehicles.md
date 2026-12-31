@@ -330,7 +330,8 @@ A wall, a piece, a standing or leaning door, another vehicle or a living charact
   Measured: a car pitches about 0.8 degrees under the engine and the brakes (1.0 at most) and rolls about 1.1 in a hard turn (1.86
   at most, in a handbrake turn), a van 0.7 and 0.7 (0.85 and 1.21). The tilt cap bounds it with whatever a kerb leans the body.
 - **It sleeps** once settled with the engine off, on a road, on a sidewalk or tilted across a kerb. A vehicle built or placed by a
-  script settles to the ground under it (a parked one on one level is set down there asleep).
+  script settles to the ground under it (a parked one on one level is set down there asleep). Where one wheel asks a lean past the cap
+  (up a kerb and on a body or a leaf), it lies at the cap and sleeps there too.
 - **Each drawn wheel stands on the ground under it** while the body rocks above: it moves along the body's up axis to the floor the
   suspension felt there, down at most the **5** px of `droop` (with nothing under it, it hangs that far) and up as far as the
   underside clears (`clearance`), never into the body. It steers and rolls as before. A parked vehicle asleep, also across a kerb,
@@ -347,7 +348,8 @@ Tests: `vehicle/drives_over_street_seams_and_kerbs` (the kerb and the seams betw
 `vehicle/tilts_over_a_kerb_and_settles`, `vehicle/stands_still_on_flat_street` (parked and idling: no bob, no lean, asleep when parked),
 `vehicle/bumps_over_a_body` (dead bodies and fallen doors at every speed, one side and both, and a body across the kerb),
 `vehicle/a_fallen_door_on_a_kerb` (a leaf propped on a kerb raises a wheel 6 px, a kerb under a leaf still jolts),
-`vehicle/a_body_under_a_vehicle` (a plate is no bump, a living character is struck not climbed, a car sleeps on a body and is not woken
+`vehicle/a_vehicle_at_its_tilt_cap_sleeps` (one wheel up a kerb and on a body or a leaf: held at the cap, asleep, outlines not read
+again), `vehicle/a_body_under_a_vehicle` (a plate is no bump, a living character is struck not climbed, a car sleeps on a body and is not woken
 by a death beside it, no kick), `vehicle/rests_on_a_sidewalk_and_across_a_kerb` (placed or built there: each wheel, felt and drawn, on its floor, leaning as they
 lie, asleep, idle, its skirt in place),
 `vehicle/rocks_but_never_flips` (and never near the floor, struck at nose, flank and corner), `vehicle/hull_clears_the_ground` (the
