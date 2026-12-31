@@ -100,7 +100,7 @@ func _strongest_contacts(lead: VehicleBody, touching: Dictionary) -> Array:
 		PhysicsLayers.TWIN_WORLD | PhysicsLayers.TWIN_CHARACTER | PhysicsLayers.TWIN_VEHICLE
 	)
 	query.margin = TOUCH_MARGIN
-	var hull := lead.get_child(0) as CollisionShape3D  # its whole outline: the shape at the ground
+	var hull := lead.get_child(0) as CollisionShape3D  # its whole outline, from the underside up
 	query.shape = hull.shape
 	query.transform = lead.global_transform * hull.transform
 	var seen := _hits(space, query, lead)

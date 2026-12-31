@@ -102,10 +102,15 @@ func run(t: TestContext) -> void:
 			runs[i]["lifted"] = maxf(runs[i]["lifted"], Street.height(v))
 			if ids[i] != &"again" or (v as Node2D).position.y < SHORT_OF_WALL:
 				touched[ids[i]] = touched[ids[i]] or not Street.clear_of_floors(t, v, REACH)
-	# the car driven into the wall at four times any top speed is slow to climb out of it
-	await t.seconds(6.0)
+	await t.seconds(2.0)
+	var climbing := ids.find(&"again")
 	for i in ids.size():
-		_judge(t, ids[i], runs[i])
+		if i != climbing:
+			_judge(t, ids[i], runs[i])
+	# the car driven into the wall at four times any top speed is slow to climb out of it
+	await t.seconds(4.0)
+	_judge(t, ids[climbing], runs[climbing])
+	for i in ids.size():
 		t.check(not touched[ids[i]], "the %s car's hull never nears the floor" % ids[i])
 	await _rock_every_way(t)
 

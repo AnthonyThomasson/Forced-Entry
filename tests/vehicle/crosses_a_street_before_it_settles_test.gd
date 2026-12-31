@@ -7,7 +7,8 @@ extends GameTest
 ## wheel being up. A lane at 100 px/s is driven; the faster ones coast, set rolling so fast that
 ## their leading wheel meets the first kerb at the lane's pace. A few are braked hard all the way,
 ## the body diving as it meets the kerbs: they keep the same limits, against a lane braked on the
-## level, and are steady within a second of stopping. Far from the world's origin.
+## level, are steady within a second of stopping, and the physics engine reports their hulls
+## touching nothing. Far from the world's origin.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const VehicleFrame := preload("res://tests/_vehicle/vehicle_frame_probe.gd")
@@ -186,7 +187,8 @@ func _place(t: TestContext, lanes: Array[Dictionary]) -> bool:
 ## lowest it stood, the slowest it went, the frame its last wheel was up the far kerb (-1: never)
 ## and its speed then, the frame it was also done braking (`over`), its speed `SETTLE` frames after
 ## that, how far it strayed from rest and upright from then until `WATCH` frames after, whether a
-## wheel read the road, whether the hull met a floor, and its speed by frame.
+## wheel read the road, whether the hull met a floor, the steps a braked one's hull was in contact
+## (`met`), and its speed by frame.
 func _cross(t: TestContext, lanes: Array[Dictionary]) -> Array[Dictionary]:
 	var runs: Array[Dictionary] = []
 	for i in lanes.size():
@@ -194,12 +196,14 @@ func _cross(t: TestContext, lanes: Array[Dictionary]) -> Array[Dictionary]:
 			"high": -INF, "low": INF, "slowest": INF, "up": -1, "up_speed": -1.0, "over": -1,
 			"speed": -1.0, "rest_low": INF,
 			"rest_high": -INF, "rest_tilt": 0.0, "dropped": false, "touched": false, "done": false,
-			"at": [],
+			"met": 0, "at": [],
 		})
 		var lane: Dictionary = lanes[i]
 		var pace: float = lane["speed"]
 		if not lane["driven"] or lane["braked"]:
 			pace = sqrt(pace * pace + 2.0 * Street.ROLLING * SHORT / cos(lane["heading"]))
+		if lane["braked"]:
+			_report_contacts(t.vehicle(_id(i)))
 		t.vehicle(_id(i)).set("linear_velocity", Vector2.RIGHT.rotated(lane["heading"]) * pace)
 	var frame := 0
 	while frame < DRIVE_TIME * 60.0 and not runs.all(func(r): return r["done"]):
@@ -223,6 +227,7 @@ func _sample(t: TestContext, lane: Dictionary, i: int, run_of: Dictionary, frame
 	run_of["slowest"] = minf(run_of["slowest"], speed)
 	run_of["touched"] = run_of["touched"] or not Street.clear_of_floors(t, car)
 	run_of["dropped"] = run_of["dropped"] or _in_the_road(car)
+	run_of["met"] += int(lane["braked"] and _in_contact(car))
 	var back := Street.reach(lane["kind"], lane["heading"], false)
 	var up: float = KERB_AT + lane["width"]
 	if run_of["up"] < 0 and car.global_position.x - _origin(i).x + back > up:
@@ -259,6 +264,18 @@ func _steer(
 		t.puppet(_driver(i)).drive(throttle, 0.0, false)
 
 
+## Have the vehicle's 3D body report what its hull touches.
+static func _report_contacts(vehicle: Node) -> void:
+	var lead := TwinSpace.leader_of(vehicle) as RigidBody3D
+	lead.contact_monitor = true
+	lead.max_contacts_reported = 8
+
+
+static func _in_contact(vehicle: Node) -> bool:
+	var lead := TwinSpace.leader_of(vehicle) as RigidBody3D
+	return not lead.get_colliding_bodies().is_empty()
+
+
 ## Whether any of its wheels reads the road under it.
 func _in_the_road(car: Node2D) -> bool:
 	var suspension := Street.suspension(car)
@@ -283,6 +300,11 @@ func _judge(t: TestContext, lane: Dictionary, run_of: Dictionary, control: Dicti
 	t.check(run_of["low"] >= Street.ROAD - SINK, "%s does not sink (%.2f px)"
 		% [what, run_of["low"]])
 	t.check(not run_of["touched"], "%s keeps its hull off the floors and kerbs" % what)
+	if lane["braked"]:
+		t.check(
+			run_of["met"] == 0,
+			"%s touches nothing (%d steps of contact)" % [what, run_of["met"]],
+		)
 	_judge_speed(t, what, lane, run_of, control)
 	t.check(
 		absf(run_of["rest_low"] - Street.PAVEMENT) <= STEADY_HEIGHT

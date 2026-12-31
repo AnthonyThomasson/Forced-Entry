@@ -113,7 +113,7 @@ func _stand(t: TestContext, ids: Array, how: String) -> void:
 			seen[id]["low"] = minf(seen[id]["low"], height)
 			seen[id]["high"] = maxf(seen[id]["high"], height)
 			seen[id]["lean"] = maxf(seen[id]["lean"], Street.tilt(v))
-			seen[id]["clear"] = seen[id]["clear"] and Street.clear_of_floors(t, v, 4.5)
+			seen[id]["clear"] = seen[id]["clear"] and Street.clear_of_floors(t, v, 7.0)
 	for i in ids.size():
 		var id: StringName = ids[i]
 		var look: Dictionary = seen[id]
@@ -126,4 +126,4 @@ func _stand(t: TestContext, ids: Array, how: String) -> void:
 		t.check(look["lean"] <= LEAN, "%s stands level (%.3f deg)"
 			% [what, rad_to_deg(look["lean"])])
 		t.expect_near(look["high"], floor_height, 0.1, "%s rides level with its floor" % what)
-		t.check(look["clear"], "%s holds its hull 4.5 px clear of the floor" % what)
+		t.check(look["clear"], "%s holds its hull 7 px clear of the floor" % what)

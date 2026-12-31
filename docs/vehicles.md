@@ -214,12 +214,12 @@ a wall, a piece, a door or a body under it is not ground.
   The engine and every brake (the handbrake and rolling resistance too) work by the share of the four wheels that are down. With no
   wheel down nothing acts, not the engine, the brakes, the steering, the handbrake, drag or the static hold: it keeps its velocity and
   spin. An axle in the air makes no skid. There is no grip from weight shift.
-- **It leans from its own driving**, gently: tail down under the engine, nose down braking, the body rolling outward in a turn, on the
-  same springs (so it settles at 2 Hz, damping 0.5). It is the drive's forces at the ground that do it, acting `lean_height` (car
-  **12** px, van **26**, `VehicleConfig.kinds`) below the centre of mass; with the engine off there is none, so a blow only rocks a
-  parked or empty vehicle. On the flat the path, speed, turning circle and stopping distance are what they were without it. Measured:
-  a car pitches about 0.8 degrees under the engine and the brakes (1.0 at most) and rolls about 1.1 in a hard turn (1.4 at most), a van
-  0.7 and 0.7 (0.8 and 1.05). The tilt cap bounds it with whatever a kerb leans the body.
+- **It leans from its own driving**, gently: tail down under the engine, nose down braking, the body rolling outward in a turn, on
+  the same springs (so it settles at 2 Hz, damping 0.5). It is the drive's forces at the ground that do it, acting `lean_height`
+  (car **12** px, van **26**, `VehicleConfig.kinds`) below the centre of mass; with the engine off there is none, so a blow only
+  rocks a parked or empty vehicle. On the flat the path, speed, turning circle and stopping distance are what they were without it.
+  Measured: a car pitches about 0.8 degrees under the engine and the brakes (1.0 at most) and rolls about 1.1 in a hard turn (1.86
+  at most, in a handbrake turn), a van 0.7 and 0.7 (0.85 and 1.21). The tilt cap bounds it with whatever a kerb leans the body.
 - **It sleeps** once settled with the engine off, on a road, on a sidewalk or tilted across a kerb. A vehicle built or placed by a
   script settles to the ground under it (a parked one on one level is set down there asleep).
 - **Each drawn wheel stands on the ground under it** while the body rocks above: it moves along the body's up axis to the floor the
