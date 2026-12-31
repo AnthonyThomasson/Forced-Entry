@@ -14,11 +14,17 @@ extends RefCounted
 ##
 ## **A dead body** adds its thickness to whatever is under it (`body_under`, the Character's
 ## `anatomy.lie_height`, interface 19), at most `VehicleSuspensionConfig.bump_cap`. It is read,
-## never moved. The dead near the vehicle are found once a step (`look_round`).
+## never moved. The dead are found once a physics frame for every vehicle (`_dead`), and each
+## keeps those near it (`look_round`).
+
+## Every dead character, each `[character, the middle of where it lies]`, and the physics frame
+## they were found on: one walk of the group for all the vehicles (`_dead`).
+static var _lying: Array = []
+static var _lying_frame := -1
 
 ## Whether the last `floor_under` stood on a fallen leaf.
 var on_leaf := false
-## The dead bodies near the vehicle, each `[anatomy, the middle of where it lies]`.
+## The dead bodies near the vehicle, of `_lying`.
 var _bodies: Array = []
 var _ray := PhysicsRayQueryParameters3D.new()
 
@@ -28,12 +34,9 @@ var _ray := PhysicsRayQueryParameters3D.new()
 func look_round(tree: SceneTree, centre: Vector2, reach: float) -> void:
 	_bodies.clear()
 	var near := reach + VehicleSuspensionConfig.bump_reach
-	for character in tree.get_nodes_in_group(&"characters"):
-		if not character.health.is_dead:
-			continue
-		var middle: Vector2 = character.health.blood_origin()
-		if middle.distance_squared_to(centre) <= near * near:
-			_bodies.append([character.anatomy, middle])
+	for found: Array in _dead(tree):
+		if is_instance_valid(found[0]) and centre.distance_squared_to(found[1]) <= near * near:
+			_bodies.append(found)
 
 
 ## How thick (px, capped) the dead bodies found lie at the plan point `at`, their sides eased over
@@ -43,8 +46,21 @@ func body_under(at: Vector2, soft: float) -> float:
 	var span := VehicleSuspensionConfig.bump_reach
 	for found: Array in _bodies:
 		if at.distance_squared_to(found[1]) <= span * span:
-			most = maxf(most, found[0].lie_height(at, soft))
+			most = maxf(most, found[0].anatomy.lie_height(at, soft))
 	return minf(most, VehicleSuspensionConfig.bump_cap)
+
+
+## `_lying` of this physics frame, walked for on its first ask.
+static func _dead(tree: SceneTree) -> Array:
+	var frame := Engine.get_physics_frames()
+	if frame == _lying_frame:
+		return _lying
+	_lying_frame = frame
+	_lying.clear()
+	for character in tree.get_nodes_in_group(&"characters"):
+		if character.health.is_dead:
+			_lying.append([character, character.health.blood_origin()])
+	return _lying
 
 
 ## The ground's height (px) under plan point `at` of a wheel standing at `height` px: the floor

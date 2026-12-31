@@ -37,6 +37,9 @@ const LIE_BONES := [
 
 ## The simulated body (Physics domain).
 var body := Ragdoll.new()
+## The plan box (local) the body lies in, and the physics frame it was worked out on (`_lie_area`).
+var _lie_box := Rect2()
+var _lie_box_frame := -1
 ## The trunk's frame id in `body`.
 var _frame := 0
 ## The world's stream (`WorldRng`) the fall's topple and jolts draw from.
@@ -191,9 +194,29 @@ func is_settled() -> bool:
 ## lie.
 func lie_height(at: Vector2, soft: float) -> float:
 	var best := 0.0
+	if not _lie_area().grow(soft).has_point(at):
+		return best
 	for bone: Array in LIE_BONES:
 		best = maxf(best, _bone_height(bone, at, soft))
 	return best
+
+
+## The plan box outside which the body lies nowhere: its points', grown by the widest of them.
+## Worked out once a physics frame at most, for `lie_height` to turn most points away by.
+func _lie_area() -> Rect2:
+	var frame := Engine.get_physics_frames()
+	if frame == _lie_box_frame:
+		return _lie_box
+	_lie_box_frame = frame
+	var first := body.point(0)
+	_lie_box = Rect2(first.x, first.y, 0.0, 0.0)
+	var widest := 0.0
+	for i in body.point_count():
+		var at := body.point(i)
+		_lie_box = _lie_box.expand(Vector2(at.x, at.y))
+		widest = maxf(widest, body.radius_of(i))
+	_lie_box = _lie_box.grow(widest)
+	return _lie_box
 
 
 ## `lie_height` of the one bone between the joints `bone`: its radius and height at its nearest
