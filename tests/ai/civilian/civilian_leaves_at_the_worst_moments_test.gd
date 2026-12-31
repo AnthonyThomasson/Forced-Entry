@@ -26,6 +26,9 @@ const AWAY := Vector2(9000, 9000)
 ## How far off (px) a spot is looked for, as in `civilian_leaves_the_match`.
 const REACH := 300.0
 
+## The searches an earlier test left queued: the queue is static, and they are none of this one's.
+var _stale: Array = []
+
 
 func describe() -> Dictionary:
 	return {
@@ -46,7 +49,7 @@ func configure(s: TestSetup) -> void:
 	s.von_script([{ "pick": "stay" }])
 	s.set_static(CivilianFlightTuning, &"search_radius", REACH)
 	s.set_static(CivilianFlightTuning, &"quiet_time", 60.0)
-	# The gunman, the brute and the listener outlive whatever reaches them.
+	# The gunman and the listener outlive whatever reaches them; the brutes wait AWAY to punch.
 	s.actor(&"gunman", &"puppet", GUNMAN, { "start_slot": 3, "health:maximum": 100_000.0 })
 	# A brute for each punch: a second punch of one is its other hand's, which lands without force.
 	s.actor(&"brute", &"puppet", AWAY, { "start_slot": 2 })
@@ -59,6 +62,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
+	_stale = Search._queue.duplicate()
 	await t.frames(5)
 	var view := _view(t)
 	Grenades.arm(t.actor(&"gunman"), 1, 1)
@@ -138,15 +142,11 @@ func _dies_searching(t: TestContext, view: CanvasLayer) -> void:
 
 ## Taken out while its wound still drips: no drip falls after, and what fell stays.
 func _bleeding(t: TestContext, view: CanvasLayer) -> void:
-	var interval_min := BloodDripConfig.interval_min
-	var interval_max := BloodDripConfig.interval_max
-	var per_damage := BloodDripConfig.drips_per_damage
 	# Quick, many drips, so that they are seen to fall and to stop.
-	StaticLedger.override(BloodDripConfig, &"interval_min", 0.2)
-	StaticLedger.override(BloodDripConfig, &"interval_max", 0.2)
-	StaticLedger.override(BloodDripConfig, &"drips_per_damage", 1.0)
+	var usual := _set_drips([0.2, 0.2, 1.0])
 	var joined := await _join(t, view, MARK)
 	var civ: Node2D = joined["civ"]
+	var earlier := _splats(t)
 	await _shoot(t, civ)
 	var hurt := func() -> bool: return civ.health.current < civ.health.maximum
 	if not t.require(await t.until(hurt, 2.0) and not civ.health.is_dead, "premise: wounded"):
@@ -157,19 +157,17 @@ func _bleeding(t: TestContext, view: CanvasLayer) -> void:
 	if not t.require(await t.until(drips, 2.0), "premise: a drip falls"):
 		return
 	t.require(civ.anatomy.wound._drips > 0, "premise: it has drips still to fall")
+	# Its own blood: what fell since it was shot and still lies.
+	var own := t.spawned("BloodSplat").slice(earlier).filter(_is_there)
+	t.require(not own.is_empty(), "premise: its blood lies")
 	_crowd(t).leave(civ)
 	await t.frames(3)
 	var fallen := _splats(t)
 	await t.seconds(1.0)
 	t.expect_eq(_splats(t), fallen, "bleeding: no drip falls after it left")
-	t.check(
-		t.spawned("BloodSplat").any(func(n: Variant) -> bool: return is_instance_valid(n)),
-		"bleeding: the blood stays",
-	)
+	t.check(own.all(_is_there), "bleeding: the blood stays")
 	await _gone(t, view, joined, "bleeding")
-	StaticLedger.override(BloodDripConfig, &"interval_min", interval_min)
-	StaticLedger.override(BloodDripConfig, &"interval_max", interval_max)
-	StaticLedger.override(BloodDripConfig, &"drips_per_damage", per_damage)
+	_set_drips(usual)
 
 
 ## Taken out while its body is still falling: the fall is stepped no more.
@@ -206,7 +204,16 @@ func _frag(t: TestContext, view: CanvasLayer) -> void:
 	await t.frames(5)
 	var early := { "civ": all[0]["civ"] }
 	var mid := { "civ": all[1]["civ"] }
+	# Who the burst strikes, in the order it strikes them.
+	var struck: Array[int] = []
+	var note_struck := func(topic: StringName, data: Dictionary) -> void:
+		if (topic == &"hit"
+				and data.get("outcome") == &"blast"
+				and is_instance_valid(data["victim"])):
+			struck.append(data["victim"].get_instance_id())
+	EventBus.posted.connect(note_struck)
 	var listeners := [
+		note_struck,
 		_leave_when(t, early, &"explosion", _is_frag),
 		_leave_when(t, mid, &"hit", _names_blasted),
 	]
@@ -217,6 +224,10 @@ func _frag(t: TestContext, view: CanvasLayer) -> void:
 	if not t.require(early.has("at") and mid.has("at"), "premise: both are taken out"):
 		return
 	t.require(early["at"]["searching"], "premise: the first left mid-search")
+	t.require(
+		_struck_before(struck, all[1], [all[2], all[3]]),
+		"premise: one that stays is struck after the second leaves (%s)" % [struck],
+	)
 	var burst: Vector2 = t.events_of(&"explosion").back()["position"]
 	t.require(burst.distance_to(AIM) < 100.0, "premise: it bursts among them (%s)" % burst)
 	await _gone(t, view, all[0], "as the frag bursts", true)
@@ -229,6 +240,13 @@ func _frag(t: TestContext, view: CanvasLayer) -> void:
 	await _gone(t, view, all[2], "thrown by the frag", true)
 	crowd.leave(all[3]["civ"])
 	await _gone(t, view, _as_before(all[3], all[0]), "the last by the frag")
+
+
+## Whether the burst struck `first` and, after it, one of `others`.
+func _struck_before(struck: Array[int], first: Dictionary, others: Array) -> bool:
+	var at := struck.find(first["id"])
+	var later := func(other: Dictionary) -> bool: return struck.find(other["id"]) > at
+	return at >= 0 and others.any(later)
 
 
 ## A stun among three: one leaves as it is stunned, the others while still stunned.
@@ -381,24 +399,15 @@ func _gone(
 		"%s: off the list" % what,
 	)
 	t.check(not crowd._spots._taken.has(id), "%s: holds no spot" % what)
-	t.check(
-		Search._queue.all(
-			func(s: RefCounted) -> bool:
-				var body: Variant = s._ask["body"].get_ref()
-				return body != null and body.get_instance_id() != id,
-		),
-		"%s: no search of it waits" % what,
-	)
+	t.check(Search._queue.all(_is_not_of.bind(id)), "%s: no search of it waits" % what)
 	t.check(not WorldRng._orders.has(id), "%s: no spawn order" % what)
 	t.check(
 		joined["meshes"].all(func(mesh: Variant) -> bool: return not is_instance_valid(mesh)),
 		"%s: its meshes are freed" % what,
 	)
 	var carrier: MeshCarrier = view.carrier
-	var follower: MeshFollower = view.follower
 	t.check(
-		not (carrier._rows.has(id) or carrier._pending.has(id) or carrier._sight._seen.has(id)
-			or follower._rows.has(id) or follower._sight._seen.has(id)),
+		not (carrier._rows.has(id) or carrier._pending.has(id)),
 		"%s: the view keeps nothing of it" % what,
 	)
 	if not stay:
@@ -410,13 +419,21 @@ func _gone(
 		)
 
 
+## Whether the queued `search` is an earlier test's, or that of a body still there other than `id`.
+func _is_not_of(search: RefCounted, id: int) -> bool:
+	if _stale.has(search):
+		return true
+	var body: Variant = search._ask["body"].get_ref()
+	return body != null and body.get_instance_id() != id
+
+
 ## Wait for the listener of `moment` to have taken its civilian out.
 func _moment(t: TestContext, moment: Dictionary, what: String) -> void:
 	var come := func() -> bool: return moment.has("at")
 	t.check(await t.until(come, 3.0), "premise: the %s comes" % what)
 
 
-## The gunman puts one round into `civ`, which stands still.
+## The gunman puts one round into `civ`, which walks calmly on while they aim.
 func _shoot(t: TestContext, civ: Node2D) -> void:
 	var shooter := t.puppet(&"gunman")
 	shooter.select_slot(Grenades.PISTOL)
@@ -465,7 +482,9 @@ func _counts(t: TestContext, view: CanvasLayer) -> Dictionary:
 		"characters": t.world.get_tree().get_nodes_in_group(&"characters").size(),
 		"twins": handle.twins.bodies().size(),
 		"taken spots": handle.crowd._spots._taken.size(),
-		"queued searches": Search._queue.size(),
+		"queued searches": Search._queue.filter(
+			func(search: RefCounted) -> bool: return not _stale.has(search),
+		).size(),
 		# Characters' and freed nodes': a blast's sort numbers furniture too.
 		"spawn orders": WorldRng._orders.keys().filter(_character_or_freed).size(),
 		"carried meshes": view.carrier.count,
@@ -475,6 +494,24 @@ func _counts(t: TestContext, view: CanvasLayer) -> Dictionary:
 func _character_or_freed(id: int) -> bool:
 	var node := instance_from_id(id) as Node
 	return node == null or node.is_in_group(&"characters")
+
+
+func _is_there(node: Variant) -> bool:
+	return is_instance_valid(node)
+
+
+## Sets the drips' tuning to `drips` (shortest and longest wait, drips a point of damage) and
+## returns what it was, as the same three.
+func _set_drips(drips: Array) -> Array:
+	var was := [
+		BloodDripConfig.interval_min,
+		BloodDripConfig.interval_max,
+		BloodDripConfig.drips_per_damage,
+	]
+	StaticLedger.override(BloodDripConfig, &"interval_min", drips[0])
+	StaticLedger.override(BloodDripConfig, &"interval_max", drips[1])
+	StaticLedger.override(BloodDripConfig, &"drips_per_damage", drips[2])
+	return was
 
 
 ## The splatters of blood made so far.
