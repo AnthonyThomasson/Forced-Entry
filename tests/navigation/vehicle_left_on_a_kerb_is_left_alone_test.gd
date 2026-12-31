@@ -2,7 +2,9 @@ extends GameTest
 ## V13 meets V10 and V11 (#360, #346): a car and a van driven onto a kerb or a sidewalk and left
 ## there, and others set down there, come to rest and are left alone: asleep, doing nothing each
 ## frame, their wheels on their floors, not bouncing, listed as stopped about a second after they
-## stop, and causing no further nav re-bake.
+## stop, the stopped vehicles changing once for each driven one from its stop on, and causing no
+## further nav re-bake. One set down by a script has made no stop: it is listed at once, settling,
+## and changes nothing once it sleeps.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
@@ -57,13 +59,24 @@ func run(t: TestContext) -> void:
 	Street.lay(t, Rect2(Vector2(KERB_X, FLOOR.position.y), half), "sidewalk", "Walk")
 	await t.frames(3)
 	for i in CASES.size():
-		var x: float = KERB_X + CASES[i][1] - (500.0 if CASES[i][2] else 0.0)
-		await VehicleRide.move_vehicle(t, _vehicle(t, i), Vector2(x, CASES[i][3]), 0.0)
+		if CASES[i][2]:
+			var start := Vector2(KERB_X + CASES[i][1] - 500.0, CASES[i][3])
+			await VehicleRide.move_vehicle(t, _vehicle(t, i), start, 0.0)
+	await t.seconds(LISTED_BY)
+	# the version from each vehicle's stop on, counted until the next one moves off
+	var told := _watch_version(t)
+	for i in CASES.size():
+		if not CASES[i][2]:
+			await _set_down(t, i, told)
 	for i in CASES.size():
 		if CASES[i][2]:
-			await _drive_and_leave(t, i)
+			await _drive_and_leave(t, i, told)
 	await t.seconds(SETTLE)
 	await _left_alone(t)
+	_count_from_here(told, -1)
+	for i in CASES.size():
+		t.expect_eq(told["rises"].get(i, 0), 1 if CASES[i][2] else 0,
+				"%s: the version's rises from its stop to the next one's move" % _what(i))
 
 
 func _id(i: int) -> StringName:
@@ -90,8 +103,42 @@ func _listed(t: TestContext, at: Vector2) -> bool:
 	)
 
 
+## Ask for the stopped vehicles every frame from here, as whoever paths round them does:
+## `{ version, since, of, rises: { case: how often the version rose while it was counted } }`.
+func _watch_version(t: TestContext) -> Dictionary:
+	var nav: NavWorld = t.world.match_handle.nav
+	var told := { "version": nav.stopped_vehicles()["version"], "of": -1, "rises": {} }
+	var ask := func() -> void:
+		var version: int = nav.stopped_vehicles()["version"]
+		if told["of"] >= 0:
+			told["rises"][told["of"]] = (told["rises"].get(told["of"], 0)
+					+ version - int(told["version"]))
+		told["version"] = version
+	t.world.get_tree().physics_frame.connect(ask)
+	t.world.tree_exiting.connect(func() -> void: t.world.get_tree().physics_frame.disconnect(ask))
+	return told
+
+
+## Count the version's rises for case `i` from here (-1: for none).
+func _count_from_here(told: Dictionary, i: int) -> void:
+	told["of"] = i
+
+
+## Set it down on its spot and count from when it sleeps there.
+func _set_down(t: TestContext, i: int, told: Dictionary) -> void:
+	var v := _vehicle(t, i)
+	_count_from_here(told, -1)
+	await VehicleRide.move_vehicle(t, v, Vector2(KERB_X + CASES[i][1], CASES[i][3]), 0.0)
+	t.check(
+		await t.until(func(): return Street.asleep(v), LISTED_BY),
+		"%s comes to rest" % _what(i),
+	)
+	_count_from_here(told, i)
+	await t.seconds(LISTED_BY)
+
+
 ## Its driver takes it to its spot, brakes there, is told how soon it is listed, and leaves it.
-func _drive_and_leave(t: TestContext, i: int) -> void:
+func _drive_and_leave(t: TestContext, i: int, told: Dictionary) -> void:
 	var v := _vehicle(t, i)
 	var id := _driver(i)
 	if not t.require(
@@ -99,6 +146,7 @@ func _drive_and_leave(t: TestContext, i: int) -> void:
 	):
 		return
 	var p := t.puppet(id)
+	_count_from_here(told, -1)
 	var spot: float = KERB_X + CASES[i][1] - BRAKE_AT
 	while v.global_position.x < spot:
 		p.drive(1.0 if v.speed() < PACE else 0.0, 0.0, false)
@@ -109,6 +157,7 @@ func _drive_and_leave(t: TestContext, i: int) -> void:
 	p.drive(0.0, 0.0, false)
 	if not t.require(await t.until(func(): return v.speed() < 1.0, 6.0), "%s stops" % _what(i)):
 		return
+	_count_from_here(told, i)
 	var stopped := t.time
 	t.check(
 		await t.until(func(): return _listed(t, v.global_position), 4.0)

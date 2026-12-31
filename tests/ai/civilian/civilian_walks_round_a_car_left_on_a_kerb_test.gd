@@ -116,7 +116,7 @@ func _walk_round(t: TestContext, kind: StringName, spot: Dictionary) -> void:
 		return gone.dot(along) > RUN * 0.6 and absf(gone.dot(spot["out"])) < CivilianTuning.stray
 	var done: bool = await t.until(look, 30.0)
 	t.check(done, "round the %s and back onto the side (at %s)" % [kind, civ.global_position])
-	t.check(near[0] > Cars.AGAINST, "never against the %s (%.1f px)" % [kind, near[0]])
+	t.check(near[0] >= Cars.PASSING, "never against the %s (%.1f px)" % [kind, near[0]])
 	t.check(v.global_position.distance_to(from) < 3.0, "without shoving the %s" % kind)
 	# out of the way, onto the ground near the origin
 	civ.global_position = on - along * RUN
