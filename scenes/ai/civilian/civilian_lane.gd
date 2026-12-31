@@ -65,8 +65,7 @@ func lay(a: Vector2, b: Vector2, bounds: Vector2, keep: float, solids: Array) ->
 ## box. With one in reach the way starts from where it stands, behind the edge's start too, and ends
 ## beside one standing on the edge's end.
 func block(cars: Array, spare := SPARE) -> void:
-	var back := LEAD + maxf(absf(_bounds.x), absf(_bounds.y))
-	var corridor := Rect2(-back, _bounds.x, _length + back + LEAD, _bounds.y - _bounds.x)
+	var corridor := _corridor()
 	for car: PackedVector2Array in cars:
 		var local := _framed(box(car).grow(spare))
 		if local.intersects(corridor):
@@ -75,6 +74,20 @@ func block(cars: Array, spare := SPARE) -> void:
 			for point in car:
 				body.append(_local(point))
 			_cars.append(body)
+
+
+## The world box round all that `block` keeps clear: a vehicle whose box in the edge's frame stays
+## out of it is none of this lane's.
+func reach() -> Rect2:
+	var corridor := _corridor().grow(CLEAR)
+	var out := Rect2(_world(corridor.position), Vector2.ZERO)
+	for corner: Vector2 in [
+		Vector2(corridor.end.x, corridor.position.y),
+		Vector2(corridor.position.x, corridor.end.y),
+		corridor.end,
+	]:
+		out = out.expand(_world(corner))
+	return out
 
 
 ## The way of the edge, from its start to its end.
@@ -218,6 +231,18 @@ func _framed(solid: Rect2) -> Rect2:
 	return local.grow(CLEAR)
 
 
+## What of the edge's frame a stopped vehicle is weighed against: the bounds, from where one beside
+## the start may stand back to `LEAD` past the end.
+func _corridor() -> Rect2:
+	var back := LEAD + maxf(absf(_bounds.x), absf(_bounds.y))
+	return Rect2(-back, _bounds.x, _length + back + LEAD, _bounds.y - _bounds.x)
+
+
+## `point` of the edge's frame in the world.
+func _world(point: Vector2) -> Vector2:
+	return _from + _along * point.x + _across * point.y
+
+
 ## `point` in the edge's frame.
 func _local(point: Vector2) -> Vector2:
 	return Vector2((point - _from).dot(_along), (point - _from).dot(_across))
@@ -226,7 +251,7 @@ func _local(point: Vector2) -> Vector2:
 ## Add to `out` the point `ahead` px along the edge and `aside` px across it, unless `out` ends
 ## there already.
 func _put(out: PackedVector2Array, ahead: float, aside: float) -> void:
-	var point := _from + _along * ahead + _across * aside
+	var point := _world(Vector2(ahead, aside))
 	if out.is_empty() or out[out.size() - 1].distance_squared_to(point) > SLIP:
 		out.append(point)
 

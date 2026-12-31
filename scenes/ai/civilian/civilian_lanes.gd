@@ -22,6 +22,8 @@ var barred := false
 ## last `see` that read a change.
 var cars: Array[PackedVector2Array] = []
 var changed: Array[Rect2] = []
+## How many vehicles its lanes have weighed (`Lane.block`), since the start: for the tests.
+var weighed := 0
 ## The box of each of `cars`, by its outline.
 var _stood := {}
 var _nav: NavWorld
@@ -93,7 +95,7 @@ func way(
 ) -> PackedVector2Array:
 	_widened = false
 	_lay(lane, a, b, over, 0.0)
-	lane.block(cars)
+	_block(lane, Lane.SPARE)
 	var out: PackedVector2Array = lane.way(here)
 	if cars.is_empty() or not (lane.sealed or (rounding and not lane.holds(here))):
 		return out
@@ -105,7 +107,7 @@ func way(
 		return out
 	_widened = true
 	_lay(lane, a, b, over, CivilianTuning.vehicle_out)
-	lane.block(cars, Lane.ROUND_SPARE)
+	_block(lane, Lane.ROUND_SPARE)
 	return lane.way(here)
 
 
@@ -144,6 +146,21 @@ func back(here: Vector2, edge: Dictionary, allows: Callable) -> PackedVector2Arr
 	if on == Vector2.INF:
 		return PackedVector2Array()
 	return Detour.way(here, on, cars, allows)
+
+
+## Keep `lane` clear of the stopped vehicles, each with `spare` kept off it, weighing only those
+## near enough to matter: `Lane.block` reads a car by a box in the edge's own frame, which reaches
+## past the car's world box by no more than `spare` and half its longer side (on a slant).
+func _block(lane: RefCounted, spare: float) -> void:
+	var reach: Rect2 = lane.reach()
+	var near := cars.filter(
+		func(car: PackedVector2Array) -> bool:
+			var box: Rect2 = _stood[car]
+			var slack := spare * 2.0 + maxf(box.size.x, box.size.y) * 0.5
+			return reach.intersects(box.grow(slack)),
+	)
+	weighed += near.size()
+	lane.block(near, spare)
 
 
 ## The boxes of `some` (outline to box) whose outline `others` has not.

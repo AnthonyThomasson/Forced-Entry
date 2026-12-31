@@ -39,7 +39,7 @@ the start of the match: a bin shoved since is walked into, and turned back from.
 
 Tests: `ai/civilian/civilian_walks_round_clutter`, `ai/civilian/civilian_keeps_to_walkways`,
 `ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_picks_its_way_back`,
-`ai/civilian/civilian_lane_suite`.
+`ai/civilian/civilian_lane_suite`, `ai/civilian/civilian_lanes_suite` (a lane weighs only the vehicles near its edge).
 
 **CV4. Round people.** NPCs shove past civilians and do not mind them, so a civilian minds everyone. It bends round a
 living character just ahead, head on to its own right. With no room there it waits short of one that is walking, and
@@ -120,7 +120,7 @@ takes the house: it bends round it or stops short, and does not shove it.
 Tests: `ai/civilian/civilian_steps_round_a_car`, `ai/civilian/civilian_walks_on_when_the_car_leaves`,
 `ai/civilian/civilian_turns_back_before_a_sealed_car`, `ai/civilian/civilian_walks_round_a_slanted_van`,
 `ai/civilian/civilian_keeps_its_way_past_a_slanted_van`, `ai/civilian/civilian_stops_short_of_a_car_fleeing`,
-`ai/civilian/civilian_lane_suite`.
+`ai/civilian/civilian_lane_suite`, `ai/civilian/civilian_lanes_suite` (a lane weighs only the vehicles near its edge).
 
 ## Flight
 
