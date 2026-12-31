@@ -8,7 +8,8 @@
 # The per-user root (fe_home), where everything the bootstrap installs goes:
 #   $FORCED_ENTRY_HOME if set; else Windows %LOCALAPPDATA%\Forced-Entry, macOS ~/Library/Application Support/Forced-Entry,
 #   Linux ${XDG_DATA_HOME:-~/.local/share}/Forced-Entry. Inside it: von/ (<von home>: the venv and
-#   checkpoints/von-1.2; Von is started with it as its working directory) and godot/<GODOT_VERSION>/.
+#   checkpoints/von-1.2; Von is started with it as its working directory), godot/<GODOT_VERSION>/ and, on a Mac,
+#   frame_counter/ (tools/frame_counter/build.sh's builds).
 #
 # Functions (a path is printed POSIX-style, so /c/Users/... on Windows; the `fe_find_*` print nothing and return 1
 # when there is none):

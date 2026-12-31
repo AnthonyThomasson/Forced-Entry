@@ -7,12 +7,13 @@
 #   tools/setup/bootstrap.sh [--check] [--skip=STEP,...]
 #     --check        look, install nothing and touch no network: log each step as up to date or missing/outdated;
 #                    exit 1 when any is
-#     --skip=STEPS   leave these steps out (comma list of: git python godot skillshare hooks venv weights)
+#     --skip=STEPS   leave these steps out (comma list of: git python godot skillshare hooks counter venv weights)
 # Steps, in order: git, python (3.12 for the Von venv), godot (the pinned standard build), skillshare (one at or above the
 # pin is kept; otherwise the pin goes into <fe home>/bin, never over another install), hooks (git hooks and the skills
-# links, tools/install_hooks.sh), venv (the Von venv under <von home> with von-sdk), weights (the Von weights under
-# <von home>/checkpoints/von-1.2; present but unverifiable offline they are kept with a warning). The per-user root is
-# tools/setup/lib.sh's fe_home (FORCED_ENTRY_HOME).
+# links, tools/install_hooks.sh), counter (macOS only: the perf guards' instruction counter, tools/frame_counter/build.sh
+# into <fe home>/frame_counter; elsewhere the step does nothing), venv (the Von venv under <von home> with von-sdk),
+# weights (the Von weights under <von home>/checkpoints/von-1.2; present but unverifiable offline they are kept with a
+# warning). The per-user root is tools/setup/lib.sh's fe_home (FORCED_ENTRY_HOME).
 # Exit codes: 0 every step is up to date or done; 1 a step failed (the log names it; re-run to carry on) or, with
 # --check, something is missing; 2 a bad argument (an unknown option, or a step name that is not one of the above).
 # Other environment: FE_VON_PYTHON=/path/to/python builds the Von venv from that Python instead of a 3.12 (its version
@@ -23,14 +24,14 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 ROOT="$PWD"
 source tools/setup/lib.sh
 
-STEPS="git python godot skillshare hooks venv weights"
+STEPS="git python godot skillshare hooks counter venv weights"
 CHECK=0
 SKIP=","
 for a in "$@"; do
   case "$a" in
     --check) CHECK=1 ;;
     --skip=*) SKIP=",${a#--skip=}," ;;
-    -h | --help) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "bootstrap: unknown argument: $a (tools/setup/bootstrap.sh [--check] [--skip=STEP,...])" >&2; exit 2 ;;
   esac
 done
@@ -248,6 +249,16 @@ step_hooks() {
   skills_linked || fail hooks "tools/install_hooks.sh finished but not every skill in .skillshare/skills is linked in .claude/skills"
   bash tools/gdstyle.sh --fetch >/dev/null || fail hooks "tools/gdstyle.sh --fetch failed (network? see above)"
   installed hooks "git hooks enabled, skills linked, gdstyle cached"
+}
+
+# ---- the instruction counter (what the perf guards count with, macOS only) ----------------------------------------
+step_counter() {
+  local path
+  if [[ "$OS" != macos ]]; then log "counter: not needed on $OS (only macOS counts instructions)"; return; fi
+  if path="$(bash tools/frame_counter/build.sh --check 2>/dev/null)"; then ok counter "$path"; return; fi
+  [[ $CHECK -eq 1 ]] && { missing counter "missing or outdated (the perf guards' instruction counter is not built)"; return; }
+  path="$(bash tools/frame_counter/build.sh)" || fail counter "tools/frame_counter/build.sh failed (see above)"
+  installed counter "$path"
 }
 
 # ---- the Von venv ------------------------------------------------------------------------------------------------

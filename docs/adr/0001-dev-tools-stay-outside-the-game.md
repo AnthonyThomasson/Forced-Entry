@@ -25,3 +25,13 @@ writing into the real tree at run time, so the tool checks the tree's hash after
 - **Driving the game over the dev command server (`gcmd` over TCP):** a port and a socket client for every parallel
   game process, and the match would start through the command server's code instead of the setup window's, so the
   measured start would not be a real one.
+
+## The instruction counter
+
+The Mac perf guards count main-thread instructions, which macOS tells only to the process that retires them, so this
+tool cannot study the game from outside. It is a native GDExtension (`tools/frame_counter/`, under a `.gdignore`):
+compiled on the machine into the per-user folder, never committed as a binary, and loaded at run time, by its path, by one
+reader among the perf test helpers (`tests/_perf/`). That reader is the one exception to "the project never names it" (the
+rule's `ALLOW` entry); `scenes/`, `addons/`, `project.godot` and every other test stay clean, enforced by the
+`frame_counter_isolation` lint rule. No `.gdextension` file lies in the project, so the editor, the import and an export never see it. Deleting the tool
+leaves the game whole and the reader with a counter it cannot load, which it reports.

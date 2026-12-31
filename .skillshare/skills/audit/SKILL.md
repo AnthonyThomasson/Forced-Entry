@@ -124,7 +124,7 @@ done
   '^+.*\(warning_ignore\|gdstyle:ignore\)'`, the `gdstyle.toml` and `project.godot` hunks). After a rename that clears a
   shadowing warning, grep the function for the old name: a stale reference silently binds to the member (`name`, `visible`,
   `material`). An `ALLOW` entry the diff adds to a lint rule needs a reason that holds (`tools/lint_rules/README.md`,
-  "Exceptions"). `tools/lint.sh --rule=coverage_isolation` passes: nothing in the game names a dev tool
+  "Exceptions"). `tools/lint.sh --rule=coverage_isolation,frame_counter_isolation` passes: nothing in the game names a dev tool
   (`docs/adr/0001-dev-tools-stay-outside-the-game.md`).
 - **Tool tests:** every new or changed `tools/` module, CLI flag, lint rule and hook block has its own test; one without is
   a finding. Run `tools/tool_tests.sh --changed="$BASE"` (sandbox disabled: some start Godot; it runs the whole discovery

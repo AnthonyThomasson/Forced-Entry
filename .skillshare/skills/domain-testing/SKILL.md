@@ -132,7 +132,7 @@ a `GdUnitTestSuite`), `test_*` functions with gdUnit's asserts. The example is `
 
 ## Performance tests (domain `perf`, `tests/perf/`)
 
-Writing, running or reading a performance test (the standard, the guards, rendered vs headless): `perf.md`.
+Writing, running or reading a performance test (the standard, the guards, rendered vs headless): `perf.md`; instruction counts: `perf-instructions.md`.
 
 ## Tests by topic
 

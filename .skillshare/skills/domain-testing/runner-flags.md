@@ -22,7 +22,7 @@
   no slot. `python3 tools/godot_slot.py status` (Windows: `py`) prints `<taken> <size>`, `free` the free count.
 - **Perf after the shards:** with more than one process, perf tests are held back and run alone in one process after
   every shard ends, then folded into the combined summary and `--failed` report. With one process (a selection,
-  `--windowed`, perf alone) nothing is held back. Perf budgets are wall-clock ms about 4x their baseline.
+  `--windowed`, perf alone) nothing is held back.
 - **`--quiet[=MINUTES]`** (the rule lives here): before a process that holds perf tests starts, the wrapper waits until no
   other Godot is busy and the 1-minute load is under `max_load` in `tools/perf_quiet.conf`. A Godot is an engine process
   (an editor, a test run, a game; not a `godot-mcp` server, which is node) that burned at least `busy_cpu` percent of a
@@ -64,8 +64,9 @@
   suite in N-1 processes of its own (with a hand-given `--shard` it runs once). Options take the `--name=value` form; any
   other `--` argument exits 2 with `unknown flag: <arg>`: the wrapper forwards only its `BATCH_FLAGS`, and
   `tools/tests/test_run_tests_flags.py` checks that every flag the batch reads is forwarded.
-- **Test seams** (set only by `tools/test_log_gate.py` and the tool tests): `GAME_TEST_SLOT_POLL`, `GAME_TEST_QUIET_MINUTE`,
-  `GAME_TEST_QUIET_POLL`, `GAME_TEST_STOP_WAIT` and `GAME_TEST_VON_PORT` (the port probed for a live Von server, 8000).
+- **Test seams** (set only by tool tests): `GAME_TEST_SLOT_POLL`, `GAME_TEST_QUIET_MINUTE`,
+  `GAME_TEST_QUIET_POLL`, `GAME_TEST_STOP_WAIT`, `GAME_TEST_VON_PORT` (the Von port probed, 8000) and
+  `GAME_TEST_FRAME_COUNTER` (handed over in place of a counter build: `counter_handover` in `tools/run_tests.sh`).
 
 ## `--changed`
 

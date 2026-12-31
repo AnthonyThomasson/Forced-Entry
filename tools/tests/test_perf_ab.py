@@ -52,6 +52,11 @@ for test_id in ids:
         print("PERF fake match avg ms/frame %.2f (budget 16.70) (load 1.00, 0 busy Godot)" % avg)
         print("PERF fake match p95 ms/frame %.2f (budget 20.00) (load 1.00, 0 busy Godot)" % data.get("p95", avg + 3))
         print("PERF fake match max ms/frame %.2f (budget 33.40) (load 1.00, 0 busy Godot)" % data.get("max", avg + 8))
+        # a Mac's guard prints its main-thread instructions after them: numbers far from the ms, so that reading one
+        # as a millisecond would move every median
+        for metric in ("avg", "p95", "max"):
+            print("PERF fake match %s main-thread instructions/frame 987.654 M (no budget) (load 1.00, 0 busy Godot)" % metric)
+        print("PERF fake match main-thread instructions/frame: no counts (only macOS counts instructions) (load 1.00, 0 busy Godot)")
     print("PERF fake match node growth 251 (load 1.00, 0 busy Godot)")
     status = "PASS" if avg <= 16.7 else "FAIL"
     print("%s    %s  (13.7s sim, 14341 ms)%s" % (status, test_id, plan.get("reason", "") + "  loaded" if plan.get("loaded") else data.get("verdict_tail", "")))
