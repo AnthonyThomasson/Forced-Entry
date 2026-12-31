@@ -238,12 +238,14 @@ Tests: `ai/civilian/civilian_killed_by_round`, `ai/civilian/civilian_killed_by_t
 dressed, empty-handed, listed with the others and no combatant, and it walks, flees and hides as they do, taking no spot
 another holds (CV9). With a point named it stands exactly there, with no clear-spot check (off the walkway it gets back
 as CV5 says). With none it starts on a spot drawn as CV13 says, clear of where the combatants and civilians stand then
-and of every stopped vehicle, wherever it was left (`docs/vehicles.md` V9: only a joiner whose spot a vehicle takes
-stands elsewhere, and those who join after are as they would have been); with no such spot, none joins. A civilian joins a lone house, and a match that started with none, too (with no walkways
-it stands, CV6). It wears the look (style and look seed) of one of the starting civilians, so nothing new is painted;
-with no starting crowd, a look is drawn for the first to join and kept for the later ones. Its name carries on the
-starting crowd's numbering, and no number is used twice. It is drawn from a stream of the crowd's own, so a match in
-which nobody joins or leaves is the match it was.
+and of every stopped vehicle, wherever it was left; with no such spot, none joins. It keeps off **stopped** vehicles
+only (`docs/vehicles.md` V10): one that is moving, or has stood still under 1 s, is not avoided. A vehicle moves only
+the joiner it displaces at that moment, whose new spot is drawn from a stream of its own (V9), so those who join after
+are usually, not always, as they would have been. A civilian joins a lone house, and a match that started with none, too
+(with no walkways it stands, CV6). It wears the look (style and look seed) of one of the starting civilians, so nothing
+new is painted; with no starting crowd, a look is drawn for the first to join and kept for the later ones. Its name
+carries on the starting crowd's numbering, and no number is used twice. It is drawn from a stream of the crowd's own, so
+a match in which nobody joins or leaves is the match it was.
 
 No frame a join touches (its own and the two after) is over two 60 fps frames (33.4 ms), drawn or not.
 

@@ -171,10 +171,11 @@ func _spawner(handle: MatchHandle) -> RefCounted:
 ## such point; none where there is no ground outside (`_sidewalks`). Returns them.
 ##
 ## Every spot is first drawn from `rng` as if no vehicle stood anywhere; a civilian a vehicle
-## displaces then takes one drawn apart, off all of those (the spawner's rule), so vehicles move
-## nobody else and shift no other draw. At the start, the `others` are drawn against where they
-## would stand with no vehicle parked; one `joining` is drawn against where they stand now, and
-## its spot apart comes from a stream the joiners share.
+## displaces then takes one drawn apart, off all of those (the spawner's rule), so a vehicle moves
+## only whom it displaces then. At the start, the `others` are drawn against where they would
+## stand with no vehicle parked; one `joining` is drawn against where they stand now, and its spot
+## apart comes from a stream the joiners share, so those who join after are usually, not always,
+## the same.
 func _place(
 	spawner: RefCounted,
 	count: int,

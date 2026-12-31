@@ -224,9 +224,9 @@ included. **0 places none and changes nothing in a match.**
   invaders and civilians start clear of them. Their textures are drawn while the match is built. They go with the match's
   world.
 - **Joining later** (`docs/civilians.md` CV17). A civilian who joins the running match on a drawn spot keeps off every
-  stopped vehicle, wherever it was left, by the same rule: its spot is drawn as if none stood about, and only one a
-  vehicle is in the way of stands elsewhere, so no other joiner's spot or look shifts. A point named to `join` is taken
-  as it is.
+  stopped vehicle, wherever it was left, by the same rule: its spot is drawn as if none stood about, and a vehicle moves
+  only the one it displaces at that moment. The redraw comes from a stream of its own, so those who join after are
+  usually, not always, where and as they would have been. A point named to `join` is taken as it is.
 Tests: `general/match_vehicles_placed` (several seeds and a lone house: count, seed, bays, kinds, paint, loading zones,
 default none, other draws unshifted, the first bake and the ring, textures, gone with the world),
 `general/match_vehicles_spawn_clear` (cars parked on the spots fighters, civilians and a human invader would have taken;

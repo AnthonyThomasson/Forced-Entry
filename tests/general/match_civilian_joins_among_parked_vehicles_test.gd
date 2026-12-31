@@ -1,8 +1,8 @@
 extends GameTest
 ## #345 meets #346 (docs/civilians.md CV17, CV19): a civilian who joins a match with vehicles
 ## stopped about does not appear in or against one, wherever it was left, and the vehicle moves
-## nobody else: those who join after start where, and dressed as, they would have without it. Cars
-## are stood mid-match on the very spots two joiners would have taken.
+## only whom it displaces. Cars are stood mid-match on the very spots two joiners would have taken;
+## in this pinned match the others start where, and dressed as, they would have without them.
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const Bays := preload("res://tests/_vehicle/bay_probe.gd")

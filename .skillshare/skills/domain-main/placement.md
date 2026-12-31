@@ -53,7 +53,8 @@ spawner's clearance (`is_clear`), door strip (`front_door`, `in_strip`) and way 
 
 - **Mid-match** (`join` / `leave`, CV17, CV18): `join` runs the same `_place` (one spot, clear of where the combatants, the listed
   and the `placed` stand now; freed ones skipped; off the stopped vehicles by the spawner's rule, the spot apart drawn from
-  the joiners' own `_aside` stream, so a vehicle shifts no later joiner) or `_stand` at the named point, vehicle or none, then `_dress` (borrowing a kept look) and
+  the joiners' own `_aside` stream: a vehicle moves only whom it displaces then, and later joiners are usually, not always,
+  the same) or `_stand` at the named point, vehicle or none, then `_dress` (borrowing a kept look) and
   `_bind`, with the ground as last read (read then, if never). It draws from the crowd's own stream, `seed` XOR
   `JOINER_SEED_SALT`, both `seed` and clearance as `populate` last got them. `_numbered` carries the names on. `leave` calls the
   controller's `let_go`, unlists, `queue_free`s and `WorldRng.forget`s; queued free only, so a crowd look already sorted this
