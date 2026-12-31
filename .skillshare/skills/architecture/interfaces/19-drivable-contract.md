@@ -18,8 +18,8 @@
       `health.current`, `velocity`, `get_mass()` and calls `apply_impulse` and, through `Hittable.of` (3), `health.take_damage(amount)`. After a ride the vehicle goes to
       `use.keep_clear_of(body)` (as in 8: the collision exception is dropped once the body is clear); boarding the vehicle just left calls
       `use.stop_clearing(body)`.
-    - **A dead body is ground for the wheels** (`docs/vehicles.md` V13). Once a step, an awake vehicle finds the characters with
-      `health.is_dead` whose `health.blood_origin()` is near, and each wheel asks `anatomy.lie_height(at, soft := 0.0) -> float`: how high
+    - **A dead body is ground for the wheels** (`docs/vehicles.md` V13). An awake vehicle knows the characters with
+      `health.is_dead` whose `health.blood_origin()` is near (each a few steps old at most), and each wheel asks `anatomy.lie_height(at, soft := 0.0) -> float`: how high
       (px above the floor) the body lies at the world plan point `at`, its sides eased to nothing over `soft` px; 0 where it does not
       lie, and while alive. A body still falling counts by the parts that are down. It is a read: nothing of the body is pushed or woken.
     - **The vehicle** (`vehicle.gd`, the plan handle, a plain `Node2D` in the groups `vehicles` and `TwinSpace.BODIES` / `HARD`, of a free 3D body on its suspension, `VehicleBody`, which leads it: driving, collisions and mass are the 3D body's; `linear_velocity`, `angular_velocity` and `sleeping` on the footprint answer through it; `mass` / `get_mass()` are its kind row's, and a shove goes through `Knockback.push`, 5): `doors() -> Array` (`[{ id, kind`

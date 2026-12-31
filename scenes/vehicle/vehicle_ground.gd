@@ -18,10 +18,12 @@ extends RefCounted
 ## never moved. The dead are found once a physics frame for every vehicle (`_dead`), and each
 ## keeps those near it (`look_round`).
 
-## Every dead character, each `[character, the middle of where it lies]`, and the physics frame
-## they were found on: one walk of the group for all the vehicles (`_dead`).
-static var _lying: Array = []
+## Every dead character by its instance id, each `[character, the middle of where it lies]`: one
+## walk of the group for all the vehicles (`_dead`). The physics frame of the last walk, and which
+## share of the characters it looked at.
+static var _lying := {}
 static var _lying_frame := -1
+static var _turn := 0
 
 ## How far (px, capped) a fallen leaf stands over the floor where the last `floor_under` looked; 0
 ## where none lies.
@@ -36,8 +38,9 @@ var _ray := PhysicsRayQueryParameters3D.new()
 func look_round(tree: SceneTree, centre: Vector2, reach: float) -> void:
 	_bodies.clear()
 	var near := reach + VehicleSuspensionConfig.bump_reach
-	for found: Array in _dead(tree):
-		if is_instance_valid(found[0]) and centre.distance_squared_to(found[1]) <= near * near:
+	for found: Array in _dead(tree).values():
+		# the distance first: most lie far off
+		if centre.distance_squared_to(found[1]) <= near * near and is_instance_valid(found[0]):
 			_bodies.append(found)
 
 
@@ -58,17 +61,32 @@ func _body_under(at: Vector2, soft: float) -> float:
 	return minf(most, VehicleSuspensionConfig.bump_cap)
 
 
-## `_lying` of this physics frame, walked for on its first ask.
-static func _dead(tree: SceneTree) -> Array:
+## `_lying` as of this physics frame, walked for on its first ask. Asked frame after frame (a
+## vehicle at work), a walk looks at one character in `walk_share`, so that a death or a body moved
+## is known within that many frames; after a gap, at them all.
+static func _dead(tree: SceneTree) -> Dictionary:
 	var frame := Engine.get_physics_frames()
 	if frame == _lying_frame:
 		return _lying
+	var share := VehicleSuspensionConfig.walk_share if frame == _lying_frame + 1 else 1
+	if share == 1:
+		_lying.clear()
+		StaticLedger.on_restore(_forget)
 	_lying_frame = frame
-	_lying.clear()
-	for character in tree.get_nodes_in_group(&"characters"):
+	_turn = (_turn + 1) % share
+	var everyone := tree.get_nodes_in_group(&"characters")
+	for i in range(_turn, everyone.size(), share):
+		var character: Node = everyone[i]
 		if character.health.is_dead:
-			_lying.append([character, character.health.blood_origin()])
+			_lying[character.get_instance_id()] = [character, character.health.blood_origin()]
 	return _lying
+
+
+## Forget the dead found: the next ask walks them all.
+static func _forget() -> void:
+	_lying.clear()
+	_lying_frame = -1
+	_turn = 0
 
 
 ## The floor's height (px) under plan point `at` of a wheel standing at `height` px: the slab felt

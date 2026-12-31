@@ -37,9 +37,11 @@ const LIE_BONES := [
 
 ## The simulated body (Physics domain).
 var body := Ragdoll.new()
-## The plan box (local) the body lies in, and the physics frame it was worked out on (`_lie_area`).
+## The plan box (local) the body lies in, each of its `LIE_BONES`' own, and whether it has moved
+## since they were worked out (`_lie_area`).
 var _lie_box := Rect2()
-var _lie_box_frame := -1
+var _bone_boxes: Array[Rect2] = []
+var _lie_box_stale := true
 ## The trunk's frame id in `body`.
 var _frame := 0
 ## The world's stream (`WorldRng`) the fall's topple and jolts draw from.
@@ -170,6 +172,7 @@ func _launch(
 
 ## Advance the fall (see Ragdoll.step).
 func step(delta: float, space: PhysicsDirectSpaceState3D, origin: Vector2) -> void:
+	_lie_box_stale = _lie_box_stale or not body.asleep
 	body.step(delta, space, origin)
 
 
@@ -196,18 +199,20 @@ func lie_height(at: Vector2, soft: float) -> float:
 	var best := 0.0
 	if not _lie_area().grow(soft).has_point(at):
 		return best
-	for bone: Array in LIE_BONES:
-		best = maxf(best, _bone_height(bone, at, soft))
+	for i in LIE_BONES.size():
+		# most bones are nowhere near: their box turns the point away
+		if _bone_boxes[i].grow(soft).has_point(at):
+			best = maxf(best, _bone_height(LIE_BONES[i], at, soft))
 	return best
 
 
 ## The plan box outside which the body lies nowhere: its points', grown by the widest of them.
-## Worked out once a physics frame at most, for `lie_height` to turn most points away by.
+## Worked out again (each bone's box with it) only once the body has moved, for `lie_height` to
+## turn most points away by.
 func _lie_area() -> Rect2:
-	var frame := Engine.get_physics_frames()
-	if frame == _lie_box_frame:
+	if not _lie_box_stale:
 		return _lie_box
-	_lie_box_frame = frame
+	_lie_box_stale = false
 	var first := body.point(0)
 	_lie_box = Rect2(first.x, first.y, 0.0, 0.0)
 	var widest := 0.0
@@ -216,6 +221,13 @@ func _lie_area() -> Rect2:
 		_lie_box = _lie_box.expand(Vector2(at.x, at.y))
 		widest = maxf(widest, body.radius_of(i))
 	_lie_box = _lie_box.grow(widest)
+	_bone_boxes.resize(LIE_BONES.size())
+	for i in LIE_BONES.size():
+		var a := body.point(LIE_BONES[i][0])
+		var b := body.point(LIE_BONES[i][1])
+		var box := Rect2(a.x, a.y, 0.0, 0.0).expand(Vector2(b.x, b.y))
+		var wide := maxf(body.radius_of(LIE_BONES[i][0]), body.radius_of(LIE_BONES[i][1]))
+		_bone_boxes[i] = box.grow(wide)
 	return _lie_box
 
 

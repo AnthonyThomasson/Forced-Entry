@@ -34,6 +34,10 @@ static var bump_cap: float = 6.0
 ## The furthest (px) any part of a fallen body lies from the middle of its trunk: a body further
 ## than that and the vehicle's own reach is not asked how thick it is.
 static var bump_reach: float = 100.0
+## With a vehicle at work, one character in this many is asked each frame whether it lies dead and
+## where (`VehicleGround`): a walk of them all each frame cost 0.14 ms with 117 dead. At 10 a death,
+## or a body thrown or moved, is known about 0.17 s later at most.
+static var walk_share: int = 10
 ## The furthest the body may lean from upright, whichever way: more than a straddled kerb and the
 ## driving lean ask. Toward a way where an underside at `cap_clearance` would near level ground
 ## sooner the cap is lower (`VehicleSuspension.cap_toward`: by kind, pitch, roll and corner each

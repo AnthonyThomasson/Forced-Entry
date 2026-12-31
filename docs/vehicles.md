@@ -296,7 +296,8 @@ what lies on them (below); where no floor slab is, the twin space's ground plane
 A wall, a piece, a standing or leaning door, another vehicle or a living character under a wheel is not ground.
 - **A dead body is ground** for a wheel, its thickness there added to the floor or kerb under it, at most **6 px** (`bump_cap`), its
   sides eased over the wheel's radius so the wheel rolls up and off it. Only what is down on the floor counts, so a body still falling
-  counts as it comes down. The body stays exactly where it lies: it is not pushed, dragged or woken.
+  counts as it comes down. A death, or a body thrown or moved, is known to a vehicle at work within about **0.2 s** (`walk_share`), at
+  once to one that has just woken. The body stays exactly where it lies: it is not pushed, dragged or woken.
 - **A fallen door's leaf** lying flat raises a wheel over the floor under it by how high it stands there, at most **6 px**: propped on
   a kerb it stands higher than it is thick. Where a leaf and a dead body both lie, the leaf counts. A flat item on the same layer is
   passed over with no bump.
@@ -350,7 +351,8 @@ Tests: `vehicle/drives_over_street_seams_and_kerbs` (the kerb and the seams betw
 `vehicle/a_fallen_door_on_a_kerb` (a leaf propped on a kerb raises a wheel 6 px, a kerb under a leaf still jolts),
 `vehicle/a_vehicle_at_its_tilt_cap_sleeps` (one wheel up a kerb and on a body or a leaf: held at the cap, asleep, outlines not read
 again), `vehicle/a_body_under_a_vehicle` (a plate is no bump, a living character is struck not climbed, a car sleeps on a body and is not woken
-by a death beside it, no kick), `vehicle/rests_on_a_sidewalk_and_across_a_kerb` (placed or built there: each wheel, felt and drawn, on its floor, leaning as they
+by a death beside it, no kick), `vehicle/a_thrown_body_is_felt_where_it_lands` (read, blasted away, felt again where it came to
+rest), `vehicle/rests_on_a_sidewalk_and_across_a_kerb` (placed or built there: each wheel, felt and drawn, on its floor, leaning as they
 lie, asleep, idle, its skirt in place),
 `vehicle/rocks_but_never_flips` (and never near the floor, struck at nose, flank and corner), `vehicle/hull_clears_the_ground` (the
 underside, lines and grenades stopped at every side; braking and steering into kerbs it touches nothing and its lean never snaps),
