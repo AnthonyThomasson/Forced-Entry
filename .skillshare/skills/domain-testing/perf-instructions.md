@@ -26,4 +26,17 @@ Tests: `perf/frame_instructions` (what is counted), `InstructionCounterTests` in
 
 ## Spread over five plays
 
-The target: on each match guard, five plays, some under load, spread (max minus min of the per-frame average) under 0.5%. Not measured yet; the table goes here.
+The target: on each match guard, five plays, some under load, spread (max minus min of the per-frame average) under 0.5%. Measured 2026-12-30 at fd69d8ce, Apple M2 Max (macOS 26.5), Godot 4.4.1-stable; a play is one `tools/run_tests.sh --verbose` run of the six.
+
+| `perf/` guard | Avg, plays 1 to 5 (M instructions/frame) | Spread | 1-min load, plays 1 to 5 |
+|---|---|---|---|
+| `match_5v5_stress` | 80.274, 80.267, 80.291, 80.247, 80.329 | 0.10% | 11, 21, 6, 4, 16 |
+| `match_10v10_stress` | 95.559, 95.510, 95.743, 95.659, 95.598 | 0.24% | 12, 20, 6, 3, 16 |
+| `match_10v10_opening` | 123.588, 123.904, 123.675, 123.470, 123.736 | 0.35% | 13, 18, 6, 2, 16 |
+| `grenade_match_stress` | 77.323, 77.782, 77.408, 77.298, 77.308 | **0.63%** | 14, 15, 6, 2, 16 |
+| `match_civilians_stress` | 139.148, 139.320, 139.158, 139.199, 139.145 | 0.13% | 10, 21, 5, 6, 17 |
+| `match_npc_vision` | 140.012, 140.252, 140.031, 140.335, 140.215 | 0.23% | 9, 26, 6, 7, 18 |
+
+`grenade_match_stress` is over the target, on the same fight every play. Its effects draw from the unseeded global `randf` (blood, scorch marks, the grenade's spoon, dropped items), which moves single frames by several M; seeding it in a temporary edit stopped that, but the averages of 16 seeded plays still spread 0.52% (higher at higher load; why is not known).
+
+The counter's own cost in ms is not measured: no quiet window for `tools/perf_ab.sh`.
