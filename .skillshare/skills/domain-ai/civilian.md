@@ -2,8 +2,8 @@
 
 The district's bystanders: `civilian.tscn` (faction `civilian`, empty-handed, outside `npc_controllers`) with its own
 brainless controller, the second sanctioned AI controller beside the GoalController (interface 7). Spec:
-`docs/civilians.md` (CV1 to CV7 the calm walk, CV8 to CV12 the flight from shooting, CV13 to CV18 who they are,
-CV17 and CV18 joining and leaving a match). Tests: `tests/ai/civilian/`.
+`docs/civilians.md` (CV1 to CV7 and CV19 the calm walk, CV8 to CV12 the flight from shooting, CV13 to CV18 who they
+are, CV17 and CV18 joining and leaving a match). Tests: `tests/ai/civilian/`.
 
 To an NPC they are never hostile, their steps are no lead, and no walk rounds one (none is carved out of the steering
 map: group `NavBuilder.UNCARVED`). Von hears of one only as what blocks a line of fire (the line stays blocked, the
@@ -15,11 +15,13 @@ faction tag is `Factions.CIVILIAN` (General, 11).
 |---|---|
 | `civilian_controller.gd` | `CivilianController`: the character's `control` child: empty hands, the death line, `walk_on` / `head_for` (a test's seam), the static `shut_in(ground, at)` `MatchCivilians` places by, `let_go` (spot, search and noises; death and `MatchCivilians.leave` call it; from then it hears and does nothing), writes the intent. `walk_on(ground, walk_seed, spots)`: the typed ground (`CivilianGround`, only read) and the hide spots of the crowd bound with it (its own when none). |
 | `civilian_walk.gd` | The walk's state: the edge walked, the next node, pauses, the way back onto the sidewalks (round the parking lots: the nearest ring edge its straight way reaches across no lot, else the nearest across one; one put on a lot walks out of it; beside edges that are all sealed it takes one past a lot's rim; that leg's own lane with only the lots it is not on solid, so a bend round another keeps off a lot's floor), the way out from between two seals. |
-| `civilian_lane.gd` | The way along one edge (or a straight leg): nearest the kept offset, clear of every solid (read by its box in the edge's frame, all four corners), within bounds; `sealed` when nothing gets by. |
+| `civilian_lane.gd` | The way along one edge (or a straight leg): nearest the kept offset, clear of every solid (read by its box in the edge's frame, all four corners), within bounds; `sealed` when nothing gets by. `block` adds the stopped vehicles by outline, each swept as its box (`SPARE` px past the solids' margin, `ROUND_SPARE` going round). |
+| `civilian_lanes.gd` | The walker's lanes over the ground and round the stopped vehicles (CV19): reads `NavWorld.stopped_vehicles` (9) when its version changes, widens to `vehicle_out` only where vehicles alone seal, says whether a change lies on a way (`affects`) or a vehicle bars a flight's step (`bars`), and keeps the ground untouched. |
+| `civilian_detour.gd` | The straight way back round the vehicles near it, corner to corner of their grown outlines. |
 | `civilian_steer.gd` | Bending round the character just ahead, waiting, never walking into one it touches; `press_on` lifts that for a while. Two waiting for each other with no way by: one turns back (`gives_way`, CV4). |
 | `civilian_crowd.gd` | Who is about a point, for the bend and the dash: the group `characters` sorted by x once a physics frame for all civilians (again when its size changes). It answers what a pass over the group would (within reach, in group order) only while nothing moves more than 24 px after the frame's sort (a vehicle strike can reach about 30 px a frame) and none is added in a frame another leaves; a body that does either can be missed, for up to `LOOK_EVERY` (3) frames in the bend and 1 in the dash. |
 | `civilian_headway.gd` | Stuck: no headway over the ground for its patience (waits behind one pausing not counted), so it turns back. Held about one spot for `hold_cap`, by anything: turns back and presses on. |
-| `civilian_tuning.gd` (`CivilianTuning`) | Pace, pause, stray, escape, way-apart, notice, stall and hold tunables. |
+| `civilian_tuning.gd` (`CivilianTuning`) | Pace, pause, stray, escape, vehicle reach, way-apart, notice, stall and hold tunables. |
 | `civilian_flight.gd` | The flight's states (calm, searching, running, straight, hiding, leaving), what a noise does in each (under way: an early hit or a place close ahead turns it at once; one that does not is kept and judged again), the quiet clock. The controller feeds it `shot`, `explosion` and its own `hit` (10), pre-filtered by distance. |
 | `civilian_hide_search.gd` | One search as a job: the spots in reach tried nearest first against the rules of CV9; `serve()` shares `units_per_frame` among all of them, first in first out. |
 | `civilian_hide_spots.gd` | `CivilianHideSpots`: one crowd's hide spots: the places of its ground (along sidewalks, in rooms), made on the first ask, and the spots taken, so two keep apart. One object for all of a match's civilians (`MatchCivilians`); the ground holds nothing of it. |

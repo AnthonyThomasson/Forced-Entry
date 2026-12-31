@@ -4,10 +4,13 @@ class_name VehicleCabin extends RefCounted
 ## into it, and the rides of the characters getting in and out (vehicle_boarding.gd), which the
 ## body's `board` and `exit` start and end and each ride calls back. Built once in the body's
 ## `_ready`, from its row; it holds the body (a node, so no reference cycle) for its frame, its
-## physics, its `drive` and its `post`.
+## physics and its `drive`.
+##
+## A vehicle at rest does nothing each frame: boarding and a door set moving switch it on again.
 
 const VehicleDoor = preload("res://scenes/vehicle/vehicle_door.gd")
 const VehicleBoarding = preload("res://scenes/vehicle/vehicle_boarding.gd")
+const VehicleEvents = preload("res://scenes/vehicle/vehicle_events.gd")
 
 ## The vehicle it belongs to.
 var vehicle: Node2D
@@ -25,7 +28,7 @@ var _rides: Dictionary = {}
 func _init(body: Node2D, row: Dictionary) -> void:
 	vehicle = body
 	for def: Dictionary in row["doors"]:
-		_doors.append(VehicleDoor.new(def))
+		_doors.append(VehicleDoor.new(def, body.set_physics_process.bind(true)))
 	for id in row["seats"]:
 		_seats[id] = null
 
@@ -39,10 +42,16 @@ func roof_height() -> float:
 func update(delta: float) -> void:
 	for d in _doors:
 		if d.update(delta):
-			vehicle.post(
+			VehicleEvents.post(
+				vehicle,
 				&"slide_close" if d.kind == &"slide" else &"door_close",
 				vehicle.to_global(d.handle),
 			)
+
+
+## Whether any door is on its way open or shut.
+func doors_moving() -> bool:
+	return _doors.any(func(d: VehicleDoor) -> bool: return d.is_moving())
 
 
 ## The seat ids, in the row's order.
@@ -55,6 +64,7 @@ func take_seat(character: Node2D, by: VehicleDoor) -> RefCounted:
 	_seats[by.seat] = character
 	var ride := VehicleBoarding.new(vehicle, character, by)
 	_rides[character] = ride
+	vehicle.set_physics_process(true)
 	return ride
 
 
@@ -115,7 +125,8 @@ func release(character: Node2D) -> void:
 ## Open `which` (posting the handle's click the moment a shut door starts to open).
 func open_door(which: VehicleDoor) -> void:
 	if which.open():
-		vehicle.post(
+		VehicleEvents.post(
+			vehicle,
 			&"slide_open" if which.kind == &"slide" else &"door_open",
 			vehicle.to_global(which.handle),
 		)

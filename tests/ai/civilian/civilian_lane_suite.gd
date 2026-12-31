@@ -44,3 +44,21 @@ func test_an_axis_aligned_leg_reads_a_solid_as_before() -> void:
 	assert_bool(lane.is_clear_at(Vector2(140.0, 0.0))).is_false()
 	assert_bool(lane.is_clear_at(Vector2(140.0, 60.0))).is_true()
 	assert_bool(lane.is_clear_at(Vector2(40.0, 0.0))).is_true()
+
+
+## A stopped vehicle over an edge's end, across the whole of the bounds, and a walker just short of
+## that end or past it: there is nowhere further along the edge to go.
+func test_a_vehicle_over_the_end_leaves_one_beside_it_no_further_to_go() -> void:
+	for x: float in [118.0, 125.0, 130.0]:
+		var lane := Lane.new()
+		lane.lay(Vector2(-130.0, 0.0), Vector2(130.0, 0.0), Vector2(-38.0, 38.0), -17.0, [])
+		lane.block([PackedVector2Array([
+			Vector2(8, -122), Vector2(252, -122), Vector2(252, 122), Vector2(8, 122),
+		])])
+		var here := Vector2(x, 17.0)
+		var path := lane.way(here)
+		assert_bool(lane.sealed).is_false()
+		for point: Vector2 in path:
+			assert_float(point.distance_to(here)).override_failure_message(
+				"from x %.0f it walks on into the vehicle, to %s" % [x, point],
+			).is_less(1.0)

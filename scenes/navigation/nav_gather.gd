@@ -2,7 +2,8 @@ class_name NavGather extends RefCounted
 ## Navigation domain: a district's planning re-bake gathered a step at a time, so no frame pays for
 ## all of it (`nav_updater.gd` runs a step a physics frame). The gather is `NavSource.job` of the
 ## district's planning region and `NavRing.job` of its ring, from the footprints the tick measured:
-## the walls (the towers a moved piece is near, parsed again) and the furniture holes fused. The
+## the walls (the towers a moved piece is near, parsed again) and the furniture's and the stopped
+## vehicles' holes fused (no wall is read again for a vehicle). The
 ## fusing is nine tenths of the cost and reads nothing of the tree, so it runs on worker threads
 ## (`NavFuse`: the footprints taken to the bake's frame, fused, snapped and simplified, all there),
 ## the district's started by the first step and the ring's by the second (the ring's holes are
@@ -36,6 +37,7 @@ var _region: NavigationRegion3D
 var site: NavSite
 var _before: Array
 var furniture: Array
+var vehicles: Array
 var _walls: Dictionary = {}
 var _fuse := NavFuse.new()
 var _ring_reach: Dictionary = {}
@@ -44,17 +46,20 @@ var _step := 0
 
 
 ## A gather of `region`'s planning bake for `site`, after the furniture went from `before` to
-## `furniture` (`NavBuilder.furniture_holes`).
+## `furniture` (`NavBuilder.furniture_holes`), with `gathered_vehicles` standing still
+## (`NavVehicles.holes`).
 func _init(
 	region: NavigationRegion3D,
 	gathered_site: NavSite,
 	before: Array,
 	gathered_furniture: Array,
+	gathered_vehicles: Array = [],
 ) -> void:
 	_region = region
 	site = gathered_site
 	_before = before
 	furniture = gathered_furniture
+	vehicles = gathered_vehicles
 
 
 ## Run the next step; true once the gather is finished and `job` and `ring` are set.
@@ -62,9 +67,9 @@ func step() -> bool:
 	if _step == 0:
 		_walls = NavTiles.walls_after(_region, site, _before, furniture)
 		NavFuse.reap()
-		_fuse.start(furniture, true, site.house.position)
+		_fuse.start(furniture + vehicles, true, site.house.position)
 	elif _step == 1:
-		_ring_reach = NavRing.reach_of(_region, site, furniture, _walls)
+		_ring_reach = NavRing.reach_of(_region, site, furniture + vehicles, _walls)
 		if not _ring_reach.is_empty():
 			_ring_fuse.start(_ring_reach["holes"], true, site.house.position)
 	elif _step <= FUSE_STEPS:

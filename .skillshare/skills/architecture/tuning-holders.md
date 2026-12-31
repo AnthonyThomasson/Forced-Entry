@@ -14,10 +14,11 @@ A new tunable goes in the holder of its topic. One that fits no topic starts a h
 | World-Gen | `WorldGen{Fill,Dress,Street,Door,District,Tower,Shell,Lot,Curb}Config` (the district's grid, streets and clutter; a tower's podium, shadow and body; a shell's decor; its parking lots and curbside parking, each with an `enabled` switch) |
 | Items | `GunConfig` and `GrenadeConfig` (one row per gun / grenade kind), `MagazineConfig`, `DroppedItemConfig`, `OutfitConfig` (garment and plate rows), `LoadoutConfig` (setup bounds, default outfit) |
 | Audio | `Sound{,Library,Deafness,Vehicle}Config` |
-| Vehicles | `VehicleConfig` (a `kinds` and a `looks` row per kind), `Vehicle{Boarding,Door,Drive,Collision,Art}Config` |
+| Vehicles | `VehicleConfig` (a `kinds` and a `looks` row per kind), `Vehicle{Boarding,Door,Drive,Collision,Art,Paint}Config` |
+| Main | `MatchVehicles.van_share` (the share of a district's large bays that take a van) |
 | Lighting | `Lighting{,Fixture,Texture,3D,Cost}Config` |
 | AI | `DoorwayConfig` (what a way through a doorway is laid from: the same for every house and everyone), `SquadFollowConfig`, `SquadAmbushConfig` (squad tuning, not per NPC); `CivilianTuning` (a civilian's walk), `CivilianFlightTuning` (a civilian's flight from shooting); an NPC's own tunables are the `Npc<Topic>Tuning` nodes (`typed-components.md`) |
-| Navigation | `NavBakeConfig` (the physics frame a planning re-bake lands on; `band_helpers` and `planning_band_helpers`, the helper threads an avoid and a planning bake of a floor have for its bands) |
+| Navigation | `NavBakeConfig` (the physics frame a planning re-bake lands on; `band_helpers` and `planning_band_helpers`, the helper threads an avoid and a planning bake of a floor have for its bands); `NavVehicles.stop_time` (how long a vehicle stands still before it is carved) |
 | General | `Camera{,Shake}Config`; the 3D render: `RenderConfig` (the one 2D-to-3D scale, the camera's pitch, yaw, distance and clip, the internal height, the view's canvas layer) and `RenderLightConfig` (the 3D view's backdrop) |
 | Vision | `VisionConfig` (the switch, the look, the memory's scale, the cone's rays, the rebuild backstop), `VisionSliceConfig` (a sliced cone rebuild: unit prices, slice size, restart cap) |
 

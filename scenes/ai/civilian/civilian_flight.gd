@@ -104,7 +104,7 @@ func move(character: Node2D, delta: float, walk: RefCounted) -> bool:
 		State.RUNNING:
 			_run(character, delta)
 		State.STRAIGHT:
-			_run_straight(character, delta)
+			_run_straight(character, delta, walk)
 		State.HIDING:
 			_hide(character, delta, walk)
 		State.LEAVING:
@@ -283,7 +283,7 @@ func _run(character: Node2D, delta: float) -> void:
 
 ## No spot to be had: away from the source, bending round what holds it up, until it has run far
 ## enough or there is no way on.
-func _run_straight(character: Node2D, delta: float) -> void:
+func _run_straight(character: Node2D, delta: float, walk: RefCounted) -> void:
 	var here := character.global_position
 	_straight[2] += delta
 	if here.distance_to(_straight[1]) > CRAWL:
@@ -295,7 +295,8 @@ func _run_straight(character: Node2D, delta: float) -> void:
 	var away := source.direction_to(here)
 	if away == Vector2.ZERO:
 		away = -character.facing
-	while _straight[3] < BENDS.size() and _barred(here, away.rotated(BENDS[_straight[3]])):
+	while (_straight[3] < BENDS.size()
+			and _barred(character, away.rotated(BENDS[_straight[3]]), walk)):
 		_straight[3] += 1
 	if (_straight[3] >= BENDS.size()
 			or here.distance_to(_straight[0]) >= CivilianFlightTuning.straight_run):
@@ -306,13 +307,16 @@ func _run_straight(character: Node2D, delta: float) -> void:
 	character.movement.aim_point = here + way * 100.0
 
 
-## Whether the step `way` from `here` goes into the house or off the district.
-func _barred(here: Vector2, way: Vector2) -> bool:
+## Whether the step `way` of `character` goes into the house, off the district or against a stopped
+## vehicle (`walk` reads those).
+func _barred(character: Node2D, way: Vector2, walk: RefCounted) -> bool:
+	var here := character.global_position
 	var ahead := here + way * AHEAD
 	var house := _ground.house
 	var bounds := _ground.bounds
 	return ((house.has_point(ahead) and not house.has_point(here))
-			or (bounds.has_area() and bounds.has_point(here) and not bounds.has_point(ahead)))
+			or (bounds.has_area() and bounds.has_point(here) and not bounds.has_point(ahead))
+			or walk.vehicle_ahead(character, ahead))
 
 
 ## Crouched and still, watching where it came from, until the quiet spell is over and it can set

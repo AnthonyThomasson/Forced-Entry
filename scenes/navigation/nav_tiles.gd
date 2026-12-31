@@ -144,17 +144,22 @@ static func due_tiles(
 
 ## The walls (`NavSource.walls`' shape) that reach any of the tiles of `entries` (`due_tiles`'
 ## entries), parsed once for a whole burst: the towers that do, parsed afresh, as `rebake` parses
-## them for all its due tiles at once.
+## them for all its due tiles at once. The towers that only reach entries saying `reread` false
+## are as they were last read.
 static func parse_for(
 	region: NavigationRegion3D,
 	site: NavSite,
 	entries: Array,
 ) -> Dictionary:
 	var reaches: Array[Rect2] = []
+	var fresh: Array[Rect2] = []
 	for entry: Dictionary in entries:
 		if is_instance_valid(entry["tile"]):
 			reaches.append(_reach(entry["tile"]))
-	return NavSource.walls(walls_reaching(region, site, reaches))
+			if entry.get("reread", true):
+				fresh.append(reaches.back())
+	_refreshed(region, site, fresh)
+	return NavSource.walls(walls_reaching(region, site, reaches, false))
 
 
 ## Start one entry of `due_tiles` (`{ tile, holes }`) baking, from `parsed` (`parse_for`) and the
@@ -317,12 +322,17 @@ static func _assign(
 ## (`_refreshed`); the ones that reach are parsed again, so a wall dented since is in the result.
 ## A tower costs a tenth of the whole district's parse, and a tile touches one or two. A collider
 ## or a wall that is a child of the house itself is no tower's: the whole house is parsed instead.
+## Without `reread` the ones that reach are as they were last read (only a tower never read is).
 static func walls_reaching(
 	region: NavigationRegion3D,
 	site: NavSite,
 	reaches: Array[Rect2],
+	reread := true,
 ) -> Array:
-	var entries: Variant = _refreshed(region, site, reaches)
+	var read: Array[Rect2] = []
+	if reread:
+		read = reaches
+	var entries: Variant = _refreshed(region, site, read)
 	if entries == null:
 		return NavSource.walls_of(site.house)["obstruction"]
 	var out: Array = []

@@ -21,9 +21,10 @@ only (the browser also calls it to list the switches).
   settled; `PlayerPointer.at(event, pointer)` gives an injected wheel or pan event the pointer's place). A puppet's punch needs
   `start_slot: 2`. A generated house is built with its doors unless the switch `worldgen.doors` (`WorldGenDoorConfig.enabled`) is off;
   the AI scenario families that predate doors turn it off (`# Doors off until #159 makes this family door-aware.`).
-- **Vehicles** are placed after the nav bake and are not carved (the AI ignores vehicles); the world then waits one
-  physics frame before the actors, because a new body joins the physics space at the next step. A kind with no scene
-  places nothing and `t.vehicle(id)` is null.
+- **Vehicles** (`s.vehicle`) are placed after the nav bake, so the first bake has no hole for them (the re-baker carves a
+  stopped one, `docs/vehicles.md` V10); the world then waits one physics frame before the actors, because a new body joins
+  the physics space at the next step. A kind with no scene places nothing and `t.vehicle(id)` is null. A declared match's
+  `vehicles` are parked by the stage, as Main's are: read them off `t.world.match_handle.vehicles()`.
 - **Actors:** kind `puppet` (scripted), `player` (human-driven), `defender`, `invader`, `civilian` or a scene path. `props` are set
   before `_ready`; a `component:prop` key reaches a component through `set_indexed` (`"anatomy:pose:gait:_stride"`,
   `"inventory:start_rounds"`, `"weapon:ammo:spare_magazine_types"`, `"movement:speed"`; the default is two standard magazines per

@@ -41,6 +41,21 @@ static func hull(v: Node2D) -> PackedVector2Array:
 	return out
 
 
+## How far (px) `point` is from the body of vehicle `v`, 0 within it.
+static func gap(v: Node2D, point: Vector2) -> float:
+	var body := hull(v)
+	if Geometry2D.is_point_in_polygon(point, body):
+		return 0.0
+	var out := INF
+	for i in body.size():
+		var next: Vector2 = body[(i + 1) % body.size()]
+		out = minf(
+			out,
+			Geometry2D.get_closest_point_to_segment(point, body[i], next).distance_to(point),
+		)
+	return out
+
+
 ## How far (px) vehicle `v` sticks out of `rect`: the largest overshoot of any outline point past
 ## any side, 0 when it lies wholly inside.
 static func overshoot(v: Node2D, rect: Rect2) -> float:

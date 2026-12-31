@@ -28,7 +28,7 @@ A folded sub-domain is a side file `<skill>/<name>.md`.
 | General | `general/` | `domain-general` | Infrastructure: input, settings, `EventBus`, `GameLog`, `GameClock`, `Despawner`, camera, dev command server, shared ids and helpers. |
 | UI | `ui/` | `domain-ui` (`menus.md`, `hud.md`, `command.md`, `overlays.md`, `testing.md`; `ui/<folder>/`) | Every HUD and menu. |
 | AI | `ai/` | `domain-ai` (`perception.md`, `snapshot.md`, `decision.md`, `behavior.md`, `combat.md`, `coverage.md`, `watch.md`, `entry.md`, `debug.md`, `team.md`) | NPC brains: one controller per NPC, five sub-domains, `ai/team/` (stack, squads); civilians' (`ai/civilian/`). |
-| Vehicles | `vehicle/` | `domain-vehicle` | Cars and vans (sandbox only): driving, doors, seats, getting in and out, collisions, dents. |
+| Vehicles | `vehicle/` | `domain-vehicle` | Cars and vans: driving, doors, seats, getting in and out, collisions, dents. |
 | Testing | `testing/` | `domain-testing` | Game tests: a second composition root that builds a declared world and asserts on it; the test browser and runner; gdUnit4 suites. Cases live in `tests/<domain>/`, sandboxes in `sandboxes/`. |
 | Main | `main.gd`, `match_*.gd` | `domain-main` | The composition root, no domain: it builds a match. |
 
@@ -74,7 +74,7 @@ Everything not listed here is private to its domain. A signature lives only in i
 An arrow is "code references" (class names or preloads). No cycles.
 
 ```
-main ──▶ worldgen, navigation, lighting, vision, ai, items, character, audio, ui
+main ──▶ worldgen, navigation, lighting, vision, ai, items, vehicle, character, audio, ui
 main ──(3D view: main_view3d.gd)──▶ art (MeshCarrier, MeshFollower), general (CameraRig, RenderConfig), objects, vehicle, character, items, projectile, physics (the *Meshes): kinds and meshes into the carrier's registry (27)
 main ──(MatchBuilder.stage: twin space, 29)──▶ general (TwinSpace), objects, vehicle, character   (no 2D physics: sim roots are plan handles)
 main ──(Tests button: scene change)──▶ testing (TestBrowser)

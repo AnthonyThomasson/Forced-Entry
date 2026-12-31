@@ -1,13 +1,13 @@
 extends Node2D
 ## Navigation domain: an optional, draw-only debug overlay for the baked navigation map. It draws
 ## the furniture HOLES carved out of the navmesh — the grown solid-furniture footprints the bake
-## added as obstructions, so paths route around them — and, in another colour, the holes the
-## characters at rest leave in the steering map. It snapshots the holes via
-## `NavBuilder.furniture_holes` (in `setup`), so the drawing matches the navmesh exactly. The
-## snapshot follows the furniture: `NavWorld` builds this once after the initial bake, and calls
-## `setup` again after each re-bake so the overlay re-snapshots at the pieces' current positions. A
-## single world-space node (the map is global, not per-NPC). It reads nothing back and feeds nothing
-## in. Toggle with `show_holes` (`NavWorld.show_holes`).
+## added as obstructions, so paths route around them, and those of the stopped vehicles, drawn
+## alike — and, in another colour, the holes the characters at rest leave in the steering map. It
+## snapshots the holes via `NavBuilder.furniture_holes` (in `setup`), so the drawing matches the
+## navmesh exactly. The snapshot follows the furniture: `NavWorld` builds this once after the
+## initial bake, and calls `setup` again after each re-bake so the overlay re-snapshots at the
+## pieces' current positions. A single world-space node (the map is global, not per-NPC). It reads
+## nothing back and feeds nothing in. Toggle with `show_holes` (`NavWorld.show_holes`).
 
 ## Whether to draw the hole overlay at all, furniture and characters at rest. Off by default.
 ## Turning it on takes the snapshot of the moment (a district's measuring is a few ms a re-bake, so
@@ -28,6 +28,8 @@ extends Node2D
 
 ## The carved holes, each a closed world-space polygon, snapshotted once at bake time.
 var _holes: Array = []
+## The stopped vehicles' holes (those of the vehicles in the world the house stands in).
+var _vehicle_holes: Array = []
 ## The holes the characters at rest carve in the steering map (those of the characters in the world
 ## the house stands in, its parent).
 var _character_holes: Array = []
@@ -46,6 +48,7 @@ func _draw() -> void:
 	if not show_holes:
 		return
 	_draw_holes(_holes, hole_color, outline_color)
+	_draw_holes(_vehicle_holes, hole_color, outline_color)
 	_draw_holes(_character_holes, character_hole_color, character_outline_color)
 
 
@@ -66,6 +69,11 @@ func furniture_holes() -> Array:
 	return _holes.duplicate()
 
 
+## The stopped vehicles' holes drawn, as `furniture_holes` is.
+func vehicle_holes() -> Array:
+	return _vehicle_holes.duplicate()
+
+
 ## The holes of the characters at rest drawn, as `furniture_holes` is.
 func character_holes() -> Array:
 	return _character_holes.duplicate()
@@ -76,6 +84,7 @@ func _snapshot() -> void:
 	if _house == null or not is_instance_valid(_house):
 		return
 	_holes = NavBuilder.furniture_holes(_house)
+	_vehicle_holes = NavVehicles.holes(_house.get_parent())
 	_character_holes = NavBuilder.character_holes(_house.get_parent())
 
 

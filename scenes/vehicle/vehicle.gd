@@ -23,10 +23,20 @@ extends Node2D
 ## furniture pressed against it) is knocked back and hurt by the closing speed, the vehicle losing
 ## only the momentum the character and what it is pressed against take. A piece of furniture it
 ## meets is a free 3D body too: the two are solved by the physics engine. The `vehicle`, `engine`
-## and `skid` EventBus topics are posted here and by its parts (`post`).
+## and `skid` EventBus topics are posted by its parts (`vehicle_events.gd`).
+##
+## **At rest** (its 3D body asleep, the engine off, no door moving) it does nothing each frame: its
+## physics processing is off. Whatever wakes it switches it on again: any wake of the 3D body (a
+## hit, a blast, a shove, a contact: `VehicleBody._integrate_forces`), a door set moving
+## (`VehicleDoor`) and a character boarding (`VehicleCabin`). `still_for()` reads the same whether
+## it works or not.
+
+## It has come to rest: its per-frame work has just been switched off (**At rest** above).
+signal rested
 
 const VehicleDrive = preload("res://scenes/vehicle/vehicle_drive.gd")
 const VehicleBoarding = preload("res://scenes/vehicle/vehicle_boarding.gd")
+const VehicleRest = preload("res://scenes/vehicle/vehicle_rest.gd")
 
 ## Which `VehicleConfig.kinds` row this is.
 @export var kind: StringName = &"car"
@@ -46,6 +56,8 @@ var _marks: Array = []
 var contacts := VehicleContacts.new(self)
 ## Its mass (kg-ish: the kind's row).
 var mass := 1.0
+## Whether it stands, and since when (`VehicleRest`), told by its 3D body.
+var rest := VehicleRest.new()
 ## The engine runs: the body may not sleep (the wheels and revs follow the driver even at rest).
 var can_sleep := true:
 	set(value):
@@ -110,6 +122,9 @@ func _physics_process(delta: float) -> void:
 	drive.update_skid()
 	# A vehicle under way is not remembered by the player's view; one parked is.
 	ViewLayers.set_moving(self, speed() > VehicleDriveConfig.stop_speed)
+	if _at_rest():
+		set_physics_process(false)
+		rested.emit()
 
 
 ## Its mass, as the pushable contract reads it.
@@ -194,6 +209,13 @@ func speed() -> float:
 	return linear_velocity.length()
 
 
+## How long it has stood still (game s): 0 while it is under way (`VehicleRest`), INF for one that
+## has never moved (one placed at rest has stood still from the start).
+func still_for() -> float:
+	rest.note(speed(), global_position)
+	return rest.still_for()
+
+
 ## The engine: `{ running, rpm, load }` (revs 0..1 of the redline with a gear-like rise and drop,
 ## load the throttle).
 func engine_state() -> Dictionary:
@@ -258,6 +280,13 @@ func hit_marks() -> Array:
 # --- Helpers -----------------------------------------------------------------------------
 
 
+## Whether nothing of it changes from frame to frame: its 3D body asleep, the engine off and no
+## door moving.
+func _at_rest() -> bool:
+	var lead := _lead()
+	return lead != null and lead.sleeping and not drive.running and not cabin.doors_moving()
+
+
 ## Keep a mark where `hit` struck, in the vehicle's frame, so it rides along as the vehicle moves.
 func _dent(hit: HitInfo) -> void:
 	var xf := global_transform.affine_inverse()
@@ -271,13 +300,6 @@ func _dent(hit: HitInfo) -> void:
 	limits.rng = WorldRng.of(self)
 	var impact := Deformation.new_impact(local_pos, inward, hit.damage, hit.blood, limits)
 	Deformation.push_impact(_marks, impact, VehicleCollisionConfig.dent_max_impacts)
-
-
-## Post a `vehicle` event at `stage`, at `where`, with `extra` fields.
-func post(stage: StringName, where: Vector2, extra := {}) -> void:
-	var data := { "position": where, "kind": kind, "stage": stage }
-	data.merge(extra)
-	EventBus.post(&"vehicle", data)
 
 
 ## The 3D body that leads this vehicle (`TwinSpace.leader_of`), or null before the twin space has

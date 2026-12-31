@@ -9,6 +9,11 @@ extends RefCounted
 ## `NavBuilder.OBSTACLE_MARGIN`): with it, a body's radius and a px of air. A body touching a
 ## solid it walks beside is slowed to a crawl by it.
 const CLEAR := 9.0
+## What it keeps off a stopped vehicle past that, walking by it and going round it: its feet swing
+## out past its body, a vehicle they brush rolls and is then no obstacle, and going round, it turns
+## toward the vehicle's corners. Walking by takes little, so a vehicle at the curb moves no one.
+const SPARE := 3.0
+const ROUND_SPARE := 9.0
 ## It takes this far (px) along the edge to move across to its offset and back.
 const LEAD := 40.0
 ## A way keeps this far (px) inside an open interval.
@@ -34,6 +39,8 @@ var _length := 0.0
 ## The solids in reach of the edge, grown by `CLEAR`, as rects of the edge's own frame (x along it,
 ## y across, toward `along.orthogonal()`).
 var _near: Array[Rect2] = []
+## The outlines of the stopped vehicles in reach (`block`), in the edge's frame.
+var _cars: Array[PackedVector2Array] = []
 
 
 ## Take the edge from `a` to `b`, kept between `bounds` across it and `keep` of it where open, among
@@ -46,24 +53,55 @@ func lay(a: Vector2, b: Vector2, bounds: Vector2, keep: float, solids: Array) ->
 	_across = _along.orthogonal()
 	_length = a.distance_to(b)
 	_near = []
+	_cars = []
 	var corridor := Rect2(-LEAD, bounds.x, _length + LEAD * 2.0, bounds.y - bounds.x)
 	for solid: Rect2 in solids:
-		# Every corner: the two opposite ones span the rect only along an axis-aligned edge.
-		var top_left := solid.position
-		var top_right := Vector2(solid.end.x, solid.position.y)
-		var bottom_left := Vector2(solid.position.x, solid.end.y)
-		var bottom_right := solid.end
-		var local := Rect2(_local(top_left), Vector2.ZERO)
-		for corner: Vector2 in [top_right, bottom_left, bottom_right]:
-			local = local.expand(_local(corner))
-		local = local.grow(CLEAR)
+		var local := _framed(solid)
 		if local.intersects(corridor):
 			_near.append(local)
+
+
+## Keep the edge laid clear of the stopped vehicles `cars` (world outlines) too, each swept as its
+## box. With one in reach the way starts from where it stands, behind the edge's start too, and ends
+## beside one standing on the edge's end.
+func block(cars: Array, spare := SPARE) -> void:
+	var corridor := _corridor()
+	for car: PackedVector2Array in cars:
+		var local := _framed(box(car).grow(spare))
+		if local.intersects(corridor):
+			_near.append(local)
+			var body := PackedVector2Array()
+			for point in car:
+				body.append(_local(point))
+			_cars.append(body)
+
+
+## The world box round all that `block` keeps clear: a vehicle whose box in the edge's frame stays
+## out of it is none of this lane's.
+func reach() -> Rect2:
+	var corridor := _corridor().grow(CLEAR)
+	var out := Rect2(_world(corridor.position), Vector2.ZERO)
+	for corner: Vector2 in [
+		Vector2(corridor.end.x, corridor.position.y),
+		Vector2(corridor.position.x, corridor.end.y),
+		corridor.end,
+	]:
+		out = out.expand(_world(corner))
+	return out
 
 
 ## The way of the edge, from its start to its end.
 func along() -> Vector2:
 	return _along
+
+
+## Whether `point` is on the edge: within the bounds across it, solids aside, and no further than
+## `stray` before its start or past its end.
+func holds(point: Vector2) -> bool:
+	var at := _local(point)
+	var over := CivilianTuning.stray
+	return (at.y >= _bounds.x and at.y <= _bounds.y
+			and at.x >= -over and at.x <= _length + over)
 
 
 ## Whether a body's centre at `point` is within the bounds and clear of every solid.
@@ -79,7 +117,7 @@ func is_clear_at(point: Vector2) -> bool:
 ## such a pinch walks out of it (`sealed` only when that is more than `PINCH` along).
 func way(here: Vector2) -> PackedVector2Array:
 	var start := _local(here)
-	var cuts := _cuts(clampf(start.x, 0.0, _length))
+	var cuts := _cuts(clampf(start.x, 0.0, _length) if _cars.is_empty() else minf(start.x, _length))
 	var open: Array = []
 	for k in cuts.size() - 1:
 		open.append(_open_between(cuts[k], cuts[k + 1]))
@@ -99,10 +137,110 @@ func way(here: Vector2) -> PackedVector2Array:
 			var both := Vector2(maxf(last.x, cell.x), minf(last.y, cell.y))
 			_put(out, cuts[k], _nearest(both))
 		var ramp := minf(LEAD, (cuts[k + 1] - cuts[k]) * 0.5)
+		if k == 0:
+			_step_out(out, start, Vector2(cuts[0] + ramp, _nearest(cell)))
 		_put(out, cuts[k] + ramp, _nearest(cell))
 		_put(out, cuts[k + 1] - ramp, _nearest(cell))
-	_put(out, _length, 0.0)
+	# A stopped vehicle over the end, across every way there: it is as far as it goes.
+	if chosen.is_empty() and not sealed and not _cars.is_empty():
+		return PackedVector2Array([here])
+	_put(out, _length, _end_offset(chosen))
 	return out
+
+
+## The box round `outline`.
+static func box(outline: PackedVector2Array) -> Rect2:
+	var out := Rect2(outline[0], Vector2.ZERO)
+	for point in outline:
+		out = out.expand(point)
+	return out
+
+
+## `outline` grown by `by` px all round, its corners kept sharp.
+static func grown(outline: PackedVector2Array, by: float) -> PackedVector2Array:
+	return Geometry2D.offset_polygon(outline, by, Geometry2D.JOIN_MITER)[0]
+
+
+## What a walk from `from` may not cross of the vehicles `cars` (outlines): each with `margin` kept
+## off it, its bare outline for one `from` stands within that of, and nothing for one it stands in.
+static func walls(from: Vector2, cars: Array, margin: float) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for car: PackedVector2Array in cars:
+		var kept := grown(car, margin)
+		if not Geometry2D.is_point_in_polygon(from, kept):
+			out.append(kept)
+		elif not Geometry2D.is_point_in_polygon(from, car):
+			out.append(car)
+	return out
+
+
+## Whether the segment from `a` to `b` enters `outline`.
+static func crosses(a: Vector2, b: Vector2, outline: PackedVector2Array) -> bool:
+	if (Geometry2D.is_point_in_polygon(a, outline)
+			or Geometry2D.is_point_in_polygon(b, outline)):
+		return true
+	for i in outline.size():
+		var side: Vector2 = outline[(i + 1) % outline.size()]
+		if Geometry2D.segment_intersects_segment(a, b, outline[i], side) != null:
+			return true
+	return false
+
+
+## Where the straight walk from `start` to the way's first point `first` (both in the edge's frame)
+## would cut a vehicle it stands beside, step out across to its offset first; where that too is into
+## one (a slanted body), back along the edge to behind it, and across there.
+func _step_out(out: PackedVector2Array, start: Vector2, first: Vector2) -> void:
+	var bodies := walls(start, _cars, CLEAR)
+	var into := func(to: Vector2) -> Array:
+		return bodies.filter(
+			func(body: PackedVector2Array) -> bool: return crosses(start, to, body))
+	if into.call(first).is_empty():
+		return
+	var aside := Vector2(start.x, first.y)
+	var cut_off: Array = into.call(aside)
+	if cut_off.is_empty():
+		_put(out, aside.x, aside.y)
+		return
+	var back := start.x
+	for body: PackedVector2Array in cut_off:
+		back = minf(back, box(body).position.x - ROUND_SPARE)
+	_put(out, back, start.y)
+	_put(out, back, first.y)
+
+
+## The offset across the edge the way ends at: 0, or, for one that gets through with a stopped
+## vehicle standing on the edge's end, the nearest by it of the last stretch's cell of `chosen`.
+func _end_offset(chosen: Array[Vector2]) -> float:
+	var end := Vector2(_length, 0.0)
+	var covered := _near.any(func(solid: Rect2) -> bool: return solid.has_point(end))
+	if sealed or chosen.is_empty() or _cars.is_empty() or not covered:
+		return 0.0
+	return _nearest(chosen.back())
+
+
+## The box of the world rect `solid` in the edge's frame, grown by `CLEAR`.
+func _framed(solid: Rect2) -> Rect2:
+	# Every corner: the two opposite ones span the rect only along an axis-aligned edge.
+	var local := Rect2(_local(solid.position), Vector2.ZERO)
+	for corner: Vector2 in [
+		Vector2(solid.end.x, solid.position.y),
+		Vector2(solid.position.x, solid.end.y),
+		solid.end,
+	]:
+		local = local.expand(_local(corner))
+	return local.grow(CLEAR)
+
+
+## What of the edge's frame a stopped vehicle is weighed against: the bounds, from where one beside
+## the start may stand back to `LEAD` past the end.
+func _corridor() -> Rect2:
+	var back := LEAD + maxf(absf(_bounds.x), absf(_bounds.y))
+	return Rect2(-back, _bounds.x, _length + back + LEAD, _bounds.y - _bounds.x)
+
+
+## `point` of the edge's frame in the world.
+func _world(point: Vector2) -> Vector2:
+	return _from + _along * point.x + _across * point.y
 
 
 ## `point` in the edge's frame.
@@ -113,7 +251,7 @@ func _local(point: Vector2) -> Vector2:
 ## Add to `out` the point `ahead` px along the edge and `aside` px across it, unless `out` ends
 ## there already.
 func _put(out: PackedVector2Array, ahead: float, aside: float) -> void:
-	var point := _from + _along * ahead + _across * aside
+	var point := _world(Vector2(ahead, aside))
 	if out.is_empty() or out[out.size() - 1].distance_squared_to(point) > SLIP:
 		out.append(point)
 

@@ -89,6 +89,11 @@ One painted parking space, in one of three bay variants: a lot's, nose-in, strai
 bay**). Published by `DistrictReads.get_bays` with its angle, its four corners and the way a parked nose points.
 _Avoid_: stall, space, slot (a squad's)
 
+**Parked vehicle**:
+A car or van standing in a bay when a match begins, placed by the match (the spec's `vehicles`; none by default), its
+driver's seat empty (`docs/vehicles.md` V9). The garage's car is not one: it is a prop, furniture.
+_Avoid_: ambient car, static car
+
 **Bay angle**:
 How a lot's bays lie to its aisle, in degrees: 90 (**straight**) or 60 or 45 (**angled**), drawn per lot by the seed. An
 angled bay is the straight bay of its variant turned: a parallelogram whose sides run along the car's axis and whose back

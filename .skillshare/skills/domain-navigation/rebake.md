@@ -4,7 +4,7 @@ Side file of `domain-navigation` (`SKILL.md`).
 
 A bake is a snapshot, and furniture is shoved in play. `nav_updater.gd` (`nav.updater`, built once by `NavWorld.add` after the bake
 and handed the nav: its region and site) recomputes `furniture_holes` and `character_holes` each `interval` (cheap:
-transforms only; `NavWorld.start` starts its timer) and re-bakes **only** when something moved past `move_threshold`: furniture re-bakes both regions (the planning
+transforms only; `NavWorld.start` starts its timer) and re-bakes **only** when something moved past `move_threshold`: furniture or a stopped vehicle (`stopped-vehicles.md`) re-bakes both regions (the planning
 one gathered and baked off the frame, below; a tick while it is in flight leaves the planning region alone, and
 the baseline is set from what the bake carved when it lands, so a move during a bake is caught by the next tick); a character that
 stopped, set off, appeared or died re-bakes the steering region in place. An at-rest scene costs the compare.
@@ -53,4 +53,4 @@ Any `NavigationAgent3D` pathfinds against the map automatically; the AI's locomo
 A draw-only world-space `Node2D` drawing the furniture holes as filled polygons with outlines,
 and the characters' holes in another colour. `NavWorld.add` builds it (`nav.overlay`) and calls its `setup(house)` again on every
 `rebaked`; the holes are snapshotted (only while `show_holes` is on) via `NavBuilder.furniture_holes(house)`, the same selection and
-footprint helpers the bake uses, so it cannot drift from what was carved; its `furniture_holes()` / `character_holes()` read it. `show_holes` toggles it (`MatchBuilder.set_overlay`, the toggle bar's "Navigation holes", with Debug on).
+footprint helpers the bake uses, so it cannot drift from what was carved; its `furniture_holes()` / `vehicle_holes()` / `character_holes()` read it. `show_holes` toggles it (`MatchBuilder.set_overlay`, the toggle bar's "Navigation holes", with Debug on).

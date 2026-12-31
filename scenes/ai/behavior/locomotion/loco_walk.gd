@@ -23,7 +23,7 @@ const Agent := preload("res://scenes/ai/behavior/locomotion/loco_agent.gd")
 
 ## Pathfinding agent, or null (the walk steers straight).
 var agent: Agent
-## The world's navigation map: furniture only, what points are snapped and tested on.
+## The world's navigation map: no characters, what points are snapped and tested on.
 var plan_map: RID
 ## The NPC's body, handed in once by `Locomotion.bind`: what a walk steers.
 var character: Node

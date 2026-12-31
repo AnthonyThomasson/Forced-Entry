@@ -7,8 +7,9 @@ Side file of `domain-main` (`SKILL.md`).
 `populate` builds one per match, over its `MatchHandle`, and records every NPC it places in `combatants` (spawn order).
 
 - **Clear** (`is_clear`): at least `spawn_clearance` from every solid furniture footprint (`handle.nav.clear_of_furniture`,
-  interface 9: read off shapes, right on the frame the house is built) and twice that from every placed combatant. `clear_spot` tries the room's
-  centre, then `SPAWN_TRIES` random points; nothing clear logs and falls back to the centre. A body spawned inside a piece is
+  interface 9: read off shapes, right on the frame the house is built; it covers the parked vehicles) and twice that from every
+  placed combatant. A room spot
+  (`spawn_defenders`, `drop_in`) is the room's centre, then `SPAWN_TRIES` random points; nothing clear logs and falls back to the centre. A body spawned inside a piece is
   ejected with the piece's momentum and flung.
 - **Invader team** (`spawn_invader_team`, `docs/leadership.md` LD27), one group packed round a point:
   - beside the front door (`_beside_front_door`): `DOOR_SIDE_OFFSET` along the outside wall from the doorway's centre, on a
@@ -19,6 +20,13 @@ Side file of `domain-main` (`SKILL.md`).
 
   `_group_spot` walks rings twice `spawn_clearance` apart (`GROUP_RINGS`) for the first spot that is clear, `_outdoors` and,
   beside the front door, outside the doorway's straight strip (`in_strip`); none logs and falls back to the point.
+- **Vehicles move only whom they are in the way of** (`docs/vehicles.md` V9). Every spot is first chosen as if no vehicle
+  stood anywhere. Only a displaced character (`displaced`) is chosen another, clear of the vehicles and of every
+  vehicle-less spot, off a stream of its own (`aside_of`): a defender or a human defender in the same room, an invader
+  round the same point, a civilian on another sidewalk point, a human stepping out of the front door
+  (`MatchHuman.stepped_out`) at the nearest clear spot. The vehicle-less spot stays on the character (`BARE_SPOT`,
+  `bare_spot`), and later draws are made against it. A civilian whose spot a moved fighter or human now stands on moves
+  too.
 - **`add_npc` goes through `MatchBuilder.enter`**, which places it, hands it the site, then adds it. A body added at the world origin and moved
   afterwards overlaps whatever stands there for a frame, and physics launches that piece across the map
   (`match_spawn_origin_test`).
@@ -44,7 +52,9 @@ spawner's clearance (`is_clear`), door strip (`front_door`, `in_strip`) and way 
   A test world's civilian actors come in as `placed` (count 0), their seeds drawn from the world's seed, no salt.
 
 - **Mid-match** (`join` / `leave`, CV17, CV18): `join` runs the same `_place` (one spot, clear of where the combatants, the listed
-  and the `placed` stand now; freed ones skipped) or `_stand` at the named point, then `_dress` (borrowing a kept look) and
+  and the `placed` stand now; freed ones skipped; off the stopped vehicles by the spawner's rule, the spot apart drawn from
+  the joiners' own `_aside` stream: a vehicle moves only whom it displaces then, and later joiners are usually, not always,
+  the same) or `_stand` at the named point, vehicle or none, then `_dress` (borrowing a kept look) and
   `_bind`, with the ground as last read (read then, if never). It draws from the crowd's own stream, `seed` XOR
   `JOINER_SEED_SALT`, both `seed` and clearance as `populate` last got them. `_numbered` carries the names on. `leave` calls the
   controller's `let_go`, unlists, `queue_free`s and `WorldRng.forget`s; queued free only, so a crowd look already sorted this
@@ -52,4 +62,4 @@ spawner's clearance (`is_clear`), door strip (`front_door`, `in_strip`) and way 
 
 Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`,
 `general/match_civilians_placed`, `general/match_civilians_same_start`, `general/match_civilian_joins`,
-`general/match_civilians_come_and_go`.
+`general/match_civilians_come_and_go`, `general/match_civilian_joins_among_parked_vehicles`.

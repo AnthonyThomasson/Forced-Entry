@@ -27,7 +27,7 @@ static func add(region: NavigationRegion3D, site: NavSite) -> void:
 	if not rect.has_area():
 		return
 	var baked := _job_of(
-		_reach(region, _ring_site(site), NavBuilder.furniture_holes(site.house), {}))
+		_reach(region, _ring_site(site), NavBuilder.solid_holes(site.house), {}))
 	if baked.is_empty():
 		return  # no ring region, so no re-bake looks for one
 	var state := NavWorld.state_holding(region)
@@ -95,9 +95,9 @@ static func covered(rect: Rect2) -> Rect2:
 ## The bake job (`NavSource.job`) of `region`'s ring from the district's `site`: the
 ## walls and the furniture footprints of the district that reach it. `walls` is a parse of the
 ## district (`NavTiles.walls_after`'s shape) when the caller has one this frame, else the towers
-## that reach the ring are parsed (`NavTiles.walls_reaching`). `furniture` is
-## `NavBuilder.furniture_holes`. {} when the region has no ring. The job is `urgent`
-## (`NavBake.start`).
+## that reach the ring are parsed (`NavTiles.walls_reaching`). `furniture` is the solid holes,
+## `NavBuilder.furniture_holes` then `NavVehicles.holes`. {} when the region has no ring. The job
+## is `urgent` (`NavBake.start`).
 static func job(
 	region: NavigationRegion3D,
 	site: NavSite,

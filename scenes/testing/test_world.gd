@@ -307,6 +307,9 @@ func _build_spec(setup: TestSetup, world: Dictionary) -> Dictionary:
 		# No civilians unless the test's declared match names a count.
 		"civilians": 0,
 	}
+	# A declared match's parked vehicles stand before the bake: the stage parks them, not populate.
+	if setup.match_spec is Dictionary:
+		spec["vehicles"] = int((setup.match_spec as Dictionary).get("vehicles", 0))
 	if world["kind"] == "district":
 		spec["plan"] = String(world.get("plan", ""))
 		spec["entrance"] = world.get("entrance", Vector2.ZERO)

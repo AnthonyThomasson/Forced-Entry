@@ -8,9 +8,14 @@ class_name GameLog
 
 ## Whether `say` prints.
 static var enabled: bool = true
+## Told every line `say` is, printed or not, as `(message: String)`: for a test to read what a run
+## logged. Invalid: nobody listens.
+static var listener := Callable()
 
 
 ## Print `message` when logging is on.
 static func say(message: String) -> void:
+	if listener.is_valid():
+		listener.call(message)
 	if enabled:
 		print(message)

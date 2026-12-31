@@ -54,6 +54,8 @@ var _seed := 0
 var _clearance: float = MATCH_SPAWNER.CLEARANCE
 ## The crowd's own stream, made when the first one joins.
 var _joiners: RandomNumberGenerator = null
+## The stream apart from it for the spots of those joining that a vehicle displaces.
+var _aside: RandomNumberGenerator = null
 
 
 func _init(handle: MatchHandle) -> void:
@@ -87,10 +89,10 @@ static func populate(
 
 ## Add one civilian to the match now, by the starting crowd's steps: standing exactly `at`, or,
 ## with none named, on one spot drawn by the crowd's rules (`_place`), clear of where the
-## combatants and civilians stand now. It is dressed in the look of one of the starting civilians
-## (with none, one drawn and kept for later joiners), bound to the walking ground as last read,
-## and listed. Its draws come from the crowd's own stream. Null, saying so in the log, when there
-## is no spot; null for a match torn down.
+## combatants and civilians stand now and of the stopped vehicles. It is dressed in the look of one
+## of the starting civilians (with none, one drawn and kept for later joiners), bound to the
+## walking ground as last read, and listed. Its draws come from the crowd's own stream. Null,
+## saying so in the log, when there is no spot; null for a match torn down.
 func join(at := Vector2.INF) -> Node2D:
 	var handle := _match.get_ref() as MatchHandle
 	if handle == null or not is_instance_valid(handle.world):
@@ -100,9 +102,10 @@ func join(at := Vector2.INF) -> Node2D:
 	if _joiners == null:
 		_joiners = RandomNumberGenerator.new()
 		_joiners.seed = _seed ^ JOINER_SEED_SALT
+		_aside = MATCH_SPAWNER.aside_of(_joiners)
 	var spawner := _spawner(handle)
 	var added: Array = (
-		_place(spawner, 1, _joiners, handle.combatants + civilians + _placed)
+		_place(spawner, 1, _joiners, handle.combatants + civilians + _placed, true)
 		if at == Vector2.INF
 		else [_stand(spawner, at)]
 	)
@@ -166,36 +169,69 @@ func _spawner(handle: MatchHandle) -> RefCounted:
 ## the `others` standing (freed ones apart) and of each other, and none where one could not walk
 ## away over the ground (the controller's `shut_in`). Fewer when `CIVILIAN_TRIES` draws find no
 ## such point; none where there is no ground outside (`_sidewalks`). Returns them.
+##
+## Every spot is first drawn from `rng` as if no vehicle stood anywhere; a civilian a vehicle
+## displaces then takes one drawn apart, off all of those (the spawner's rule), so a vehicle moves
+## only whom it displaces then. At the start, the `others` are drawn against where they would
+## stand with no vehicle parked; one `joining` is drawn against where they stand now, and its spot
+## apart comes from a stream the joiners share, so those who join after are usually, not always,
+## the same.
 func _place(
 	spawner: RefCounted,
 	count: int,
 	rng: RandomNumberGenerator,
 	others: Array,
+	joining := false,
 ) -> Array:
-	var handle: MatchHandle = spawner.handle
-	var walks := _sidewalks(handle.site())
+	var walks := _sidewalks(spawner.handle.site())
 	if walks.is_empty():
 		GameLog.say("No ground outside for civilians; none placed")
 		return []
-	var bodies := _building_bodies(handle.site())
-	var door: Dictionary = MATCH_SPAWNER.front_door(
-		MATCH_SPAWNER.front_opening(handle.doorways.openings()),
-		handle.rooms,
-	)
-	var stood: Array = others.filter(is_instance_valid).map(
-		func(c: Node2D) -> Vector2: return c.global_position,
-	)
-	var fits := func(p: Vector2) -> bool:
-		return (p != Vector2.INF
-				and not MATCH_SPAWNER.in_strip(p, door)
-				and spawner.is_clear(p, stood)
-				and not CivilianController.shut_in(_ground, p))
-	var out: Array = []
+	var bodies := _building_bodies(spawner.handle.site())
+	var standing: Array = others.filter(is_instance_valid)
+	var stood: Array = standing.map(func(c: Node2D) -> Vector2: return c.global_position)
+	var bare: Array = stood.duplicate() if joining else standing.map(MATCH_SPAWNER.bare_spot)
+	var fits := _fits(spawner, _ground)
+	var draw := func(from: RandomNumberGenerator, taken: Array, vehicles: bool) -> Vector2:
+		return _spot(walks, bodies, from, fits.bind(taken, vehicles))
+	var spots := _first_spots(draw, rng, bare, count)
+	var aside: RandomNumberGenerator = _aside if joining else MATCH_SPAWNER.aside_of(rng)
+	var redraw := func(taken: Array) -> Vector2: return draw.call(aside, taken + bare, true)
+	return _stand_clear(spawner, spots, stood, redraw)
+
+
+## Up to `count` spots drawn from `rng` with no vehicle anywhere, each clear of `bare` and of
+## those before it, and each added to `bare`. Fewer when the draws run out.
+func _first_spots(
+	draw: Callable,
+	rng: RandomNumberGenerator,
+	bare: Array,
+	count: int,
+) -> Array:
+	var spots: Array = []
 	for i in count:
-		var at := _spot(walks, bodies, rng, fits)
-		if at == Vector2.INF:
-			GameLog.say("No clear spot outside for civilian %d; %d placed" % [_numbered + 1, i])
+		var spot: Vector2 = draw.call(rng, bare, false)
+		if spot == Vector2.INF:
+			GameLog.say("No clear spot outside for civilian %d; %d placed" % [_numbered + i + 1, i])
 			break
+		spots.append(spot)
+		bare.append(spot)
+	return spots
+
+
+## Add a civilian at each of `spots`, or, where it is displaced (`MatchSpawner.displaced`, `stood`:
+## where everyone before it stands), at `redraw.call(stood)`; left out, its number passed over,
+## when that is INF.
+func _stand_clear(spawner: RefCounted, spots: Array, stood: Array, redraw: Callable) -> Array:
+	var out: Array = []
+	for i in spots.size():
+		var at: Vector2 = spots[i]
+		if spawner.displaced(at, stood):
+			at = redraw.call(stood)
+		if at == Vector2.INF:
+			_numbered += 1
+			GameLog.say("No clear spot off the vehicles for civilian %d; left out" % _numbered)
+			continue
 		stood.append(at)
 		out.append(_stand(spawner, at))
 	return out
@@ -208,6 +244,22 @@ func _stand(spawner: RefCounted, at: Vector2) -> Node:
 	)
 	_numbered += 1
 	return civilian
+
+
+## Whether a civilian may start at a point, as `(p, taken, vehicles)`: out of the front entrance's
+## straight strip, clear (`is_clear`, keeping off `taken`, and off the stopped vehicles with
+## `vehicles`) and not shut in on `ground`.
+static func _fits(spawner: RefCounted, ground: CivilianGround) -> Callable:
+	var handle: MatchHandle = spawner.handle
+	var door: Dictionary = MATCH_SPAWNER.front_door(
+		MATCH_SPAWNER.front_opening(handle.doorways.openings()),
+		handle.rooms,
+	)
+	return func(p: Vector2, taken: Array, vehicles: bool) -> bool:
+		return (p != Vector2.INF
+				and not MATCH_SPAWNER.in_strip(p, door)
+				and spawner.is_clear(p, taken, vehicles)
+				and not CivilianController.shut_in(ground, p))
 
 
 ## The first of `CIVILIAN_TRIES` candidate points (`_candidate`) that `fits` (`fits.call(p)`), or

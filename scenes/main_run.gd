@@ -22,6 +22,8 @@ extends Resource
 ## beside the front door (round a perimeter point only in a house with none; round the human
 ## invader when there is one).
 @export var invader_count: int = 1
+## How many parked vehicles a district match starts with (0 = none).
+@export var parked_vehicles: int = 0
 ## Distance (px) beyond the house's outer edge the invaders' group point is drawn at in a house
 ## with no front door (inside the navmesh's outer band); every invader's spot stays within twice it
 ## of the rooms' bounds.

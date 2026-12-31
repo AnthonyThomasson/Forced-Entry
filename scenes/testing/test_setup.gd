@@ -130,8 +130,9 @@ func object(
 ## Place a drivable vehicle `id` of `kind` (`car`, `van`: the scene
 ## `res://scenes/vehicle/<kind>.tscn`) at `position`, turned by `rotation` (rad; 0 = its front
 ## toward +x, its left side toward -y). `props` are set on it before it enters the tree. It goes
-## under the world root after the nav bake, so it is not carved (the AI ignores vehicles). A kind
-## with no scene places nothing: `t.vehicle(id)` is then null.
+## under the world root after the nav bake, so the first bake has no hole for it: the re-baker's
+## ticks carve it while it stands still (`docs/vehicles.md` V10). A kind with no scene places
+## nothing: `t.vehicle(id)` is then null.
 func vehicle(
 	id: StringName,
 	kind: StringName,

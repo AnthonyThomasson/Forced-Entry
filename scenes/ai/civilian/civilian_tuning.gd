@@ -20,11 +20,14 @@ static var stray: float = 38.0
 static var escape_out: float = 76.0
 ## Each way along an edge keeps to its own right, this far (px) from the other's way.
 static var apart: float = 34.0
-## Over a road, how far off the line it may go toward the block (`crossing_in`) and toward the
-## junction (`crossing_out`): both inside the crossing's strip (`walkway_inset` and
-## `crossing_reach` of `WorldGenDistrictConfig`); the two ways over lie about the middle of those.
-static var crossing_in: float = 15.0
-static var crossing_out: float = 38.0
+## Over a road, how far off the line it may go toward the block (x) and toward the junction (y):
+## both inside the crossing's strip (`walkway_inset` and `crossing_reach` of
+## `WorldGenDistrictConfig`); the two ways over lie about the middle of those.
+static var crossing_off := Vector2(15.0, 38.0)
+## How far (px) off an edge's line it goes to get round a stopped vehicle that seals it, toward the
+## road on a sidewalk, to either side on a crossing: enough for a van (260) standing nose to the
+## tower across the sidewalk.
+static var vehicle_out: float = 270.0
 ## Another character ahead within `notice` px, nearer than `berth` px to its line, is steered round.
 static var notice: float = 56.0
 static var berth: float = 32.0

@@ -18,7 +18,7 @@ extends Node
 ## covers also keeps out of the view of every doorway into a room not clear for passing when it can
 ## (its part `doors`, loco_doors.gd): on the Navigation domain's avoid map, which has those views
 ## carved out too, when the route round them is within the cap the perception works out. Every other
-## walk is the plain map's (furniture only). Its part `stall` (loco_stall.gd) samples the
+## walk is the plain map's (no characters). Its part `stall` (loco_stall.gd) samples the
 ## character's progress for the stuck overlay.
 ##
 ## Steering always aims at the next navmesh waypoint, so the character's own push physics bulldoze
@@ -90,7 +90,7 @@ var _reach := 16.0
 
 ## Keep the NPC's `npc_tuning`, and resolve + wire the navigation agent. `agent` may be null (then
 ## everything falls back to straight line steering). The agent starts on the world's own map
-## (`walk.plan_map`: furniture only, which points are snapped to and tested on); `walk.set_way`
+## (`walk.plan_map`: no characters, which points are snapped to and tested on); `walk.set_way`
 ## moves it to the steering map for a walk that goes round a body at rest.
 func setup(agent: NavigationAgent3D, npc_tuning: NpcTuning) -> void:
 	tuning = npc_tuning

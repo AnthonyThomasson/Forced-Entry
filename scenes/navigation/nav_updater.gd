@@ -3,14 +3,17 @@ extends Node
 ## around. The holes `NavWorld.add` carves are a snapshot of where the furniture stood at bake
 ## time; as pieces are bulldozed off their spots those holes go stale and paths route around empty
 ## floor. This node re-bakes the map on an interval (`NavRebake.planning`) so the holes follow
-## the furniture's CURRENT positions and paths route around scattered objects. The living characters
+## the furniture's CURRENT positions and paths route around scattered objects. Stopped vehicles
+## (`NavVehicles`) are holes as furniture is: one that stops or leaves re-bakes both regions. In a
+## district no wall is read again for it; a lone house reads its walls once for any such re-bake, as
+## for furniture. The living characters
 ## are holes in the STEERING region (`NavRebake.steering`), so it follows them as they
-## walk, appear and die. It only re-bakes when a piece or a character has actually moved past
-## `move_threshold`, so an at-rest scene costs a cheap per-tick compare and no bake. The planning
-## region only re-bakes for furniture. Bulldozing is still the behaviour BETWEEN re-bakes (and
-## for non-solid decor, which is never carved). `rebake_now` re-bakes at once, moved or not. A
-## script-only node `NavWorld` builds once after the initial bake; it imports nothing from other
-## domains.
+## walk, appear and die. It only re-bakes when a piece, a vehicle or a character has actually moved
+## past `move_threshold`, so an at-rest scene costs a cheap per-tick compare and no bake. The
+## planning region only re-bakes for furniture and vehicles. Bulldozing is still the behaviour
+## BETWEEN re-bakes (and for non-solid decor, which is never carved). `rebake_now` re-bakes at once,
+## moved or not. A script-only node `NavWorld` builds once after the initial bake; it imports
+## nothing from other domains.
 
 ## A re-bake was applied (a tick's, a landing's or `rebake_now`'s): what shows the holes is stale.
 signal rebaked
@@ -20,23 +23,26 @@ signal rebaked
 ## Seconds between move checks. Each check is cheap (furniture transforms only); a re-bake runs only
 ## on a check that finds movement, so this caps how often the (heavier) re-bake can happen.
 @export var interval: float = 0.75
-## How far (px) any furniture footprint point must shift since the last bake before the map is
-## re-baked, so micro-jitter from settling physics bodies doesn't trigger constant re-bakes.
+## How far (px) any point of a furniture, stopped vehicle or character footprint must shift since
+## the last bake before its holes are re-baked, so micro-jitter from settling physics bodies
+## doesn't trigger constant re-bakes.
 @export var move_threshold: float = 4.0
 
 ## The re-bakes' timer, stopped until `start()`; null before `setup`.
 var timer: Timer:
 	get:
 		return _timer
-## The baked region to re-bake in place, what it is baked from and the house whose furniture is
-## tracked (`site.house`): all handed in by `setup`.
+## The baked region to re-bake in place and what it is baked from (`site.house` is the house whose
+## furniture is tracked, its parent the world whose vehicles and characters are): handed in by
+## `setup`.
 var _region: NavigationRegion3D
 var _site: NavSite
-var _house: Node2D
 var _timer: Timer = null
-## The furniture footprints (NavBuilder.furniture_holes) and the character footprints
-## (NavBuilder.character_holes) as of the last bake of each, compared each tick to detect movement.
+## The furniture footprints (NavBuilder.furniture_holes), the stopped vehicles'
+## (NavVehicles.holes) and the character footprints (NavBuilder.character_holes) as of the last bake
+## of each, compared each tick to detect movement.
 var _baseline: Array = []
+var _vehicle_baseline: Array = []
 var _character_baseline: Array = []
 ## Whether the planning region's re-bake is under way, gathering a step a frame (`_gather`) or
 ## baking on a worker thread (`NavBake`); a furniture move meanwhile waits for the first tick after
@@ -90,7 +96,7 @@ func _physics_process(_delta: float) -> void:
 		_gather = null
 		NavRebake.swap(
 			_region, gathered.site, gathered.job, gathered.ring,
-			_on_planned.bind(gathered.furniture, _generation),
+			_on_planned.bind(gathered.furniture, gathered.vehicles, _generation),
 		)
 	if _tick != null and _tick.step():
 		var made := _tick
@@ -120,9 +126,9 @@ func tiles_in_play() -> Array[NavigationRegion3D]:
 func setup(nav: NavWorld) -> void:
 	_region = nav.region
 	_site = nav.site
-	_house = _site.house
-	_baseline = NavBuilder.furniture_holes(_house)
-	_character_baseline = NavBuilder.character_holes(_house.get_parent())
+	_baseline = NavBuilder.furniture_holes(_site.house)
+	_vehicle_baseline = NavVehicles.holes(_site.house.get_parent())
+	_character_baseline = NavBuilder.character_holes(_site.house.get_parent())
 	_timer = Timer.new()
 	_timer.name = "RebakeTimer"
 	_timer.wait_time = max(interval, 0.05)
@@ -155,26 +161,27 @@ func start() -> void:
 ## Returns the planning bakes started.
 func rebake_now(done: Callable, steering_only: bool) -> Array[NavBake]:
 	var bakes: Array[NavBake] = []
-	if _region == null or not is_instance_valid(_region) or not is_instance_valid(_house):
+	if _region == null or not is_instance_valid(_region) or not is_instance_valid(_site.house):
 		if done.is_valid():
 			done.call()
 		return bakes
 	_burst.land()
 	_burst.clear()
 	_tick = null
-	var furniture := NavBuilder.furniture_holes(_house)
-	var characters := NavBuilder.character_holes(_house.get_parent())
+	var furniture := NavBuilder.furniture_holes(_site.house)
+	var vehicles := NavVehicles.holes(_site.house.get_parent())
+	var characters := NavBuilder.character_holes(_site.house.get_parent())
 	# A house's walls are parsed once for both bakes; a district's bakes parse what they need.
-	var walls := {} if _site.bounds.has_area() else NavSource.walls_of(_house)
+	var walls := {} if _site.bounds.has_area() else NavSource.walls_of(_site.house)
 	if not steering_only:
 		if _gather != null:
 			_gather.abandon()
 			_gather = null
 		var generation := _begin_planning()
 		bakes = NavRebake.planning(
-			_region, _site, furniture,
-			_on_forced_landed.bind(furniture, done, generation), walls)
-	NavRebake.steering(_region, _site, furniture, characters, walls)
+			_region, _site, furniture + vehicles,
+			_on_forced_landed.bind(furniture, vehicles, done, generation), walls)
+	NavRebake.steering(_region, _site, furniture + vehicles, characters, walls)
 	_character_baseline = characters
 	rebaked.emit()
 	if steering_only and done.is_valid():
@@ -182,8 +189,8 @@ func rebake_now(done: Callable, steering_only: bool) -> Array[NavBake]:
 	return bakes
 
 
-## One interval tick: if furniture has moved since the last bake, re-carve the planning region's
-## holes at the live positions, baked on a worker thread (`NavRebake.planning`; a furniture move
+## One interval tick: if furniture or a vehicle has moved since the last bake, re-carve the planning
+## region's holes at the live positions, baked on a worker thread (`NavRebake.planning`; a move
 ## while one is in flight waits for the next tick) and the steering region's in place; if only a
 ## character has, re-carve the steering region. Refreshes the overlay after either. Nothing moved,
 ## nothing baked. A lone house's tick is made here, at once, its steering region landing in the
@@ -197,53 +204,64 @@ func rebake_now(done: Callable, steering_only: bool) -> Array[NavBake]:
 ## thread. A tick still running when the timer fires, and a furniture move while the gather runs,
 ## wait for the next tick.
 func _on_tick() -> void:
-	if not enabled or _region == null or not is_instance_valid(_house):
+	if not enabled or _region == null or not is_instance_valid(_site.house):
 		return
-	if _site.bounds.has_area() and _house.is_inside_tree():
+	if _site.bounds.has_area() and _site.house.is_inside_tree():
 		if _tick == null:
 			_burst.land()  # a burst still open: what it holds is on its tiles before they are read
 			_tick = NavTick.new(
-				_region, _house, _site, [_baseline, _character_baseline], move_threshold)
+				_region, _site.house, _site,
+				[_baseline, _character_baseline, _vehicle_baseline], move_threshold,
+			)
 			set_physics_process(true)
 		return
-	var furniture := NavBuilder.furniture_holes(_house)
-	var characters := NavBuilder.character_holes(_house.get_parent())
-	var furniture_moved := NavTick.moves(_baseline, furniture, move_threshold)
-	if not furniture_moved and not NavTick.moves(_character_baseline, characters, move_threshold):
+	var furniture := NavBuilder.furniture_holes(_site.house)
+	var vehicles := NavVehicles.holes(_site.house.get_parent())
+	var characters := NavBuilder.character_holes(_site.house.get_parent())
+	var solid_moved := (NavTick.moves(_baseline, furniture, move_threshold)
+			or NavTick.moves(_vehicle_baseline, vehicles, move_threshold))
+	if not solid_moved and not NavTick.moves(_character_baseline, characters, move_threshold):
 		return
 	# Both bakes carve the footprints just measured; a house's walls are parsed once for both.
 	var walls := {}
-	if furniture_moved and not _baking:
-		walls = _rebake_planning(furniture)
-	NavRebake.steering(_region, _site, furniture, characters, walls)
+	if solid_moved and not _baking:
+		walls = _rebake_planning(furniture, vehicles)
+	NavRebake.steering(_region, _site, furniture + vehicles, characters, walls)
 	_character_baseline = characters
 	rebaked.emit()
 
 
 ## A district's finished tick (`NavTick`, the frames after the timer): when something moved, the due
-## tiles start their burst (the first tile is started by the next physics frame) and a furniture
-## move starts the planning gather, from the baseline as it stands.
+## tiles start their burst (the first tile is started by the next physics frame) and a move of
+## furniture or a vehicle starts the planning gather, from the baseline as it stands.
 func _apply(made: NavTick) -> void:
-	if not enabled or not made.moved or not is_instance_valid(_house):
+	if not enabled or not made.moved or not is_instance_valid(_site.house):
 		return  # disabled meanwhile: a tick made after it starts nothing
 	_burst.begin(made.due)
 	_character_baseline = made.characters
 	rebaked.emit()
 	# Against the baseline as it stands: a bake that landed during the tick's frames carved these
 	# very holes, and a gather of them again would be a bake of nothing new.
-	if not _baking and NavTick.moves(_baseline, made.furniture, move_threshold):
+	var furniture_moved := NavTick.moves(_baseline, made.furniture, move_threshold)
+	if not _baking and (furniture_moved
+			or NavTick.moves(_vehicle_baseline, made.vehicles, move_threshold)):
 		_begin_planning()
-		_gather = NavGather.new(_region, _site, _baseline, made.furniture)
+		# Furniture that has not moved is what the last bake carved, so no wall is read again.
+		var furniture := made.furniture if furniture_moved else _baseline
+		_gather = NavGather.new(_region, _site, _baseline, furniture, made.vehicles)
 
 
-## What a planning bake's landing does: the baseline is what it carved (`furniture`), the next move
+## What a planning bake's landing does: the baselines are what it carved (`furniture`, and
+## `vehicles` when told them), the next move
 ## may start a bake, the overlay follows. Handed over as a bound method, not a lambda: a world torn
 ## down while its bake is in flight frees the updater, a method callable of a freed object is not
 ## `is_valid` (the landing skips it), and a lambda that held the updater was still called, an
 ## engine error ("Bad address index") logged into whatever ran next.
-func _on_landed(furniture: Array) -> void:
+func _on_landed(furniture: Array, vehicles: Variant = null) -> void:
 	_baking = false
 	_baseline = furniture
+	if vehicles != null:
+		_vehicle_baseline = vehicles
 	rebaked.emit()
 
 
@@ -256,29 +274,32 @@ func _begin_planning() -> int:
 
 ## The planning bake numbered `generation` landed. A superseded one says nothing: the later bake is
 ## still in flight, so the re-baker stays busy and the baseline waits for what that one carved.
-func _on_planned(furniture: Array, generation: int) -> void:
+func _on_planned(furniture: Array, vehicles: Array, generation: int) -> void:
 	if generation == _generation:
-		_on_landed(furniture)
+		_on_landed(furniture, vehicles)
 
 
 ## `_on_planned` for `rebake_now`'s planning bake, then its caller's `done`, superseded or not.
-func _on_forced_landed(furniture: Array, done: Callable, generation: int) -> void:
-	_on_planned(furniture, generation)
+func _on_forced_landed(
+	furniture: Array, vehicles: Array, done: Callable, generation: int,
+) -> void:
+	_on_planned(furniture, vehicles, generation)
 	if done.is_valid():
 		done.call()
 
 
-## Gather the planning bake of the site from the furniture footprints `furniture` and start it on a
-## worker thread; the baseline is set from what it carved when it lands. Returns the walls
-## it parsed, for a house's steering bake to share.
-func _rebake_planning(furniture: Array) -> Dictionary:
+## Gather the planning bake of the site from the footprints `furniture` and `vehicles` and start it
+## on a worker thread; the baselines are set from what it carved when it lands. Returns the walls it
+## parsed, for a house's steering bake to share.
+func _rebake_planning(furniture: Array, vehicles: Array) -> Dictionary:
 	var walls := NavTiles.walls_after(_region, _site, _baseline, furniture)
 	NavRebake.planning(
-		_region, _site, furniture, _on_planned.bind(furniture, _begin_planning()), walls)
+		_region, _site, furniture + vehicles,
+		_on_planned.bind(furniture, vehicles, _begin_planning()), walls)
 	return walls
 
 
 ## Whether the updater's region and house are still standing after a wait (the match may have been
 ## torn down meanwhile).
 func _alive() -> bool:
-	return is_inside_tree() and is_instance_valid(_region) and is_instance_valid(_house)
+	return is_inside_tree() and is_instance_valid(_region) and is_instance_valid(_site.house)

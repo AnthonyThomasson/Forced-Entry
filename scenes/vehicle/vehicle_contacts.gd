@@ -6,8 +6,9 @@ class_name VehicleContacts extends RefCounted
 ## query of its body in the twin space (never by Jolt's contact events: they arrive in a different
 ## count and order run to run), the others in a fixed order (by where they stand). Built once with
 ## its vehicle (the 2D body); it holds the vehicle (a node, so no reference cycle) for its mass, its
-## 3D body, its physics space, its row's `bounce`, its collision exceptions and its `post`.
+## 3D body, its physics space, its row's `bounce`, its collision exceptions and its events.
 
+const VehicleEvents = preload("res://scenes/vehicle/vehicle_events.gd")
 ## How near (px) a body is to the vehicle's for the vehicle to be touching it, and how many shape
 ## hits one page of the touch query reads (a floor slab or a wall segment under the vehicle takes a
 ## hit too: the query goes on page by page until none is left).
@@ -269,7 +270,8 @@ func _keep_along(lead: VehicleBody, normal: Vector2, along: float) -> void:
 func _post_crash(hit: Dictionary, against: Node, closing: float) -> void:
 	var target := Hittable.of(against)
 	var surface: Dictionary = target.get_surface() if target.has_method("get_surface") else {}
-	vehicle.post(
+	VehicleEvents.post(
+		vehicle,
 		&"crash",
 		hit["position"],
 		{ "speed": closing, "material": String(surface.get("material", "")) },
@@ -577,7 +579,7 @@ func apply() -> void:
 		if not character or closing <= 0.0:
 			continue
 		if closing > VehicleCollisionConfig.crash_min_speed:
-			vehicle.post(&"bump_character", hit["position"], { "speed": closing })
+			VehicleEvents.post(vehicle, &"bump_character", hit["position"], { "speed": closing })
 		var harm := inverse_lerp(
 			VehicleCollisionConfig.harm_min_speed, VehicleCollisionConfig.harm_kill_speed, closing,
 		)

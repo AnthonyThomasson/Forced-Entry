@@ -1,14 +1,24 @@
 # Vehicles
 
-A drivable **car** and **van** (issue #54), for the player in a sandbox: get in and out with **Space** by the nearest door, with the
+A drivable **car** and **van** (issue #54), in the sandbox and parked in a match's district (V9, issue #346), for the player: get in and out with **Space** by the nearest door, with the
 door and the character animated throughout, drive with WASD and the handbrake, crash, shove furniture, run people down, and hear
-all of it. Behaviours V1 to V9 are the spec; each has its tests named under it, following the convention of `docs/grenades.md`.
-The tests are in `tests/vehicle/` (`tools/run_tests.sh --domain=vehicle`) plus `tests/audio/vehicle_sounds_test.gd`,
-`tests/audio/vehicle_door_tone_test.gd`, `tests/general/camera_zooms_out_driving_test.gd` and `tests/general/space_vehicle_key_test.gd`. They drive puppets (no AI) and read
-the game only through the drivable contract (`architecture` interface 19), via `tests/_vehicle/vehicle_probe.gd`, which keeps the
-plan's numbers as its own consts so a test checks this file and not the code, and its siblings `vehicle_frame_probe.gd` (the
-vehicle's frame) and `vehicle_ride_probe.gd` (placing, boarding, getting out and driving). The code is the Vehicles domain (`scenes/vehicle/`,
-skill `domain-vehicle`).
+all of it. Behaviours V1 to V12 are the spec; each has its tests named under it, following the convention of `docs/grenades.md`.
+The driving, boarding and harm tests (V1 to V8) are in `tests/vehicle/` (`tools/run_tests.sh --domain=vehicle`) plus
+`tests/audio/vehicle_sounds_test.gd`, `tests/audio/vehicle_door_tone_test.gd`, `tests/general/camera_zooms_out_driving_test.gd` and
+`tests/general/space_vehicle_key_test.gd`. They drive puppets (no AI) and read the game only through the drivable contract
+(`architecture` interface 19), via `tests/_vehicle/vehicle_probe.gd`, which keeps the plan's numbers as its own consts so a test checks
+this file and not the code, and its siblings `vehicle_frame_probe.gd` (the vehicle's frame) and `vehicle_ride_probe.gd` (placing,
+boarding, getting out and driving).
+
+The tests of parked vehicles (V9 to V12) are in `tests/general/` (`match_vehicles_*`, `match_player_drives_*`,
+`match_civilians_walk_*`: district matches), `tests/navigation/` (the holes and re-bakes), `tests/ai/movement/` (NPCs walking
+round), `tests/perf/` (the cost) and, for V11, `tests/vehicle/` (`parked_vehicle_idles`, `resting_vehicle_mesh`). They also use
+`tests/_vehicle/bay_probe.gd` (a vehicle's outline against a bay), `tests/_navigation/vehicle_floor_probe.gd` (floor on the
+planning and steering maps) and `tests/_main/main_probe.gd` (a match in a world of its own), and read Navigation (interface 9) and
+the match handle (23) as well as the drivable contract.
+
+The code is the Vehicles domain (`scenes/vehicle/`, skill `domain-vehicle`); V9's is `scenes/match_vehicles.gd` and V10's
+`scenes/navigation/nav_vehicles.gd`.
 
 All distances are px, speeds px/s and times seconds. The numbers are the Vehicles holders' (`scenes/vehicle/vehicle_*_config.gd`: `VehicleConfig`'s per-kind rows and the
 shared `VehicleBoardingConfig`, `VehicleDoorConfig`, `VehicleDriveConfig`, `VehicleCollisionConfig`, `VehicleArtConfig`, `VehicleMeshConfig`). A
@@ -196,18 +206,77 @@ vehicle's speed (`VehicleDriveConfig.zoom_out` **0.35** at the top speed, in pro
 Tests: `general/camera_zooms_out_driving` (the on-foot zoom while parked, zoomed out at 35 % of the car's top speed and further at 70 %,
 back to the on-foot zoom once stopped, still following the driver).
 
-**V9. Sandbox only.** `sandboxes/vehicle_sandbox.gd` ("Vehicle yard", in the browser's Sandboxes section) has the player (with a
-pistol, to dent the bodywork), a car and a van, an open concrete yard with walls, furniture to shove and three dummies. Nothing in Main,
-World-Gen or the match uses vehicles; the garage's static `car` furniture is unchanged; the AI ignores vehicles and the nav map does not
-carve them (an NPC sees a parked one only as a solid body). Not a behaviour a test asserts: outside the Vehicles domain, only the
-character and its player controller, the camera, Audio (through the events' `vehicle`), the Testing domain and the sandbox reach a
-vehicle; nothing under
-`scenes/main.gd`, `scenes/worldgen/`, `scenes/ai/` or `scenes/navigation/` does.
+**V9. Parked in a match.** A match spec's `vehicles` (a whole number, default **0**) says how many vehicles stand parked
+in the district when the match begins; Main's run has `parked_vehicles` (exported, default 0) that fills it, endless runs
+included. **0 places none and changes nothing in a match.**
+- **Which.** The bays, kinds and paints come from a random stream of their own (the match seed XOR a salt), so a seed
+  reproduces them and no other draw (placement, guns, styles, civilians, district) shifts by having vehicles. A defender, an
+  invader, a civilian or a human stepping out of the front door whose spot a vehicle is in the way of stands elsewhere, on
+  nobody else's spot and never inside a vehicle. Everyone else starts where they would have, save a civilian whose spot a
+  fighter or the human so moved now stands on: it stands elsewhere too, though no vehicle is near it.
+- **Fit.** One vehicle a bay, at the bay's `center`, nose along `facing`. Compact and standard bays take a car; a large bay
+  takes a van with a share of **2/3** (`MatchVehicles.van_share`), else a car. Never a loading zone. More asked than usable
+  bays: every one is filled and the number left out is logged. A world with no bays (a lone house) gets none, logged when
+  some were asked for.
+- **Paint**, weighted per kind (`VehiclePaintConfig`). Cars: white, silver, charcoal and black (each three times as common as
+  the rest), dark red, navy, bottle green, sand. Vans: white (most common), silver, charcoal, mustard.
+- **Placed first.** They stand before the first nav bake, which carves them (V10), so they start no re-bake. Defenders,
+  invaders and civilians start clear of them. Their textures are drawn while the match is built. They go with the match's
+  world.
+- **Joining later** (`docs/civilians.md` CV17). A civilian who joins the running match on a drawn spot keeps off every
+  stopped vehicle, wherever it was left, by the same rule: its spot is drawn as if none stood about, and a vehicle moves
+  only the one it displaces at that moment. The redraw comes from a stream of its own, so those who join after are
+  usually, not always, where and as they would have been. A point named to `join` is taken as it is.
+Tests: `general/match_vehicles_placed` (several seeds and a lone house: count, seed, bays, kinds, paint, loading zones,
+default none, other draws unshifted, the first bake and the ring, textures, gone with the world),
+`general/match_vehicles_spawn_clear` (cars parked on the spots fighters, civilians and a human invader would have taken;
+every bay full on two seeds: nothing overlaps or is shoved, nobody starts against a vehicle or walled in),
+`general/match_civilians_walk_among_parked_vehicles` (100 civilians and every bay full: they get along and move no car),
+`general/match_civilian_joins_among_parked_vehicles` (cars left mid-match on two joiners' spots),
+`ai/civilian/civilian_joiner_steps_round_a_car` (one who joins walks round a car; one leaves half way round),
+`perf/parked_vehicles_cost` (20 parked vehicles add at most 0.2 ms to the average frame in a district alone, and 0.3 ms
+with its 100 calm civilians; with them it parks only in bays whose vehicle bends no walkway lane, so it measures neither
+the cost of a civilian going round a car nor that of the frame in which a car stops or leaves).
+
+### Obstacle and rest
+
+**V10. A stopped vehicle is an obstacle.** A vehicle is stopped once it has stood still for **1 s**
+(`NavVehicles.stop_time`), driver or engine or not; one placed at rest counts at once. A nudge is no movement: a resting vehicle
+still stands while it is slower than **10** px/s (`nudge_speed`) and within **4** px (`nudge_slack`) of where it came to rest; past
+either it is moving, until it is slower than **1** (`stop_speed`), and its 1 s starts again there. A stopped vehicle is a hole in the planning,
+ring, steering and avoid maps, as a piece of furniture is, its outline grown by the same margin, so people walk round it. A moving one,
+however slow, is none: when it moves off, its hole goes at the next update (up to about 2 s for the planning map). Whoever rides a
+vehicle leaves no hole of their own. A vehicle stopping or leaving re-reads no tower's walls.
+Tests: `navigation/stopped_vehicle_is_carved` (a car and a van, placed, driven by and forced re-bakes, the first bake included),
+`navigation/moving_vehicle_not_carved` (two aboard, at a crawl and at speed), `navigation/vehicle_stop_rereads_no_walls` (a district),
+`ai/movement/npc_walks_round_a_parked_car` (a defender and an invader), `navigation/nudged_vehicle_stays_carved` (hair's
+shoves, a 6 px/s crawl, a real shove), `navigation/stopped_vehicle_rebake_reaches_ring_and_avoid` (a district's ring and avoid
+maps after a re-bake), `navigation/resting_vehicles_are_not_read_again` (the list of stopped vehicles is kept while all rest and
+follows a teleport, a shove, a drive-off, one added, one freed and one carried elsewhere out of the tree).
+
+**V11. At rest it simulates nothing.** A vehicle asleep, its engine off and no door moving, does no per-frame simulation work.
+Boarding, a hit, a blast, a shove or a contact wakes it, and it rests again once all is still. A vehicle on camera is still
+mirrored into the 3D view every frame (`MeshCarrier`), but its rig (`VehicleMeshRig`) looks at its doors and wheel roll only
+while it works and once more as it comes to rest (`Vehicle.rested`), so what changed while it was out of view shows on its
+return. Steering, the lamps and the dents are one compare each, made every frame.
+Tests: `vehicle/parked_vehicle_idles`, `vehicle/resting_vehicle_mesh` (every change to a resting vehicle reaches its mesh).
+
+**V12. Taking one.** Any vehicle with an empty driver's seat can be taken and driven by the player, wherever it stands. With
+somebody at the wheel the player may ride in a free passenger seat (V2) but never drives. No AI uses a vehicle. NPCs walk round a
+stopped one by the nav map (V10); civilians see where it stands (`docs/civilians.md` CV19).
+
+A parked vehicle's driver's door may be blocked by its neighbour; the player then boards by the passenger door and slides
+across (V2). Measured over 10 seeds with every bay filled (39 to 78 vehicles): the driver's door was blocked on one or two
+vehicles on five of them, and none had both front doors blocked.
+Tests: `general/match_player_drives_a_parked_car`, `general/match_vehicles_spawn_clear` (every bay full on two seeds: each
+vehicle has a front door that opens, with a way on foot to it from the street).
 
 ## How the rules are enforced
 
-- **Vehicles** (`scenes/vehicle/`): `VehicleConfig` (one `kinds` and one `looks` row per kind) and the topic holders (the shared numbers), `vehicle.gd` (the body, the
-  contract, the hittable, the events), `vehicle_cabin.gd` (seats and doors), `vehicle_contacts.gd` (contacts and harm),
+- **Vehicles** (`scenes/vehicle/`): `VehicleConfig` (one `kinds` and one `looks` row per kind) and the topic holders (the shared numbers), `vehicle.gd` (the plan handle, the
+  contracts, `still_for()`, idle at rest and the `rested` signal), `vehicle_body.gd` (the 3D body), `vehicle_rest.gd` (whether it
+  stands, and since when: V10's nudge), `vehicle_events.gd` (every `vehicle` event), `vehicle_cabin.gd` (seats and doors),
+  `vehicle_contacts.gd` (contacts and harm), `vehicle_paint_config.gd` (`VehiclePaintConfig`: V9's paints),
   `vehicle_drive.gd` (the bicycle, the drive intent, the engine and the skids), `vehicle_door.gd` (the open
   amount, the pose, the stand point, the blocked check), `vehicle_boarding.gd` (the ride's phase machine), `character_vehicle_use.gd` (the
   character's component), `art/` (the painters and the 3D meshes: `art/vehicle_mesh*.gd`, `VehicleMeshConfig`).
@@ -215,7 +284,14 @@ vehicle; nothing under
   over the ride, `inventory.current_item()` null while posed, `health._die` abandoning the ride. **General**: `Keybinds.INTERACT` and the camera's zoom
   out. **Audio**: the `vehicle`, `engine` and `skid` topics, the profiles and the loops. **Testing**: `TestSetup.vehicle`, `t.vehicle`,
   the puppet's `use()` and `drive(throttle, steer, handbrake)`.
-- **The tests reach all of it duck-typed** (`has_method`, `call`, groups, the Vehicles holders read by name), so a read that is missing fails a
+- **Parked in a match** (V9): the spec's `vehicles` (`match_builder.gd`), `MainRun.parked_vehicles`, `MatchHandle.vehicles()` and
+  `match_vehicles.gd` (`MatchVehicles`: the bays, kinds and paints, `van_share`; parked before the bake).
+- **Navigation** (V10): `nav_vehicles.gd` (`NavVehicles`: which vehicles are stopped, `stop_time`, their holes and the versioned
+  list `NavWorld.stopped_vehicles()`, read through `still_for()` and `rested`); every bake, re-bake and the avoid maps take those
+  holes, and `clear_of_furniture` keeps spawns off them.
+- **Civilians** (V12, `docs/civilians.md` CV19): their lanes (`ai/civilian/civilian_lanes.gd`, `civilian_lane.gd`) read the
+  stopped vehicles from Navigation and go round them.
+- **The driving tests (V1 to V8) reach all of it duck-typed** (`has_method`, `call`, groups, the Vehicles holders read by name), so a read that is missing fails a
   `require` instead of a script error.
 
 ## Numbers
@@ -241,10 +317,12 @@ Everything numeric; the bicycle model itself (no suspension, no gearbox beyond t
 rolling and drag); the static grip below 1 px/s; the handbrake as the run key; boarding only below 20 and getting out braking to a stop
 first; the slide across from the passenger seat; the steering lock at speed set by the front grip; harm proportional to the closing
 speed between 90 and 300 with a fixed bounce, one blow per run-in; a character and what it is pressed against struck as one pile; harm
-through a piece only from a vehicle; a dead body rolled over; no destruction; the sandbox only.
+through a piece only from a vehicle; a dead body rolled over; no destruction; no vehicle parked in a match unless it is
+asked for.
 
 ## Not modelled
 
-The AI using, perceiving or pathing round vehicles (no nav carve); vehicles in Main, World-Gen or a match; vehicle destruction, tyres
+An AI using a vehicle, or NPCs perceiving one; cars that drive themselves; pulling a driver out; a setup-window setting for parked
+vehicles; vehicle destruction, tyres
 shot out, occupants hit through the body or the glass; shooting from a vehicle; a horn; headlights at night; damage to the vehicle from
 crashes (only bullets dent it); a locked or jammed door.

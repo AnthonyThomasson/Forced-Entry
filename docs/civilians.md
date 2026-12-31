@@ -7,12 +7,13 @@ each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `dom
 
 ## Calm walking
 
-CV1 to CV6 are a calm civilian's; one fleeing shooting is under "Flight".
+CV1 to CV6 and CV19 are a calm civilian's; one fleeing shooting is under "Flight".
 
 **CV1. Walking the walkways.** A civilian walks the district's walkway graph edge by edge: along the sidewalks, and over
 an inner road only inside a crossing's strip (round a seal that shuts it in, CV5, apart). At a node it takes another
 edge at random, never the one it came by while another is open. Walking, its centre stays on a sidewalk or a crossing
-(others' shoves, or its way back after bending round one, can carry it up to 8 px past for a moment), and it enters no
+(others' shoves, or its way back after bending round one, can carry it up to 8 px past for a moment; round a parked
+vehicle, CV19, apart), and it enters no
 tower, the house included. It walks round a parking lot, never across its floor (`docs/parking.md` P10: a lot is no
 sidewalk), and crosses one only with a lot on every straight way back, or when the edges the lots leave it are all sealed (CV5); one put on a lot (placed there by a test,
 shoved or thrown) walks out of it to the nearest sidewalk edge (CV5). Each way along an edge keeps to the walker's own right (`apart` between the two ways): of the
@@ -33,11 +34,12 @@ civilian walks round them within `stray` px of the line, the body free to overha
 holds its pace beside a tower. Where two together leave no way by (a lamp and a bench, vending machine or bin, mostly by
 a podium) the side is sealed: it does not choose it at a node or on its way back, and turns back from it if it is
 already on it. One standing just in the margin round what seals it walks out of that. It reads the footprints once, at
-the start of the match: a bin shoved since is walked into, and turned back from.
+the start of the match: a bin shoved since is walked into, and turned back from. Vehicles it reads as they stand
+(CV19).
 
 Tests: `ai/civilian/civilian_walks_round_clutter`, `ai/civilian/civilian_keeps_to_walkways`,
 `ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_picks_its_way_back`,
-`ai/civilian/civilian_lane_suite`.
+`ai/civilian/civilian_lane_suite`, `ai/civilian/civilian_lanes_suite` (a lane weighs only the vehicles near its edge).
 
 **CV4. Round people.** NPCs shove past civilians and do not mind them, so a civilian minds everyone. It bends round a
 living character just ahead, head on to its own right. With no room there it waits short of one that is walking, and
@@ -74,7 +76,7 @@ on a block whose sides are all sealed it leaves by a crossing, and at a corner w
 **Shut in.** No civilian is placed between two seals with no node to be reached either way. One that ends up there
 (shoved or thrown, or walled in as it walks) gets out round the nearer seal: for that leg alone it may step over the
 curb, up to `escape_out` from the line, to get past, and comes straight back to the sidewalk. Nothing else takes a calm
-civilian over the curb on purpose. With no way by even so it stays where it is and looks again every 2 s.
+civilian over the curb on purpose, a parked vehicle apart (CV19). With no way by even so it stays where it is and looks again every 2 s.
 
 Tests: `ai/civilian/civilian_rejoins_the_walkway`, `ai/civilian/civilian_picks_its_way_back`,
 `ai/civilian/civilian_leaves_a_sealed_block`, `ai/civilian/civilian_gets_out_from_between_seals`,
@@ -92,6 +94,33 @@ Tests: `ai/civilian/civilian_stands_without_walkways`.
 **CV7. Not carved.** A civilian is no hole in the steering map, walking, standing or fleeing.
 
 Tests: `navigation/civilian_not_carved`, `navigation/civilian_walking_not_carved`.
+
+**CV19. Round a parked vehicle.** A stopped car or van (`docs/vehicles.md` V10) is solid to a calm civilian, read as it
+stands now; a moving one is not. Where one only narrows a sidewalk or a crossing, the civilian walks by it as by any
+solid, its middle 16 px or more off it: a van in a curb bay leaves the sidewalk open, and a walker stepping round clutter
+beside it shifts a few px at most. Where vehicles alone seal the way (without them it would be open), it leaves the line
+toward the road, passes the end of the vehicle and comes back, as far as 270 px out (`vehicle_out`: a van nose to the
+tower across the sidewalk); on a crossing it goes round either end. Going round it keeps further off than walking by,
+20 px or more (its feet reach past its body), and it stays on the side it is walking however far that takes it. One that
+starts a leg beside a vehicle steps straight out to the side first, or back past its end where a slanted one is in the
+way: whether it is beside one is read off the vehicle's outline, the lane round it off the box about it. A vehicle on a
+corner is walked round on to the next side, without stopping out in the road. A side sealed without any vehicle (a lamp
+and a bin) keeps CV3's rule. With no way round, or with lamps sealing the side as well, it turns back where it is and does
+not walk up to the vehicle.
+
+A vehicle that stops across a walker's way, or leaves it, makes that walker plan its way again; others walk on
+undisturbed, and one that has got nowhere still turns back when its patience runs out. The next side it takes at a node,
+being shut in (CV5) and the way back to the walkway all take the vehicles as they stand: the straight way back goes round
+one by its corners, makes for a point of the sidewalk no vehicle stands on, and with no way at all waits and looks again
+every 2 s.
+
+Fleeing, its route is over the nav map, which carves stopped vehicles; running straight away (CV9) it takes one as it
+takes the house: it bends round it or stops short, and does not shove it.
+
+Tests: `ai/civilian/civilian_steps_round_a_car`, `ai/civilian/civilian_walks_on_when_the_car_leaves`,
+`ai/civilian/civilian_turns_back_before_a_sealed_car`, `ai/civilian/civilian_walks_round_a_slanted_van`,
+`ai/civilian/civilian_keeps_its_way_past_a_slanted_van`, `ai/civilian/civilian_stops_short_of_a_car_fleeing`,
+`ai/civilian/civilian_lane_suite`, `ai/civilian/civilian_lanes_suite` (a lane weighs only the vehicles near its edge).
 
 ## Flight
 
@@ -208,16 +237,20 @@ Tests: `ai/civilian/civilian_killed_by_round`, `ai/civilian/civilian_killed_by_t
 **CV17. Joining.** One civilian can be added to a match in progress, by the steps the starting crowd comes in by: it is
 dressed, empty-handed, listed with the others and no combatant, and it walks, flees and hides as they do, taking no spot
 another holds (CV9). With a point named it stands exactly there, with no clear-spot check (off the walkway it gets back
-as CV5 says). With none it starts on a spot drawn as CV13 says, clear of where the combatants and civilians stand then;
-with no such spot, none joins. A civilian joins a lone house, and a match that started with none, too (with no walkways
-it stands, CV6). It wears the look (style and look seed) of one of the starting civilians, so nothing new is painted;
-with no starting crowd, a look is drawn for the first to join and kept for the later ones. Its name carries on the
-starting crowd's numbering, and no number is used twice. It is drawn from a stream of the crowd's own, so a match in
-which nobody joins or leaves is the match it was.
+as CV5 says). With none it starts on a spot drawn as CV13 says, clear of where the combatants and civilians stand then
+and of every stopped vehicle, wherever it was left; with no such spot, none joins. It keeps off **stopped** vehicles
+only (`docs/vehicles.md` V10): one that is moving, or has stood still under 1 s, is not avoided. A vehicle moves only
+the joiner it displaces at that moment, whose new spot is drawn from a stream of its own (V9), so those who join after
+are usually, not always, as they would have been. A civilian joins a lone house, and a match that started with none, too
+(with no walkways it stands, CV6). It wears the look (style and look seed) of one of the starting civilians, so nothing
+new is painted; with no starting crowd, a look is drawn for the first to join and kept for the later ones. Its name
+carries on the starting crowd's numbering, and no number is used twice. It is drawn from a stream of the crowd's own, so
+a match in which nobody joins or leaves is the match it was.
 
 No frame a join touches (its own and the two after) is over two 60 fps frames (33.4 ms), drawn or not.
 
-Tests: `general/match_civilian_joins`, `ai/civilian/civilian_joined_flees`, `perf/match_civilians_come_and_go`,
+Tests: `general/match_civilian_joins`, `general/match_civilian_joins_among_parked_vehicles`,
+`ai/civilian/civilian_joiner_steps_round_a_car`, `ai/civilian/civilian_joined_flees`, `perf/match_civilians_come_and_go`,
 `perf/civilian_join_drawn`.
 
 **CV18. Leaving.** One civilian can be taken out of a match at once, whatever it is doing: walking, searching, running,

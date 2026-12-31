@@ -34,9 +34,13 @@ var _turn := 1.0
 var _progress := 0.0
 ## Where the progress is heading: 0 closing (or shut), 1 opening (or open).
 var _target := 0.0
+## Called when the door is set to open or shut: switches on its vehicle, which steps it (a vehicle
+## at rest does nothing each frame).
+var _wake: Callable
 
 
-func _init(def: Dictionary) -> void:
+func _init(def: Dictionary, wake: Callable) -> void:
+	_wake = wake
 	id = def["id"]
 	kind = def["kind"]
 	seat = def["seat"]
@@ -62,17 +66,24 @@ func update(delta: float) -> bool:
 	return _progress == 0.0 and _target == 0.0
 
 
+## Whether it is on its way open or shut.
+func is_moving() -> bool:
+	return _progress != _target
+
+
 ## Start opening; true when the door was shut (so it is the handle's click, not a door already on
 ## its way).
 func open() -> bool:
 	var was_shut := _progress == 0.0 and _target == 0.0
 	_target = 1.0
+	_wake.call()
 	return was_shut
 
 
 ## Start closing.
 func close() -> void:
 	_target = 0.0
+	_wake.call()
 
 
 ## How far open, 0 (shut) .. 1 (open): eased out of the progress, so it opens fast and settles, and
