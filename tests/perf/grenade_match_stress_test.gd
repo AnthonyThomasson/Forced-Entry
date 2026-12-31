@@ -22,12 +22,12 @@ extends GameTest
 ## hand (its sixth `throw` event), so no later burst finds a body beside it that takes its
 ## fragments and never falls. All six of its grenades are to go off near the fight (a premise).
 ## Bakes: on this district's floor (29.0 million px squared: seed 23, plan `garage_home`, with
-## angled lots and parking lanes) the planning re-bakes, a thread to a band
-## (`NavBakeConfig.planning_band_helpers`), are done in their 36 frames: none of 39 late in four
-## runs inside the perf domain (load 3.7 to 5.0), which read avg 7.0 to 7.4, p95 11.2 to 11.8 and
-## max 20.6 to 22.4 ms, contact at 9.0 s. In two threads up to three of a run's were late, those at
-## frames #505 and #549 of the window among them, and a late one held its frame for the rest of its
-## thread: #549 read about 35 to 37 ms in one run, with little to spare under `MAX_MS`.
+## angled lots and parking lanes, measured on 200 px roads) the planning re-bakes, a thread to a
+## band (`NavBakeConfig.planning_band_helpers`), are done in their 36 frames: none of 39 late in
+## four runs inside the perf domain (load 3.7 to 5.0), which read avg 7.0 to 7.4, p95 11.2 to 11.8
+## and max 20.6 to 22.4 ms, contact at 9.0 s. In two threads up to three of a run's were late, those
+## at frames #505 and #549 of the window among them, and a late one held its frame for the rest of
+## its thread: #549 read about 35 to 37 ms in one run, with little to spare under `MAX_MS`.
 ## Budget: average 16.7 ms, the smooth standard; p95 `P95_MS` = 25 ms and worst frame `MAX_MS` =
 ## 37 ms, each its own by the decisions on #195 (item 4, rule 13; every other guard holds 20 and
 ## 33.4). Measured at the standard's 20, the fight's p95 reads 20.9 to 22.6 ms at load about 3 and

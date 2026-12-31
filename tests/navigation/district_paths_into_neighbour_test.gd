@@ -21,8 +21,8 @@ const REACHED := 30.0
 ## A point in a shell is at least this far (px) from the map (a shell is 320 px deep, its centre
 ## far from the street and its walls).
 const SHELL_FAR := 100.0
-## How far (px) in from the grid's streets' corner the outer street's test point stands: the middle
-## of the 200 px asphalt.
+## How far (px) in from the grid's streets' corner the outer street's test point stands: on the
+## asphalt.
 const CORNER_IN := 100.0
 ## How far (px) inside the district's bounds the edge probes stand: past the bake's erosion of the
 ## walkable outline (a character's radius, 14, and the wall margin, 4) with a little to spare.

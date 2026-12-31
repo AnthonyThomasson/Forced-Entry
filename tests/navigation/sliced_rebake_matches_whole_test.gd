@@ -12,10 +12,10 @@ extends GameTest
 const PlanProbe := preload("res://tests/_general/plan_probe.gd")
 const SEED := 7
 ## The most physics frames the gather may take, from the timer to the swap: the district's steady
-## tick, 14 on seed 7's floor with angled lots and curbside parking (24.1 million px squared,
-## measured: the footprints of its 1249 pieces read 3, the characters' 1, the outlines binned 3,
-## its 100 tiles checked 7), and the gather's own seven, with three to spare. The tick's steps are
-## work counts, so its length follows the district's floor.
+## tick, 14 on seed 7's floor with angled lots and curbside parking (24.1 million px squared
+## on the 200 px roads of then, measured: the footprints of its 1249 pieces read 3, the characters'
+## 1, the outlines binned 3, its 100 tiles checked 7), and the gather's own seven, with three to
+## spare. The tick's steps are work counts, so its length follows the district's floor.
 const MOST_FRAMES := 24
 ## How long (sim s) a bake may take to land: it runs on the server's worker thread in real time.
 const WAIT := 12.0
