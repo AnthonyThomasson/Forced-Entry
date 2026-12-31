@@ -223,9 +223,10 @@ Tests: `general/match_civilian_joins`, `ai/civilian/civilian_joined_flees`, `per
 **CV18. Leaving.** One civilian can be taken out of a match at once, whatever it is doing: walking, searching, running,
 hiding, walking out or dead. Its hiding spot and any search under way are let go, it is off the crowd's list, and
 nothing of it is left but the blood it shed. A dead one stays, listed, until it is taken out. Taking out one that has
-left, or a character that is none of the crowd's, does nothing. No frame a leave touches is over 33.4 ms, as CV17's. It is
-gone by the end of that frame: a blow already under way (the rest of a burst, the punch being told) may still land on it,
-post its hit and death, log it and shed blood; nothing counts them, and the blood stays.
+left, or a character that is none of the crowd's, does nothing. No frame a leave touches is over 33.4 ms, as CV17's. A
+civilian taken out is gone by the end of the frame it leaves in: a blow already under way (the rest of a burst, the
+punch being told) may still land on it, post its hit and death, log it and shed blood; nothing counts them, and the
+blood stays.
 
 Tests: `ai/civilian/civilian_leaves_the_match`, `ai/civilian/civilian_leaves_in_earshot`,
 `ai/civilian/civilian_leaves_on_the_shot`, `general/match_civilians_come_and_go`,
