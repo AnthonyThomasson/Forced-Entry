@@ -4,7 +4,8 @@ extends RefCounted
 ## joins and leaves through `join` and `leave` from `Perf.frame_stats`'s `each`, then `judge`s the
 ## frames: the judged ones are each join's or leave's own and the `AFTER` after it; every other
 ## measured frame is a plain one, reported beside them. With the worst frames and what ran in each
-## (`--verbose`), a red run shows whether only join and leave frames were slow.
+## (`--verbose`), a red run shows whether only join and leave frames were slow. The frames'
+## main-thread instructions (perf-instructions.md) are reported beside the ms, never judged.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 ## How many frames after a join's or leave's own are judged with it.
@@ -38,11 +39,12 @@ func count(what: String, how: String) -> int:
 
 
 ## Report the frames of `stats` (`Perf.frame_stats`) as `PERF <label> ...` lines, the late nav
-## bakes and the worst frames among them, and check that no join or leave frame, nor the `AFTER`
-## after it, is over `Perf.SMOOTH_MAX_MS`.
+## bakes, the worst frames and the instructions among them, and check that no join or leave frame,
+## nor the `AFTER` after it, is over `Perf.SMOOTH_MAX_MS`.
 func judge(t: TestContext, label: String, stats: Dictionary) -> void:
 	Perf.log_late_bakes(label)
 	Perf.report_worst(label, stats)
+	Perf.report_instructions(t, label, stats)
 	var samples: Array = stats["samples"]
 	var judged := {}
 	for event: Dictionary in events:
@@ -55,16 +57,17 @@ func judge(t: TestContext, label: String, stats: Dictionary) -> void:
 			"premise: each join and leave has its own %d frames in the window" % (AFTER + 1),
 	):
 		return
-	var plain: Array = []
-	for frame in samples.size():
-		if not judged.has(frame):
-			plain.append(samples[frame])
+	var plain_frames := range(samples.size()).filter(
+		func(f: int) -> bool: return not judged.has(f),
+	)
+	var plain := plain_frames.map(func(f: int) -> float: return samples[f])
 	var beside := "plain frames: %d, median %.1f, p95 %.1f, max %.1f ms" % [
 		plain.size(), _at(plain, 0.5), _at(plain, 0.95), _at(plain, 1.0),
 	]
 	GameLog.say("PERF %s %s" % [label, beside])
+	_report_counts(label, "plain frames", stats, plain_frames)
 	for what: String in ["join", "leave"]:
-		_judge_kind(t, label, what, samples, beside)
+		_judge_kind(t, label, what, stats, beside)
 
 
 ## `judge`'s report and check for the joins or the leaves (`what`).
@@ -72,7 +75,7 @@ func _judge_kind(
 	t: TestContext,
 	label: String,
 	what: String,
-	samples: Array,
+	stats: Dictionary,
 	beside: String,
 ) -> void:
 	var mine := events.filter(func(e: Dictionary) -> bool: return e["what"] == what)
@@ -89,7 +92,7 @@ func _judge_kind(
 		var times: Array = []
 		for event: Dictionary in mine:
 			var frame := int(event["frame"]) + offset
-			var ms: float = samples[frame]
+			var ms: float = stats["samples"][frame]
 			times.append(ms)
 			var named := "%s %s at frame %d, +%d: %.1f ms" % [
 				what, event["how"], event["frame"], offset, ms,
@@ -103,12 +106,27 @@ func _judge_kind(
 		GameLog.say("PERF %s %s frames +%d: median %.1f, max %.1f ms" % [
 			label, what, offset, _at(times, 0.5), _at(times, 1.0),
 		])
+		var frames := mine.map(func(e: Dictionary) -> int: return int(e["frame"]) + offset)
+		_report_counts(label, "%s frames +%d" % [what, offset], stats, frames)
 	t.trace(label + " " + what + " max ms", worst)
 	t.check(
 		worst <= Perf.SMOOTH_MAX_MS,
 		"%s: no %s frame nor the %d after is over %.1f ms (%d are; the worst %s; %s)"
 			% [label, what, AFTER, Perf.SMOOTH_MAX_MS, over, worst_is, beside],
 	)
+
+
+## Report the median and max of the main thread's instructions in the frames `frames` of `stats`,
+## named `which`: no budget, no verdict. Nothing where there are no counts (windowed, off the Mac)
+## or the counter broke: `Perf.report_instructions` has said which.
+static func _report_counts(label: String, which: String, stats: Dictionary, frames: Array) -> void:
+	var counted: Dictionary = stats["instructions"]
+	if counted["state"] != Perf.Instructions.State.WORKING:
+		return
+	var millions := frames.map(func(f: int) -> float: return counted["samples"][f] / 1e6)
+	GameLog.say("PERF %s %s main-thread instructions/frame: median %.3f, max %.3f M (no budget)" % [
+		label, which, _at(millions, 0.5), _at(millions, 1.0),
+	])
 
 
 ## The value `share` of the way up `values` (0.5 the median, 1 the largest), 0 for none.

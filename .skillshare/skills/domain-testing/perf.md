@@ -1,7 +1,7 @@
 # Performance tests (domain `perf`, `tests/perf/`)
 
-Regression guards for speed and runaway object counts, one folder, one browser section, one selector. They are ordinary
-tests that load other domains, so they live apart from them. Read `tests/perf/*_test.gd` for the loads: a
+Regression guards for speed and runaway object counts, one folder, one browser section, one selector. Being ordinary tests
+that load other domains, they live apart. Read `tests/perf/*_test.gd` for the loads: a
 whole-match guard built as Main builds one (5v5, 5v5 with 100 civilians, 10v10, and a 10v10 with the player's view on an NPC), a re-bake landing in a 5v5 match, a grenade fight (P1) and burst (P2) (`docs/grenades.md`,
 "Performance"), an NPC crowd, automatic fire, hit overload, a crowd's deaths, a furniture pile, and one-shot work (nav
 re-bake, world-gen of houses and of a district, the sound library's cold render). The re-bake and world-gen guards run on a district; the re-bake
@@ -34,7 +34,7 @@ cheap; the counter alone also moves on draws that only free GPU resources). `win
 is minimized, and on macOS also when it is fully covered; on Windows a covered window reads true. The test needs
 `--fixed-fps` (`tools/run_tests.sh`): the in-game runner paces to the clock, so there it can fail (when two samples
 share one main-loop iteration).
-Join/leave guards judge event frames' max only, no avg/p95: `perf-joins.md`.
+Join/leave guards differ: `perf-joins.md`.
 One-shot work (`Perf.time_ms`) keeps a `const` budget at the
 top of its test, about 4x the baseline stated in the comment above it. `Perf.within` prints `PERF <label> <value>
 (budget <limit>)`, traces it and fails the check with the value. Counts (nodes, pools) are asserted tightly.
@@ -67,7 +67,7 @@ Update the "before" numbers in a test's comment only when its load changes.
 
 `tools/run_tests.sh --windowed --domain=perf` (or `--id=`) measures the same tests with the render in each frame. The two
 grenade guards frame the whole fight with the test camera, locked, as a player's screen would show it, so every body is
-drawn; headless (a 64 px viewport) they size the root viewport to the project's window first. 
+drawn; headless (a 64 px viewport) they size the root viewport to the project's window first.
 
 **Windowed keeps the same budgets:** no looser number; what a window costs is fixed at its
 cause, each fix pinned to the old pixels or bytes by a windowed-only test (`tests/vision/vision_mask_3d_windowed_test.gd`). The sound
