@@ -20,6 +20,11 @@ the match handle (23) as well as the drivable contract.
 The code is the Vehicles domain (`scenes/vehicle/`, skill `domain-vehicle`); V9's is `scenes/match_vehicles.gd` and V10's
 `scenes/navigation/nav_vehicles.gd`.
 
+`sandboxes/vehicle_sandbox.gd` ("Vehicle yard", in the browser's Sandboxes section) has the player (with a pistol, to dent the
+bodywork), a car and a van, an open concrete yard with walls, furniture to shove and three dummies, and south of the yard a street of
+`GeneralCatalog.STREET` slabs running its whole 3600 px: a sidewalk level with the yard, the road a kerb below it and a sidewalk
+beyond, to take the kerbs at speed, straight and at an angle.
+
 All distances are px, speeds px/s and times seconds. The numbers are the Vehicles holders' (`scenes/vehicle/vehicle_*_config.gd`: `VehicleConfig`'s per-kind rows and the
 shared `VehicleBoardingConfig`, `VehicleDoorConfig`, `VehicleDriveConfig`, `VehicleCollisionConfig`, `VehicleSuspensionConfig`, `VehicleArtConfig`,
 `VehicleMeshConfig`). A
@@ -201,6 +206,10 @@ a wall, a piece, a door or a body under it is not ground.
   no wheel and no hull does.
 - **It sleeps** once settled with the engine off, on a road, on a sidewalk or tilted across a kerb. A vehicle built or placed by a
   script settles to the ground under it (a parked one on one level is set down there asleep).
+- **Each drawn wheel stands on the ground under it** while the body rocks above: it moves along the body's up axis to the floor the
+  suspension felt there, down at most the **5** px of `droop` (with nothing under it, it hangs that far) and up at most the **5** px
+  the underside clears, never into the body. It steers and rolls as before. A parked vehicle asleep, also across a kerb, shows these
+  heights, and a body at rest is compared, not written.
 - Over the street's kerb (3 px), from 100 px/s to the top speed, up, down, straight and at 45 degrees: it rises at most 9 px (measured
   under 0.9), loses at most 5 % more speed than on the flat (measured under 0.1 %) and is steady within 1 s (measured 0.3 s).
 - Across a street, down one kerb and up the other before it has settled (roads **150** to **450** px wide, straight and **10**, **70**
@@ -213,7 +222,9 @@ Tests: `vehicle/drives_over_street_seams_and_kerbs` (the kerb and the seams betw
 `vehicle/tilts_over_a_kerb_and_settles`, `vehicle/stands_still_on_flat_street` (parked and idling: no bob, no lean, asleep when parked),
 `vehicle/rests_on_a_sidewalk_and_across_a_kerb` (placed or built there: each wheel on its floor, leaning as they lie, asleep),
 `vehicle/rocks_but_never_flips` (and never near the floor, struck at nose, flank and corner), `vehicle/hull_clears_the_ground` (the
-underside, lines and grenades stopped at every side, braking into kerbs).
+underside, lines and grenades stopped at every side, braking into kerbs), `vehicle/wheels_follow_the_ground` (each drawn wheel's
+bottom on its floor, parked flat and with one wheel up a kerb, and driving up and down one straight and at an angle; a wheel over
+nothing and one pressed up stop at their limits).
 
 ### Presentation
 

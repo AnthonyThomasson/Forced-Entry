@@ -3,17 +3,19 @@ extends Node3D
 ## Vehicles domain, the 3D body of one car or van (built by `vehicle_mesh.gd`, carried by its twin;
 ## `domain-art/mesh-hook.md`): the hull is one shared mesh and the rest are parts that move, which
 ## `mirror_update` keeps in step with the vehicle every frame it shows. Each door leaf turns about
-## its hinge (a sliding door rolls back), the front wheels steer and every wheel turns as the
-## vehicle rolls, the tail lamps glow while it brakes, and a dent a bullet left shows as a dark
-## patch. Nothing is rebuilt: only transforms, a glow and the patches.
+## its hinge (a sliding door rolls back), the wheels steer, turn and stand on the ground
+## (`vehicle_wheel_motion.gd`), the tail lamps glow while it brakes, and a dent a bullet left shows
+## as a dark patch. Nothing is rebuilt: only transforms, a glow and the patches.
 ##
-## **At rest** its doors and wheel roll cannot change, so they are looked at once as the vehicle
-## comes to rest and not again until it has worked again (`unsettle`, on the vehicle's `rested`,
-## so work done while nothing looked is caught up). Steering, the lamps and the dents, one compare
-## each and settable on a sleeping vehicle, are looked at every time.
+## **At rest** its doors, its wheels' roll and the ground under them cannot change, so they are
+## looked at once as the vehicle comes to rest and not again until it has worked again
+## (`unsettle`, on the vehicle's `rested`, so work done while nothing looked is caught up).
+## Steering, the lamps and the dents, one compare each and settable on a sleeping vehicle, are
+## looked at every time.
 
 const Vehicle = preload("res://scenes/vehicle/vehicle.gd")
 const VehicleDoor = preload("res://scenes/vehicle/vehicle_door.gd")
+const WheelMotion = preload("res://scenes/vehicle/art/vehicle_wheel_motion.gd")
 
 ## The hull's node.
 var hull: MeshInstance3D
@@ -23,8 +25,8 @@ var hull: MeshInstance3D
 ## lookup.
 var doors: Dictionary = {}
 var _parts: Array[Dictionary] = []
-## The wheels' pivots, each steering about the up axis, and the part of each that turns about its
-## axle.
+## The front wheels' pivots, each steering about the up axis, and the part of each wheel that turns
+## about its axle, on its own pivot (in the order of `VehicleConfig.wheels_of`).
 var front: Array[Node3D] = []
 var wheels: Array[Node3D] = []
 ## Every dent patch now shown: those on the hull hang on `_dents`, those inside a door's span on
@@ -33,12 +35,9 @@ var patches: Array[Node3D] = []
 ## The tail lamps' node (glows while braking) and whether it does now.
 var tail: GeometryInstance3D
 var _braking := false
-## Where the wheels have turned to (rad), the steering they were last given, and their radius (px).
-var _spin := 0.0
-var _steer := 0.0
-## Where the vehicle was at the last update (the way rolled is the distance since).
-var _last_at := Vector2.INF
+## The wheels' radius (px) and what moves them.
 var radius := 15.0
+var _wheel_motion := WheelMotion.new()
 ## What the dents were last built from (how many, the newest one's seed) and the node the hull's
 ## hang on.
 var _dents_key := Vector2i.ZERO
@@ -73,7 +72,7 @@ func mirror_update(body: Node2D) -> void:
 	var car := body as Vehicle
 	if car == null:
 		return
-	_steering_follows(car)
+	_wheel_motion.steer(self, car)
 	_tail_follows(car)
 	_dents_follow(car)
 	var resting := not car.is_physics_processing()
@@ -81,7 +80,7 @@ func mirror_update(body: Node2D) -> void:
 		return
 	_settled = resting
 	_doors_follow(car)
-	_wheels_roll(car)
+	_wheel_motion.follow(self, car)
 
 
 ## The vehicle has worked since its doors and wheels were last looked at: look again.
@@ -123,30 +122,6 @@ func _pane_follows(door: VehicleDoor) -> void:
 	part["shown"] = shown
 	MeshNodes.fade(pane, shown)
 	pane.visible = shown > 0.0
-
-
-## The front wheels steered by the 2D steering angle (written only when it changed).
-func _steering_follows(body: Vehicle) -> void:
-	var steer: float = -body.wheel_angle()
-	if steer != _steer:
-		_steer = steer
-		for pivot in front:
-			pivot.rotation.y = steer
-
-
-## Every wheel turned by the way rolled (written only when it changed).
-func _wheels_roll(body: Vehicle) -> void:
-	if not VehicleMeshConfig.wheel_spin:
-		return
-	if _last_at == Vector2.INF:
-		_last_at = body.global_position
-	var rolled := (body.global_position - _last_at).dot(Vector2.from_angle(body.global_rotation))
-	_last_at = body.global_position
-	if is_zero_approx(rolled):
-		return
-	_spin = fmod(_spin + rolled / radius, TAU)
-	for wheel in wheels:
-		wheel.rotation.z = -_spin
 
 
 ## The tail lamps lit while the vehicle brakes (the 2D brake lights).
