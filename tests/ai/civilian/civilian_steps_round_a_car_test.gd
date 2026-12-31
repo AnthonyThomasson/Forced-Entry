@@ -44,6 +44,7 @@ func run(t: TestContext) -> void:
 	await _across_a_crossing(t, at, &"van", Vector2.ZERO)
 	await _sealed_without_it(t, at)
 	await _in_a_curb_bay(t, at)
+	await _by_one_that_narrows_it(t, at)
 	await _on_a_corner(t, at)
 	await _on_the_way_back(t, at)
 
@@ -68,7 +69,7 @@ func _across_the_sidewalk(
 	t.check(seen["far"] > 180.0, "%s: round its tail by the road (%.0f)" % [what, seen["far"]])
 	t.check(seen["low"] > -CivilianTuning.stray - 1.0, "%s: never toward the block" % what)
 	t.check(seen["west"] < 20.0, "%s: without turning back (%.0f)" % [what, seen["west"]])
-	t.check(seen["near"] > Cars.AGAINST, "%s: never against it (%.1f)" % [what, seen["near"]])
+	t.check(seen["near"] > Cars.ROUNDING, "%s: well clear of it (%.1f)" % [what, seen["near"]])
 	t.check(seen["moved"] < 3.0, "%s: without shoving it (%.1f)" % [what, seen["moved"]])
 	await Cars.clear_off(t, at, id)
 
@@ -89,7 +90,7 @@ func _across_a_crossing(
 	t.check(seen["done"], "%s: past it (at %s)" % [what, Ground.local(at, civ)])
 	t.check(maxf(seen["far"], -seen["low"]) > 110.0, "%s: round an end" % what)
 	t.check(seen["west"] < 20.0, "%s: without turning back (%.0f)" % [what, seen["west"]])
-	t.check(seen["near"] > Cars.AGAINST, "%s: never against it (%.1f)" % [what, seen["near"]])
+	t.check(seen["near"] > Cars.ROUNDING, "%s: well clear of it (%.1f)" % [what, seen["near"]])
 	await Cars.clear_off(t, at, id)
 
 
@@ -127,14 +128,32 @@ func _in_a_curb_bay(t: TestContext, at: Transform2D) -> void:
 	await Cars.clear_off(t, at, &"van")
 
 
-## Standing on a corner of the ring: walked round, and on along the next side.
+## A car along the curb that reaches into the sidewalk: the walker steps in and walks by it.
+func _by_one_that_narrows_it(t: TestContext, at: Transform2D) -> void:
+	await Cars.park(t, at, &"car", Vector2(0, 81), 0.0)
+	var civ := Cars.send(t, at, &"civ", Cars.ring(at), -125.0)
+	var past := func(p: Vector2) -> bool: return p.x > 60.0
+	var seen: Dictionary = await Cars.watch(t, at, civ, past, 15.0)
+	t.check(seen["done"], "a car that narrows it: walked by")
+	t.check(seen["near"] > Cars.PASSING, "a car that narrows it: not brushed (%.1f)" % seen["near"])
+	t.check(seen["far"] < 24.0, "a car that narrows it: not by the road (%.0f)" % seen["far"])
+	await Cars.clear_off(t, at, &"car")
+
+
+## Standing on a corner of the ring: walked round, and on along the next side. Though it pauses at
+## every node, it does not stop out in the road.
 func _on_a_corner(t: TestContext, at: Transform2D) -> void:
 	await Cars.park(t, at, &"car", Vector2(Cars.HALF, 0), 0.0)
 	var civ := Cars.send(t, at, &"civ", Cars.ring(at), -125.0)
+	StaticLedger.override(CivilianTuning, &"pause_chance", 1.0)
+	var stands := [0]
 	var round_it := func(p: Vector2) -> bool:
+		if civ.movement.velocity.length() < 2.0 and _off_the_ring(p) > CivilianTuning.stray + 2.0:
+			stands[0] += 1
 		return p.y < -100.0 and p.x > 60.0
 	var seen: Dictionary = await Cars.watch(t, at, civ, round_it, 30.0)
 	t.check(seen["done"], "a car on the corner: round it (at %s)" % Ground.local(at, civ))
+	t.check(stands[0] < 10, "a car on the corner: not stopping in the road (%d frames)" % stands[0])
 	t.check(seen["near"] > Cars.AGAINST, "a car on the corner: never against it (%.1f)"
 			% seen["near"])
 	await Cars.clear_off(t, at, &"car")
@@ -149,3 +168,16 @@ func _on_the_way_back(t: TestContext, at: Transform2D) -> void:
 	t.check(seen["done"], "the way back: onto the sidewalk (at %s)" % Ground.local(at, civ))
 	t.check(seen["near"] > Cars.AGAINST, "the way back: never against it (%.1f)" % seen["near"])
 	await Cars.clear_off(t, at, &"car")
+
+
+## How far (px) `p` is from the ring's nearest side.
+func _off_the_ring(p: Vector2) -> float:
+	var corners := [
+		Vector2(-Cars.HALF, 0), Vector2(Cars.HALF, 0),
+		Vector2(Cars.HALF, -Cars.DEEP), Vector2(-Cars.HALF, -Cars.DEEP),
+	]
+	var out := INF
+	for i in corners.size():
+		var near := Geometry2D.get_closest_point_to_segment(p, corners[i], corners[(i + 1) % 4])
+		out = minf(out, near.distance_to(p))
+	return out

@@ -15,6 +15,10 @@ const DEEP := 150.0
 ## How near (px) a body's middle may come to a vehicle's outline without being against it: the
 ## body's radius is 14.
 const AGAINST := 13.0
+## What its middle keeps off a vehicle it goes round (its feet reach past its body), and off one
+## it walks by.
+const ROUNDING := 20.0
+const PASSING := 16.0
 ## Past this far (px) along the road it is past what stands at 0.
 const PAST := 100.0
 ## Where each vehicle stands while it is out of the way, in the road's frame.

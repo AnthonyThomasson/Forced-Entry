@@ -97,23 +97,30 @@ Tests: `navigation/civilian_not_carved`, `navigation/civilian_walking_not_carved
 
 **CV17. Round a parked vehicle.** A stopped car or van (`docs/vehicles.md` V10) is solid to a calm civilian, read as it
 stands now; a moving one is not. Where one only narrows a sidewalk or a crossing, the civilian walks by it as by any
-solid: a van in a curb bay leaves the sidewalk open, and a walker stepping round clutter beside it shifts a few px at
-most. Where vehicles alone seal the way (without them it would be open), it leaves the line toward the road, passes
-the end of the vehicle and comes back, as far as 270 px out (`vehicle_out`: a van nose to the tower across the
-sidewalk); on a crossing it goes round either end. A side sealed without any vehicle (a lamp and a bin) keeps CV3's
-rule. With no way round even so, it turns back where it is and does not walk up to the vehicle. Going round it keeps
-further off than walking by (its feet brush what its body clears), and one that starts a leg beside a vehicle steps
-straight out from it first. A vehicle on a corner is walked round on to the next side.
+solid, its middle 16 px or more off it: a van in a curb bay leaves the sidewalk open, and a walker stepping round clutter
+beside it shifts a few px at most. Where vehicles alone seal the way (without them it would be open), it leaves the line
+toward the road, passes the end of the vehicle and comes back, as far as 270 px out (`vehicle_out`: a van nose to the
+tower across the sidewalk); on a crossing it goes round either end. Going round it keeps further off than walking by,
+20 px or more (its feet reach past its body), and it stays on the side it is walking however far that takes it. One that
+starts a leg beside a vehicle steps straight out to the side first, or back past its end where a slanted one is in the
+way: whether it is beside one is read off the vehicle's outline, the lane round it off the box about it. A vehicle on a
+corner is walked round on to the next side, without stopping out in the road. A side sealed without any vehicle (a lamp
+and a bin) keeps CV3's rule. With no way round, or with lamps sealing the side as well, it turns back where it is and does
+not walk up to the vehicle.
 
-A vehicle that stops across a walker's way, or leaves it, makes that walker plan its leg again; others walk on
-undisturbed. The next side it takes at a node, being shut in (CV5) and the way back to the walkway all take the
-vehicles as they stand: the straight way back goes round one by its corners, makes for a point of the sidewalk no
-vehicle stands on, and with no way at all waits and looks again every 2 s.
+A vehicle that stops across a walker's way, or leaves it, makes that walker plan its way again; others walk on
+undisturbed, and one that has got nowhere still turns back when its patience runs out. The next side it takes at a node,
+being shut in (CV5) and the way back to the walkway all take the vehicles as they stand: the straight way back goes round
+one by its corners, makes for a point of the sidewalk no vehicle stands on, and with no way at all waits and looks again
+every 2 s.
 
-Fleeing, its route is over the nav map, which carves stopped vehicles; running straight away (CV9) it bends round one
-that holds it up.
+Fleeing, its route is over the nav map, which carves stopped vehicles; running straight away (CV9) it takes one as it
+takes the house: it bends round it or stops short, and does not shove it.
 
-Tests: `ai/civilian/civilian_steps_round_a_car`, `ai/civilian/civilian_walks_on_when_the_car_leaves`.
+Tests: `ai/civilian/civilian_steps_round_a_car`, `ai/civilian/civilian_walks_on_when_the_car_leaves`,
+`ai/civilian/civilian_turns_back_before_a_sealed_car`, `ai/civilian/civilian_walks_round_a_slanted_van`,
+`ai/civilian/civilian_keeps_its_way_past_a_slanted_van`, `ai/civilian/civilian_stops_short_of_a_car_fleeing`,
+`ai/civilian/civilian_lane_suite`.
 
 ## Flight
 

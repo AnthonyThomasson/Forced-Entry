@@ -22,8 +22,8 @@ var barred := false
 ## last `see` that read a change.
 var cars: Array[PackedVector2Array] = []
 var changed: Array[Rect2] = []
-## The box of each of `cars`.
-var _stood: Array[Rect2] = []
+## The box of each of `cars`, by its outline.
+var _stood := {}
 var _nav: NavWorld
 var _version := 0
 ## Whether the last `way` went out past the usual bounds.
@@ -41,12 +41,20 @@ func see(character: Node2D) -> bool:
 	if told["version"] == _version:
 		return false
 	_version = told["version"]
-	cars.assign(told["outlines"])
-	var now: Array[Rect2] = []
-	for outline in cars:
-		now.append(Lane.box(outline))
-	changed = _missing(now, _stood) + _missing(_stood, now)
+	return take(told["outlines"])
+
+
+## Take `outlines` as the stopped vehicles; true when some came, left or moved. Only those not
+## standing exactly as before are compared with one another, so one change costs one pass.
+func take(outlines: Array) -> bool:
+	var now := {}
+	for outline: PackedVector2Array in outlines:
+		now[outline] = _stood[outline] if _stood.has(outline) else Lane.box(outline)
+	var came := _new_in(now, _stood)
+	var gone := _new_in(_stood, now)
+	changed = _missing(came, gone) + _missing(gone, came)
 	_stood = now
+	cars.assign(now.keys())
 	return not changed.is_empty()
 
 
@@ -103,7 +111,11 @@ func way(
 
 ## Whether a stopped vehicle stands against the step from `from` to `to`.
 func bars(from: Vector2, to: Vector2) -> bool:
-	return Detour.blocked(from, to, cars)
+	# Asked each frame of a runner: only a vehicle whose box is within reach is worth a look.
+	var reach := Rect2(from, Vector2.ZERO).expand(to).grow(Lane.CLEAR + Lane.ROUND_SPARE)
+	var near := cars.filter(
+		func(car: PackedVector2Array) -> bool: return reach.intersects(_stood[car]))
+	return not near.is_empty() and Detour.blocked(from, to, near)
 
 
 ## Whether something does not shut `edge` off from `here` at least one way.
@@ -134,12 +146,19 @@ func back(here: Vector2, edge: Dictionary, allows: Callable) -> PackedVector2Arr
 	return Detour.way(here, on, cars, allows)
 
 
+## The boxes of `some` (outline to box) whose outline `others` has not.
+func _new_in(some: Dictionary, others: Dictionary) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for outline: PackedVector2Array in some:
+		if not others.has(outline):
+			out.append(some[outline])
+	return out
+
+
 ## The boxes of `some` with none of `others` within `SAME` of them.
 func _missing(some: Array[Rect2], others: Array[Rect2]) -> Array[Rect2]:
-	# Most stand exactly as they did: the exact look-up is the cheap one.
 	return some.filter(
-		func(box: Rect2) -> bool:
-			return not others.has(box) and not others.any(_same.bind(box)),
+		func(box: Rect2) -> bool: return not others.any(_same.bind(box)),
 	)
 
 
