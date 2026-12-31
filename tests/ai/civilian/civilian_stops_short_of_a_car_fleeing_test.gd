@@ -1,5 +1,5 @@
 extends GameTest
-## #346, docs/civilians.md CV17: running straight away from a shot, a civilian never shoves a car
+## #346, docs/civilians.md CV19: running straight away from a shot, a civilian never shoves a car
 ## lying across its way: it bends round it or stops short of it.
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")

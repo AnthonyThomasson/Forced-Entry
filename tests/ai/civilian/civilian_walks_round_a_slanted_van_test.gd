@@ -1,5 +1,5 @@
 extends GameTest
-## #346, docs/civilians.md CV17: a van left at a slant is walked round by its own outline: a
+## #346, docs/civilians.md CV19: a van left at a slant is walked round by its own outline: a
 ## walker beside it, clear of its body, does not step into it, on the walkway or on the way back.
 
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")

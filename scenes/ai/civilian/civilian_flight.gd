@@ -112,7 +112,12 @@ func move(character: Node2D, delta: float, walk: RefCounted) -> bool:
 	return state != State.CALM
 
 
-## Let go of the spot and the search (it has died).
+## Forget the noises heard and not yet heeded (no frame of it is left to heed them in).
+func forget_noises() -> void:
+	_heard.clear()
+
+
+## Let go of the spot and the search (it has died or left, or starts a new flight).
 func drop(character: Node) -> void:
 	state = State.CALM
 	_spots.release(character.get_instance_id())

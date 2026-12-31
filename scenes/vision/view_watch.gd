@@ -253,8 +253,9 @@ func _on_node_added(node: Node) -> void:
 func _read_new(see_over: float) -> void:
 	if see_over != _see_over:
 		_sort_by(see_over)
-	for node: Node in _pending:
-		if is_instance_valid(node) and node.is_inside_tree():
+	# One queued may be freed by now (a civilian that joined and left): a typed name refuses it.
+	for node: Variant in _pending:
+		if is_instance_valid(node) and (node as Node).is_inside_tree():
 			_classify(node as Node2D)
 	_pending.clear()
 	_sort_again_with_twin()

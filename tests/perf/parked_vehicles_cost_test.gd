@@ -100,7 +100,7 @@ func _measure(t: TestContext, label: String, ready: Callable, budget: float) -> 
 				return false
 			var stats := await Perf.frame_stats(t, BLOCK_FRAMES)
 			var read := case.take(on, stats)
-			case.stood(on, t.world.match_handle.civilians)
+			case.stood(on, t.world.match_handle.crowd.civilians)
 			cost += read.x / 2.0 if on else -read.x / 2.0
 			count += read.y / 2.0 if on else -read.y / 2.0
 		case.costs.append(snappedf(cost, 0.001))
@@ -111,7 +111,7 @@ func _measure(t: TestContext, label: String, ready: Callable, budget: float) -> 
 		% [label, _mean(case.ms[true]), _mean(case.ms[false]), median, case.costs],
 	)
 	_report_instructions(t, label, case)
-	if not t.world.match_handle.civilians.is_empty():
+	if not t.world.match_handle.crowd.civilians.is_empty():
 		_check_walks(t, label, case)
 	Perf.within(t, label + ", ms added a frame by %d" % COUNT, median, budget)
 	return true
@@ -211,9 +211,8 @@ func _switch(t: TestContext, on: bool) -> bool:
 ## or not, and `CIVILIANS_WARMUP_FRAMES` waited either way. False when the test has ended.
 func _replay(t: TestContext, on: bool) -> bool:
 	var handle: MatchHandle = t.world.match_handle
-	for civ: Node in handle.civilians:
-		civ.queue_free()
-	handle.civilians.clear()
+	for civ: Node in handle.crowd.civilians.duplicate():
+		handle.crowd.leave(civ)
 	await t.frames(2)
 	if not await _switch(t, false):
 		return false
@@ -223,8 +222,8 @@ func _replay(t: TestContext, on: bool) -> bool:
 		_park(t)
 	await t.frames(CIVILIANS_WARMUP_FRAMES)
 	return (t.require(
-		handle.civilians.size() == CIVILIANS,
-		"a hundred civilians spawned (%d)" % handle.civilians.size(),
+		handle.crowd.civilians.size() == CIVILIANS,
+		"a hundred civilians spawned (%d)" % handle.crowd.civilians.size(),
 	) and (not on or _stand(t)))
 
 
@@ -241,7 +240,7 @@ func _stand(t: TestContext) -> bool:
 		"premise: %d vehicles stand at rest, mirrored in the view (%d)" % [COUNT, vehicles.size()],
 	):
 		return false
-	if handle.civilians.is_empty():
+	if handle.crowd.civilians.is_empty():
 		return true
 	var bent := _bent_lanes(
 		_walkway(handle),

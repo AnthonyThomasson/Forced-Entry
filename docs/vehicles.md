@@ -223,11 +223,17 @@ included. **0 places none and changes nothing in a match.**
 - **Placed first.** They stand before the first nav bake, which carves them (V10), so they start no re-bake. Defenders,
   invaders and civilians start clear of them. Their textures are drawn while the match is built. They go with the match's
   world.
+- **Joining later** (`docs/civilians.md` CV17). A civilian who joins the running match on a drawn spot keeps off every
+  stopped vehicle, wherever it was left, by the same rule: its spot is drawn as if none stood about, and only one a
+  vehicle is in the way of stands elsewhere, so no other joiner's spot or look shifts. A point named to `join` is taken
+  as it is.
 Tests: `general/match_vehicles_placed` (several seeds and a lone house: count, seed, bays, kinds, paint, loading zones,
 default none, other draws unshifted, the first bake and the ring, textures, gone with the world),
 `general/match_vehicles_spawn_clear` (cars parked on the spots fighters, civilians and a human invader would have taken;
 every bay full on two seeds: nothing overlaps or is shoved, nobody starts against a vehicle or walled in),
 `general/match_civilians_walk_among_parked_vehicles` (100 civilians and every bay full: they get along and move no car),
+`general/match_civilian_joins_among_parked_vehicles` (cars left mid-match on two joiners' spots),
+`ai/civilian/civilian_joiner_steps_round_a_car` (one who joins walks round a car; one leaves half way round),
 `perf/parked_vehicles_cost` (20 parked vehicles add at most 0.2 ms to the average frame in a district alone, and 0.3 ms
 with its 100 calm civilians; with them it parks only in bays whose vehicle bends no walkway lane, so it measures neither
 the cost of a civilian going round a car nor that of the frame in which a car stops or leaves).
@@ -257,7 +263,7 @@ Tests: `vehicle/parked_vehicle_idles`, `vehicle/resting_vehicle_mesh` (every cha
 
 **V12. Taking one.** Any vehicle with an empty driver's seat can be taken and driven by the player, wherever it stands. With
 somebody at the wheel the player may ride in a free passenger seat (V2) but never drives. No AI uses a vehicle. NPCs walk round a
-stopped one by the nav map (V10); civilians see where it stands (`docs/civilians.md` CV17).
+stopped one by the nav map (V10); civilians see where it stands (`docs/civilians.md` CV19).
 
 A parked vehicle's driver's door may be blocked by its neighbour; the player then boards by the passenger door and slides
 across (V2). Measured over 10 seeds with every bay filled (39 to 78 vehicles): the driver's door was blocked on one or two
@@ -283,7 +289,7 @@ vehicle has a front door that opens, with a way on foot to it from the street).
 - **Navigation** (V10): `nav_vehicles.gd` (`NavVehicles`: which vehicles are stopped, `stop_time`, their holes and the versioned
   list `NavWorld.stopped_vehicles()`, read through `still_for()` and `rested`); every bake, re-bake and the avoid maps take those
   holes, and `clear_of_furniture` keeps spawns off them.
-- **Civilians** (V12, `docs/civilians.md` CV17): their lanes (`ai/civilian/civilian_lanes.gd`, `civilian_lane.gd`) read the
+- **Civilians** (V12, `docs/civilians.md` CV19): their lanes (`ai/civilian/civilian_lanes.gd`, `civilian_lane.gd`) read the
   stopped vehicles from Navigation and go round them.
 - **The driving tests (V1 to V8) reach all of it duck-typed** (`has_method`, `call`, groups, the Vehicles holders read by name), so a read that is missing fails a
   `require` instead of a script error.

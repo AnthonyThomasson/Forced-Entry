@@ -36,7 +36,7 @@ func run(t: TestContext) -> void:
 		return
 	var spot: Vector2 = (probe[0] as Node2D).global_position
 	(probe[0] as Node).free()
-	handle.civilians.clear()
+	handle.crowd.civilians.clear()
 	# Not an actor of the setup, which the world would bind itself.
 	var standing: Node2D = CIVILIAN.instantiate()
 	standing.name = "Standing"
@@ -49,7 +49,7 @@ func run(t: TestContext) -> void:
 	var added := MatchCivilians.populate(handle, 2, CROWD_SEED, [standing])
 	if not t.require(added.size() == 2, "two new civilians (%d)" % added.size()):
 		return
-	t.check(handle.civilians == added, "the handle holds the new ones, not the standing one")
+	t.check(handle.crowd.civilians == added, "the handle holds the new ones, not the standing one")
 	for civ: Node2D in added:
 		var gap := civ.global_position.distance_to(spot)
 		t.check(gap >= APART, "%s starts clear of the standing one (%.0f px)" % [civ.name, gap])

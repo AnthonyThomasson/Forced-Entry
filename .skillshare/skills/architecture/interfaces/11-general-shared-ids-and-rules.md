@@ -11,7 +11,7 @@
 	  no age may read `Engine.get_physics_frames()`.
     - `WorldRng` (`general/world_rng.gd`, statics): a world's chance, order and frames; the AI keys on it, not on an instance id.
 	  `register(root, match_seed)` (Main's stage), `of(node) -> RandomNumberGenerator`, `enrol(node) -> int` (a character's place,
-	  from 0), `order_of(id) -> int`, `before(a, b) -> bool` (spawned first), `frame_of(node) -> int` (`GameClock` frames its world
+	  from 0), `order_of(id) -> int`, `forget(node)` (a leaver, once queued free), `before(a, b) -> bool` (spawned first), `frame_of(node) -> int` (`GameClock` frames its world
 	  has run, still while paused). `domain-general`.
     - `WeightedPick` (`general/weighted_pick.gd`, static holder): the one weighted roll, `WeightedPick.pick(rng, rows, key_index := 0, weight_index := 1, strict := false)`; `key`, `index` and the edge rule: `weighted-pick.md`.
     - `Hittable.of(body: Object) -> Object` (`general/hittable.gd`): the body's `health` if it takes a hit, else `body`; what a striker calls (3). `Hittable.is_down(body) -> bool`: what `of` answers says it `is_dead` (a dead character; false for what has no such state, a knocked-down door too).

@@ -1,5 +1,5 @@
 extends GameTest
-## #346, docs/civilians.md CV17: a van that carries a walker past the end of its side is walked
+## #346, docs/civilians.md CV19: a van that carries a walker past the end of its side is walked
 ## round on to the next one, however far from that side's start the walker comes past it: it keeps
 ## the side it chose.
 

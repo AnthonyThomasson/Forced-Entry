@@ -1,19 +1,19 @@
 # Civilians
 
-The district's bystanders: who they are (CV13 to CV16), how they walk, and how they flee shooting. The tests named under
+The district's bystanders: who they are (CV13 to CV18), how they walk, and how they flee shooting. The tests named under
 each behaviour assert this document. The pieces: `scenes/ai/civilian/` (see `domain-ai` (`civilian.md`)), the walking ground
-(`CivilianGround.of`, interface 1: the walkway graph of `DistrictWalkways`, the parking lots' rects of `DistrictReads.get_lots`) and `MatchCivilians.populate` (interface 23). Tunables: `CivilianTuning`
+(`CivilianGround.of`, interface 1: the walkway graph of `DistrictWalkways`, the parking lots' rects of `DistrictReads.get_lots`) and `MatchCivilians` (interface 23). Tunables: `CivilianTuning`
 (the walk), `CivilianFlightTuning` (the flight).
 
 ## Calm walking
 
-CV1 to CV6 and CV17 are a calm civilian's; one fleeing shooting is under "Flight".
+CV1 to CV6 and CV19 are a calm civilian's; one fleeing shooting is under "Flight".
 
 **CV1. Walking the walkways.** A civilian walks the district's walkway graph edge by edge: along the sidewalks, and over
 an inner road only inside a crossing's strip (round a seal that shuts it in, CV5, apart). At a node it takes another
 edge at random, never the one it came by while another is open. Walking, its centre stays on a sidewalk or a crossing
 (others' shoves, or its way back after bending round one, can carry it up to 8 px past for a moment; round a parked
-vehicle, CV17, apart), and it enters no
+vehicle, CV19, apart), and it enters no
 tower, the house included. It walks round a parking lot, never across its floor (`docs/parking.md` P10: a lot is no
 sidewalk), and crosses one only with a lot on every straight way back, or when the edges the lots leave it are all sealed (CV5); one put on a lot (placed there by a test,
 shoved or thrown) walks out of it to the nearest sidewalk edge (CV5). Each way along an edge keeps to the walker's own right (`apart` between the two ways): of the
@@ -35,7 +35,7 @@ holds its pace beside a tower. Where two together leave no way by (a lamp and a 
 a podium) the side is sealed: it does not choose it at a node or on its way back, and turns back from it if it is
 already on it. One standing just in the margin round what seals it walks out of that. It reads the footprints once, at
 the start of the match: a bin shoved since is walked into, and turned back from. Vehicles it reads as they stand
-(CV17).
+(CV19).
 
 Tests: `ai/civilian/civilian_walks_round_clutter`, `ai/civilian/civilian_keeps_to_walkways`,
 `ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_picks_its_way_back`,
@@ -76,7 +76,7 @@ on a block whose sides are all sealed it leaves by a crossing, and at a corner w
 **Shut in.** No civilian is placed between two seals with no node to be reached either way. One that ends up there
 (shoved or thrown, or walled in as it walks) gets out round the nearer seal: for that leg alone it may step over the
 curb, up to `escape_out` from the line, to get past, and comes straight back to the sidewalk. Nothing else takes a calm
-civilian over the curb on purpose, a parked vehicle apart (CV17). With no way by even so it stays where it is and looks again every 2 s.
+civilian over the curb on purpose, a parked vehicle apart (CV19). With no way by even so it stays where it is and looks again every 2 s.
 
 Tests: `ai/civilian/civilian_rejoins_the_walkway`, `ai/civilian/civilian_picks_its_way_back`,
 `ai/civilian/civilian_leaves_a_sealed_block`, `ai/civilian/civilian_gets_out_from_between_seals`,
@@ -95,7 +95,7 @@ Tests: `ai/civilian/civilian_stands_without_walkways`.
 
 Tests: `navigation/civilian_not_carved`, `navigation/civilian_walking_not_carved`.
 
-**CV17. Round a parked vehicle.** A stopped car or van (`docs/vehicles.md` V10) is solid to a calm civilian, read as it
+**CV19. Round a parked vehicle.** A stopped car or van (`docs/vehicles.md` V10) is solid to a calm civilian, read as it
 stands now; a moving one is not. Where one only narrows a sidewalk or a crossing, the civilian walks by it as by any
 solid, its middle 16 px or more off it: a van in a curb bay leaves the sidewalk open, and a walker stepping round clutter
 beside it shifts a few px at most. Where vehicles alone seal the way (without them it would be open), it leaves the line
@@ -203,10 +203,11 @@ centre, corners too, so none starts partly over a kerb), out of the front door's
 human, solid furniture and each other, never where it would be shut in (CV5). They are no combatants: they are not
 armed, ranked or in a squad.
 
-Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`.
+Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`,
+`general/match_civilians_same_start`.
 
-**CV14. Look.** Each wears the defenders' crew look (the `merc` / `borg` wardrobe styles, with a look seed of its own)
-in plain clothes with no armour, and holds nothing. Its limbs are worked out less finely than a fighter's: it poses every
+**CV14. Look.** Each wears the defenders' crew look (the `merc` / `borg` wardrobe styles, with a look seed of its own;
+one who joins mid-match wears a starting civilian's, CV17) in plain clothes with no armour, and holds nothing. Its limbs are worked out less finely than a fighter's: it poses every
 second physics frame, civilians taking turns, and its hands and legs do not rest against what is near (crouched facing a
 wall, its knees go into it). Its walk, and what hits it, run every frame.
 
@@ -232,3 +233,33 @@ by a vehicle. Its death is logged, and nothing else follows from it for the matc
 
 Tests: `ai/civilian/civilian_killed_by_round`, `ai/civilian/civilian_killed_by_the_players_round`,
 `ai/civilian/civilian_hurt_by_frag`, `ai/civilian/civilian_killed_by_a_car`.
+
+**CV17. Joining.** One civilian can be added to a match in progress, by the steps the starting crowd comes in by: it is
+dressed, empty-handed, listed with the others and no combatant, and it walks, flees and hides as they do, taking no spot
+another holds (CV9). With a point named it stands exactly there, with no clear-spot check (off the walkway it gets back
+as CV5 says). With none it starts on a spot drawn as CV13 says, clear of where the combatants and civilians stand then
+and of every stopped vehicle, wherever it was left (`docs/vehicles.md` V9: only a joiner whose spot a vehicle takes
+stands elsewhere, and those who join after are as they would have been); with no such spot, none joins. A civilian joins a lone house, and a match that started with none, too (with no walkways
+it stands, CV6). It wears the look (style and look seed) of one of the starting civilians, so nothing new is painted;
+with no starting crowd, a look is drawn for the first to join and kept for the later ones. Its name carries on the
+starting crowd's numbering, and no number is used twice. It is drawn from a stream of the crowd's own, so a match in
+which nobody joins or leaves is the match it was.
+
+No frame a join touches (its own and the two after) is over two 60 fps frames (33.4 ms), drawn or not.
+
+Tests: `general/match_civilian_joins`, `general/match_civilian_joins_among_parked_vehicles`,
+`ai/civilian/civilian_joiner_steps_round_a_car`, `ai/civilian/civilian_joined_flees`, `perf/match_civilians_come_and_go`,
+`perf/civilian_join_drawn`.
+
+**CV18. Leaving.** One civilian can be taken out of a match at once, whatever it is doing: walking, searching, running,
+hiding, walking out or dead. Its hiding spot and any search under way are let go, it is off the crowd's list, and
+nothing of it is left but the blood it shed. A dead one stays, listed, until it is taken out. Taking out one that has
+left, or a character that is none of the crowd's, does nothing. No frame a leave touches is over 33.4 ms, as CV17's. A
+civilian taken out is gone by the end of the frame it leaves in: a blow already under way (the rest of a burst, the
+punch being told) may still land on it, post its hit and death, log it and shed blood; nothing counts them, and the
+blood stays.
+
+Tests: `ai/civilian/civilian_leaves_the_match`, `ai/civilian/civilian_leaves_in_earshot`,
+`ai/civilian/civilian_leaves_on_the_shot`, `general/match_civilians_come_and_go`,
+`vision/civilian_gone_before_the_view_looks`, `ai/civilian/civilian_leaves_at_the_worst_moments`,
+`perf/match_civilians_come_and_go`, `perf/civilian_join_drawn`.

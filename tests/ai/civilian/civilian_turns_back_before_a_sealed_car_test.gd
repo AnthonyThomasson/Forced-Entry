@@ -1,5 +1,5 @@
 extends GameTest
-## #346, docs/civilians.md CV17: with no way round a parked car a walker turns back where it is,
+## #346, docs/civilians.md CV19: with no way round a parked car a walker turns back where it is,
 ## without walking up to it, also where lamps seal the side as well; and a car that keeps changing
 ## does not stop one that gets nowhere from giving up.
 

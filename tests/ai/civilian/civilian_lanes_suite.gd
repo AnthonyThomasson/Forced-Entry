@@ -1,6 +1,6 @@
 extends UnitSuite
 ## Native unit suite (pure logic) for a walker's lanes among stopped vehicles (`civilian_lanes.gd`,
-## docs/civilians.md CV17): a lane weighs only the vehicles near its edge, and lays the same way as
+## docs/civilians.md CV19): a lane weighs only the vehicles near its edge, and lays the same way as
 ## one that weighs them all. `LONG` runs along the sidewalk, its block to the north.
 
 const Lane := preload("res://scenes/ai/civilian/civilian_lane.gd")

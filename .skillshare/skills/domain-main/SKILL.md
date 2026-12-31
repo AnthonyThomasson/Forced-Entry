@@ -6,9 +6,9 @@ description: Use when editing scenes/main.gd or scenes/match_*.gd, or working on
 # Main: the composition root
 
 Files (all in `scenes/`): `main.gd` + `main.tscn` (UI flow), `match_builder.gd` (`MatchBuilder`, interface 23: spec in, `MatchHandle` out; its `stage` builds the world's `TwinSpace`, 29, registering each domain's twin hook;
-its API is in `architecture`), `match_handle.gd`, `match_human.gd` (`MatchHuman`), `match_civilians.gd` (`MatchCivilians`: the one
-way civilians come in, used by `MatchBuilder` and the Testing world), `match_vehicles.gd` (parked
-vehicles), `match_spawner.gd` (NPC placement, used by those two),
+its API is in `architecture`), `match_handle.gd`, `match_human.gd` (`MatchHuman`), `match_civilians.gd` (`MatchCivilians`: one match's
+civilians, the handle's `crowd`, and the one way they come in and leave, used by `MatchBuilder` and the Testing world),
+`match_vehicles.gd` (parked vehicles), `match_spawner.gd` (NPC placement, used by those two),
 `main_run.gd` (`MainRun`), `main_endless.gd` (`_endless`), `main_overlays.gd` (`_overlays`). Main and the Testing runner
 (interface 13) are the only code that knows every domain; nothing depends on Main. Main builds no match itself: the Testing
 domain's worlds build through `MatchBuilder` too, so a test measures the match Main plays.

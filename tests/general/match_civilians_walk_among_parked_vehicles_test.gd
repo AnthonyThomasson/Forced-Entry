@@ -1,6 +1,6 @@
 extends GameTest
 ## Issue #346: a district match with civilians and every bay taken runs as one without vehicles
-## does: the civilians get along their sidewalks past the parked cars (`docs/civilians.md` CV17)
+## does: the civilians get along their sidewalks past the parked cars (`docs/civilians.md` CV19)
 ## and move none of them. A script error anywhere in it fails the test, as in any test.
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
@@ -43,7 +43,7 @@ func run(t: TestContext) -> void:
 		"seed": SEED, "vehicles": ALL, "civilians": WALKERS,
 		"defenders": { "count": 0 }, "invaders": { "count": 0 },
 	}), world)
-	var walkers := handle.civilians
+	var walkers := handle.crowd.civilians
 	var vehicles := handle.vehicles()
 	if not t.require(walkers.size() == WALKERS and vehicles.size() > 20,
 			"premise: %d civilians among %d vehicles" % [walkers.size(), vehicles.size()]):

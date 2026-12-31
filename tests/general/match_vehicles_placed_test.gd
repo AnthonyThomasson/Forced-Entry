@@ -416,8 +416,8 @@ func _check_unshifted(t: TestContext) -> void:
 func _snapshot(handle: MatchHandle) -> Dictionary:
 	return {
 		"guns": _drawn(handle.combatants),
-		"looks": _drawn(handle.civilians),
-		"spots": _spots(handle.combatants + handle.civilians),
+		"looks": _drawn(handle.crowd.civilians),
+		"spots": _spots(handle.combatants + handle.crowd.civilians),
 	}
 
 

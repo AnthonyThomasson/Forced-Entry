@@ -124,9 +124,9 @@ func _match(t: TestContext, spots: Array, human: bool) -> MatchHandle:
 func _snapshot(handle: MatchHandle) -> Dictionary:
 	return {
 		"fighters": _spots(handle.combatants),
-		"walkers": _spots(handle.civilians),
+		"walkers": _spots(handle.crowd.civilians),
 		"guns": _drawn(handle.combatants),
-		"looks": _drawn(handle.civilians),
+		"looks": _drawn(handle.crowd.civilians),
 	}
 
 
@@ -158,13 +158,13 @@ func _check_parked_on_their_spots(t: TestContext) -> void:
 		under.all(func(p: Vector2) -> bool: return cars.any(func(v): return Bays.gap(v, p) < BODY)),
 		"premise: a car is in the way of each of those spots",
 	)
-	t.expect_eq(_against(handle.combatants + handle.civilians, cars), [],
+	t.expect_eq(_against(handle.combatants + handle.crowd.civilians, cars), [],
 			"nobody starts against a car parked where they would have stood")
 	t.check(_drawn(handle.combatants) == was["guns"], "the same guns and styles")
-	t.check(_drawn(handle.civilians) == was["looks"], "the same civilians, dressed alike")
+	t.check(_drawn(handle.crowd.civilians) == was["looks"], "the same civilians, dressed alike")
 	t.expect_eq(_moved(was["fighters"], _spots(handle.combatants), cars), [],
 			"fighters with no car in the way start where they did")
-	t.expect_eq(_moved(was["walkers"], _spots(handle.civilians), cars), [],
+	t.expect_eq(_moved(was["walkers"], _spots(handle.crowd.civilians), cars), [],
 			"and so do the civilians")
 	await _free(t, handle.world)
 
@@ -177,7 +177,7 @@ func _check_human_start(t: TestContext) -> void:
 	var start: Vector2 = was["fighters"].back()
 	var handle := await _match(t, [start], true)
 	var cars := handle.vehicles()
-	t.expect_eq(_against(handle.combatants + handle.civilians, cars), [],
+	t.expect_eq(_against(handle.combatants + handle.crowd.civilians, cars), [],
 			"a car at the human invader's start by the front door: nobody stands against it")
 	t.expect_eq(_moved(was["fighters"], _spots(handle.combatants), cars), [],
 			"and its team starts where it did")
@@ -234,7 +234,7 @@ func _check_full_bays(t: TestContext, seed_value: int) -> void:
 	t.expect_eq(_overlapping(vehicles), [], "seed %d: no two vehicles overlap" % seed_value)
 	await t.frames(90)
 	t.expect_eq(_shoved(vehicles, parked), [], "and none is shoved out of its place")
-	t.expect_eq(_against(handle.combatants + handle.civilians, vehicles), [],
+	t.expect_eq(_against(handle.combatants + handle.crowd.civilians, vehicles), [],
 			"nobody starts against a vehicle in its bay")
 	t.expect_eq(_cut_off(handle), [], "nor is anybody walled in by them")
 	t.expect_eq(_shut_out(handle), [],
@@ -267,7 +267,7 @@ func _shoved(vehicles: Array, parked: Array) -> Array:
 ## Those of the match with no way on foot to the street out of the front door.
 func _cut_off(handle: MatchHandle) -> Array:
 	var street := _street(handle)
-	return (handle.combatants + handle.civilians).filter(
+	return (handle.combatants + handle.crowd.civilians).filter(
 		func(c: Node2D) -> bool: return not _walks(handle, c.global_position, street),
 	).map(func(c: Node) -> String: return String(c.name))
 

@@ -1,7 +1,7 @@
 extends GameTest
 ## #270: how many civilians a match gets. The match spec names no count by default, as Main's does:
 ## a district match then has 100, a match in a lone house none, and a test world's declared match
-## none unless it names a count. Civilians are the handle's `civilians`, never its `combatants`,
+## none unless it names a count. Civilians are the handle's `crowd.civilians`, never `combatants`,
 ## and no controller of theirs is a combat one (the group `npc_controllers`), so the match HUD, the
 ## verdict and the command server never count them.
 
@@ -32,12 +32,12 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var declared: MatchHandle = t.world.match_handle
 	t.expect_eq(
-		declared.civilians.size(), 0, "a test world that names no count has none"
+		declared.crowd.civilians.size(), 0, "a test world that names no count has none"
 	)
 	var district := await _built(t, { "seed": SEED, "plan": PLAN })
 	if not t.require(district.district != null, "premise: the default spec builds a district"):
 		return
-	var civilians: Array = district.civilians
+	var civilians: Array = district.crowd.civilians
 	t.expect_eq(civilians.size(), IN_A_DISTRICT, "a district match from the default spec has 100")
 	_check_apart(t, district, civilians)
 	var yard := MainProbe.viewport(t)
@@ -45,7 +45,7 @@ func run(t: TestContext) -> void:
 	var lone := await _built(t, { "seed": SEED, "house": house })
 	if not t.require(lone != null and lone.district == null, "premise: a lone house"):
 		return
-	t.expect_eq(lone.civilians.size(), 0, "a lone house has none")
+	t.expect_eq(lone.crowd.civilians.size(), 0, "a lone house has none")
 
 
 ## The handle of a match built from `overrides` over the default spec, as Main builds one, in a
