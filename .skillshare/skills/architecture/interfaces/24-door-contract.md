@@ -1,4 +1,4 @@
-24. **The door contract: Objects' `Door` ↔ Character, AI, Testing** (`scenes/objects/door/door.gd`; spec `docs/doors.md`; World-Gen builds
+24. **The door contract: Objects' `Door` ↔ Character, AI, Vehicles, Testing** (`scenes/objects/door/door.gd`; spec `docs/doors.md`; World-Gen builds
     it through 2, the Space key and the AI drive it through this one)
     A `Door` is a plain `Node2D` plan handle (no 2D shape or layer) in the groups `doors` and `TwinSpace.BODIES` / `HARD` (the one name Navigation, Testing and the AI find a door
     by), one per doorway, driven by code (`docs/adr/0010-doors-are-driven-bodies-left-out-of-the-nav-bake.md`): the 2D follower of a 3D
@@ -16,6 +16,9 @@
       short at a wall, furniture or a body it cannot nudge clear (DR8).
     - **Where to stand:** `latch_side_spot(from: Vector2) -> Vector2`, beside the latch jamb on the side of the doorway `from` lies on: where
       the AI works the latch from.
+    - **A fallen leaf is ground for wheels** (`docs/vehicles.md` V10): lying flat, the leaf's 3D body is on `TWIN_WALKOVER`, where a
+      flat item is too; a vehicle's wheel ray stands on a hit there only when its owner (`TwinSpace.owner_of`) is in the group `doors` and
+      `is_down()`.
     - **Signal:** `changed` (a swing began or ended, the door was hurt, its panes shattered, it fell). Events: `&"door"` (10).
     - **Hittable (3) and pushable (5):** `get_surface()`, `take_hit(hit)`, `take_blast(hit)` (3), `take_blow(kind, amount, impulse)`, `take_damage(amount)`, `apply_impulse(v, at)`, `get_mass()`. A kick
       (`take_blow(&"kick", ...)`) or a blast from the push side wears a shut door's latch

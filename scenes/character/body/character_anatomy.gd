@@ -72,6 +72,13 @@ func attach() -> void:
 	character.add_child(footsteps.footprints)
 
 
+## How high (px above the floor) the dead body lies at the world plan point `at`, its sides eased
+## over `soft` px (`CharacterRagdoll.lie_height`); 0 where it does not lie, and while alive. What a
+## vehicle's wheel feels (interface 19).
+func lie_height(at: Vector2, soft := 0.0) -> float:
+	return 0.0 if ragdoll == null else ragdoll.lie_height(at - character.global_position, soft)
+
+
 ## The standing skeleton as it is held right now (see character_rig.gd), for the visuals and
 ## anything that wants the arms' and legs' joints. Solved once per physics frame and shared: the
 ## pose, the hands and the feet's rests change only in `_physics_process`, so every caller in the

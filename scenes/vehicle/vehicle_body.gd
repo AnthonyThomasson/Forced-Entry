@@ -60,7 +60,7 @@ func _init(of: Node2D = null) -> void:
 	grip.friction = 0.0
 	grip.bounce = row["bounce"]
 	physics_material_override = grip
-	suspension = VehicleSuspension.new(row, float(heights["sill"]))
+	suspension = VehicleSuspension.new(row, float(heights["sill"]), self)
 	# gravity is applied by the suspension's step, against the springs (`VehicleSuspension`)
 	custom_integrator = true
 

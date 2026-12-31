@@ -29,6 +29,11 @@ static var feel_above: float = 12.0
 ## asked instead: further than any floor lies under a wheel near enough to the plane to touch it, so
 ## the plane, which lies over the road, never stands in for a floor that is there.
 static var feel_below: float = 20.0
+## The most (px) a dead body under a wheel raises it (`VehicleGround.body_under`), however thick.
+static var bump_cap: float = 6.0
+## The furthest (px) any part of a fallen body lies from the middle of its trunk: a body further
+## than that and the vehicle's own reach is not asked how thick it is.
+static var bump_reach: float = 100.0
 ## The furthest the body may lean from upright, whichever way: more than a straddled kerb and the
 ## driving lean ask. Toward a way where an underside at `cap_clearance` would near level ground
 ## sooner the cap is lower (`VehicleSuspension.cap_toward`: by kind, pitch, roll and corner each

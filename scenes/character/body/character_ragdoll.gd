@@ -27,6 +27,13 @@ const UP := Vector3(0.0, 1.0, 0.0)
 const DOWN := Vector3(0.0, -1.0, 0.0)
 const FRONT := Vector3(0.0, 0.0, 1.0)
 const BACK := Vector3(0.0, 0.0, -1.0)
+## The bones a lying body is felt along, each a pair of joints: the neck, the trunk and the limbs.
+const LIE_BONES := [
+	[CHEST, HEAD], [CHEST, PELVIS], [SHOULDER[0], SHOULDER[1]], [HIP[0], HIP[1]],
+	[SHOULDER[0], HIP[0]], [SHOULDER[1], HIP[1]],
+	[SHOULDER[0], ELBOW[0]], [ELBOW[0], HAND[0]], [SHOULDER[1], ELBOW[1]], [ELBOW[1], HAND[1]],
+	[HIP[0], KNEE[0]], [KNEE[0], ANKLE[0]], [HIP[1], KNEE[1]], [KNEE[1], ANKLE[1]],
+]
 
 ## The simulated body (Physics domain).
 var body := Ragdoll.new()
@@ -175,6 +182,44 @@ func blast(velocity: Vector2) -> void:
 ## True once the body has come to rest.
 func is_settled() -> bool:
 	return body.asleep
+
+
+## How high (px above the floor) the body lies at the local plan point `at`: the top of the
+## thickest of its bones over it, easing to nothing over `soft` px past a bone's side. Only what is
+## down on the floor counts (`CharacterRagdollConfig.lie_full` / `lie_none`), so a falling body
+## counts as it comes down and a limb held up (over a sofa, a bonnet) does not. 0 where it does not
+## lie.
+func lie_height(at: Vector2, soft: float) -> float:
+	var best := 0.0
+	for bone: Array in LIE_BONES:
+		best = maxf(best, _bone_height(bone, at, soft))
+	return best
+
+
+## `lie_height` of the one bone between the joints `bone`: its radius and height at its nearest
+## point to `at`.
+func _bone_height(bone: Array, at: Vector2, soft: float) -> float:
+	var a := body.point(bone[0])
+	var b := body.point(bone[1])
+	var near := Geometry2D.get_closest_point_to_segment(at, Vector2(a.x, a.y), Vector2(b.x, b.y))
+	var long := maxf(Vector2(b.x - a.x, b.y - a.y).length(), 0.01)
+	var share := near.distance_to(Vector2(a.x, a.y)) / long
+	var radius := lerpf(body.radius_of(bone[0]), body.radius_of(bone[1]), share)
+	var off := at.distance_to(near)
+	if off >= radius + soft:
+		return 0.0
+	var height := lerpf(a.z, b.z, share)
+	var top := height * body.height_scale + radius
+	return (
+		top * _down((height - radius) * body.height_scale)
+		* smoothstep(radius + soft, radius * 0.5, off)
+	)
+
+
+## How far (1 .. 0) a part whose underside is `up` px off the floor lies on it.
+static func _down(up: float) -> float:
+	var none := CharacterRagdollConfig.lie_none
+	return clampf((none - up) / (none - CharacterRagdollConfig.lie_full), 0.0, 1.0)
 
 
 ## Point `i`'s position (local x/y px, z = height px).

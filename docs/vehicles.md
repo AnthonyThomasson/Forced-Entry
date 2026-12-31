@@ -151,12 +151,12 @@ numbers below hold.
   faster than `crash_min_speed` is struck with `strike_share` **0.4** of the closing speed times its mass there, so a tall thin
   piece (a bookshelf) is kicked low and goes over, and a low heavy one (a sofa) only slides on, upright. The blow is momentum **added on top of** the engine's own solve of the contact (the car does not
   lose it): energy put in on purpose so a strike tips a tall piece, tuned by `strike_share`. A vehicle cannot be tipped over:
-  a blow turns it, slides it and at most rocks it (V10). A piece tipped under the hull could lift it a little (its wheels stand on
-  floors only; it comes back down; not asserted).
+  a blow turns it, slides it and at most rocks it (V10). A piece tipped under the hull could lift it a little (it is no ground for
+  the wheels; it comes back down; not asserted).
 - A character struck is knocked back (`apply_impulse`) and takes `health.take_damage(health.current x (closing − 90) / (300 − 90))`: nothing below
   `harm_min_speed` **90**, death at `harm_kill_speed` **300** or faster. One run-in is one blow: a character struck again within
-  `rehit_time` **0.5** s of the last time it was against the vehicle is shoved on but not hurt again. A dead body is rolled over, and
-  lies on the floor under the vehicle.
+  `rehit_time` **0.5** s of the last time it was against the vehicle is shoved on but not hurt again. A dead body is rolled over: it
+  lies where it is, and the wheels ride over it (V10).
 - The vehicle does not collide with a character in 3D (it overlaps the character's cylinder), so it is never stopped dead by one:
   what it is struck at, the shove and the harm are judged by shape queries after each step (never by the engine's contact events).
   It loses only the momentum the character takes, and what the character is pressed
@@ -196,8 +196,18 @@ behind the chair; kept 130 / 168 / 139 px/s, the chair shoved 63 and 57 px), `ve
 **V10. The ride: natural.** The vehicle stands on its four wheels under gravity: it rises, falls, pitches and rolls with what is under
 them. Each wheel feels the floor under its own point and pushes there with a spring and damper (**2 Hz**, damping **0.5** of critical,
 `VehicleSuspensionConfig`): a spring only pushes, a wheel with nothing within `droop` **5** px below it carries nothing, and the damper
-acts against the body's motion relative to the floor's rise under that wheel, so a kerb kicks the wheel up. Only floors carry a wheel;
-a wall, a piece, a door or a body under it is not ground.
+acts against the body's motion relative to the floor's rise under that wheel, so a kerb kicks the wheel up. Floors carry a wheel, and
+what lies on them (below); a wall, a piece, a standing or leaning door or a living character under it is not ground.
+- **A dead body is ground** for a wheel, its thickness there added to the floor or kerb under it, at most **6 px** (`bump_cap`), its
+  sides eased over the wheel's radius so the wheel rolls up and off it. Only what is down on the floor counts, so a body still falling
+  counts as it comes down. The body stays exactly where it lies: it is not pushed, dragged or woken.
+- **A fallen door's leaf** lying flat is ground at its lying height. A flat item on the same layer is passed over with no bump.
+- **What lies on the floor only presses the spring.** The damper follows the floor's rise alone, so 6 px of body or leaf never launches
+  a vehicle, and a body that turns up under a standing wheel presses it up without a kick. Over either, car or van, from 100 px/s to the
+  top speed, straight and at 45 degrees, one side or both: it rises at most 9 px (measured up to 3.5), loses at most 5 % more speed than
+  on the flat, leans no further than the cap without a snap and is steady within 1 s. At the top speed the springs take much of
+  it: about 1 px on one side, up to 3.4 on both.
+- A sleeping vehicle feels nothing: a death beside or under a parked car does not wake it. One that comes to rest on a body sleeps on it.
 - **It rocks but never flips.** Its lean is capped at **3.5 degrees**, and lower toward any way an underside **5 px** up between the
   axles would come within the solver's reach (**1.5** px) of level ground: a car pitches at most about 2.9 (nose down) and 3.0 (nose
   up), rolls 3.5 and leans 2.3 toward a corner; a van 2.4, 2.5, 3.2 and 1.9. Crashes, blasts and hits at the roof, sill, nose or a
@@ -236,7 +246,9 @@ a wall, a piece, a door or a body under it is not ground.
 Tests: `vehicle/drives_over_street_seams_and_kerbs` (the kerb and the seams between slabs, far from the origin),
 `vehicle/crosses_a_street_before_it_settles`, `vehicle/feels_the_road_from_above` (thrown up off a road near the origin),
 `vehicle/tilts_over_a_kerb_and_settles`, `vehicle/stands_still_on_flat_street` (parked and idling: no bob, no lean, asleep when parked),
-`vehicle/rests_on_a_sidewalk_and_across_a_kerb` (placed or built there: each wheel on its floor, leaning as they lie, asleep),
+`vehicle/bumps_over_a_body` (dead bodies and fallen doors at every speed, one side and both, and a body across the kerb),
+`vehicle/a_body_under_a_vehicle` (a plate is no bump, a living character is struck not climbed, a car sleeps on a body and is not woken
+by a death beside it, no kick), `vehicle/rests_on_a_sidewalk_and_across_a_kerb` (placed or built there: each wheel on its floor, leaning as they lie, asleep),
 `vehicle/rocks_but_never_flips` (and never near the floor, struck at nose, flank and corner), `vehicle/hull_clears_the_ground` (the
 underside, lines and grenades stopped at every side; braking and steering into kerbs it touches nothing and its lean never snaps),
 `vehicle/wheels_follow_the_ground` (each drawn wheel's bottom on its floor, parked flat and with one wheel up a kerb, and driving up
