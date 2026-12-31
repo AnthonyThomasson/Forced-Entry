@@ -309,12 +309,11 @@ func _penetrate(result: Dictionary, info: HitInfo, squareness: float, surface: D
 ## (a vehicle's skirt under its hull), the rest, so one pass through it is one hit.
 func _colliders_of(result: Dictionary) -> Array[RID]:
 	var out: Array[RID] = [result.rid]
-	var twin := TwinSpace.twin_for(result.body) as CollisionObject3D
+	var twin := TwinSpace.twin_for(result.body)
 	if twin == null:
 		return out
-	for part: Node in [twin] + twin.get_children():
-		var solid := part as CollisionObject3D
-		if solid != null and not out.has(solid.get_rid()):
+	for solid in TwinShapes.colliders_of(twin):
+		if not out.has(solid.get_rid()):
 			out.append(solid.get_rid())
 	return out
 

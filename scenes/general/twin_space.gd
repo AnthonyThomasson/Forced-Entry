@@ -619,12 +619,11 @@ func _write(row: Dictionary, xf: Transform2D) -> void:
 
 
 ## Push `twin`'s pose to the physics engine now (a `Node3D` would at the frame's end), with that of
-## every body it carries as a child (a vehicle's skirt), so a line cast next meets them all there.
+## every body it carries (`TwinShapes.colliders_of`), so a line cast next meets them all there.
 func _push(twin: Node3D) -> void:
 	twin.force_update_transform()
-	for part: Node in twin.get_children():
-		if part is CollisionObject3D:
-			(part as CollisionObject3D).force_update_transform()
+	for part in TwinShapes.colliders_of(twin):
+		part.force_update_transform()
 
 
 ## A slice (`1 / PARK_SPREAD`) of the parked rows is looked at each frame: one whose body has been
@@ -701,7 +700,6 @@ func _drop(row: Dictionary) -> void:
 	if is_instance_valid(row["body"]):
 		(row["body"] as Node).remove_meta(TWIN_META)
 	if is_instance_valid(twin):
-		for part: Node in [twin] + (twin as Node).get_children():
-			if part is CollisionObject3D:
-				(part as CollisionObject3D).collision_layer = 0
+		for part in TwinShapes.colliders_of(twin as Node):
+			part.collision_layer = 0
 		(twin as Node).queue_free()

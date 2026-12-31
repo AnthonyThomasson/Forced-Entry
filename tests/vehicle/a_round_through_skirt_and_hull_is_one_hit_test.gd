@@ -7,17 +7,19 @@ const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const Projectile := preload("res://scenes/projectile/projectile.gd")
 ## A round that goes through and keeps flying.
 const POWER := 10.0
-## Lengthwise along the car from off its nose: low enough to meet the body under the raised nose and
-## the raised hull amidships; and well up, where only the hull is.
-const LOW := 7.0
+## Lengthwise along the car from off its nose: under the underside at the raised nose, so in the
+## skirt there, and over it amidships, so in the hull; and well up, where only the hull is.
+const LOW := 8.0
 const HIGH := 20.0
 ## Across the car from off its right side, falling: in through the hull's side, out through its
-## underside.
-const FROM := 8.5
-const FALL := -0.025
+## underside into the skirt, past the far side still over the floor.
+const FROM := 11.0
+const FALL := -0.045
 const HALF := Vector2(110, 55)
-## Frames a round takes to get past the car, short of the arena's wall.
+## Frames a round takes to get past the car, lengthwise and across: short of the arena's wall, and
+## across before the falling round reaches the floor.
 const PAST := 6
+const PAST_ACROSS := 4
 
 
 func describe() -> Dictionary:
@@ -46,9 +48,14 @@ func run(t: TestContext) -> void:
 	if not t.require(high > 0.0 and high < BallisticsFlightConfig.projectile_speed,
 			"premise: a round through the hull alone slows and flies on (%.0f)" % high):
 		return
-	var low: float = await _fire(t, &"low", Vector2(HALF.x + 40.0, 0), Vector2.LEFT, _shot(LOW))
-	var falling: float = await _fire(t, &"falling", Vector2(0, HALF.y + 40.0), Vector2.UP,
-			_shot(FROM, FALL))
+	var nose := Vector2(HALF.x + 40.0, 0)
+	var side := Vector2(0, HALF.y + 40.0)
+	t.require(_crosses_both(t, &"low", nose, Vector2.LEFT, _shot(LOW)),
+			"premise: the low round's line crosses the hull and the skirt")
+	t.require(_crosses_both(t, &"falling", side, Vector2.UP, _shot(FROM, FALL)),
+			"premise: the falling round's line crosses the hull and the skirt")
+	var low: float = await _fire(t, &"low", nose, Vector2.LEFT, _shot(LOW))
+	var falling: float = await _fire(t, &"falling", side, Vector2.UP, _shot(FROM, FALL))
 	t.expect_near(low, high, 8.0, "lengthwise, the low round loses one pass's speed")
 	t.expect_near(falling, high, 8.0, "falling through, the round loses one pass's speed")
 
@@ -62,12 +69,32 @@ func _shot(height: float, rise := 0.0) -> Shot:
 	return shot
 
 
+## Whether the line `shot` flies from `from` (in vehicle `id`'s frame) toward `way`, to as far
+## past its middle, meets both its hull and its skirt.
+func _crosses_both(t: TestContext, id: StringName, from: Vector2, way: Vector2,
+		shot: Shot) -> bool:
+	var car := t.vehicle(id) as Node2D
+	var start := car.global_position + from
+	var far := 2.0 * absf(from.dot(way))
+	var space := TwinSpace.space_of(car)
+	return [PhysicsLayers.TWIN_VEHICLE, PhysicsLayers.TWIN_SKIRT].all(
+		func(layer: int) -> bool:
+			var ray := PhysicsRayQueryParameters3D.create(
+				PlanSpace.lift(start, shot.height),
+				PlanSpace.lift(start + way * far, shot.height + shot.rise * far),
+				layer,
+			)
+			var hit: Dictionary = space.intersect_ray(ray)
+			return not hit.is_empty() and TwinSpace.owner_of(hit["collider"]) == car
+	)
+
+
 ## Fire `shot` at vehicle `id` from `from` (in its frame) toward `way`; check it struck once and
 ## return the speed it flies on at.
 func _fire(t: TestContext, id: StringName, from: Vector2, way: Vector2, shot: Shot) -> float:
 	var car := t.vehicle(id) as Node2D
 	var round_fired: Node = ProjectileSpawner.spawn(car.global_position + from, way, t.world, shot)
-	await t.frames(PAST)
+	await t.frames(PAST_ACROSS if way.x == 0.0 else PAST)
 	var struck := t.events_of(&"hit", func(d): return d["victim"] == car)
 	t.expect_eq(struck.size(), 1, "%s: one hit event" % id)
 	t.expect_eq(car.hit_marks().size(), 1, "%s: one dent" % id)

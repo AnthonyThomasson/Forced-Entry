@@ -25,10 +25,11 @@ const PACE := 300.0
 const LANES := { "straight": 0.0, "angled": PI / 6.0 }
 const PAVEMENT_FROM := 400.0
 const PAVEMENT_TO := 800.0
-## How far (px) a wheel can hang below where it stands at ride height, and be pressed up above it:
-## the suspension's droop and the hull's clearance.
+## How far (px) a wheel can hang below where it stands at ride height: the suspension's droop. It is
+## pressed up no further than the hull's underside clears the ground
+## (`VehicleSuspensionConfig.clearance`), which the block `OVER` above the body is past.
 const HANG := 5.0
-const PRESS := 5.0
+const OVER := 10.0
 ## How high (px above the pavement) the body is put for the wheels' limits.
 const RAISED := 10.0
 const AT := Vector2(6000, 6000)
@@ -183,7 +184,7 @@ func _limits(t: TestContext, mirror: MeshCarrier, k: int) -> void:
 	var kind := KINDS[k]
 	var v := t.vehicle(_id("flat", kind)) as Node2D
 	var body := TwinSpace.leader_of(v)
-	var tops := { 0: RAISED, 2: RAISED, 3: RAISED + PRESS + 4.0 }
+	var tops := { 0: RAISED, 2: RAISED, 3: RAISED + OVER }
 	for i: int in tops:
 		var block := _block(t, v.global_position + Street.wheels(kind, 0.0)[i], tops[i])
 		body.add_collision_exception_with(block)  # its wheel stands on it, its hull does not
@@ -192,8 +193,10 @@ func _limits(t: TestContext, mirror: MeshCarrier, k: int) -> void:
 	body.wake()
 	await t.frames(2)
 	mirror.update()
+	var press := VehicleSuspensionConfig.clearance
+	t.require(press < OVER, "premise: the block is past what the underside clears")
 	var travels := { "Wheel_front_left": 0.0, "Wheel_front_right": -HANG,
-			"Wheel_rear_left": 0.0, "Wheel_rear_right": PRESS }
+			"Wheel_rear_left": 0.0, "Wheel_rear_right": press }
 	var rig := mirror.mesh_of(v)
 	for wheel: String in travels:
 		var local := rig.global_transform.affine_inverse() * _tyre(mirror, v, wheel).global_position

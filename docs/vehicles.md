@@ -208,8 +208,8 @@ a wall, a piece, a door or a body under it is not ground.
 - **It sleeps** once settled with the engine off, on a road, on a sidewalk or tilted across a kerb. A vehicle built or placed by a
   script settles to the ground under it (a parked one on one level is set down there asleep).
 - **Each drawn wheel stands on the ground under it** while the body rocks above: it moves along the body's up axis to the floor the
-  suspension felt there, down at most the **5** px of `droop` (with nothing under it, it hangs that far) and up at most the **5** px
-  the underside clears, never into the body. It steers and rolls as before. A parked vehicle asleep, also across a kerb, shows these
+  suspension felt there, down at most the **5** px of `droop` (with nothing under it, it hangs that far) and up as far as the
+  underside clears (`clearance`), never into the body. It steers and rolls as before. A parked vehicle asleep, also across a kerb, shows these
   heights, and a body at rest is compared, not written.
 - Over the street's kerb (3 px), from 100 px/s to the top speed, up, down, straight and at 45 degrees: it rises at most 9 px (measured
   under 0.9), loses at most 5 % more speed than on the flat (measured under 0.1 %) and is steady within 1 s (measured 0.3 s).
