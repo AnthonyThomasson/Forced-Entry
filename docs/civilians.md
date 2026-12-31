@@ -215,13 +215,16 @@ with no starting crowd, a look is drawn for the first to join and kept for the l
 starting crowd's numbering, and no number is used twice. It is drawn from a stream of the crowd's own, so a match in
 which nobody joins or leaves is the match it was.
 
-Tests: `general/match_civilian_joins`, `ai/civilian/civilian_joined_flees`.
+No frame a join touches (its own and the two after) is over two 60 fps frames (33.4 ms), drawn or not.
+
+Tests: `general/match_civilian_joins`, `ai/civilian/civilian_joined_flees`, `perf/match_civilians_come_and_go`,
+`perf/civilian_join_drawn`.
 
 **CV18. Leaving.** One civilian can be taken out of a match at once, whatever it is doing: walking, searching, running,
 hiding, walking out or dead. Its hiding spot and any search under way are let go, it is off the crowd's list, and
 nothing of it is left but the blood it shed. A dead one stays, listed, until it is taken out. Taking out one that has
-left, or a character that is none of the crowd's, does nothing.
+left, or a character that is none of the crowd's, does nothing. No frame a leave touches is over 33.4 ms, as CV17's.
 
 Tests: `ai/civilian/civilian_leaves_the_match`, `ai/civilian/civilian_leaves_in_earshot`,
 `ai/civilian/civilian_leaves_on_the_shot`, `general/match_civilians_come_and_go`,
-`vision/civilian_gone_before_the_view_looks`.
+`vision/civilian_gone_before_the_view_looks`, `perf/match_civilians_come_and_go`, `perf/civilian_join_drawn`.

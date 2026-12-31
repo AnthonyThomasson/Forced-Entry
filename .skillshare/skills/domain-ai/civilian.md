@@ -48,4 +48,6 @@ crowd fleeing at once queues instead of spiking a frame; the spot list is built 
 Each civilian is a whole character, so what scales with a district is anything done for every walker every frame, and
 any pass over every character from each civilian or each perception. Its scene is in the group `coarse_body` (limbs
 worked out less often: `domain-character`, its body side file) and NPC sight skips civilians
-(`perception-bookkeeping.md`). Guard: `perf/match_civilians_stress` (a 5v5 with 100, some walking, some fleeing).
+(`perception-bookkeeping.md`). Guards: `perf/match_civilians_stress` (a 5v5 with 100, some walking, some fleeing);
+joining and leaving (CV17, CV18): `perf/match_civilians_come_and_go`, and drawn, windowed on request,
+`perf/civilian_join_drawn`.

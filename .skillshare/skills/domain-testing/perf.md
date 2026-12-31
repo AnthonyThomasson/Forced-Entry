@@ -34,6 +34,7 @@ cheap; the counter alone also moves on draws that only free GPU resources). `win
 is minimized, and on macOS also when it is fully covered; on Windows a covered window reads true. The test needs
 `--fixed-fps` (`tools/run_tests.sh`): the in-game runner paces to the clock, so there it can fail (when two samples
 share one main-loop iteration).
+Joins and leaves: `perf-joins.md`.
 One-shot work (`Perf.time_ms`) keeps a `const` budget at the
 top of its test, about 4x the baseline stated in the comment above it. `Perf.within` prints `PERF <label> <value>
 (budget <limit>)`, traces it and fails the check with the value. Counts (nodes, pools) are asserted tightly.
