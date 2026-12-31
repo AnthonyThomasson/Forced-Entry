@@ -8,8 +8,8 @@ Side file of `domain-main` (`SKILL.md`).
 
 - **Clear** (`is_clear`): at least `spawn_clearance` from every solid furniture footprint (`handle.nav.clear_of_furniture`,
   interface 9: read off shapes, right on the frame the house is built; it covers the parked vehicles) and twice that from every
-  placed combatant. `clear_spot` tries the room's
-  centre, then `SPAWN_TRIES` random points; nothing clear logs and falls back to the centre. A body spawned inside a piece is
+  placed combatant. A room spot
+  (`spawn_defenders`, `drop_in`) is the room's centre, then `SPAWN_TRIES` random points; nothing clear logs and falls back to the centre. A body spawned inside a piece is
   ejected with the piece's momentum and flung.
 - **Invader team** (`spawn_invader_team`, `docs/leadership.md` LD27), one group packed round a point:
   - beside the front door (`_beside_front_door`): `DOOR_SIDE_OFFSET` along the outside wall from the doorway's centre, on a
@@ -20,11 +20,12 @@ Side file of `domain-main` (`SKILL.md`).
 
   `_group_spot` walks rings twice `spawn_clearance` apart (`GROUP_RINGS`) for the first spot that is clear, `_outdoors` and,
   beside the front door, outside the doorway's straight strip (`in_strip`); none logs and falls back to the point.
-- **A vehicle shifts no other draw** (`docs/vehicles.md` V9). Every spot is first chosen as if no vehicle stood anywhere
-  (`is_clear(..., false)`), and kept when it is clear of them too; only who is blocked stands elsewhere (an invader: the
-  nearest spot clear of them; a civilian: a draw from `seed` XOR `CIVILIAN_SEED_SALT` XOR `ASIDE_SEED_SALT`). The
-  vehicle-less spot stays on the character (`BARE_SPOT`, `bare_spot`), and later draws weigh that one. Defenders stand
-  in rooms, where no vehicle is.
+- **Vehicles move only whom they are in the way of** (`docs/vehicles.md` V9). Every spot is first chosen as if no vehicle
+  stood anywhere. Only a displaced character (`displaced`) is chosen another, clear of the vehicles and of every
+  vehicle-less spot, off a stream of its own (`aside_of`): a defender or a human defender in the same room, an invader
+  round the same point, a civilian on another sidewalk point, a human stepping out of the front door
+  (`MatchHuman.stepped_out`) at the nearest clear spot. The vehicle-less spot stays on the character (`BARE_SPOT`,
+  `bare_spot`), and later draws are made against it.
 - **`add_npc` goes through `MatchBuilder.enter`**, which places it, hands it the site, then adds it. A body added at the world origin and moved
   afterwards overlaps whatever stands there for a frame, and physics launches that piece across the map
   (`match_spawn_origin_test`).

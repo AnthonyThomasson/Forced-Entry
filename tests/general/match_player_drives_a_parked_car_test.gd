@@ -153,6 +153,19 @@ func _never_an_occupied_one(t: TestContext, pick: Dictionary) -> void:
 	await _tap(t, Keybinds.INTERACT)
 	if not t.require(await t.until(func(): return you.use.vehicle() == null, 8.0), "it gets out"):
 		return
-	await _space_at(t, car, &"front_left")
-	t.check(car.driver() == other, "by the driver's door it does not take the wheel")
+	await _by_the_drivers_door(t, car)
+
+
+## With the driver's door free to open but for its seat being taken, Space beside it gets the
+## player in by another door, never to the wheel.
+func _by_the_drivers_door(t: TestContext, car: Node2D) -> void:
+	var you := t.actor(&"you")
+	you.global_position = VehicleFrame.stand_point(car, &"front_left")
+	await t.seconds(0.3)
+	if not t.require(car.cabin.door(&"front_left").is_clear(car, you, you.radius),
+			"premise: only the driver keeps that door shut"):
+		return
+	if not t.require(await _space_at(t, car, &"front_left"), "Space still gets it in there"):
+		return
+	t.check(car.driver() == t.actor(&"other"), "but it does not take the wheel")
 	t.check(Probe.seat_of(car, you) != &"driver", "nor the driver's seat")

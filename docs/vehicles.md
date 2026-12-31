@@ -200,8 +200,9 @@ back to the on-foot zoom once stopped, still following the driver).
 in the district when the match begins; Main's run has `parked_vehicles` (exported, default 0) that fills it, endless runs
 included. **0 places none and changes nothing in a match.**
 - **Which.** The bays, kinds and paints come from a random stream of their own (the match seed XOR a salt), so a seed
-  reproduces them and no other draw (placement, guns, styles, civilians, district) shifts by having vehicles. An invader or a
-  civilian whose spot a vehicle is in the way of stands elsewhere; everyone else starts where they would have.
+  reproduces them and no other draw (placement, guns, styles, civilians, district) shifts by having vehicles. A defender, an
+  invader, a civilian or a human stepping out of the front door whose spot a vehicle is in the way of stands elsewhere, on
+  nobody else's spot; everyone else starts where they would have.
 - **Fit.** One vehicle a bay, at the bay's `center`, nose along `facing`. Compact and standard bays take a car; a large bay
   takes a van with a share of **2/3** (`MatchVehicles.van_share`), else a car. Never a loading zone. More asked than usable
   bays: every one is filled and the number left out is logged. A world with no bays (a lone house) gets none, logged when
@@ -213,13 +214,9 @@ included. **0 places none and changes nothing in a match.**
   world.
 Tests: `general/match_vehicles_placed` (several seeds and a lone house: count, seed, bays, kinds, paint, loading zones,
 default none, other draws unshifted, the first bake and the ring, textures, gone with the world),
-`general/match_vehicles_spawn_clear` (cars parked on the spots an invader and civilians would have taken, and every bay
-full), `perf/parked_vehicles_cost` (20 parked vehicles add at most 0.2 ms to the average frame).
-
-**V12. Taking one.** Any vehicle with an empty driver's seat can be taken and driven by the player, wherever it stands. With
-somebody at the wheel the player may ride in a free passenger seat (V2) but never drives. The AI neither uses nor perceives
-vehicles (it walks round a stopped one by the nav map, V10).
-Test: `general/match_player_drives_a_parked_car`.
+`general/match_vehicles_spawn_clear` (cars parked on the spots fighters, civilians and a human invader would have taken;
+every bay full on two seeds: nothing overlaps or is shoved, nobody starts against a vehicle or walled in),
+`perf/parked_vehicles_cost` (20 parked vehicles add at most 0.2 ms to the average frame).
 
 ### Obstacle and rest
 
@@ -241,6 +238,15 @@ mirrored into the 3D view every frame (`MeshCarrier`), but its rig (`VehicleMesh
 while it works and once more as it comes to rest (`Vehicle.rested`), so what changed while it was out of view shows on its
 return. Steering, the lamps and the dents are one compare each, made every frame.
 Tests: `vehicle/parked_vehicle_idles`, `vehicle/resting_vehicle_mesh` (every change to a resting vehicle reaches its mesh).
+
+**V12. Taking one.** Any vehicle with an empty driver's seat can be taken and driven by the player, wherever it stands. With
+somebody at the wheel the player may ride in a free passenger seat (V2) but never drives. The AI neither uses nor perceives
+vehicles (it walks round a stopped one by the nav map, V10).
+A parked vehicle's driver's door may be blocked by its neighbour; the player then boards by the passenger door and slides
+across (V2). Measured over 10 seeds with every bay filled (39 to 78 vehicles): the driver's door was blocked on one or two
+vehicles on five of them, and none had both front doors blocked.
+Tests: `general/match_player_drives_a_parked_car`, `general/match_vehicles_spawn_clear` (every bay full on two seeds: each
+vehicle has a front door that opens, with a way on foot to it from the street).
 
 ## How the rules are enforced
 

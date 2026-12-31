@@ -13,3 +13,5 @@ var lead: bool = false
 ## Where it starts in place of its side's placement; INF when it has none. `populate` also sets
 ## it for an invader stepping out the front door (`front_step`).
 var at: Vector2 = Vector2.INF
+## `populate` set `at` for it (`front_step`): a parked vehicle in the way of that point moves it.
+var stepped_out: bool = false

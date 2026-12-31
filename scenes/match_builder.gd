@@ -236,9 +236,7 @@ static func _place_sides(
 		match_spec["defenders"],
 		NpcScenes.DEFENDER,
 		"Defender",
-		func(count: int) -> void:
-			for i in count:
-				spawner.spawn_defender(handle.rooms, rng, i),
+		func(count: int) -> void: spawner.spawn_defenders(handle.rooms, rng, count),
 	)
 	_place_side(
 		spawner,
@@ -289,7 +287,7 @@ static func _place_side(
 
 ## Start the match's human, when it invades and names no start, `step` px out of the house's front
 ## door along the way out of its room: its `at` becomes that point. Nothing with no front door, a
-## `step` of 0 or a human who starts elsewhere.
+## `step` of 0 or a human who starts elsewhere. Its join moves it off a parked vehicle there.
 static func _step_out_front(handle: MatchHandle, step: float) -> void:
 	var human := handle.human
 	if step <= 0.0 or not _invading(human) or human.at != Vector2.INF:
@@ -300,6 +298,7 @@ static func _step_out_front(handle: MatchHandle, step: float) -> void:
 	)
 	if not door.is_empty():
 		human.at = (door["pos"] as Vector2) + (door["out"] as Vector2) * step
+		human.stepped_out = true
 
 
 ## Arm `characters` (the match's combatants, the human included) with their side's loadout from
@@ -611,11 +610,16 @@ static func _join(handle: MatchHandle, spawner: RefCounted, rng: RandomNumberGen
 	var node := human.node
 	var invading := _invading(human)
 	node.set("faction", Factions.INVADER if invading else Factions.HOUSEHOLD)
+	# A spot an earlier match left on the node is not read.
+	node.remove_meta(MATCH_SPAWNER.BARE_SPOT)
 	if human.at != Vector2.INF:
+		node.set_meta(MATCH_SPAWNER.BARE_SPOT, human.at)
+		if human.stepped_out:
+			human.at = spawner.out_of_vehicles(human.at, handle.rooms)
 		node.global_position = human.at
 	elif not invading and not handle.rooms.is_empty():
 		var room: Dictionary = handle.rooms[rng.randi() % handle.rooms.size()]
-		node.global_position = spawner.clear_spot(room["rect"], rng)
+		spawner.drop_in(node, room["rect"], rng)
 	var world := handle.world
 	if node.get_parent() != world:
 		node.reparent(world, true)

@@ -11,6 +11,7 @@ extends GameTest
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 const Bays := preload("res://tests/_vehicle/bay_probe.gd")
+const VehicleMesh := preload("res://scenes/vehicle/art/vehicle_mesh.gd")
 const SEEDS := [3, 7, 135]
 const HOUSE_SEED := 2
 ## The spec's numbers (not the code's).
@@ -110,6 +111,7 @@ func _check_defaults(t: TestContext) -> void:
 ## Count, one a bay, fit, paint, loading zones empty, and the seed reproducing all of it.
 func _check_bays_and_seeds(t: TestContext) -> bool:
 	var seen: Array = []
+	var followed: Array = []
 	for i in SEEDS.size():
 		var built := await _build(t, { "seed": SEEDS[i], "vehicles": 20, "wait_nav": false })
 		var handle: MatchHandle = built["handle"]
@@ -117,13 +119,25 @@ func _check_bays_and_seeds(t: TestContext) -> bool:
 				"seed %d: 20 vehicles (got %d)" % [SEEDS[i], handle.vehicles().size()]):
 			return false
 		_check_parked(t, handle, "seed %d" % SEEDS[i])
+		followed.append(_follows_plain_seed(handle, SEEDS[i]))
 		seen.append(_records(handle))
 		await _free(t, built)
 	var again := await _build(t, { "seed": SEEDS[0], "vehicles": 20, "wait_nav": false })
 	t.check(_records(again["handle"]) == seen[0], "a seed reproduces bays, kinds and paints")
 	t.check(seen[1] != seen[0], "another seed parks otherwise")
+	t.check(followed.has(false), "the bays are not drawn from the match seed's own stream")
 	await _free(t, again)
 	return true
+
+
+## Whether the first vehicle parked in `handle` stands in the bay the first draw of the match
+## seed's own stream (the placement's) picks.
+func _follows_plain_seed(handle: MatchHandle, seed_value: int) -> bool:
+	var plain := RandomNumberGenerator.new()
+	plain.seed = seed_value
+	var usable := _usable(handle)
+	var bay: Dictionary = usable[plain.randi_range(0, usable.size() - 1)]
+	return (handle.vehicles()[0] as Node2D).global_position.distance_to(bay["center"]) < 1.0
 
 
 ## Every vehicle of `handle` stands in a bay of its own, fits it and wears its kind's paint.
@@ -245,6 +259,8 @@ func _check_lone_house(t: TestContext) -> void:
 		"defenders": { "count": 0 }, "invaders": { "count": 0 },
 	})
 	var handle: MatchHandle = await MatchBuilder.build(spec, world)
+	if not t.require(handle != null and handle.district == null, "premise: a lone house built"):
+		return
 	t.expect_eq(handle.vehicles(), [], "a lone house has no vehicle parked")
 	await _free(t, { "viewport": viewport })
 
@@ -278,9 +294,12 @@ func _check_first_bake(t: TestContext) -> void:
 			"and none joins, leaves or moves afterwards")
 	var vehicles := handle.vehicles()
 	t.check(_spots(vehicles) == spots, "none has moved")
-	await _free(t, built)
+	# The match's world alone is freed, as at a match's end: one parked beside it would stay.
+	vehicles = t.world.get_tree().get_nodes_in_group(&"vehicles")
+	handle.world.queue_free()
+	await t.frames(3)
 	t.expect_eq(vehicles.filter(is_instance_valid).size(), 0, "they are gone with the world")
-	t.expect_eq(t.world.get_tree().get_nodes_in_group(&"vehicles").size(), 0, "none is left over")
+	await _free(t, built)
 	# Control: without them those very points are floor.
 	var bare := await _build(t, { "seed": SEEDS[1] })
 	var bare_told := _count_rebakes(bare["handle"])
@@ -417,6 +436,10 @@ func _check_main(t: TestContext) -> void:
 		return
 	var drawn := VehicleSkin.count()
 	t.check(drawn > 0, "their textures are drawn by the time the match is built (%d)" % drawn)
+	# Building each mesh again asks for every texture it wears: none of them may be new.
+	for v: Node2D in handle.vehicles():
+		VehicleMesh.build(v).free()
+	t.expect_eq(VehicleSkin.count(), drawn, "every parked vehicle's textures are among them")
 	await t.seconds(2.0)
 	t.expect_eq(VehicleSkin.count(), drawn, "and none is drawn once it plays")
 	await MainProbe.close(t, second)

@@ -14,8 +14,6 @@ const DISTRICT_CIVILIANS := 100
 ## Salt mixed into the seed for the new civilians' spots and looks, so a match's combatants are
 ## placed, armed and styled alike with or without them ("CIVS").
 const CIVILIAN_SEED_SALT := 0x43495653
-## Salt mixed into that seed for the spot of a civilian a vehicle is in the way of ("STEP").
-const ASIDE_SEED_SALT := 0x53544550
 ## Candidate points tried for one civilian before no more are placed.
 const CIVILIAN_TRIES := 64
 ## How far (px) off a building's body (a tower's podium band and margin, a lone house's margin) and
@@ -77,8 +75,9 @@ static func populate(
 ## not walk away over `ground` (the controller's `shut_in`). Fewer when `CIVILIAN_TRIES` draws find
 ## no such point; none where there is no ground outside (`_sidewalks`). Returns them.
 ##
-## The spots are drawn from `rng` as if no vehicle stood anywhere; a civilian whose spot a vehicle
-## is in the way of takes one drawn apart (`ASIDE_SEED_SALT`), so vehicles shift no other draw.
+## Every spot is first drawn from `rng` as if no vehicle stood anywhere; a civilian a vehicle
+## displaces then takes one drawn apart, off all of those (the spawner's rule), so vehicles move
+## nobody else and shift no other draw.
 static func _place(
 	spawner: RefCounted,
 	ground: CivilianGround,
@@ -95,18 +94,44 @@ static func _place(
 	var stood: Array = standing.map(func(c: Node2D) -> Vector2: return c.global_position)
 	var bare: Array = standing.map(MATCH_SPAWNER.bare_spot)
 	var fits := _fits(spawner, ground)
-	var aside := RandomNumberGenerator.new()
-	aside.seed = rng.seed ^ ASIDE_SEED_SALT
-	var out: Array = []
+	var draw := func(from: RandomNumberGenerator, taken: Array, vehicles: bool) -> Vector2:
+		return _spot(walks, bodies, from, fits.bind(taken, vehicles))
+	var spots := _first_spots(draw, rng, bare, count)
+	var aside: RandomNumberGenerator = MATCH_SPAWNER.aside_of(rng)
+	var redraw := func(taken: Array) -> Vector2: return draw.call(aside, taken + bare, true)
+	return _stand(spawner, spots, stood, redraw)
+
+
+## Up to `count` spots drawn from `rng` with no vehicle anywhere, each clear of `bare` and of
+## those before it, and each added to `bare`. Fewer when the draws run out.
+static func _first_spots(
+	draw: Callable,
+	rng: RandomNumberGenerator,
+	bare: Array,
+	count: int,
+) -> Array:
+	var spots: Array = []
 	for i in count:
-		var spot := _spot(walks, bodies, rng, fits.bind(bare, false))
-		var at := spot
-		if at != Vector2.INF and not spawner.is_clear(at, stood):
-			at = _spot(walks, bodies, aside, fits.bind(stood, true))
-		if at == Vector2.INF:
+		var spot: Vector2 = draw.call(rng, bare, false)
+		if spot == Vector2.INF:
 			GameLog.say("No clear spot outside for civilian %d; %d placed" % [i + 1, i])
 			break
+		spots.append(spot)
 		bare.append(spot)
+	return spots
+
+
+## Add a civilian at each of `spots`, or, where it is displaced (`MatchSpawner.displaced`, `stood`:
+## where everyone before it stands), at `redraw.call(stood)`; left out when that is INF.
+static func _stand(spawner: RefCounted, spots: Array, stood: Array, redraw: Callable) -> Array:
+	var out: Array = []
+	for i in spots.size():
+		var at: Vector2 = spots[i]
+		if spawner.displaced(at, stood):
+			at = redraw.call(stood)
+		if at == Vector2.INF:
+			GameLog.say("No clear spot off the vehicles for civilian %d; left out" % (i + 1))
+			continue
 		stood.append(at)
 		out.append(spawner.add(NpcScenes.CIVILIAN, spawner.npc_name("Civilian", i), at))
 	return out

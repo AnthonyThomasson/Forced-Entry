@@ -29,5 +29,6 @@
     - **Its other contracts:** hittable (3), `Deformation` dents / debris / impulse (4), pushable (5), the `vehicle` / `engine` / `skid` topics (10),
       its painters (12). At rest (asleep, engine off, no door moving) it does no per-frame work: its physics processing is off until a wake
       of its 3D body, a door set moving or a boarding. General's camera reads `target.use.vehicle().view_zoom_out()` duck-typed (`has_method`), never
-      `VehicleDriveConfig`; `player_controller.gd` calls `use.try_interact()` on `Keybinds.INTERACT` (Space). Only the sandbox and the
-      tests place a vehicle: Main, World-Gen and the AI do not know them; Navigation finds them by the group `vehicles` (9).
+      `VehicleDriveConfig`; `player_controller.gd` calls `use.try_interact()` on `Keybinds.INTERACT` (Space). A match parks them (Main's
+      `MatchVehicles`, `docs/vehicles.md` V9), as do the sandbox and the tests; World-Gen and the AI do not know them;
+      Navigation finds them by the group `vehicles` (9).
