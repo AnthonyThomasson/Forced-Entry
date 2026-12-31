@@ -98,13 +98,15 @@ func take_over(footprint: Node2D) -> void:
 	_vehicle.passage.refresh()
 
 
-## The suspension's step, then the drive's in plan space, then what the step ended at, for the
-## contacts of the next (`VehicleContacts.remember`). The engine calls it only for a body that is
-## awake, so it is also where a vehicle at rest is switched on again, before that frame's
-## `_physics_process`, and where the time it last moved is kept (`still_for()`).
+## The suspension's step, then the drive's in plan space, the lean its forces at the ground give
+## the body, then what the step ended at, for the contacts of the next (`VehicleContacts.remember`).
+## The engine calls it only for a body that is awake, so it is also where a vehicle at rest is
+## switched on again, before that frame's `_physics_process`, and where the time it last moved is
+## kept (`still_for()`).
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	suspension.step(state)
-	_vehicle.drive.step(state, _vehicle.row)
+	var driven: Vector2 = _vehicle.drive.step(state, _vehicle.row, suspension.down())
+	suspension.lean_by(state, driven)
 	_vehicle.contacts.remember(state)
 	_vehicle.set_physics_process(true)
 	var pace := PlanSpace.plan_of(state.linear_velocity).length()

@@ -15,6 +15,9 @@ extends RefCounted
 ##    the front (`grip_rear` over `grip_front`, weighed by where the axles sit), so at the limit the
 ##    front lets go first and the vehicle runs wide instead of spinning; the handbrake drops the
 ##    rear's grip and swings the tail out. What is left sliding is `slip`.
+## All of it acts only through the wheels on the ground (`VehicleSuspension.down`): each axle's
+## grip goes by its own wheels, the engine, the brakes and rolling resistance by the share of all
+## four, and a vehicle with no wheel down is left its velocity and spin.
 ## It also holds what it is driven by: the drive intent its driver hands on through the body
 ## (`drive_input`, `brake_input`) and whether the engine runs (`start_engine` / `stop_engine`), and
 ## it posts the skids (`update_skid`). Built once with its body (the vehicle's `drive`), which it
@@ -54,11 +57,15 @@ func _init(body: Node2D) -> void:
 
 ## Step the model one physics step on `state` (the 3D body's, in plan space: the floor plan `(x, z)`
 ## and the turn about up), for a vehicle of `row` driven by its `intent`
-## (`brake` holds the brakes to a stop and never reverses), while the engine runs (`running`).
-func step(state: PhysicsDirectBodyState3D, row: Dictionary) -> void:
+## (`brake` holds the brakes to a stop and never reverses), while the engine runs (`running`),
+## through the wheels on the ground: `down`, the share of the front (x) and rear (y) axle's. Returns
+## what its own driving's forces at the ground did to the velocity (plan px/s²), which leans the
+## body: nothing with the engine off, so an empty vehicle shoved about is only rocked by the blow.
+func step(state: PhysicsDirectBodyState3D, row: Dictionary, down: Vector2) -> Vector2:
 	var dt := state.step
 	var fwd := PlanSpace.plan_of(state.transform.basis.x).normalized()
-	var right := PlanSpace.plan_of(state.transform.basis.z).normalized()
+	# square to the front, though a leaning body's own side is not quite square to it on the plan
+	var right := Vector2(-fwd.y, fwd.x)
 	var velocity := PlanSpace.plan_of(state.linear_velocity)
 	var speed := velocity.length()
 	var throttle: float = clampf(intent["throttle"], -1.0, 1.0) if running else 0.0
@@ -73,14 +80,16 @@ func step(state: PhysicsDirectBodyState3D, row: Dictionary) -> void:
 	# the lock at this speed.
 	_steer(row, intent["steer"], speed, dt)
 
-	# Along the front: the engine (or reverse) pushes, the brakes, rolling resistance and drag hold
-	# back toward a stop.
-	var push := _push(row, tyres.mass, tyres.vx, throttle, intent["brake"])
-	var resist := _resist(row, tyres.vx, throttle)
-	tyres.vx = move_toward(tyres.vx + push * dt, 0.0, resist * dt)
+	var wheels := (down.x + down.y) * 0.5
+	var push := _along_front(row, tyres, throttle, wheels, dt)
+	if wheels == 0.0:
+		# In the air nothing acts on it: no write, so it keeps its velocity and spin.
+		slip = 0.0
+		_update_engine(row, tyres.vx, throttle if not braking else 0.0, dt)
+		return Vector2.ZERO
 
 	# Sideways: each axle's impulse cancels its slip up to its grip, both solved together.
-	tyres.solve(row, wheel_angle, intent["handbrake"], dt)
+	tyres.solve(row, wheel_angle, intent["handbrake"], dt, down)
 	slip = clampf(tyres.left() / maxf(speed, VehicleDriveConfig.slip_reference_speed), 0.0, 1.0)
 
 	# At rest with nothing pushing, the tyres hold it still.
@@ -92,6 +101,7 @@ func step(state: PhysicsDirectBodyState3D, row: Dictionary) -> void:
 	var along := fwd * tyres.vx + right * tyres.vy
 	_write(state, along, tyres.w)
 	_update_engine(row, tyres.vx, throttle if not braking else 0.0, dt)
+	return (along - velocity) / dt if running else Vector2.ZERO
 
 
 ## Give `state` the velocity `along` (plan space, px/s) and the turn `spin` (a 2D body's sign), the
@@ -105,6 +115,21 @@ func _write(state: PhysicsDirectBodyState3D, along: Vector2, spin: float) -> voi
 	var turning := Vector3(state.angular_velocity.x, -spin, state.angular_velocity.z)
 	if not turning.is_equal_approx(state.angular_velocity):
 		state.angular_velocity = turning
+
+
+## Speed `tyres` along the front up by the engine (or reverse) and slow it by the brakes, rolling
+## resistance and drag, over `dt` s. All but the drag of the air goes through the wheels, so is
+## scaled by `wheels`, the share of the four on the ground; with none nothing changes. Returns the
+## push.
+func _along_front(
+	row: Dictionary, tyres: TyreSolve, throttle: float, wheels: float, dt: float
+) -> float:
+	var push := _push(row, tyres.mass, tyres.vx, throttle, intent["brake"]) * wheels
+	var resist := _resist(row, tyres.vx, throttle) * wheels
+	if wheels > 0.0:
+		resist += float(row["drag"]) * tyres.vx * tyres.vx
+	tyres.vx = move_toward(tyres.vx + push * dt, 0.0, resist * dt)
+	return push
 
 
 ## Ease `steer_share` toward the `steer` input (-1..1) at a rate that reaches full lock in
@@ -130,12 +155,12 @@ func _push(row: Dictionary, mass: float, vx: float, throttle: float, hold: bool)
 	return 0.0
 
 
-## What holds the vehicle back toward a stop at `vx` (px/s²): rolling resistance and drag, the
-## brakes while the `intent` holds them or the `throttle` is against the motion, the handbrake. Sets
-## `braking` (the brake lights).
+## What the wheels hold the vehicle back with toward a stop at `vx` (px/s², all four down): rolling
+## resistance, the brakes while the `intent` holds them or the `throttle` is against the motion, the
+## handbrake. Sets `braking` (the brake lights).
 func _resist(row: Dictionary, vx: float, throttle: float) -> float:
 	var engage := VehicleDriveConfig.reverse_engage_speed
-	var resist: float = float(row["rolling"]) + float(row["drag"]) * vx * vx
+	var resist: float = row["rolling"]
 	braking = false
 	if intent["brake"]:
 		braking = absf(vx) > VehicleDriveConfig.stop_speed

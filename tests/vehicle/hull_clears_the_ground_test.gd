@@ -1,11 +1,13 @@
 extends GameTest
-## V10 (#360): a vehicle's 3D hull never meets a floor or a kerb: its underside lies 5 px up between
-## the axles and rises to the drawn sill (car 9, van 11) at the nose and tail, and it stays out of
-## the floors through hard braking into a kerb and a fast crossing of it. A grenade on the floor
-## still strikes it rather than rolling under anywhere round it: at the nose, the tail, along the
-## flanks past the axles, parked on the floor and straddling a kerb. A line low along the floor is
-## stopped at the body's face as if the hull reached the ground, though nothing that walks or drives
-## meets anything there.
+## V10 (#360): a vehicle's 3D hull never meets a floor or a kerb: its underside lies 7.5 px up
+## between the axles and rises to the drawn sill (car 9, van 11) at the nose and tail, and it stays
+## out of the floors through hard braking into a kerb and a fast crossing of it, braking and
+## steering across it at once included, when the body's own lean is greatest: the physics engine
+## reports it touching nothing, and its lean never snaps. A grenade on the floor still strikes it
+## rather than rolling under anywhere round it: at the nose, the tail, along the flanks past the
+## axles, parked on the floor and straddling a kerb. A line low along the floor is stopped at the
+## body's face as if the hull reached the ground, though nothing that walks or drives meets anything
+## there.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const VehicleFrame := preload("res://tests/_vehicle/vehicle_frame_probe.gd")
@@ -16,7 +18,7 @@ const AT := Vector2(6000, 6000)
 const CELL := Vector2(3600, 800)
 const KERB_AT := 900.0
 ## The spec's underside: its clearance between the axles, each kind's sill at nose and tail.
-const CLEARANCE := 5.0
+const CLEARANCE := 7.5
 const SILL := { &"car": 9.0, &"van": 11.0 }
 ## The hulls at rest to be probed: kind -> where it stands.
 const SHAPED := { &"car": Vector2(600, 400), &"van": Vector2(600, 800) }
@@ -32,9 +34,20 @@ const LANES := [
 	[&"car", Street.ROAD, Street.PAVEMENT, 1280.0, false],
 	[&"van", Street.PAVEMENT, Street.ROAD, 880.0, false],
 ]
+## Lanes braked and steered into a kerb at 45 degrees, up onto the pavement: kind, pace, how long
+## (s) before its leading wheel is at the kerb it starts, and which way it is turned and steered.
+const TURNING := [
+	[&"car", 1280.0, 0.15, 1.0], [&"car", 1280.0, 0.3, -1.0],
+	[&"van", 500.0, 0.15, 1.0], [&"van", 880.0, 0.3, -1.0],
+]
+const TURNING_AT := Vector2(8000, 14_000)
+const TURNING_CELL := Vector2(7000, 0)
 ## Parked straddling a kerb for the grenades: kind, and which part is on the pavement (its nose:
 ## pitched; its left side: rolled).
 const STRADDLING := [[&"car", "nose"], [&"van", "nose"], [&"car", "side"], [&"van", "side"]]
+## The most a vehicle's lean may change its pace in one step over a kerb (degrees per step per
+## step): a rigid crossing with no driving lean reaches 0.35.
+const SNAP := 0.5
 ## The grenade's radius (px) and the speed it is rolled at (px/s).
 const GRENADE := 3.0
 const ROLL := 300.0
@@ -47,7 +60,7 @@ func describe() -> Dictionary:
 			+ "the sill at the ends; braking hard into a kerb it meets no floor; a grenade rolled "
 			+ "at it is stopped.",
 		"tags": ["vehicle", "car", "van", "3d", "hull", "suspension", "grenade", "kerb"],
-		"timeout": 45.0,
+		"timeout": 60.0,
 	}
 
 
@@ -62,6 +75,9 @@ func configure(s: TestSetup) -> void:
 			s.actor(_driver(i), &"puppet", Vector2(2800, 1500 + 150 * i))
 	for i in STRADDLING.size():
 		s.vehicle(_straddler(i), STRADDLING[i][0], Vector2(300 + 700 * i, 2100))
+	for i in TURNING.size():
+		s.vehicle(_turner(i), TURNING[i][0], Vector2(300 + 700 * i, 1300))
+		s.actor(_turn_driver(i), &"puppet", Vector2(2700, 200 + 150 * i))
 
 
 func run(t: TestContext) -> void:
@@ -87,6 +103,14 @@ func _id(i: int) -> StringName:
 
 func _straddler(i: int) -> StringName:
 	return StringName("k%d" % i)
+
+
+func _turner(i: int) -> StringName:
+	return StringName("t%d" % i)
+
+
+func _turn_driver(i: int) -> StringName:
+	return StringName("u%d" % i)
 
 
 func _driver(i: int) -> StringName:
@@ -235,6 +259,12 @@ func _lay_street(t: TestContext) -> void:
 				Vector2([KERB_AT, 3000.0 - KERB_AT][k], 500),
 			)
 			Street.lay(t, rect, key, "Slab%d_%d" % [i, k])
+	for i in TURNING.size():
+		var kerb := _turning_kerb(i)
+		Street.lay(t, Rect2(kerb - Vector2(3000, 3000), Vector2(3000, 6000)), "asphalt",
+			"TurnRoad%d" % i)
+		Street.lay(t, Rect2(kerb - Vector2(0, 3000), Vector2(3000, 6000)), "sidewalk",
+			"TurnPavement%d" % i)
 
 
 ## Road with pavement ahead of the nose or along the left side of each straddling vehicle, placed
@@ -269,35 +299,122 @@ func _place(t: TestContext) -> bool:
 		if LANES[i][4]:
 			await VehicleRide.place(t, _driver(i), VehicleFrame.stand_point(v, &"front_left"))
 			t.puppet(_driver(i)).use()
+	for i in TURNING.size():
+		var v := t.vehicle(_turner(i)) as Node2D
+		var heading: float = PI / 4.0 * TURNING[i][3]
+		var gap: float = TURNING[i][1] * TURNING[i][2] + Street.reach(TURNING[i][0], heading, true)
+		await VehicleRide.move_vehicle(t, v, _turning_kerb(i) - Vector2(gap, 0), heading)
+		await VehicleRide.place(t, _turn_driver(i), VehicleFrame.stand_point(v, &"front_left"))
+		t.puppet(_turn_driver(i)).use()
 	var seated := func() -> bool:
 		return range(LANES.size()).all(
-			func(i): return not LANES[i][4] or t.actor(_driver(i)).use.is_in_vehicle())
+			func(i): return not LANES[i][4] or t.actor(_driver(i)).use.is_in_vehicle()
+		) and range(TURNING.size()).all(
+			func(i): return t.actor(_turn_driver(i)).use.is_in_vehicle()
+		)
 	return t.require(await t.until(seated, 8.0), "premise: every driver gets in")
 
 
-## Every lane rolls into its kerb at its pace, the drivers braking with all they have, and the hull
-## meets no floor on the way.
+## Where turning lane `i` meets its kerb.
+func _turning_kerb(i: int) -> Vector2:
+	return TURNING_AT + TURNING_CELL * i
+
+
+## Every lane rolls into its kerb at its pace, the drivers braking with all they have (the turning
+## ones steering too), and the hull meets no floor on the way.
 func _brake_into_kerbs(t: TestContext) -> void:
-	var clear: Array[bool] = []
-	var crossed: Array[bool] = []
+	var seen := _set_off(t)
+	for frame in 120:
+		await t.frames(1)
+		_sample_snap(t, seen, frame)
+		_sample_braked(t, seen)
+		_sample_turning(t, seen)
+		for id: StringName in seen["touched"]:
+			var lead := TwinSpace.leader_of(t.vehicle(id)) as RigidBody3D
+			seen["touched"][id] += int(not lead.get_colliding_bodies().is_empty())
+	_judge_braked(t, seen)
+	_judge_turning(t, seen)
+
+
+## Set every lane rolling, its driver braking, and have each body report what it touches. Returns
+## what is kept of them: `{ touched, clear, crossed, climbed }`.
+func _set_off(t: TestContext) -> Dictionary:
+	var seen := {
+		"touched": {}, "clear": {}, "crossed": {}, "climbed": {}, "tilt": {}, "rate": {},
+		"snap": {},
+	}
+	for id: StringName in range(LANES.size()).map(_id) + range(TURNING.size()).map(_turner):
+		var lead := TwinSpace.leader_of(t.vehicle(id)) as RigidBody3D
+		lead.contact_monitor = true
+		lead.max_contacts_reported = 8
+		seen["touched"][id] = 0
+	for i in TURNING.size():
+		var way: float = TURNING[i][3]
+		t.vehicle(_turner(i)).set("linear_velocity",
+			Vector2.RIGHT.rotated(PI / 4.0 * way) * TURNING[i][1])
+		t.puppet(_turn_driver(i)).drive(-1.0, way, false)
 	for i in LANES.size():
-		clear.append(true)
-		crossed.append(false)
 		t.vehicle(_id(i)).set("linear_velocity", Vector2(LANES[i][3], 0))
 		if LANES[i][4]:
 			t.puppet(_driver(i)).drive(-1.0, 0.0, false)
-	for _frame in 120:
-		await t.frames(1)
-		for i in LANES.size():
-			var v := t.vehicle(_id(i)) as Node2D
-			clear[i] = clear[i] and Street.clear_of_floors(t, v)
-			var front := v.global_position.x + Street.reach(LANES[i][0], 0.0, true)
-			crossed[i] = crossed[i] or front - _origin(i).x > KERB_AT
-			if LANES[i][4] and v.speed() < 20.0:
-				t.puppet(_driver(i)).drive(0.0, 0.0, false)
+	return seen
+
+
+## The most each one's lean changed its pace in one step (degrees per step per step): a snap.
+func _sample_snap(t: TestContext, seen: Dictionary, frame: int) -> void:
+	for id: StringName in seen["touched"]:
+		var v := t.vehicle(id) as Node2D
+		var tilt := Vector2(Street.pitch(v), Street.roll(v)) * 180.0 / PI
+		var rate: Vector2 = tilt - (seen["tilt"].get(id, tilt) as Vector2)
+		var change := (rate - (seen["rate"].get(id, rate) as Vector2)).length()
+		seen["tilt"][id] = tilt
+		seen["rate"][id] = rate
+		# the first steps: the springs taking up the launch
+		if frame > 2:
+			seen["snap"][id] = maxf(seen["snap"].get(id, 0.0), change)
+
+
+func _sample_braked(t: TestContext, seen: Dictionary) -> void:
+	for i in LANES.size():
+		var v := t.vehicle(_id(i)) as Node2D
+		seen["clear"][i] = seen["clear"].get(i, true) and Street.clear_of_floors(t, v)
+		var front := v.global_position.x + Street.reach(LANES[i][0], 0.0, true)
+		seen["crossed"][i] = seen["crossed"].get(i, false) or front - _origin(i).x > KERB_AT
+		if LANES[i][4] and v.speed() < 20.0:
+			t.puppet(_driver(i)).drive(0.0, 0.0, false)
+
+
+func _sample_turning(t: TestContext, seen: Dictionary) -> void:
+	for i in TURNING.size():
+		var v := t.vehicle(_turner(i)) as Node2D
+		var felt: PackedFloat64Array = Street.suspension(v).get(&"ground")
+		seen["climbed"][i] = seen["climbed"].get(i, false) or Array(felt).has(Street.PAVEMENT)
+		if v.call(&"speed") < 20.0:
+			t.puppet(_turn_driver(i)).drive(0.0, 0.0, false)
+
+
+func _judge_braked(t: TestContext, seen: Dictionary) -> void:
 	for i in LANES.size():
 		var what := "the %s braking from %.0f px/s" % [LANES[i][0], LANES[i][3]]
 		if not LANES[i][4]:
 			what = "the %s crossing at %.0f px/s" % [LANES[i][0], LANES[i][3]]
-		t.check(crossed[i], "premise: %s meets the kerb" % what)
-		t.check(clear[i], "%s keeps its hull out of the floors" % what)
+		t.check(seen["crossed"][i], "premise: %s meets the kerb" % what)
+		t.check(seen["clear"][i], "%s keeps its hull out of the floors" % what)
+		_smooth(t, seen, _id(i), what)
+
+
+func _judge_turning(t: TestContext, seen: Dictionary) -> void:
+	for i in TURNING.size():
+		var what := "the %s braking and steering into a kerb from %.0f px/s" % [
+			TURNING[i][0], TURNING[i][1],
+		]
+		t.check(seen["climbed"][i], "premise: %s meets the kerb" % what)
+		_smooth(t, seen, _turner(i), what)
+
+
+## Over its kerb the vehicle's hull met nothing, and its lean never snapped.
+func _smooth(t: TestContext, seen: Dictionary, id: StringName, what: String) -> void:
+	var steps: int = seen["touched"][id]
+	t.check(steps == 0, "%s touches nothing (%d steps of contact)" % [what, steps])
+	var snap: float = seen["snap"][id]
+	t.check(snap <= SNAP, "%s leans without a snap (%.2f degrees per step per step)" % [what, snap])

@@ -49,7 +49,9 @@ static var looks := {
 ## `steer_demand` of the grip it holds (1 = as hard as it holds; more scrubs the front wide).
 ## `grip_front` / `grip_rear` are the most sideways acceleration each axle holds before it slides
 ## (the rear the more, so at the limit the front lets go first and the vehicle runs wide rather than
-## spinning); the handbrake leaves the rear `handbrake_grip` of its grip. `seats` are local points.
+## spinning); the handbrake leaves the rear `handbrake_grip` of its grip. `lean_height` is how high
+## above the ground the centre of mass is taken to sit when the drive's forces at the ground lean
+## the body (V10): the higher, the more it squats, dives and rolls. `seats` are local points.
 ## `doors`: `id`, `kind` (`swing` turns about its front hinge, `slide` rolls back along the body,
 ## `rear` swings out behind about its back corner), `seat` (the seat behind it), `hinge` (where it
 ## turns, or a sliding door's front edge) and `handle` (where it is pulled, on the body's edge),
@@ -62,7 +64,7 @@ static var kinds := {
 		"reverse_speed": 350.0, "brake": 850.0, "handbrake_brake": 40.0, "rolling": 25.0,
 		"drag": 0.00005, "axle_front": 70.0, "axle_rear": -66.0, "wheel_size": Vector2(30, 14),
 		"steer_angle": 0.65, "steer_rate": 3.5, "steer_demand": 1.0, "grip_front": 850.0,
-		"grip_rear": 1100.0, "handbrake_grip": 0.008,
+		"grip_rear": 1100.0, "handbrake_grip": 0.008, "lean_height": 12.0,
 		"seats": {
 			&"driver": Vector2(10, -25), &"passenger": Vector2(10, 25),
 			&"rear_left": Vector2(-50, -25), &"rear_right": Vector2(-50, 25),
@@ -109,7 +111,7 @@ static var kinds := {
 		"reverse_speed": 250.0, "brake": 480.0, "handbrake_brake": 40.0, "rolling": 25.0,
 		"drag": 0.00005, "axle_front": 85.0, "axle_rear": -80.0, "wheel_size": Vector2(34, 16),
 		"steer_angle": 0.62, "steer_rate": 2.5, "steer_demand": 1.0, "grip_front": 330.0,
-		"grip_rear": 420.0, "handbrake_grip": 0.008,
+		"grip_rear": 420.0, "handbrake_grip": 0.008, "lean_height": 26.0,
 		"seats": {
 			&"driver": Vector2(55, -28), &"passenger": Vector2(55, 28),
 			&"cargo_left": Vector2(-60, -30), &"cargo_right": Vector2(-60, 30),

@@ -24,6 +24,16 @@ static func lay(t: TestContext, rect: Rect2, floor_key: String, floor_name: Stri
 	FloorFactory.spawn(rect, definition, floor_name, t.world)
 
 
+## Put a floor `depth` px below the ground over `rect`: a wheel standing over it finds no ground
+## within its reach and hangs, where the ground round it still carries the others.
+static func dig(t: TestContext, rect: Rect2, depth: float) -> void:
+	var floor_body := StaticBody3D.new()
+	floor_body.collision_layer = PhysicsLayers.TWIN_WORLD
+	floor_body.collision_mask = 0
+	floor_body.add_child(TwinShapes.box(rect, Transform2D.IDENTITY, -depth - 2.0, -depth))
+	t.world.twin_space().add_child(floor_body)
+
+
 ## The four wheel points of a `kind` turned by `heading` (rad) about its middle.
 static func wheels(kind: StringName, heading: float) -> Array[Vector2]:
 	var out: Array[Vector2] = []

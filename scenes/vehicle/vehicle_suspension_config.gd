@@ -5,11 +5,15 @@ class_name VehicleSuspensionConfig
 ## autoload. Distances are px, angles rad.
 
 ## The underside of the 3D hull above the ground between the axles; it rises from the axles to the
-## drawn sill (`VehicleMeshConfig.heights`) at the nose and the tail. Over a kerb (3 px) by more
-## than the solver's speculative reach (1.5 px) while the body rides level, so the hull never meets
-## a floor slab's side or a kerb, and under the top of a grenade on the floor (6 px), so it still
-## strikes the hull.
-static var clearance: float = 5.0
+## drawn sill (`VehicleMeshConfig.heights`) at the nose and the tail. Over a kerb (3 px) and the
+## solver's speculative reach (1.5 px) with room left for the springs and the driving lean to dip
+## the body, so the hull never meets a floor slab's side or a kerb. The skirt under it
+## (`VehicleTwins`) stops what flies or rolls there.
+static var clearance: float = 7.5
+## The height between the axles the tilt cap is worked out from (`VehicleSuspension.cap_toward`):
+## lower than `clearance`, so that the difference is room to dip in. Worked out from `clearance`
+## instead, the cap would loosen and a lean could take the hull that much nearer a floor.
+static var cap_clearance: float = 5.0
 ## The natural frequency (Hz) of the body on its springs, in heave, pitch and roll alike
 ## (`VehicleBody` sets its inertia so): how quickly it follows the ground. Soft enough that each
 ## spring's travel under the body's weight (gravity / (2 pi frequency)², 2.6 px) is most of a kerb.
@@ -26,9 +30,9 @@ static var feel_above: float = 12.0
 ## the plane, which lies over the road, never stands in for a floor that is there.
 static var feel_below: float = 20.0
 ## The furthest the body may lean from upright, whichever way: more than a straddled kerb and the
-## driving lean ask. Toward a way where the hull's underside would near level ground sooner the cap
-## is lower (`VehicleSuspension.cap_toward`: by kind, pitch, roll and corner each their own). A blow
-## at any height rocks it and no further.
+## driving lean ask. Toward a way where an underside at `cap_clearance` would near level ground
+## sooner the cap is lower (`VehicleSuspension.cap_toward`: by kind, pitch, roll and corner each
+## their own). A blow at any height rocks it and no further.
 static var tilt_cap: float = deg_to_rad(3.5)
 ## A correction smaller than this in a step (px/s, the turn measured at the hull's end) is not
 ## written: a write wakes the body, and a vehicle settled on its springs must be let sleep.

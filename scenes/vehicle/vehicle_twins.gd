@@ -39,11 +39,12 @@ static func build(node: Node2D) -> Node3D:
 
 
 ## The lowest points of the hull of kind row `row` with sill height `sill`, in the body's own frame
-## (3D): its outline's corners and those where the underside breaks, on the axles.
-static func underside(row: Dictionary, sill: float) -> PackedVector3Array:
+## (3D), its underside `between` px up between the axles: its outline's corners and those where the
+## underside breaks, on the axles.
+static func underside(row: Dictionary, sill: float, between: float) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for point: Vector2 in _footprint(row):
-		out.append(PlanSpace.lift(point, _clearance_at(row, sill, point.x)))
+		out.append(PlanSpace.lift(point, _clearance_at(row, sill, point.x, between)))
 	return out
 
 
@@ -93,8 +94,14 @@ static func _footprint(row: Dictionary) -> Array:
 	return points
 
 
-## How high (px) the underside of the hull of kind row `row` lies `x` px ahead of its middle.
-static func _clearance_at(row: Dictionary, sill: float, x: float) -> float:
+## How high (px) the underside of the hull of kind row `row` lies `x` px ahead of its middle,
+## `between` px up between the axles.
+static func _clearance_at(
+	row: Dictionary,
+	sill: float,
+	x: float,
+	between: float = VehicleSuspensionConfig.clearance,
+) -> float:
 	var half: Vector2 = (row["size"] as Vector2) * 0.5
 	var front: float = row["axle_front"]
 	var rear: float = row["axle_rear"]
@@ -103,7 +110,7 @@ static func _clearance_at(row: Dictionary, sill: float, x: float) -> float:
 		overhang = (x - front) / (half.x - front)
 	elif x < rear:
 		overhang = (rear - x) / (half.x + rear)
-	return lerpf(VehicleSuspensionConfig.clearance, sill, overhang)
+	return lerpf(between, sill, overhang)
 
 
 ## The four corners of `rect`, as a polygon.

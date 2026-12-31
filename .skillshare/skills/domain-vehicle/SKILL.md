@@ -10,7 +10,7 @@ A drivable **car** and **van** (one scene each, inheriting `vehicle.tscn`). `san
 ```
 player_controller (Space) ─▶ Character.use.try_interact (when a vehicle's door is the thing nearest the mouse: `use.interact_target()`) ─▶ CharacterVehicleUse ─▶ vehicle.board(character, door) ─▶ VehicleBoarding (the ride)
 VehicleBoarding ──(movement.move_input / aim_point, use.set_ride_pose, use.end_ride)──▶ Character;  seated driver: move_input / run_input ─▶ vehicle.drive_input
-VehicleBody._integrate_forces (3D) ─▶ suspension.step (VehicleSuspension), drive.step (VehicleDrive), contacts.remember   /   vehicle._physics_process ─▶ contacts.read (VehicleContacts: shape queries) ─▶ crash events, characters struck
+VehicleBody._integrate_forces (3D) ─▶ suspension.step (VehicleSuspension), drive.step (VehicleDrive), suspension.lean_by, contacts.remember   /   vehicle._physics_process ─▶ contacts.read (VehicleContacts: shape queries) ─▶ crash events, characters struck
 ```
 
 ## Files
@@ -19,7 +19,7 @@ VehicleBody._integrate_forces (3D) ─▶ suspension.step (VehicleSuspension), d
 |---|---|
 | `vehicle.gd` | Root `Node2D`, the plan handle (no `class_name`; group `vehicles`) of the 3D body that leads it: set-up, the old rigid reads and writes answered by it (`linear_velocity`, `angular_velocity`, `sleeping`), pushable (`get_mass`; a no-op `apply_impulse`), the drivable contract (interface 19), the hittable contract, its parts (`cabin`, `drive`, `contacts`, `row`), `still_for()` by `vehicle_rest.gd`; idle at rest (`at-rest.md`). `vehicle_events.gd` posts every `vehicle` event. |
 | `vehicle_body.gd` (`VehicleBody`) | The vehicle's truth: a `LedBody` (29) in the twin space (`TwinSpace.leader_of`) on its `suspension`, the drive stepped in its `_integrate_forces` in plan space, `push` / `plan_velocity` as a piece's; its own `wake`. |
-| `vehicle_suspension.gd` (`VehicleSuspension`) | V13: each wheel's spring and ground, the tilt cap (`body.md`). |
+| `vehicle_suspension.gd` (`VehicleSuspension`) | V13: each wheel's spring and ground, which wheels the drive acts through, the driving lean, the tilt cap (`body.md`). |
 | `vehicle_cabin.gd` (`VehicleCabin`) | Doors, seats and whose ride is whose (`take_seat` starts a ride, `release` ends it). |
 | `vehicle_passage.gd` (`VehiclePassage`) | Whether a checkpoint's unseen line stops it, and whether a fighter may board (interface 31). |
 | `vehicle_drive.gd` | The bicycle model, stepped in `_integrate_forces`; the drive `intent`, engine, skids. `tyre_solve.gd` (`TyreSolve`) is one step's sideways solve. |

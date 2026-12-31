@@ -5,7 +5,9 @@ extends GameTest
 ## to nearly along the kerb). None is stopped or launched, none loses much more speed than on one
 ## level slab, the hull meets neither floor nor kerb, and each is steady within a second of its last
 ## wheel being up. A lane at 100 px/s is driven; the faster ones coast, set rolling so fast that
-## their leading wheel meets the first kerb at the lane's pace. Far from the world's origin.
+## their leading wheel meets the first kerb at the lane's pace. A few are braked hard all the way,
+## the body diving as it meets the kerbs: they keep the same limits, against a lane braked on the
+## level, and are steady within a second of stopping. Far from the world's origin.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const VehicleFrame := preload("res://tests/_vehicle/vehicle_frame_probe.gd")
@@ -32,7 +34,14 @@ const CROSSINGS := [
 	[&"car", 100.0, 150.0, 80.0],
 	[&"van", 500.0, 150.0, 80.0],
 	[&"car", 1280.0, 150.0, 80.0],
+	[&"car", 880.0, 150.0, 0.0, true],
+	[&"car", 1280.0, 300.0, 0.0, true],
+	[&"car", 880.0, 150.0, 10.0, true],
+	[&"van", 880.0, 150.0, 0.0, true],
+	[&"van", 880.0, 300.0, 10.0, true],
 ]
+## A braked lane lets off below this pace (px/s), before the brakes would reverse it.
+const STOPPED := 20.0
 ## A lane this slow is driven, the engine holding its pace.
 const DRIVEN := 100.0
 ## The most a vehicle may rise over the pavement or sink under the road (px), and lose of its speed
@@ -112,18 +121,21 @@ func _origin(i: int) -> Vector2:
 	return AT + CELL * Vector2(i % COLUMNS, int(i / float(COLUMNS)))
 
 
-## Every lane `{ kind, speed, width, heading, driven, flat, control }`: the crossings, then one
-## level lane of each kind, pace and heading among them (`control` its place in the list).
+## Every lane `{ kind, speed, width, heading, braked, driven, flat, control }`: the crossings, then
+## one level lane of each kind, pace, heading and braking among them (`control` its place in the
+## list). A braked or slow lane has a driver.
 func _lanes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var flats := {}
 	for crossing: Array in CROSSINGS:
+		var braked := crossing.size() > 4
 		out.append({
 			"kind": crossing[0], "speed": crossing[1], "width": crossing[2],
-			"heading": deg_to_rad(crossing[3]), "driven": crossing[1] <= DRIVEN, "flat": false,
+			"heading": deg_to_rad(crossing[3]), "braked": braked,
+			"driven": crossing[1] <= DRIVEN or braked, "flat": false,
 		})
 	for i in CROSSINGS.size():
-		var key := [out[i]["kind"], out[i]["speed"], out[i]["heading"]]
+		var key := [out[i]["kind"], out[i]["speed"], out[i]["heading"], out[i]["braked"]]
 		if not flats.has(key):
 			flats[key] = out.size()
 			var flat: Dictionary = out[i].duplicate()
@@ -169,22 +181,24 @@ func _place(t: TestContext, lanes: Array[Dictionary]) -> bool:
 	return t.require(await t.until(seated, 8.0), "premise: every driver gets in")
 
 
-## Set every lane rolling and watch it cross. Returns per lane `{ high, low, slowest, over, speed,
-## rest_low, rest_high, rest_tilt, dropped, touched, done, at }`: the highest and lowest it stood,
-## the slowest it went, the frame its last wheel was up the far kerb (-1: never), its speed `SETTLE`
-## frames after that, how far it strayed from rest and upright from then until `WATCH` frames after,
-## whether a wheel read the road, whether the hull met a floor, and its speed by frame.
+## Set every lane rolling and watch it cross. Returns per lane `{ high, low, slowest, up, up_speed,
+## over, speed, rest_low, rest_high, rest_tilt, dropped, touched, done, at }`: the highest and
+## lowest it stood, the slowest it went, the frame its last wheel was up the far kerb (-1: never)
+## and its speed then, the frame it was also done braking (`over`), its speed `SETTLE` frames after
+## that, how far it strayed from rest and upright from then until `WATCH` frames after, whether a
+## wheel read the road, whether the hull met a floor, and its speed by frame.
 func _cross(t: TestContext, lanes: Array[Dictionary]) -> Array[Dictionary]:
 	var runs: Array[Dictionary] = []
 	for i in lanes.size():
 		runs.append({
-			"high": -INF, "low": INF, "slowest": INF, "over": -1, "speed": -1.0, "rest_low": INF,
+			"high": -INF, "low": INF, "slowest": INF, "up": -1, "up_speed": -1.0, "over": -1,
+			"speed": -1.0, "rest_low": INF,
 			"rest_high": -INF, "rest_tilt": 0.0, "dropped": false, "touched": false, "done": false,
 			"at": [],
 		})
 		var lane: Dictionary = lanes[i]
 		var pace: float = lane["speed"]
-		if not lane["driven"]:
+		if not lane["driven"] or lane["braked"]:
 			pace = sqrt(pace * pace + 2.0 * Street.ROLLING * SHORT / cos(lane["heading"]))
 		t.vehicle(_id(i)).set("linear_velocity", Vector2.RIGHT.rotated(lane["heading"]) * pace)
 	var frame := 0
@@ -199,9 +213,7 @@ func _cross(t: TestContext, lanes: Array[Dictionary]) -> Array[Dictionary]:
 func _sample(t: TestContext, lane: Dictionary, i: int, run_of: Dictionary, frame: int) -> void:
 	var car := t.vehicle(_id(i)) as Node2D
 	var speed: float = car.speed()
-	if lane["driven"]:
-		var throttle := 1.0 if speed < lane["speed"] and not run_of["done"] else 0.0
-		t.puppet(_driver(i)).drive(throttle, 0.0, false)
+	_steer(t, lane, i, run_of, speed)
 	(run_of["at"] as Array).append(speed)
 	if run_of["done"]:
 		return
@@ -213,7 +225,11 @@ func _sample(t: TestContext, lane: Dictionary, i: int, run_of: Dictionary, frame
 	run_of["dropped"] = run_of["dropped"] or _in_the_road(car)
 	var back := Street.reach(lane["kind"], lane["heading"], false)
 	var up: float = KERB_AT + lane["width"]
-	if run_of["over"] < 0 and car.global_position.x - _origin(i).x + back > up:
+	if run_of["up"] < 0 and car.global_position.x - _origin(i).x + back > up:
+		run_of["up"] = frame
+		run_of["up_speed"] = speed
+	if (run_of["over"] < 0 and run_of["up"] >= 0
+			and (not lane["braked"] or run_of.get("let_off", false))):
 		run_of["over"] = frame
 	var over: int = run_of["over"]
 	if over < 0:
@@ -229,6 +245,20 @@ func _sample(t: TestContext, lane: Dictionary, i: int, run_of: Dictionary, frame
 		car.set("linear_velocity", Vector2.ZERO)  # out of the other lanes' way
 
 
+## What lane `i`'s driver does this step: brakes hard until nearly stopped, or holds the lane's
+## pace with the engine.
+func _steer(
+	t: TestContext, lane: Dictionary, i: int, run_of: Dictionary, speed: float
+) -> void:
+	if lane["braked"]:
+		# once let off it stays let off
+		run_of["let_off"] = run_of.get("let_off", false) or speed < STOPPED
+		t.puppet(_driver(i)).drive(0.0 if run_of["let_off"] else -1.0, 0.0, false)
+	elif lane["driven"]:
+		var throttle := 1.0 if speed < lane["speed"] and not run_of["done"] else 0.0
+		t.puppet(_driver(i)).drive(throttle, 0.0, false)
+
+
 ## Whether any of its wheels reads the road under it.
 func _in_the_road(car: Node2D) -> bool:
 	var suspension := Street.suspension(car)
@@ -239,8 +269,9 @@ func _in_the_road(car: Node2D) -> bool:
 
 
 func _judge(t: TestContext, lane: Dictionary, run_of: Dictionary, control: Dictionary) -> void:
-	var what := "the %s at %.0f px/s across a %.0f px road at %.0f deg" % [
+	var what := "the %s at %.0f px/s across a %.0f px road at %.0f deg%s" % [
 		lane["kind"], lane["speed"], lane["width"], rad_to_deg(lane["heading"]),
+		" braking" if lane["braked"] else "",
 	]
 	var over: int = run_of["over"]
 	t.check(over >= 0, "%s gets every wheel up (slowest %.1f px/s)" % [what, run_of["slowest"]])
@@ -270,6 +301,12 @@ func _judge_speed(
 ) -> void:
 	var speed: float = lane["speed"]
 	var beside: Array = control["at"]
+	if lane["braked"]:
+		var braking: float = beside[run_of["up"] - 1]
+		t.check(run_of["up_speed"] >= braking - speed * LOSS,
+			"%s loses little speed (%.1f px/s against %.1f braking on the level)"
+				% [what, run_of["up_speed"], braking])
+		return
 	if lane["driven"]:
 		var slowest: float = beside.slice(0, run_of["over"] + SETTLE).min()
 		t.check(run_of["slowest"] >= slowest - speed * LOSS,

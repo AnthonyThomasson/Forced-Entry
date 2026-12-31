@@ -10,8 +10,8 @@ extends RefCounted
 ## weight and what holds it cancel to the last bit): only what the springs hold beyond or short of
 ## it is written to the velocities, so a vehicle settled on its springs is written nothing, lies
 ## exactly still and sleeps; a wheel with no ground within reach carries nothing and the body falls.
-## The body rolls and pitches with what its four wheels push, never past `tilt_cap`, and less toward
-## where its hull would near level ground sooner (`cap_toward`).
+## The body rolls and pitches with what its four wheels push and with its own driving (`lean_by`),
+## never past `tilt_cap`, and less toward where its hull would near level ground (`cap_toward`).
 ##
 ## **Ground** is what stands in the twin space and is no solid body of the sim (`TwinSpace.BODIES`):
 ## a floor's slab. A wall, a piece, a door or a vehicle under a wheel is passed over, and a
@@ -28,12 +28,16 @@ var ground := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 ## The share of the weight each wheel holds at rest: the two axles' levers from the centre of mass
 ## balanced, each axle's share split between its wheels.
 var _shares := PackedFloat64Array()
+## How high (px) above the ground the drive's forces find the centre of mass (the kind's
+## `lean_height`).
+var _lean_height := 0.0
 ## The ground each wheel felt the step before (NAN: none), and where the body was.
 var _felt := PackedFloat64Array([NAN, NAN, NAN, NAN])
 var _was := Vector3.INF
 var _ray := PhysicsRayQueryParameters3D.new()
-## The hull's lowest points, in the body's frame, and how near a floor the physics engine already
-## meets them (px).
+## The points the tilt cap keeps off the floor, in the body's frame (the hull's underside, held as
+## low as `cap_clearance` between the axles), and how near a floor the physics engine already meets
+## a shape (px).
 var _under: PackedVector3Array
 var _reach: float = ProjectSettings.get_setting(
 		"physics/jolt_physics_3d/simulation/speculative_contact_distance") / RenderConfig.unit
@@ -41,8 +45,9 @@ var _reach: float = ProjectSettings.get_setting(
 
 ## The suspension of a vehicle of kind row `row` whose drawn sill is `sill` px up.
 func _init(row: Dictionary, sill: float) -> void:
-	_under = VehicleTwins.underside(row, sill)
+	_under = VehicleTwins.underside(row, sill, VehicleSuspensionConfig.cap_clearance)
 	wheels = VehicleConfig.wheels_of(row)
+	_lean_height = row["lean_height"]
 	var front: float = row["axle_front"]
 	var rear: float = row["axle_rear"]
 	for wheel in wheels:
@@ -71,6 +76,26 @@ func step(state: PhysicsDirectBodyState3D) -> void:
 	hold_upright(state, dt)
 
 
+## Lean `state`'s body by `driven`, what the drive's forces at the ground did to its velocity this
+## step (plan px/s²): acting that far below the centre of mass, they pitch and roll it on the
+## springs (tail down under the engine, nose down braking, outward in a turn), within the cap.
+func lean_by(state: PhysicsDirectBodyState3D, driven: Vector2) -> void:
+	var arm := Vector3.DOWN * _lean_height * RenderConfig.unit
+	var turn := (state.inverse_inertia_tensor * arm.cross(PlanSpace.lift(driven))
+			/ state.inverse_mass * state.step)
+	turn.y = 0.0
+	# rad/s, felt at the hull's end, about 100 px out
+	if turn.length() * 100.0 <= VehicleSuspensionConfig.still:
+		return
+	state.angular_velocity += turn
+	hold_upright(state, state.step)
+
+
+## The share of the front (x) and rear (y) axle's wheels that touch the ground, as of the last step.
+func down() -> Vector2:
+	return Vector2(int(touching[0]) + int(touching[1]), int(touching[2]) + int(touching[3])) * 0.5
+
+
 ## The one height (px) of the ground under all four wheels of a body standing as `xf` says: `NAN`
 ## when it differs between them, `-INF` with none under any. It is kept as each wheel's `ground`.
 func level_under(space: PhysicsDirectSpaceState3D, xf: Transform3D) -> float:
@@ -85,8 +110,8 @@ func level_under(space: PhysicsDirectSpaceState3D, xf: Transform3D) -> float:
 
 
 ## The furthest (rad) the body may lean toward `way` (a unit plan direction in its own frame, x its
-## nose): `tilt_cap`, or less where a point of the hull's underside would by then be as near level
-## ground as the physics engine already meets it (`speculative_contact_distance`).
+## nose): `tilt_cap`, or less where a point of `_under` would by then be as near level ground as
+## the physics engine already meets it (`speculative_contact_distance`).
 func cap_toward(way: Vector2) -> float:
 	var cap := VehicleSuspensionConfig.tilt_cap
 	for point in _under:
