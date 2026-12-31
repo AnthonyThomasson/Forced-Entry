@@ -111,7 +111,7 @@ func _walk_round(t: TestContext, kind: StringName, spot: Dictionary) -> void:
 	t.controller(&"civ", &"head_for").head_for(spot["edge"].x, spot["edge"].y)
 	var near := [INF]
 	var look := func() -> bool:
-		near[0] = minf(near[0], _gap(v, civ.global_position))
+		near[0] = minf(near[0], Bays.gap(v, civ.global_position))
 		var gone: Vector2 = civ.global_position - on
 		return gone.dot(along) > RUN * 0.6 and absf(gone.dot(spot["out"])) < CivilianTuning.stray
 	var done: bool = await t.until(look, 30.0)
@@ -136,20 +136,6 @@ func _park(t: TestContext, kind: StringName, spot: Dictionary) -> bool:
 		return false
 	t.check(Street.asleep(v) and not v.is_physics_processing(), "the %s rests there" % kind)
 	return true
-
-
-## The gap (px) from `at` to the outline of `v`.
-func _gap(v: Node2D, at: Vector2) -> float:
-	var hull := Bays.hull(v)
-	var gap := INF
-	for i in hull.size():
-		var near := Geometry2D.get_closest_point_to_segment(
-			at,
-			hull[i],
-			hull[(i + 1) % hull.size()],
-		)
-		gap = minf(gap, near.distance_to(at))
-	return gap
 
 
 ## Whether one of the floors its wheels feel is at `height` px.

@@ -36,11 +36,7 @@ func past() -> bool:
 func sample() -> void:
 	if past():
 		return
-	var hull := Bays.hull(vehicle)
-	for i in hull.size():
-		var near := Geometry2D.get_closest_point_to_segment(
-			npc.global_position, hull[i], hull[(i + 1) % hull.size()])
-		closest = minf(closest, near.distance_to(npc.global_position))
+	closest = minf(closest, Bays.gap(vehicle, npc.global_position))
 	stalled = maxf(stalled, float(brain.debug_progress().get("stalled_for", 0.0)))
 
 
