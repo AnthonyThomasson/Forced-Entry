@@ -28,6 +28,9 @@ const ON_FLOOR := 4.0
 ## A civilian this far (px) from every vehicle had no reason to start anywhere else.
 const WELL_CLEAR := 80.0
 
+## What the game's log was told (`GameLog.listener`).
+var _said: Array[String] = []
+
 
 func describe() -> Dictionary:
 	return {
@@ -47,6 +50,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
+	StaticLedger.override(GameLog, &"listener", func(line: String) -> void: _said.append(line))
 	_check_defaults(t)
 	if not await _check_bays_and_seeds(t):
 		return
@@ -72,6 +76,11 @@ func _build(t: TestContext, overrides: Dictionary) -> Dictionary:
 func _free(t: TestContext, built: Dictionary) -> void:
 	(built["viewport"] as Node).queue_free()
 	await t.frames(3)
+
+
+## The lines logged since `_said` was cleared that hold `part`.
+func _lines(part: String) -> Array:
+	return _said.filter(func(line: String) -> bool: return line.contains(part))
 
 
 ## Each vehicle as `[kind, position, rotation, paint]`.
@@ -113,8 +122,10 @@ func _check_bays_and_seeds(t: TestContext) -> bool:
 	var seen: Array = []
 	var followed: Array = []
 	for i in SEEDS.size():
+		_said.clear()
 		var built := await _build(t, { "seed": SEEDS[i], "vehicles": 20, "wait_nav": false })
 		var handle: MatchHandle = built["handle"]
+		t.expect_eq(_lines("left out"), [], "with bays to spare nothing is logged as left out")
 		if not t.require(handle.vehicles().size() == 20,
 				"seed %d: 20 vehicles (got %d)" % [SEEDS[i], handle.vehicles().size()]):
 			return false
@@ -195,10 +206,15 @@ func _inside(corners: PackedVector2Array, p: Vector2) -> bool:
 func _check_shares(t: TestContext) -> void:
 	var tally := { "large": 0, "vans": 0, "car": {}, "van": {} }
 	for seed_value: int in SEEDS:
+		_said.clear()
 		var built := await _build(t, { "seed": seed_value, "vehicles": ALL, "wait_nav": false })
 		var handle: MatchHandle = built["handle"]
-		t.expect_eq(handle.vehicles().size(), _usable(handle).size(),
+		var usable := _usable(handle).size()
+		t.expect_eq(handle.vehicles().size(), usable,
 				"seed %d: asked for too many, every usable bay is filled" % seed_value)
+		t.expect_eq(_lines("left out"),
+				["Only %d bays: %d vehicles left out" % [usable, ALL - usable]],
+				"seed %d: how many were left out is logged" % seed_value)
 		_check_parked(t, handle, "seed %d, full" % seed_value)
 		_count_in(handle, tally)
 		await _free(t, built)
@@ -262,10 +278,16 @@ func _check_lone_house(t: TestContext) -> void:
 		"house": house, "vehicles": 5, "civilians": 0,
 		"defenders": { "count": 0 }, "invaders": { "count": 0 },
 	})
+	_said.clear()
 	var handle: MatchHandle = await MatchBuilder.build(spec, world)
 	if not t.require(handle != null and handle.district == null, "premise: a lone house built"):
 		return
 	t.expect_eq(handle.vehicles(), [], "a lone house has no vehicle parked")
+	t.expect_eq(_lines("parking bays"), ["No parking bays: no vehicles placed (5 asked for)"],
+			"and that none could be placed is logged")
+	_said.clear()
+	MatchVehicles.populate(world, house, 0, 1)
+	t.expect_eq(_lines("parking bays"), [], "with none asked for, nothing is logged")
 	await _free(t, { "viewport": viewport })
 
 
