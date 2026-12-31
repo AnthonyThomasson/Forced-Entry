@@ -13,7 +13,7 @@
 	 - `show_holes(on)`; `clear_of_furniture(point, margin, vehicles := true) -> bool`: `point` keeps `margin` px from every `furniture_holes` hole of
 	 `root` or (`vehicles`) stopped vehicle's (read once a physics frame).
 	 - `stopped_vehicles() -> Dictionary` `{ outlines, version }`: one world-space `PackedVector2Array` hole per stopped vehicle; `version`
-	 changes when one joins, leaves or moves. Cached a physics frame; read-only.
+	 changes when one joins, leaves or moves. Cached; read-only.
 	 - `rebake_now(done := Callable(), steering_only := false) -> Array[NavBake]`: a re-bake now, moved or not, by the tick's path:
 	 planning region and ring on a worker (`done` once landed), steering in the call. `steering_only`: no planning bake, `done` at once.
 	 - Read-only: `region` (the planning `NavigationRegion3D`; null with none), `state` (`NavState`), `site` (`NavSite`: `house` = `root`, `rooms`, `agent_radius`, `bounds`, `focus`), `updater` (`nav_updater.gd`:

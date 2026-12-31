@@ -24,10 +24,10 @@
       now), `exit(character) -> bool`, `drive_input(character, throttle, steer, handbrake)` (driver only, engine running), and the reads
       `speed()` (px/s, unsigned), `engine_state()` (`{ running, rpm, load }`), `slip()` (0 while the tyres grip), `wheel_angle()`,
       `brake_lights()`, `still_for()` (game s it has stood still: 0 while it moves, INF until it first moves; a nudge, under
-      `VehicleDriveConfig.nudge_speed` and `nudge_slack`, is no movement; Navigation reads it, 9), `view_zoom_out()` (`VehicleDriveConfig.zoom_out` × speed / top speed: how far a camera following someone aboard zooms
+      `VehicleDriveConfig.nudge_speed` and `nudge_slack`, is no movement; Navigation reads it, 9), the `rested` signal (its per-frame work has just been switched off; Navigation reads it, 9), `view_zoom_out()` (`VehicleDriveConfig.zoom_out` × speed / top speed: how far a camera following someone aboard zooms
       out).
     - **Its other contracts:** hittable (3), `Deformation` dents / debris / impulse (4), pushable (5), the `vehicle` / `engine` / `skid` topics (10),
-      its painters (12). At rest (asleep, engine off, no door moving) it does no per-frame work: its physics processing is off until a wake
+      its painters (12). At rest (asleep, engine off, no door moving) it does no per-frame work: its physics processing is off (Navigation reads it, 9) until a wake
       of its 3D body, a door set moving or a boarding. General's camera reads `target.use.vehicle().view_zoom_out()` duck-typed (`has_method`), never
       `VehicleDriveConfig`; `player_controller.gd` calls `use.try_interact()` on `Keybinds.INTERACT` (Space). A match parks them (Main's
       `MatchVehicles`, `docs/vehicles.md` V9), as do the sandbox and the tests; World-Gen and the AI do not know them;
