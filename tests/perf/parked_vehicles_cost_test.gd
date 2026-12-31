@@ -6,11 +6,15 @@ extends GameTest
 ## civilians Main builds, each of whom asks for the stopped vehicles every frame. In each the
 ## district's frames are measured in blocks of `BLOCK_FRAMES`, with the 20 parked in one block and
 ## gone in the next, in the order with, without, without, with, so a steady drift of the machine
-## falls on both; after each change the re-baker is left to finish. A round's cost is its two blocks
-## with them minus its two without; the result is the median of the rounds, held to `BUDGET_MS`.
-## The civilians are the same ones in both blocks. Their 20 stand only in bays whose vehicle bends
-## no walkway lane (a few bays' cars do, and a civilian would walk round them), so the walks do not
-## differ. The number is CPU time only: it holds no GPU cost.
+## falls on both. A round's cost is its two blocks with them minus its two without; the result is
+## the median of the rounds, held to `BUDGET_MS`.
+## Every block of the civilians' case plays the same walk: the same 100 are spawned afresh with no
+## car about (a spawn keeps off them), the 20 parked or not, and as many frames waited. A walking
+## civilian's body is posed only where the camera sees it and the walkers never come back to where
+## they were, so blocks one after another would not compare. Their 20 stand only in bays whose
+## vehicle bends no walkway lane (a few bays' cars do, and a civilian would walk round them). How
+## far apart the walks end with and without is logged, and held to `SAME_WALK`.
+## The number is CPU time only: it holds no GPU cost.
 ## Beside the ms, the main-thread instructions the 20 add a frame are reported where they are
 ## counted (`perf-instructions.md`), with what they come to in ms at this run's own ms per
 ## instruction: a rough figure, with no verdict.
@@ -26,8 +30,13 @@ const CIVILIANS := 100
 const EVERY_BAY := 10_000
 ## Calm walking is over the ground faster than this (px/s), not running.
 const WALKING := 10.0
-## How long (sim s) the civilians are given to take their first steps.
-const CIVILIANS_WARMUP_S := 3.0
+## How many physics frames after their spawn a block of the civilians' case starts: their first
+## steps taken, and the parked ones' holes baked. Frames, not seconds: a wait on the clock is a
+## frame longer now and then, and every walker is then a step on.
+const CIVILIANS_WARMUP_FRAMES := 180
+## A walker ends a block no further (px) from where it ends it with no car about: a car by its
+## lane adds points to its way, on the same line.
+const SAME_WALK := 0.5
 ## The most 20 parked vehicles may add to the average frame (ms): the ticket's.
 const BUDGET_MS := 0.2
 const BLOCKS := [true, false, false, true]
@@ -65,32 +74,27 @@ func run(t: TestContext) -> void:
 	Perf.warm_sounds()
 	_view = _open_view(t)
 	await t.seconds(SETTLE_S)
-	if (not await _measure(t, "parked vehicles") or not await _switch(t, false)
-			or not await _find_clear_bays(t)):
+	if (not await _measure(t, "parked vehicles", _switch) or not await _switch(t, false)
+			or not await _find_clear_bays(t)
+			# Unmeasured: the first 100 spawned walk a step or two apart from all later ones.
+			or not await _replay(t, false)):
 		return
-	var handle: MatchHandle = t.world.match_handle
-	MatchCivilians.populate(handle, CIVILIANS, SEED)
-	if not t.require(
-			handle.civilians.size() == CIVILIANS,
-			"a hundred civilians spawned (%d)" % handle.civilians.size(),
-	):
-		return
-	await t.seconds(CIVILIANS_WARMUP_S)
-	await _measure(t, "parked vehicles among civilians")
+	await _measure(t, "parked vehicles among civilians", _replay)
 
 
-## The rounds of one case, logged as `label` and held to the budget. False when the test has ended.
-func _measure(t: TestContext, label: String) -> bool:
+## The rounds of one case, each block made ready by `ready` (`(t, on)`, false when the test has
+## ended), logged as `label` and held to the budget. False when the test has ended.
+func _measure(t: TestContext, label: String, ready: Callable) -> bool:
 	var case := Case.new()
 	for round_index in ROUNDS:
 		var cost := 0.0
 		var count := 0.0
 		for on: bool in BLOCKS:
-			if not await _switch(t, on):
+			if not await ready.call(t, on):
 				return false
 			var stats := await Perf.frame_stats(t, BLOCK_FRAMES)
 			var read := case.take(on, stats)
-			case.walking.append(t.world.match_handle.civilians.filter(_walks).size())
+			case.stood(on, t.world.match_handle.civilians)
 			cost += read.x / 2.0 if on else -read.x / 2.0
 			count += read.y / 2.0 if on else -read.y / 2.0
 		case.costs.append(snappedf(cost, 0.001))
@@ -102,10 +106,25 @@ func _measure(t: TestContext, label: String) -> bool:
 	)
 	_report_instructions(t, label, case)
 	if not t.world.match_handle.civilians.is_empty():
-		GameLog.say("PERF %s: civilians walking at each block's end %s" % [label, case.walking])
-		t.check(case.walking.min() > 0, "%s: civilians walk in every block" % label)
+		_check_walks(t, label, case)
 	Perf.within(t, label + ", ms added a frame by %d" % COUNT, median, BUDGET_MS)
 	return true
+
+
+## Log how many walk at each block's end and how far apart the walks end with the parked ones and
+## without; hold both to what makes the blocks comparable.
+func _check_walks(t: TestContext, label: String, case: Case) -> void:
+	var apart := case.apart()
+	GameLog.say(
+		"PERF %s: civilians walking at each block's end %s; a block ends %d walkers, the furthest "
+		% [
+			label,
+			case.walking,
+			apart.x,
+		] + "%.2f px, from where it ends with no car about" % apart.y,
+	)
+	t.check(case.walking.min() > 0, "%s: civilians walk in every block" % label)
+	t.check(apart.y <= SAME_WALK, "%s: the walks are the same with and without the cars" % label)
 
 
 ## Log the instructions the parked ones add a frame in `case`, and what they come to in ms at this
@@ -179,16 +198,45 @@ func _switch(t: TestContext, on: bool) -> bool:
 	await t.until(func() -> bool: return not handle.nav.updater.busy(), 10.0)
 	if not on:
 		return t.require(handle.vehicles().is_empty(), "premise: none is left")
+	return _stand(t)
+
+
+## A block of the civilians' case: no car about, the 100 spawned afresh, then the 20 parked (`on`)
+## or not, and `CIVILIANS_WARMUP_FRAMES` waited either way. False when the test has ended.
+func _replay(t: TestContext, on: bool) -> bool:
+	var handle: MatchHandle = t.world.match_handle
+	for civ: Node in handle.civilians:
+		civ.queue_free()
+	handle.civilians.clear()
+	await t.frames(2)
+	if not await _switch(t, false):
+		return false
+	MatchCivilians.populate(handle, CIVILIANS, SEED)
+	_parked = on
+	if on:
+		_park(t)
+	await t.frames(CIVILIANS_WARMUP_FRAMES)
+	return (t.require(
+		handle.civilians.size() == CIVILIANS,
+		"a hundred civilians spawned (%d)" % handle.civilians.size(),
+	) and (not on or _stand(t)))
+
+
+## Whether the 20 stand parked at rest, mirrored and told as stopped, and (among civilians) bend no
+## walkway lane. False ends the test.
+func _stand(t: TestContext) -> bool:
+	var handle: MatchHandle = t.world.match_handle
 	var vehicles := handle.vehicles()
-	var parked := t.require(
+	if not t.require(
 		vehicles.size() == COUNT
 			and vehicles.all(func(v: Node) -> bool: return not v.is_physics_processing())
 			and vehicles.all(func(v: Node) -> bool: return _view.carrier.mesh_of(v) != null)
 			and handle.nav.stopped_vehicles()["outlines"].size() == COUNT,
 		"premise: %d vehicles stand at rest, mirrored in the view (%d)" % [COUNT, vehicles.size()],
-	)
-	if not parked or handle.civilians.is_empty():
-		return parked
+	):
+		return false
+	if handle.civilians.is_empty():
+		return true
 	var bent := _bent_lanes(
 		_walkway(handle),
 		_walkway(handle),
@@ -206,9 +254,10 @@ func _park(t: TestContext) -> void:
 	)
 	if _spots.is_empty():
 		return
+	# Gone at once: no walker is to see a car in a bay the case does not park in.
 	for v: Node2D in handle.vehicles():
 		if not _spots.has(v.global_position):
-			v.queue_free()
+			v.free()
 
 
 ## Fill every bay once and keep in `_spots` the first 20 whose vehicle bends no walkway lane. False
@@ -254,13 +303,6 @@ func _bent_lanes(lanes: RefCounted, bare: RefCounted, outlines: Array) -> int:
 	return bent
 
 
-## Whether `civ` is walking calmly now.
-static func _walks(civ: Node2D) -> bool:
-	return (not civ.health.is_dead
-			and not civ.movement.is_running()
-			and civ.movement.velocity.length() > WALKING)
-
-
 ## One case's readings: each round's added ms and instructions, and each block's.
 class Case:
 	## Each round's ms and instructions added a frame by the parked ones.
@@ -269,8 +311,9 @@ class Case:
 	## Each block's average ms and instructions a frame, with them (true) and without.
 	var ms := { true: [], false: [] }
 	var instructions := { true: [], false: [] }
-	## How many civilians walk at each block's end.
+	## How many civilians walk at each block's end, and where they all stand then, with and without.
 	var walking: Array[int] = []
+	var ends := { true: [], false: [] }
 	## Why nothing is counted ("" where instructions are).
 	var no_counts := ""
 
@@ -283,3 +326,28 @@ class Case:
 		ms[on].append(read.x)
 		instructions[on].append(read.y)
 		return read
+
+
+	## Keep where `civilians` stand at a block's end, parked (`on`) or not, and how many walk.
+	func stood(on: bool, civilians: Array) -> void:
+		walking.append(civilians.filter(
+			func(civ: Node2D) -> bool:
+				return (not civ.health.is_dead
+						and not civ.movement.is_running()
+						and civ.movement.velocity.length() > WALKING),
+		).size())
+		ends[on].append(civilians.map(func(civ: Node2D) -> Vector2: return civ.global_position))
+
+
+	## Over every block: the most walkers that end it elsewhere than the first block with no car
+	## does (x), and the furthest of them, px (y).
+	func apart() -> Vector2:
+		var out := Vector2.ZERO
+		for block: Array in ends[true] + ends[false]:
+			var moved := 0
+			for i in block.size():
+				var far: float = block[i].distance_to(ends[false][0][i])
+				moved += 1 if far > 0.01 else 0
+				out.y = maxf(out.y, far)
+			out.x = maxf(out.x, moved)
+		return out
