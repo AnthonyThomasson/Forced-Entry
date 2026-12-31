@@ -14,7 +14,7 @@ A folded sub-domain is a side file `<skill>/<name>.md`.
 | Domain | Folder | Skill | Owns |
 |---|---|---|---|
 | World Generation | `worldgen/` | `domain-worldgen` | Floorplan (front door, exits, hallways), building and furnishing a house or tower, its doors, its run-down dressing, the downtown district (towers, streets, lamps, shells, checkpoints' ground). |
-| Objects | `objects/` | `domain-objects` | Furniture, walls, floors, the street and the house doors: data, hit / push behaviour, wear and decals, every painter. |
+| Objects | `objects/` | `domain-objects` | Furniture, walls, floors, street, house doors, checkpoint hardware: data, hit / push behaviour, wear and decals, every painter. |
 | Items | `items/` | `domain-items` | What a character holds and does with it (guns, grenades, loadout), and what it wears (outfits). |
 | Character | `character/` | `domain-character` (`body.md`; `character/body/`) | The player character and its components, built so other character types can exist. |
 | Interaction | `interaction/` | `domain-interaction` | Finding a reachable object and running one of its actions (sit, lie, …). |

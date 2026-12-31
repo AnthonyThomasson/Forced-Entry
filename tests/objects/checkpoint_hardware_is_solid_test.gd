@@ -2,7 +2,8 @@ extends GameTest
 ## Ticket #344: the still hardware at a checkpoint's arm (posts, booth, jersey barriers, chain-link
 ## fence) stops rounds, never moves or breaks under shots, a blast or a car, and gives a fighter no
 ## prompt and nothing to push or open. Chain-link and the steel posts are seen through, as the steel
-## mesh gate is; the booth and barriers hide what is behind them.
+## mesh gate is; the booth and barriers hide what is behind them. One solid piece of the far end,
+## the sign, is shot, blasted and rammed the same way.
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
@@ -15,6 +16,9 @@ const SHOTS := [
 	["booth", 192.0, -305.0, 30.0],
 	["motor_post_in", -171.0, -280.0, 20.0],
 	["gate_fence", 267.0, -300.0, 30.0],
+	# the posts too: the one between the lanes under the shut booms, the gate's over its leaf
+	["rest_post", 0.0, -290.0, 12.0],
+	["latch_post", 217.0, -300.0, 52.0],
 ]
 
 
@@ -42,10 +46,13 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var checkpoint := await Maps.spawn(t)
-	# The far end has its own tests; its sign stands on the pavement the car rams from.
-	for node: Node in checkpoint.get_children():
-		if node is CheckpointTunnelPiece:
-			node.free()
+	var far_end := checkpoint.get_children().filter(
+		func(n: Node) -> bool: return n is CheckpointTunnelPiece
+	)
+	await _far_end(t, far_end)
+	# The sign stands on the pavement the car rams the booth from.
+	for node: Node in far_end:
+		node.free()
 	var solids := {}
 	var poses := {}
 	for node: Node in checkpoint.find_children("*", "Node2D", true, false):
@@ -103,19 +110,58 @@ func _by_blast(t: TestContext) -> void:
 		await t.seconds(1.0)
 
 
-## A car driven up into the booth, which juts furthest into the city, stops with its nose on it.
-func _by_ram(t: TestContext, solids: Dictionary) -> void:
+## A round stops on a post of the sign, and neither a blast nor a car moves a piece of the far end.
+func _far_end(t: TestContext, pieces: Array) -> void:
+	var signs := pieces.filter(func(n: Node) -> bool: return n.part == &"sign")
+	if not t.require(signs.size() == 1, "there is one sign"):
+		return
+	var poses := {}
+	for piece: Node2D in pieces:
+		if TwinSpace.twin_for(piece) != null:
+			poses[piece] = TwinSpace.twin_for(piece).global_transform
+	var sign_piece: Node2D = signs[0]
+	var post := Maps.frame().affine_inverse() * sign_piece.to_global(sign_piece.solids[0]["at"])
+	await _fire(t, sign_piece, ["sign post", post.x, post.y, 30.0])
+	(t.actor(&"invader") as Node2D).global_position = Maps.at(-200, 400)
+	(t.actor(&"behind") as Node2D).global_position = Maps.at(0, 500)
+	Explosion.frag(Maps.at(post.x + 20.0, post.y + 20.0), t.world.house, null,
+			GrenadeConfig.blast_spec(&"frag"))
+	await t.seconds(1.0)
+	await _ram_sign(t, post)
+	for piece: Node2D in poses:
+		t.check(TwinSpace.twin_for(piece).global_transform.is_equal_approx(poses[piece]),
+				"the far end's %s has not moved" % piece.name)
+
+
+## A car driven up into the sign's post stops with its nose on it; the driver stays in.
+func _ram_sign(t: TestContext, post: Vector2) -> void:
 	var car := t.vehicle(&"car") as Node2D
 	if not t.require(
 			await VehicleRide.board_by(t, &"driver", car, &"front_left"), "the driver gets in"
 	):
 		return
-	await VehicleRide.move_vehicle(t, car, Maps.at(192, -40), -PI * 0.5)
+	await VehicleRide.move_vehicle(t, car, Maps.at(post.x, post.y + 260.0), -PI * 0.5)
+	await _full_ahead(t)
+	var nose := (Maps.frame().affine_inverse() * car.global_position).y - 110.0
+	t.check(absf(nose - post.y - 3.0) < 8.0,
+			"the car stops against the sign's post (nose %.1f px off it)" % (nose - post.y - 3.0))
+
+
+func _full_ahead(t: TestContext) -> void:
 	var puppet := t.puppet(&"driver")
 	puppet.drive(1.0, 0.0, false)
 	await t.seconds(2.5)
 	puppet.drive(0.0, 0.0, false)
 	await t.seconds(0.5)
+
+
+## A car driven up into the booth, which juts furthest into the city, stops with its nose on it.
+func _by_ram(t: TestContext, solids: Dictionary) -> void:
+	var car := t.vehicle(&"car") as Node2D
+	if not t.require(car.driver() == t.actor(&"driver"), "the driver is still in"):
+		return
+	await VehicleRide.move_vehicle(t, car, Maps.at(192, -40), -PI * 0.5)
+	await _full_ahead(t)
 	# the booth is 80 px long, the car 220
 	var face: float = (solids["booth"] as Node2D).global_position.y + 40.0
 	var short: float = car.global_position.y - 110.0 - face

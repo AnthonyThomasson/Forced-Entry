@@ -4,6 +4,13 @@ extends GameTest
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const Grenades := preload("res://tests/_ai/grenade_probe.gd")
+const Casing := preload("res://scenes/projectile/casing.gd")
+const Chip := preload("res://scenes/physics/debris.gd")
+## Where a casing is let go, on the city's side, and how far it is thrown (past the line).
+const CASING_FROM := Vector2(30, -200)
+const CASING_THROW := 120.0
+## How fast (px/s) a gun is let go toward the line.
+const DROP_SPEED := 300.0
 const SHOOTER := Vector2(75, -90)
 ## A civilian standing on the line's far half, short of the shut arm.
 const BEYOND := Vector2(75, -268)
@@ -12,9 +19,9 @@ const LOB := Vector2(0, -430)
 
 func describe() -> Dictionary:
 	return {
-		"name": "Rounds, sight and grenades pass the unseen line",
+		"name": "Rounds, sight and small flying things pass the unseen line",
 		"description": "Across the checkpoint's unseen line a round wounds a civilian, sight "
-			+ "reaches them and a frag lands on the far side.",
+			+ "reaches them, and a frag, a casing, a chip and a dropped gun land on the far side.",
 		"tags": ["checkpoint", "projectile", "line", "bullet", "grenade"],
 		"timeout": 30.0,
 	}
@@ -23,6 +30,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	Maps.arena(s)
 	s.switch(&"physics.debris", false)
+	s.set_static(CasingConfig, &"eject_distance", CASING_THROW)
 	s.actor(&"shooter", &"puppet", Maps.at(SHOOTER.x, SHOOTER.y),
 			{ "faction": Factions.INVADER, "health:maximum": 1000.0 })
 	s.actor(&"beyond", &"puppet", Maps.at(BEYOND.x, BEYOND.y),
@@ -49,6 +57,10 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	t.check(target.health.current < health, "a round crosses the line and wounds")
 
+	await _casing(t)
+	await _chip(t)
+	await _dropped(t)
+
 	await Grenades.throw_at(t, &"shooter", Grenades.FRAG, Maps.at(LOB.x, LOB.y))
 	if not t.require(await Grenades.wait_boom(t, &"frag", 6.0), "the frag goes off"):
 		return
@@ -56,3 +68,40 @@ func run(t: TestContext) -> void:
 	var y := (Maps.frame().affine_inverse() * boom).y
 	t.check(y < -300.0, "the frag went off past the line (y %.0f)" % y)
 	t.check(checkpoint.line != null, "with the line standing")
+
+
+## A casing thrown low, under the boom, comes to rest beyond the line.
+func _casing(t: TestContext) -> void:
+	var casing := Casing.new()
+	t.world.house.add_child(casing)
+	casing.global_position = Maps.at(CASING_FROM.x, CASING_FROM.y)
+	casing.start(Maps.dir(0, -1), 20.0)
+	await t.seconds(3.0)
+	var y := (Maps.frame().affine_inverse() * casing.global_position).y
+	t.check(y < -266.0, "the casing flew past the line (y %.0f)" % y)
+
+
+## A chip of debris kicked low across the line flies past it (it goes once it has come to rest).
+func _chip(t: TestContext) -> void:
+	var chip := Chip.new()
+	t.world.house.add_child(chip)
+	chip.global_position = Maps.at(-60, CASING_FROM.y)
+	chip.eject_distance = CASING_THROW
+	chip.start(Maps.dir(0, -1), 20.0)
+	var deepest := INF
+	for i in 180:
+		await t.frames(1)
+		if not is_instance_valid(chip):
+			break
+		deepest = minf(deepest, (Maps.frame().affine_inverse() * chip.global_position).y)
+	t.check(deepest < -266.0, "the chip flew past the line (y %.0f)" % deepest)
+
+
+## A gun let go toward the line comes to rest beyond it.
+func _dropped(t: TestContext) -> void:
+	var from := Maps.at(-90, CASING_FROM.y)
+	var gun := DroppedItem.spawn(ItemRegistry.create(6), 0.0, Maps.dir(0, -DROP_SPEED))
+	gun.place(t.world.house, from, from)
+	await t.seconds(3.0)
+	var y := (Maps.frame().affine_inverse() * gun.global_position).y
+	t.check(y < -266.0, "the dropped gun went past the line (y %.0f)" % y)

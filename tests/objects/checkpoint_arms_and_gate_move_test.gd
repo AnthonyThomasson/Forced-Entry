@@ -57,6 +57,8 @@ func _moves(t: TestContext, part: Node2D, by: Node, time: float, kind: StringNam
 	await t.seconds(0.25)
 	t.check(part.is_open(), "%s is open after its time" % name)
 	t.expect_near(part.open_amount(), 1.0, 0.001, "%s is at 1" % name)
+	await t.seconds(3.0)
+	t.check(part.is_open(), "%s stays open until asked to shut" % name)
 	part.request_close()
 	await t.seconds(time * 0.5)
 	t.expect_near(part.open_amount(), 0.5, 0.15, "%s closes about half way at half time" % name)

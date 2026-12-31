@@ -12,14 +12,17 @@ const FIGHTERS := Vector2(90, -100)
 const MIXED := Vector2(-90, 160)
 const RIDDEN := Vector2(90, 160)
 const CIVIL := Vector2(-90, 450)
+const PLAYERS := Vector2(90, 450)
+const DEFENDERS := Vector2(90, 860)
+const CARRIED := Vector2(-90, 860)
 
 
 func describe() -> Dictionary:
 	return {
 		"name": "A checkpoint opens only for civilians",
 		"description": "The player, a defender, an invader, a dead civilian, null and cars "
-			+ "empty, fighter-driven or carrying a fighter are refused; a civilian and a "
-			+ "civilian-driven car, a civilian beside them, are granted.",
+			+ "empty, driven by any of the three or carrying one are refused; a civilian and a "
+			+ "civilian-driven car are granted, until its driver dies.",
 		"tags": ["checkpoint", "objects", "arm", "gate"],
 		"timeout": 60.0,
 	}
@@ -29,28 +32,37 @@ func configure(s: TestSetup) -> void:
 	Maps.arena(s)
 	for car: Array in [
 		[&"empty", EMPTY], [&"fighters", FIGHTERS], [&"mixed", MIXED], [&"ridden", RIDDEN],
-		[&"civil", CIVIL],
+		[&"civil", CIVIL], [&"players", PLAYERS], [&"defenders", DEFENDERS], [&"carried", CARRIED],
 	]:
 		s.vehicle(car[0], &"car", Maps.at(car[1].x, car[1].y), -PI * 0.5)
 	s.actor(&"player", &"puppet", Maps.at(200, 640))
 	s.actor(&"defender", &"puppet", Maps.at(120, 640), { "faction": Factions.HOUSEHOLD })
 	s.actor(&"invader", &"puppet", Maps.at(40, 640), { "faction": Factions.INVADER })
+	# the player's side and the defenders', each with someone for a wheel of their own
+	s.actor(&"player_driver", &"puppet", Maps.at(200, 720))
+	s.actor(&"defender_driver", &"puppet", Maps.at(120, 720), { "faction": Factions.HOUSEHOLD })
+	s.actor(&"invader_rider", &"puppet", Maps.at(40, 720), { "faction": Factions.INVADER })
 	for civilian: Array in [
 		[&"civ", -40], [&"dead", -90], [&"driver1", -120], [&"rider1", -150], [&"driver2", -180],
-		[&"rider2", -200],
+		[&"rider2", -200], [&"driver3", -225], [&"driver4", -10],
 	]:
 		s.actor(civilian[0], &"puppet", Maps.at(civilian[1], 640), { "faction": Factions.CIVILIAN })
 
 
 func run(t: TestContext) -> void:
 	var checkpoint := await Maps.spawn(t)
-	# Who sits where: a fighter at the wheel; a civilian driving a defender about; a car with
-	# only an invader aboard, in a back seat; a civilian driving a civilian.
+	# Who sits where: each of the three fighters at a wheel; a civilian driving a defender
+	# about, another the player, another an invader; a civilian driving a civilian.
 	var seats := [
 		[&"invader", &"fighters", &"front_left", &"driver"],
 		[&"driver1", &"mixed", &"front_left", &"driver"],
 		[&"defender", &"mixed", &"front_right", &"passenger"],
+		[&"player_driver", &"players", &"front_left", &"driver"],
+		[&"defender_driver", &"defenders", &"front_left", &"driver"],
+		[&"driver3", &"ridden", &"front_left", &"driver"],
 		[&"player", &"ridden", &"rear_left", &"rear_left"],
+		[&"driver4", &"carried", &"front_left", &"driver"],
+		[&"invader_rider", &"carried", &"front_right", &"passenger"],
 		[&"driver2", &"civil", &"front_left", &"driver"],
 		[&"rider2", &"civil", &"front_right", &"passenger"],
 	]
@@ -67,6 +79,7 @@ func run(t: TestContext) -> void:
 	await t.frames(2)
 	await _refused(t, checkpoint, dead)
 	await _granted(t, checkpoint)
+	await _driver_dies(t, checkpoint)
 
 
 ## Nothing the brief names may open anything, and a refusal changes nothing.
@@ -84,8 +97,10 @@ func _refused(t: TestContext, checkpoint: Checkpoint, dead: Node) -> void:
 		"the player": t.actor(&"player"), "a defender": t.actor(&"defender"),
 		"an invader": t.actor(&"invader"), "a civilian on foot": t.actor(&"civ"), "null": null,
 		"an empty car": t.vehicle(&"empty"), "an invader's car": t.vehicle(&"fighters"),
+		"a defender's car": t.vehicle(&"defenders"), "the player's car": t.vehicle(&"players"),
 		"a civilian driving a defender": t.vehicle(&"mixed"),
-		"the player in a back seat": t.vehicle(&"ridden"),
+		"a civilian driving the player": t.vehicle(&"ridden"),
+		"a civilian driving an invader": t.vehicle(&"carried"),
 	}
 	for arm: Node2D in [checkpoint.arm_in, checkpoint.arm_out]:
 		for who: String in refused_at_arm:
@@ -116,3 +131,13 @@ func _granted(t: TestContext, checkpoint: Checkpoint) -> void:
 	t.check(not gate.request_open(t.actor(&"invader")), "the open gate still refuses an invader")
 	await t.seconds(0.2)
 	t.check(gate.is_open(), "and stays open")
+
+
+## A civilian still aboard is not enough: the one at the wheel must be alive.
+func _driver_dies(t: TestContext, checkpoint: Checkpoint) -> void:
+	t.actor(&"driver2").health.take_damage(1.0e6)
+	await t.frames(3)
+	var car: Node = t.vehicle(&"civil")
+	t.check(car.driver() == null, "premise: the dead driver holds the wheel no longer")
+	for arm: CheckpointPart in [checkpoint.arm_in, checkpoint.arm_out]:
+		t.check(not arm.request_open(car), "%s refuses a car with only a passenger" % arm.name)

@@ -34,6 +34,7 @@ func run(t: TestContext) -> void:
 	var car := t.vehicle(&"car") as Node2D
 	await _walking_to_it(t, checkpoint, car)
 	await _driving_through(t, checkpoint, car)
+	await _getting_out(t, checkpoint, car)
 
 
 ## The civilian is on its way in, the seat claimed: no arm opens, and the car shoved at the line
@@ -95,6 +96,28 @@ func _driving_through(t: TestContext, checkpoint: Checkpoint, car: Node2D) -> vo
 	var y := _own(car).y
 	t.check(y < LINE_Y, "it drove on into the line (centre at %.0f)" % y)
 	t.check(barred[0] <= 0, "and was never barred at the wheel (%d frames)" % barred[0])
+
+
+## The civilian is on its way out, the seat still held: no arm opens for it any more.
+func _getting_out(t: TestContext, checkpoint: Checkpoint, car: Node2D) -> void:
+	var driver := t.actor(&"driver")
+	await t.until(func(): return driver.use.vehicle() == null, 8.0)
+	await VehicleRide.move_vehicle(t, car, Maps.at(75, 100), -PI * 0.5)
+	car.linear_velocity = Vector2.ZERO
+	if not t.require(
+			await VehicleRide.board_by(t, &"driver", car, &"front_left"),
+			"the civilian sits down again",
+	):
+		return
+	t.puppet(&"driver").use()
+	await t.seconds(0.3)
+	if not t.require(
+			car.driver() == driver and not driver.use.is_in_vehicle(),
+			"premise: on its way out, the seat still its own",
+	):
+		return
+	for arm: CheckpointPart in [checkpoint.arm_in, checkpoint.arm_out]:
+		t.check(not arm.request_open(car), "%s refuses a driver getting out" % arm.name)
 
 
 func _own(who: Node) -> Vector2:

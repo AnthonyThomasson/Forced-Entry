@@ -22,8 +22,8 @@ direction's clip is played from as far in as the part is from the end it now hea
 one part never runs two motors. `Sound._moves` keeps each moving part's motion (by part and place) from the events alone, unheard
 ones too. The `&"sound"` event says `from`, the seconds into the clip it started at.
 
-**NPCs hear none of it**, as with a house door: no AI listens to `&"checkpoint"`. Only civilians work the parts, and their
-footsteps are no lead either (`docs/hearing.md` H1); a heard passage would only send NPCs to investigate traffic.
+**NPCs hear none of it** (`docs/checkpoints.md`), as with a house door: only civilians work the parts, and their footsteps are
+no lead either (`docs/hearing.md` H1); a heard passage would only send NPCs to investigate traffic.
 
 **Adding.** A part: a row in `MOTION` and `LENGTHS`, a layer builder per direction and its case in `recipe`.
 
