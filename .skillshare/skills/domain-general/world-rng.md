@@ -9,7 +9,9 @@ no global state a second world could share. `of(node)` is the world's `RandomNum
 a fall's jolt, a stun's sway, a dropped item's toss, the seed of a dent (a wall's becomes its collider) and a character's gait phase, drawn as it
 spawns (it feeds the muzzle in a waver stance and a stunned stride). The NPC's blind-fire roll seeds from it and the spawn order.
 `Character._enter_tree` calls `enrol`, which hands each character the next place (from 0) in its world; a character moved into
-another world (the scene's player, joined to the match) takes that world's next place and drops the old. `order_of(instance_id)`
+another world (the scene's player, joined to the match) takes that world's next place and drops the old. `forget(node)` drops the
+place of one that leaves for good (`MatchCivilians.leave`, once the node is queued for deletion), and `order_of` gives a queued
+node no new one, so a late ask never takes it up again; the number is not reused. `order_of(instance_id)`
 reads it and `before(a, b)` is the one "who was spawned first" test. Every order or timing in the AI that used to read an instance id
 (the sight cadence, give way, a stack slot or doorway two claim) reads this instead, since an instance id follows what the process
 allocated before. An id stays the key to look a character up by.

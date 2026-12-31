@@ -11,7 +11,7 @@
       carrier with steel III plates, tactical pants, boots; the gun is the `LoadoutConfig` default) and `DEFENDER_LOADOUT` (`{}`). Faction ids: `Factions` (11). The NPC and civilian scenes: AI's `NpcScenes` (7).
     - **The handle**, a typed `MatchHandle` (read by field, never by string key), 15 fields: `world`; `house` (where the match is
       fought) with its `rooms` and `doorways`; `district` (null for a lone house); `site_rooms` (the site's every room); `nav` (9);
-      `twins` (29); `combatants` (spawn order, the human last); `civilians` (never in `combatants`, armed or squads); `squads` (faction
+      `twins` (29); `combatants` (spawn order, the human last); `crowd` (`MatchCivilians`, made with the handle: its civilians are never in `combatants`, armed or squads); `squads` (faction
       -> `Squad`); `player_stack` (17, or null); `leader_overlay`; `view` (the human's `PlayerView`, 25: null with no human or with
       `VisionConfig.enabled` off); `human` (null with none). Also `squad_of(faction)`, `site()`. It holds no overlay scope.
       `MatchHuman` (`node`, `side`, `lead`, `at`) is the spec's `human` through the one parser, `_human_of`; callers read
@@ -31,10 +31,17 @@
     - **Entering, once:** `enter(handle, character, at)` places `character` at world point `at`, hands its controller the site
       (`enter_site`, 7), then adds it under `handle.world`, in that order. The site is a `SiteInfo` of the handle's
       `doorways` and the front entrance; which side heads for it is the AI's.
-    - **Civilians, once:** `MatchCivilians.populate(handle, count, match_seed, placed := [], clearance := 20.0) -> Array` stands `count`
-      new ones outside (negative: the default; none where `CivilianController.shut_in(ground, at)` says), records them in
-      `handle.civilians`, dresses them, and hands them and the `placed` ones `walk_on(ground, seed, spots: CivilianHideSpots)` (`domain-ai`
-      (`civilian.md`); ground: 1). Returns the new ones (`domain-main` (`placement.md`)).
+    - **Civilians, once** (`handle.crowd`, one `MatchCivilians` a match): `civilians` (spawn order, the dead among them until they
+      leave).
+      - `static populate(handle, count, match_seed, placed := [], clearance := 20.0) -> Array`, the way in for the starting crowd and
+        test actors: stands `count` new ones outside (negative: the default; none where `CivilianController.shut_in(ground, at)`
+        says), dresses them, lists them in `crowd.civilians`, and hands them and the `placed` ones (not listed)
+        `walk_on(ground, seed, spots: CivilianHideSpots)` (`domain-ai` (`civilian.md`); ground: 1), one spots object a match. Returns
+        the new ones (`domain-main` (`placement.md`)).
+      - `join(at := Vector2.INF) -> Node2D` adds one by the same steps: exactly at `at`, or on one drawn clear spot; null with none
+        (`docs/civilians.md` CV17).
+      - `leave(civilian)` removes one of `civilians` at once: the controller's `let_go`, off the list, `queue_free`,
+        `WorldRng.forget`. Nothing for any other character, or a second call (CV18).
     - **Arming and squads:**
       - `arm(characters, match_spec)`: each by its faction's side loadout through `LoadoutConfig.apply` (6), the guns drawn from `seed` XOR
         `LOADOUT_SEED_SALT`.

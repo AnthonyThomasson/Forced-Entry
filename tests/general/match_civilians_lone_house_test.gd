@@ -36,7 +36,7 @@ func run(t: TestContext) -> void:
 	var arena := ArenaBuilder.build({ "rect": Rect2(0, 0, 600, 400) }, field)
 	var bare := await _built(arena)
 	if t.require(bare != null, "the arena match is built"):
-		t.expect_eq(bare.civilians.size(), 0, "no ground outside: no civilians")
+		t.expect_eq(bare.crowd.civilians.size(), 0, "no ground outside: no civilians")
 
 
 ## The handle of a match in `house` asking for `ASKED` civilians, in a world of its own.
@@ -50,7 +50,7 @@ func _built(house: Node2D) -> MatchHandle:
 
 ## The asked-for civilians stand on the sidewalk, out of the rooms and the front door's strip.
 func _check_stood(t: TestContext, handle: MatchHandle) -> void:
-	var civilians: Array = handle.civilians
+	var civilians: Array = handle.crowd.civilians
 	t.expect_eq(civilians.size(), ASKED, "the lone house has the civilians asked for")
 	var streets := WorldGen.get_street(handle.house)
 	var front: Dictionary = handle.doorways.openings().filter(

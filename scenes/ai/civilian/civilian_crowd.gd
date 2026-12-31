@@ -7,7 +7,8 @@ extends RefCounted
 ## what a pass over the whole group finds, in the group's order, as long as no body moves more than
 ## `DRIFT` after the frame's sort and none is added in a frame another leaves. A look can miss a
 ## body that does either, and the bend holds what it saw for `civilian_steer.gd`'s `LOOK_EVERY`
-## (3) frames, the dash for 1.
+## (3) frames, the dash for 1. A civilian that leaves a match is only queued free
+## (`MatchCivilians.leave`), so none leaves in the frame's physics pass and a joiner is seen.
 
 ## How much further than the reach asked a look reads (px). A run is under 5 px a physics frame; a
 ## body a vehicle strikes can move about 30.

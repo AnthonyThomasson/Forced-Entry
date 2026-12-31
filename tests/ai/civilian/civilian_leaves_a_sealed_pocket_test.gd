@@ -33,7 +33,7 @@ func configure(s: TestSetup) -> void:
 
 
 func run(t: TestContext) -> void:
-	var civs: Array = t.world.match_handle.civilians
+	var civs: Array = t.world.match_handle.crowd.civilians
 	await t.seconds(3.0)
 	await _volley(t, civs)
 	var tower := Flight.tower(t, BLOCK)

@@ -9,10 +9,11 @@ extends RefCounted
 ##   same draws, a different seed other ones, and two worlds in one process never share a stream.
 ## - `enrol(node)` / `order_of(id)` is each character's spawn order: its place, from 0, among the
 ##   characters its world has taken in (`Character._enter_tree` enrols it, again where it is
-##   reparented into another world: it takes that world's next place and drops the old). The AI keys
-##   every order or timing it used to take from an instance id on it (the sight cadence, who gives
-##   way, whose claim wins a tie). An instance id follows what the process allocated before; a spawn
-##   order does not. An id is still the key to look a character up by.
+##   reparented into another world: it takes that world's next place and drops the old; `forget`
+##   drops the place of one that leaves). The AI keys every order or timing it used to take from an
+##   instance id on it (the sight cadence, who gives way, whose claim wins a tie). An instance id
+##   follows what the process allocated before; a spawn order does not. An id is still the key to
+##   look a character up by.
 ## - `frame_of(node)` is how many `GameClock` frames its world has run since its first character
 ##   took its place: the frame every AI cadence and phase is counted on (`perception_sight.gd`'s
 ##   sight cadence, `perception_house.gd`'s look). Like every AI timer it stands still while the
@@ -90,14 +91,25 @@ static func frame_of(node: Node) -> int:
 
 
 ## The spawn order of the node with instance id `id`: its own once enrolled, enrolled now for a live
-## node that never was (a stand-in), `GONE` plus the id for an id nothing holds (after every live
-## one, and among themselves in the id's own order).
+## node that never was (a stand-in), `GONE` plus the id for an id nothing holds or a node queued
+## for deletion with no order (after every live one, and among themselves in the id's own order).
 static func order_of(id: int) -> int:
 	var known: Variant = _orders.get(id)
 	if known != null:
 		return known
 	var node := instance_from_id(id) as Node
-	return enrol(node) if node != null else GONE + id
+	if node == null or node.is_queued_for_deletion():
+		return GONE + id
+	return enrol(node)
+
+
+## Forget `node`'s place in its world's spawn order: it has left for good. Call it once the node is
+## queued for deletion, so that an ask made before it is freed gives it no new place. Its number is
+## not handed out again.
+static func forget(node: Node) -> void:
+	var id := node.get_instance_id()
+	_orders.erase(id)
+	_homes.erase(id)
 
 
 ## Whether the node with instance id `a` was spawned before the one with `b`: the order every

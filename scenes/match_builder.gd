@@ -178,9 +178,10 @@ static func build(match_spec: Dictionary, world: Node2D) -> MatchHandle:
 ## spec's `seed`, so a pinned seed pins the match. The human is watched last (`PlayerView.watch`,
 ## interface 25: the view of what it sees, drawn for the player; none without a human, nor while
 ## `VisionConfig.enabled` is off). Fills and returns `handle`: `human` (the spec's, null with none),
-## `combatants` (every character in the match in spawn order, the human last), `civilians` (never
-## among them, nor armed, styled with a side or in a squad), `squads`, `player_stack`,
-## `leader_overlay` and `view`. Null for a handle torn down (null, or its world freed).
+## `combatants` (every character in the match in spawn order, the human last), `crowd` (its
+## civilians never among the combatants, nor armed, styled with a side or in a squad), `squads`,
+## `player_stack`, `leader_overlay` and `view`. Null for a handle torn down (null, or its world
+## freed).
 static func populate(handle: MatchHandle, match_spec: Dictionary) -> MatchHandle:
 	if handle == null or not is_instance_valid(handle.world):
 		return null

@@ -23,10 +23,10 @@ Side file of `domain-main` (`SKILL.md`).
   afterwards overlaps whatever stands there for a frame, and physics launches that piece across the map
   (`match_spawn_origin_test`).
 
-## Civilians (`match_civilians.gd`, `MatchCivilians.populate`)
+## Civilians (`match_civilians.gd`, `MatchCivilians`: the handle's `crowd`)
 
 A match's civilians (the spec's `civilians`: by default 100 in a district, none in a lone house; a named count in either) are
-`ai/civilian/civilian.tscn`, recorded in the handle's `civilians`, never among `combatants`, so `arm`,
+`ai/civilian/civilian.tscn`, recorded in `handle.crowd.civilians`, never among `combatants`, so `arm`,
 `style`, the squads, HUD and verdict never see them. `populate` (interface 23) places, dresses and binds them; it takes the
 spawner's clearance (`is_clear`), door strip (`front_door`, `in_strip`) and way in (`add`).
 
@@ -40,8 +40,16 @@ spawner's clearance (`is_clear`), door strip (`front_door`, `in_strip`) and way 
   `CIVILIAN_SEED_SALT`, so combatants are placed, armed and styled alike with or without them.
 
 - **Walk:** `populate` hands each the walking ground of the district or lone house (`CivilianGround.of`: the walkways, the parking
-  lots' rects and street solids, the house's rect), a seed (`docs/civilians.md`) and the hide spots all one call binds share.
+  lots' rects and street solids, the house's rect), a seed (`docs/civilians.md`) and the match's one hide-spots object.
   A test world's civilian actors come in as `placed` (count 0), their seeds drawn from the world's seed, no salt.
 
+- **Mid-match** (`join` / `leave`, CV17, CV18): `join` runs the same `_place` (one spot, clear of where the combatants, the listed
+  and the `placed` stand now; freed ones skipped) or `_stand` at the named point, then `_dress` (borrowing a kept look) and
+  `_bind`, with the ground as last read (read then, if never). It draws from the crowd's own stream, `seed` XOR
+  `JOINER_SEED_SALT`, both `seed` and clearance as `populate` last got them. `_numbered` carries the names on. `leave` calls the
+  controller's `let_go`, unlists, `queue_free`s and `WorldRng.forget`s; queued free only, so a crowd look already sorted this
+  frame never misses a joiner.
+
 Tests: `general/match_civilians_count`, `general/match_civilians_spawn`, `general/match_civilians_lone_house`,
-`general/match_civilians_placed`.
+`general/match_civilians_placed`, `general/match_civilians_same_start`, `general/match_civilian_joins`,
+`general/match_civilians_come_and_go`.

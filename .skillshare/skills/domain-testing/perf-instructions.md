@@ -8,7 +8,7 @@ Every guard that prints avg / p95 / max ms per frame prints after them, under `-
 
 `PERF <label> <avg|p95|max> main-thread instructions/frame <n> M (no budget)`
 
-`Perf.within_frames` does it; a guard that judges the three itself calls `Perf.report_instructions` (`vehicle_fleet_stress`). `tools/perf_ab.sh` reads the ms lines alone.
+`Perf.within_frames` does it; a guard that judges its frames itself calls `Perf.report_instructions` (`vehicle_fleet_stress`, the join/leave guards). `tools/perf_ab.sh` reads the ms lines alone.
 
 - **Counted:** the main thread's, between the same two points as the frame's ms (`tests/_perf/frame_points.gd`). Not worker threads, waiting, cache misses or rendering: instructions are not milliseconds.
 - **Compare only runs with the same flags.** `--verbose` adds main-thread work (the log, the worst-frames counters), and so does recording the fight's fingerprint (`GAME_TEST_FINGERPRINT_DIR`, and every play a `perf/*_replay` test makes of a guard): compare a guard's own plays.

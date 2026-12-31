@@ -60,7 +60,7 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var handle: MatchHandle = t.world.match_handle
-	var civilians: Array = handle.civilians
+	var civilians: Array = handle.crowd.civilians
 	if not t.require(civilians.size() == COUNT, "%d civilians stand" % civilians.size()):
 		return
 	_check_ground(t, handle, civilians)
@@ -130,10 +130,13 @@ func _check_corners(t: TestContext) -> void:
 	for corner_seed: int in CORNER_SEEDS:
 		var handle := await _built(t, { "seed": corner_seed, "civilians": COUNT }, null)
 		var streets := DistrictReads.get_district_street(handle.district)
-		var over := handle.civilians.filter(
+		var over := handle.crowd.civilians.filter(
 			func(c: Node2D) -> bool: return not _body_covered(streets, c.global_position),
 		)
-		t.require(handle.civilians.size() == COUNT, "premise: seed %d is crowded" % corner_seed)
+		t.require(
+			handle.crowd.civilians.size() == COUNT,
+			"premise: seed %d is crowded" % corner_seed,
+		)
 		t.check(over.is_empty(), "seed %d: %d bodies start over a kerb, the first at %s" % [
 			corner_seed, over.size(), over.slice(0, 1).map(
 				func(c: Node2D) -> Vector2: return c.global_position,
@@ -188,7 +191,7 @@ func _check_apart(t: TestContext, civilians: Array, others: Array) -> void:
 func _check_pinned(t: TestContext) -> void:
 	var nobody := { "count": 0 }
 	var empty := await _built(t, { "defenders": nobody, "invaders": nobody }, null)
-	var free: Array = empty.civilians
+	var free: Array = empty.crowd.civilians
 	if not t.require(free.size() == FEW, "premise: with nobody else, %d civilians" % FEW):
 		return
 	var first: Vector2 = (free[0] as Node2D).global_position
@@ -204,7 +207,7 @@ func _check_pinned(t: TestContext) -> void:
 		},
 		human,
 	)
-	var stood: Array = pinned.civilians
+	var stood: Array = pinned.crowd.civilians
 	var combatants: Array = pinned.combatants
 	if not t.require(
 			stood.size() == FEW and combatants.size() == 2,
@@ -230,7 +233,7 @@ func _check_lone_strips(t: TestContext) -> void:
 			MatchBuilder.spec({ "seed": lone_seed, "house": house, "civilians": CROWD }),
 			world,
 		)
-		var civilians: Array = handle.civilians
+		var civilians: Array = handle.crowd.civilians
 		if not t.require(
 			civilians.size() >= CROWD * 0.5,
 			"premise: seed %d is crowded" % lone_seed,

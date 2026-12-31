@@ -23,8 +23,9 @@ var nav: NavWorld = null
 var twins: TwinSpace = null
 ## Every character in the match in spawn order, the human last; the civilians are never among them.
 var combatants: Array = []
-## The civilians, in spawn order.
-var civilians: Array = []
+## The match's civilians: the list of them in spawn order (`crowd.civilians`) and the way they
+## come in (`MatchCivilians`).
+var crowd := MatchCivilians.new(self)
 ## Each side's squad, by faction (`squad_of`).
 var squads: Dictionary = {}
 ## The human's stack radio (interface 17), or null with no human.
