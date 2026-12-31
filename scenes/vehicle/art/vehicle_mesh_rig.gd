@@ -6,6 +6,11 @@ extends Node3D
 ## its hinge (a sliding door rolls back), the front wheels steer and every wheel turns as the
 ## vehicle rolls, the tail lamps glow while it brakes, and a dent a bullet left shows as a dark
 ## patch. Nothing is rebuilt: only transforms, a glow and the patches.
+##
+## **At rest** its doors and wheel roll cannot change, so they are looked at once as the vehicle
+## comes to rest and not again until it has worked again (`unsettle`, on the vehicle's `rested`,
+## so work done while nothing looked is caught up). Steering, the lamps and the dents, one compare
+## each and settable on a sleeping vehicle, are looked at every time.
 
 const Vehicle = preload("res://scenes/vehicle/vehicle.gd")
 const VehicleDoor = preload("res://scenes/vehicle/vehicle_door.gd")
@@ -36,9 +41,10 @@ var _last_at := Vector2.INF
 var radius := 15.0
 ## What the dents were last built from (how many, the newest one's seed) and the node the hull's
 ## hang on.
-var _dents_count := 0
-var _dents_seed := 0
+var _dents_key := Vector2i.ZERO
 var _dents := Node3D.new()
+## Its doors and wheels were last looked at with the vehicle at rest.
+var _settled := false
 
 
 func _init() -> void:
@@ -67,10 +73,20 @@ func mirror_update(body: Node2D) -> void:
 	var car := body as Vehicle
 	if car == null:
 		return
-	_doors_follow(car)
-	_wheels_follow(car)
+	_steering_follows(car)
 	_tail_follows(car)
 	_dents_follow(car)
+	var resting := not car.is_physics_processing()
+	if resting and _settled:
+		return
+	_settled = resting
+	_doors_follow(car)
+	_wheels_roll(car)
+
+
+## The vehicle has worked since its doors and wheels were last looked at: look again.
+func unsettle() -> void:
+	_settled = false
 
 
 ## Each door leaf turned about its hinge by the door's own angle, or rolled back by its offset
@@ -109,14 +125,17 @@ func _pane_follows(door: VehicleDoor) -> void:
 	pane.visible = shown > 0.0
 
 
-## The front wheels steered by the 2D steering angle, every wheel turned by the way rolled (each
-## written only when it changed).
-func _wheels_follow(body: Vehicle) -> void:
+## The front wheels steered by the 2D steering angle (written only when it changed).
+func _steering_follows(body: Vehicle) -> void:
 	var steer: float = -body.wheel_angle()
 	if steer != _steer:
 		_steer = steer
 		for pivot in front:
 			pivot.rotation.y = steer
+
+
+## Every wheel turned by the way rolled (written only when it changed).
+func _wheels_roll(body: Vehicle) -> void:
 	if not VehicleMeshConfig.wheel_spin:
 		return
 	if _last_at == Vector2.INF:
@@ -145,10 +164,10 @@ func _tail_follows(body: Vehicle) -> void:
 func _dents_follow(body: Vehicle) -> void:
 	var marks: Array = body.hit_marks()
 	var newest: int = marks.back()["seed"] if not marks.is_empty() else 0
-	if marks.size() == _dents_count and newest == _dents_seed:
+	var key := Vector2i(marks.size(), newest)
+	if key == _dents_key:
 		return
-	_dents_count = marks.size()
-	_dents_seed = newest
+	_dents_key = key
 	for old in patches:
 		old.free()
 	patches.clear()

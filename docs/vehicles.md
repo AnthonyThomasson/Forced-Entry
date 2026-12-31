@@ -236,9 +236,11 @@ Tests: `navigation/stopped_vehicle_is_carved` (a car and a van, placed, driven b
 shoves, a 6 px/s crawl, a real shove).
 
 **V11. At rest it simulates nothing.** A vehicle asleep, its engine off and no door moving, does no per-frame simulation work.
-Boarding, a hit, a blast, a shove or a contact wakes it, and it rests again once all is still. Drawing is not simulation: a vehicle
-on camera is still mirrored into the 3D view every frame (`MeshCarrier`, `VehicleMeshRig`), at rest or not.
-Test: `vehicle/parked_vehicle_idles`.
+Boarding, a hit, a blast, a shove or a contact wakes it, and it rests again once all is still. A vehicle on camera is still
+mirrored into the 3D view every frame (`MeshCarrier`), but its rig (`VehicleMeshRig`) looks at its doors and wheel roll only
+while it works and once more as it comes to rest (`Vehicle.rested`), so what changed while it was out of view shows on its
+return. Steering, the lamps and the dents are one compare each, made every frame.
+Tests: `vehicle/parked_vehicle_idles`, `vehicle/resting_vehicle_mesh` (every change to a resting vehicle reaches its mesh).
 
 ## How the rules are enforced
 

@@ -6,7 +6,7 @@ extends GameTest
 ## parked in one block and gone in the next, in the order with, without, without, with, so a steady
 ## drift of the machine falls on both; after each change the re-baker is left to finish. A round's
 ## cost is its two blocks with them minus its two without; the result is the median of the rounds,
-## held to `BUDGET_MS`.
+## held to `BUDGET_MS`. The number is CPU time only: it holds no GPU cost.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const ViewScript := preload("res://scenes/main_view3d.gd")

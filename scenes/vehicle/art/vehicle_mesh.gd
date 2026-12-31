@@ -47,6 +47,7 @@ static func build(body: Node2D) -> Node3D:
 	rig.tail.name = "Tail"
 	MeshNodes.glow(rig.tail, VehicleArtConfig.tail_on_color, 0.0)
 	rig.add_child(rig.tail)
+	car.rested.connect(rig.unsettle)
 	return rig
 
 

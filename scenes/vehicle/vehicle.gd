@@ -31,6 +31,9 @@ extends Node2D
 ## (`VehicleDoor`) and a character boarding (`VehicleCabin`). `still_for()` reads the same whether
 ## it works or not.
 
+## It has come to rest: its per-frame work has just been switched off (**At rest** above).
+signal rested
+
 const VehicleDrive = preload("res://scenes/vehicle/vehicle_drive.gd")
 const VehicleBoarding = preload("res://scenes/vehicle/vehicle_boarding.gd")
 const VehicleRest = preload("res://scenes/vehicle/vehicle_rest.gd")
@@ -121,6 +124,7 @@ func _physics_process(delta: float) -> void:
 	ViewLayers.set_moving(self, speed() > VehicleDriveConfig.stop_speed)
 	if _at_rest():
 		set_physics_process(false)
+		rested.emit()
 
 
 ## Its mass, as the pushable contract reads it.
