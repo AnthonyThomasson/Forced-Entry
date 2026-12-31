@@ -45,7 +45,9 @@ func judge(t: TestContext, label: String, samples: Array) -> void:
 		for offset in AFTER + 1:
 			judged[int(event["frame"]) + offset] = true
 	if not t.require(
-			judged.size() == events.size() * (AFTER + 1) and judged.keys().max() < samples.size(),
+			not judged.is_empty()
+				and judged.size() == events.size() * (AFTER + 1)
+				and judged.keys().max() < samples.size(),
 			"premise: each join and leave has its own %d frames in the window" % (AFTER + 1),
 	):
 		return
@@ -61,6 +63,7 @@ func judge(t: TestContext, label: String, samples: Array) -> void:
 		_judge_kind(t, label, what, samples, beside)
 
 
+## `judge`'s report and check for the joins or the leaves (`what`).
 func _judge_kind(
 	t: TestContext,
 	label: String,
