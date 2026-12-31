@@ -84,6 +84,11 @@ func seat_point(id: StringName) -> Vector2:
 	return vehicle.row["seats"][id]
 
 
+## Whether no one is boarding it, seated in it or getting out of it.
+func is_empty() -> bool:
+	return _rides.is_empty()
+
+
 ## Who holds seat `id` (null when empty or freed).
 func occupant(id: StringName) -> Node:
 	var who: Variant = _seats.get(id)

@@ -116,9 +116,11 @@ Tests: `objects/checkpoint_fighters_cannot_interact`.
 **CP18. The unseen line.** Across the whole opening, on the city's side of the arms and gate, a line nobody sees stops
 fighters and every vehicle an arm would refuse, an empty one included. It holds whatever the arms and gate are doing, so
 nobody follows a civilian through. Civilians and civilian-driven cars pass. A barred vehicle driven into it stops without
-a crash: no crash sound, no dent and nobody hurt.
-Tests: `character/checkpoint_line_stops_fighters`, `vehicle/checkpoint_line_stops_vehicles`, `worldgen/checkpoint_built`
-(wall to wall), `worldgen/checkpoint_opening` (the city's side).
+a crash: no crash sound, no dent and nobody hurt. A walker is judged by the faction it has now: one that changes it is
+stopped, or let through, from the next physics tick.
+Tests: `character/checkpoint_line_stops_fighters`, `character/checkpoint_line_faction_change`,
+`vehicle/checkpoint_line_stops_vehicles`, `vehicle/checkpoint_line_emptied_car`, `worldgen/checkpoint_built` (wall to
+wall), `worldgen/checkpoint_opening` (the city's side).
 
 **CP19. Only legs and wheels.** Rounds, sight, grenades and small flying things (casings, chips, dropped items) cross the
 line, and a corpse can lie across it.

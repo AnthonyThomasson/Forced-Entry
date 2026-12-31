@@ -105,7 +105,8 @@ static func build(node: Node2D) -> Node3D:
 	twin.wall_min_slide_angle = HEAD_ON
 	twin.safe_margin = SAFE_MARGIN
 	twin.collision_layer = PhysicsLayers.TWIN_CHARACTER
-	twin.collision_mask = _mask_of(twin._character)
+	twin._mask_walk()
+	twin._character.faction_changed.connect(twin._mask_walk)
 	twin._shape.radius = twin._character.radius * RenderConfig.unit
 	twin._holder.shape = twin._shape
 	twin.add_child(twin._holder)
@@ -145,9 +146,6 @@ func twin_update(_body: Node2D) -> void:
 	if layer != collision_layer:
 		_wake_what_is_left(false, global_transform)
 		collision_layer = layer
-	var mask := _mask_of(_character)
-	if mask != collision_mask:
-		collision_mask = mask
 	var seated: bool = _character.use.is_riding()
 	if seated != _seated:
 		_wake_what_is_left(false, global_transform)
@@ -395,12 +393,13 @@ func _write() -> void:
 	_written = _character.global_transform
 
 
-## What stops the walk of `character`: every solid, and for a fighter a checkpoint's unseen line
-## (`Passage`).
-static func _mask_of(character: Node) -> int:
-	if Passage.is_fighter(character):
-		return PhysicsLayers.TWIN_BLOCKS | PhysicsLayers.TWIN_UNSEEN
-	return PhysicsLayers.TWIN_BLOCKS
+## Mask what stops the walk: every solid, and for a fighter a checkpoint's unseen line (`Passage`).
+## Worked out when the body is built and again when its faction is written, not each frame: nothing
+## else changes it (the group `characters` is joined in `_ready`, before a body is twinned, and
+## never left).
+func _mask_walk() -> void:
+	var line := PhysicsLayers.TWIN_UNSEEN if Passage.is_fighter(_character) else 0
+	collision_mask = PhysicsLayers.TWIN_BLOCKS | line
 
 
 ## The cylinder's height (px) in `posture`: the head top above the feet.

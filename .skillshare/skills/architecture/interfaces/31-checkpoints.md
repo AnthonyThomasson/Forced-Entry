@@ -44,8 +44,9 @@
       a car would ride over the boom alone. The line is a still wall on `PhysicsLayers.TWIN_UNSEEN` (64), in no line or surface mask:
       only a fighter's walk (Character) and a barred vehicle (Vehicles) add it to their mask.
     - **Vehicles' side** (19; the vehicle's `passage`, `VehiclePassage`). The line is solid to a vehicle `vehicle_may_pass` refuses, an
-      empty one too; it asks each frame and whenever a seat changes hands. One astride the line as it becomes barred passes until wholly clear;
-      one only resting against it (`VehiclePassage.TOUCH` px into it) is not astride, and a fighter still boards that one.
+      empty one too; it asks whenever a seat changes hands, and each frame except of an empty vehicle already barred and clear of the
+      line. One astride the line as it becomes barred passes until wholly clear; one only resting against it (`VehiclePassage.TOUCH`
+      px into it) is not astride, and a fighter still boards that one.
       `can_board` / `board` refuse a fighter a vehicle on the line or past it, and no door lets one stand there. A fighter part way
       out when its door's stand point comes to be past the line goes back to its seat and chooses a door again. A car that bears a
       fighter onto the line stops as on a wall, whether the fighter stands or walks into it.

@@ -14,6 +14,9 @@ extends Node2D
 ## -1 for a shot; `damage` is the amount dealt (a punch scales it by its range of motion). Melee vs
 ## shot is told apart by `hand`, not by the damage value.
 signal hit_landed(body: Node, damage: float, hand: int)
+## Emitted when `faction` is written: what was worked out from it (`CharacterTwin`'s walk mask) is
+## worked out again.
+signal faction_changed
 
 ## The `hit_landed` hand code of a leg kick (0/1 are the punching hands, -1 a shot).
 const KICK_HAND := 2
@@ -24,7 +27,10 @@ const KICK_HAND := 2
 ## Slot the character starts holding.
 @export var start_slot: int = 1
 ## Allegiance tag, read by AI perception to tell allies from potential hostiles.
-@export var faction: StringName = &"player"
+@export var faction: StringName = &"player":
+	set(value):
+		faction = value
+		faction_changed.emit()
 
 ## Unit vector from the character toward its aim point; read by the hands and the 3D body.
 var facing := Vector2.RIGHT
