@@ -25,7 +25,7 @@ const Body = preload("res://scenes/objects/checkpoint/checkpoint_part_body.gd")
 ## a slim boom).
 const SURFACE := {
 	"penetration": 100.0, "material": &"metal", "color": Color(0.55, 0.55, 0.52),
-	"stop_power": 1.0e9, "transparent": true,
+	"stop_power": CheckpointSolid.STOPS_ALL, "transparent": true,
 }
 
 ## How far the motion is (0 shut .. 1 open, linear in time) and where it is heading (0 or 1).
@@ -33,6 +33,8 @@ var _progress := 0.0
 var _target := 0.0
 ## It was asked to shut and waits for its sweep to clear.
 var _waiting := false
+## The solid over its `_sweep`, built the first time it is looked in (`_sweep_shape`).
+var _swept: ConvexPolygonShape3D
 
 
 func _enter_tree() -> void:
@@ -130,17 +132,23 @@ func _blocked() -> bool:
 	var space := TwinSpace.space_of(self)
 	if space == null:
 		return false
-	var points := PackedVector3Array()
-	for point in _sweep():
-		points.append(PlanSpace.lift(point, 0.0))
-		points.append(PlanSpace.lift(point, _sweep_top()))
-	var shape := ConvexPolygonShape3D.new()
-	shape.points = points
 	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = shape
+	query.shape = _sweep_shape()
 	query.collision_mask = PhysicsLayers.TWIN_CHARACTER | PhysicsLayers.TWIN_VEHICLE
 	query.transform = PlanSpace.lift_transform(global_transform)
 	return not space.intersect_shape(query, 1).is_empty()
+
+
+## The solid it passes through as it closes, `_sweep` up to `_sweep_top`, in the frame of this node.
+func _sweep_shape() -> ConvexPolygonShape3D:
+	if _swept == null:
+		var points := PackedVector3Array()
+		for point in _sweep():
+			points.append(PlanSpace.lift(point, 0.0))
+			points.append(PlanSpace.lift(point, _sweep_top()))
+		_swept = ConvexPolygonShape3D.new()
+		_swept.points = points
+	return _swept
 
 
 ## The ground it passes over as it closes, as points in the frame of this node.

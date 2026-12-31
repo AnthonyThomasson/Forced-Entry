@@ -42,8 +42,8 @@ glyph of the way in between the two. The district's own streets, their paint and
 clutter stands on the walkers' way to a gate.
 Tests: `worldgen/checkpoint_floors`, `worldgen/checkpoint_crossing_reaches_gate`.
 
-**CP7. The far end.** The road never ends in a void: it runs into a dark, roofed mouth, and the roof reaches past the
-tunnel's end. Past the ring's back the view shows its plain backdrop, here as at the rest of the ring. The mouth is a concrete
+**CP7. The far end.** The road never ends in a void: it runs into a dark, roofed mouth. Past the ring's back the view shows
+its plain backdrop, here as at the rest of the ring. The mouth is a concrete
 portal 600 px past the outer street's edge, its posts at the opening's wall faces; the sun never lights the roof. The closed
 end is 500 px further on, and the roof runs 100 px past it, as far back as the shells beside it.
 Tests: `objects/checkpoint_tunnel_far_end`, `objects/checkpoint_tunnel_meshes`, `lighting/checkpoint_roof_unlit`,
@@ -115,12 +115,13 @@ Tests: `objects/checkpoint_fighters_cannot_interact`.
 
 **CP18. The unseen line.** Across the whole opening, on the city's side of the arms and gate, a line nobody sees stops
 fighters and every vehicle an arm would refuse, an empty one included. It holds whatever the arms and gate are doing, so
-nobody follows a civilian through. Civilians and civilian-driven cars pass.
+nobody follows a civilian through. Civilians and civilian-driven cars pass. A barred vehicle driven into it stops without
+a crash: no crash sound, no dent and nobody hurt.
 Tests: `character/checkpoint_line_stops_fighters`, `vehicle/checkpoint_line_stops_vehicles`, `worldgen/checkpoint_built`
 (wall to wall), `worldgen/checkpoint_opening` (the city's side).
 
 **CP19. Only legs and wheels.** Rounds, sight, grenades and small flying things (casings, chips, dropped items) cross the
-line.
+line, and a corpse can lie across it.
 Tests: `projectile/checkpoint_line_is_unseen`.
 
 **CP20. No way past it.** No blast, knockback, door swing or car puts a fighter past the line. A car bearing a fighter onto it

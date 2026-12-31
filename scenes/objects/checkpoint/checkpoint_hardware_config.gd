@@ -22,7 +22,8 @@ static var fence_depth: float = 4.0
 static var fence_setback: float = 18.0
 ## No run of fence shorter than this is built: it would be a stub against what it runs to.
 static var fence_shortest: float = 4.0
-## How far past its pivot an arm's counterweight reaches: nothing stands where it swings.
+## How far past its pivot an arm's counterweight reaches: the boom is built to it and nothing stands
+## where it swings.
 static var weight_reach: float = 24.0
 ## The motor posts (the footprint of their base), the rest post between the lanes and a gate's two
 ## posts (their radius).

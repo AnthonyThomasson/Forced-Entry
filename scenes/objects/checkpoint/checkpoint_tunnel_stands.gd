@@ -29,8 +29,8 @@ static func _sign(record: Dictionary, checkpoint: Checkpoint) -> void:
 		"board": cfg.board, "height": cfg.board_height, "thickness": cfg.board_thickness,
 		"lip": cfg.lip, "tilt": cfg.tilt, "post_half": cfg.posts.x, "post_radius": cfg.posts.y,
 		"post_height": cfg.posts.z, "word_px": cfg.word_px,
-		"green": CheckpointPaintConfig.green, "rust": CheckpointPaintConfig.rust,
-		"steel": CheckpointPaintConfig.steel, "cream": CheckpointPaintConfig.cream,
+		"green": CheckpointArtConfig.paint, "rust": CheckpointArtConfig.rust,
+		"steel": CheckpointArtConfig.steel, "cream": CheckpointPaintConfig.cream,
 		"sodium": CheckpointPaintConfig.sodium,
 	}
 	CheckpointTunnel.add(piece, checkpoint)
@@ -50,8 +50,8 @@ static func _column(record: Dictionary, checkpoint: Checkpoint) -> void:
 			"top": cfg.column_post }]
 	piece.shape = {
 		"post": cfg.column_post, "post_radius": cfg.posts.y, "hang": cfg.column_hang,
-		"panel": cfg.column_panel, "tilt": cfg.tilt, "steel": CheckpointPaintConfig.steel,
-		"black": CheckpointPaintConfig.black, "cyan": CheckpointPaintConfig.cyan,
+		"panel": cfg.column_panel, "tilt": cfg.tilt, "steel": CheckpointArtConfig.steel,
+		"black": CheckpointArtConfig.black, "cyan": CheckpointPaintConfig.cyan,
 	}
 	CheckpointTunnel.add(piece, checkpoint)
 
@@ -90,7 +90,7 @@ static func _flood(record: Dictionary, checkpoint: Checkpoint, side: float) -> v
 	piece.shape = {
 		"inward": inward, "post_radius": cfg.post_radius, "post_height": cfg.post_height,
 		"arm": cfg.arm, "head": cfg.head, "lens": cfg.lens,
-		"steel": CheckpointPaintConfig.steel, "rust": CheckpointPaintConfig.rust,
+		"steel": CheckpointArtConfig.steel, "rust": CheckpointArtConfig.rust,
 		"sodium": CheckpointPaintConfig.sodium,
 	}
 	CheckpointTunnel.add(piece, checkpoint)

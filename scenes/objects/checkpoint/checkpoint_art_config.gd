@@ -1,8 +1,9 @@
 class_name CheckpointArtConfig
-## Objects domain, the colours of a checkpoint's arm hardware (the picked look, worn municipal). A
-## `class_name` holder of `static var`s (ADR 0003), read as `CheckpointArtConfig.<name>`.
+## Objects domain, the colours of a checkpoint's arm hardware (the picked look, worn municipal), its
+## paints and materials worn by the far end, sign and floodlights too. A `class_name` holder of
+## `static var`s (ADR 0003), read as `CheckpointArtConfig.<name>`.
 
-## The hardware's paints and materials.
+## The paints and materials.
 static var concrete := Color(0.55, 0.52, 0.45)
 static var steel := Color(0.38, 0.4, 0.38)
 static var rust := Color(0.47, 0.28, 0.16)

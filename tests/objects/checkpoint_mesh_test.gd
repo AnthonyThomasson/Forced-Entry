@@ -7,6 +7,7 @@ extends GameTest
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
+const ArtKinds := preload("res://tests/_art/art_kinds.gd")
 const RED := Color(0.72, 0.13, 0.09)
 const WHITE := Color(0.8, 0.77, 0.68)
 const LAMP_RED := Color(1.0, 0.16, 0.1)
@@ -57,6 +58,7 @@ func run(t: TestContext) -> void:
 		if not t.require(not _meshes(mirror, node).is_empty(), "%s is shown" % node.name):
 			return
 	t.expect_eq(_meshes(mirror, first.line).size(), 0, "the unseen line is not shown")
+	_check_named(t, first, solids)
 	_check_shared(t, mirror, first, second)
 	_check_heights(t, mirror, first)
 	_check_shut(t, mirror, first)
@@ -67,6 +69,15 @@ func run(t: TestContext) -> void:
 	await t.seconds(1.2)
 	_check_open(t, mirror, first)
 	_check_knobs(t, mirror, first, LAMP_GREEN, "arm up")
+
+
+## Each body is of a named kind, with the builders set aside too (`ArtKinds`).
+func _check_named(t: TestContext, checkpoint: Checkpoint, solids: Array) -> void:
+	for node: Node in [checkpoint.arm_in, checkpoint.arm_out, checkpoint.gate]:
+		t.expect_eq(ArtKinds.kind_of(node), CheckpointMeshes.PART, "%s's kind" % node.name)
+	for node: Node in solids:
+		t.expect_eq(ArtKinds.kind_of(node), CheckpointMeshes.STILL, "%s's kind" % node.name)
+	t.expect_eq(ArtKinds.kind_of(checkpoint.line), CheckpointMeshes.LINE, "the line's kind")
 
 
 ## The knob behind each motor post, the one part of it that glows, shows `colour`.

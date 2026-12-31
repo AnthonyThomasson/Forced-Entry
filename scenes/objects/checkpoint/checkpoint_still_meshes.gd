@@ -7,9 +7,11 @@ extends RefCounted
 
 const Lamp := preload("res://scenes/objects/checkpoint/checkpoint_lamp.gd")
 ## A jersey barrier's profile, `(across, up)` px at the width and height of the look's (20 x 23):
-## its wide foot and its narrow stem.
-const FOOT := [[-10, 0], [10, 0], [10, 4], [5, 10], [-5, 10], [-10, 4]]
-const STEM := [[-5, 10], [5, 10], [3.5, 23], [-3.5, 23]]
+## its wide foot and its narrow stem, which meet at the knee (its collider's step too,
+## `CheckpointSolid`).
+const KNEE := 10
+const FOOT := [[-10, 0], [10, 0], [10, 4], [5, KNEE], [-5, KNEE], [-10, 4]]
+const STEM := [[-5, KNEE], [5, KNEE], [3.5, 23], [-3.5, 23]]
 const PROFILE := Vector2(20.0, 23.0)
 ## A fence post's radius and flat faces, its rails' heights and how far each crossed wire leans.
 const POST_RADIUS := 2.0

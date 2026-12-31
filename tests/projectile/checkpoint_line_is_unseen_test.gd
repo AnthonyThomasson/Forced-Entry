@@ -1,16 +1,20 @@
 extends GameTest
 ## Ticket #344 rule 7: the unseen line is only for legs and wheels. A round fired across it strikes
-## who stands beyond, sight reaches them, and a lobbed grenade lands past it.
+## who stands beyond, sight reaches them, a lobbed grenade lands past it and a body that falls into
+## it lies across it.
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const Grenades := preload("res://tests/_ai/grenade_probe.gd")
 const Casing := preload("res://scenes/projectile/casing.gd")
 const Chip := preload("res://scenes/physics/debris.gd")
+const CharacterRagdoll := preload("res://scenes/character/body/character_ragdoll.gd")
 ## Where a casing is let go, on the city's side, and how far it is thrown (past the line).
 const CASING_FROM := Vector2(30, -200)
 const CASING_THROW := 120.0
 ## How fast (px/s) a gun is let go toward the line.
 const DROP_SPEED := 300.0
+## A fighter on the city's side, up against the line.
+const FALLING := Vector2(-150, -218)
 const SHOOTER := Vector2(75, -90)
 ## A civilian standing on the line's far half, short of the shut arm.
 const BEYOND := Vector2(75, -268)
@@ -35,6 +39,7 @@ func configure(s: TestSetup) -> void:
 			{ "faction": Factions.INVADER, "health:maximum": 1000.0 })
 	s.actor(&"beyond", &"puppet", Maps.at(BEYOND.x, BEYOND.y),
 			{ "faction": Factions.CIVILIAN, "health:maximum": 1000.0 })
+	s.actor(&"fallen", &"puppet", Maps.at(FALLING.x, FALLING.y), { "faction": Factions.INVADER })
 
 
 func run(t: TestContext) -> void:
@@ -60,6 +65,7 @@ func run(t: TestContext) -> void:
 	await _casing(t)
 	await _chip(t)
 	await _dropped(t)
+	await _corpse(t)
 
 	await Grenades.throw_at(t, &"shooter", Grenades.FRAG, Maps.at(LOB.x, LOB.y))
 	if not t.require(await Grenades.wait_boom(t, &"frag", 6.0), "the frag goes off"):
@@ -68,6 +74,27 @@ func run(t: TestContext) -> void:
 	var y := (Maps.frame().affine_inverse() * boom).y
 	t.check(y < -300.0, "the frag went off past the line (y %.0f)" % y)
 	t.check(checkpoint.line != null, "with the line standing")
+
+
+## A fighter killed by a blow toward the line falls onto it, and lies with joints past its middle.
+func _corpse(t: TestContext) -> void:
+	var body := t.actor(&"fallen") as Node2D
+	var hit := HitInfo.new()
+	hit.position = body.global_position
+	hit.direction = Maps.dir(0, -1)
+	hit.normal = -hit.direction
+	hit.damage = 1000.0
+	hit.height = 45.0
+	body.health.take_hit(hit)
+	var ragdoll: CharacterRagdoll = body.anatomy.ragdoll
+	if not t.require(await t.until(ragdoll.is_settled, 8.0), "the corpse comes to rest"):
+		return
+	var deepest := INF
+	for i in ragdoll.body.point_count():
+		var point := ragdoll.point(i)
+		var at := body.global_position + Vector2(point.x, point.y)
+		deepest = minf(deepest, (Maps.frame().affine_inverse() * at).y)
+	t.check(deepest < -250.0, "the corpse lies across the line (to y %.0f)" % deepest)
 
 
 ## A casing thrown low, under the boom, comes to rest beyond the line.

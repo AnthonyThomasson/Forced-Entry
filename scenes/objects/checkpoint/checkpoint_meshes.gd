@@ -12,9 +12,9 @@ const Still := preload("res://scenes/objects/checkpoint/checkpoint_still_meshes.
 const PART := &"checkpoint_part"
 const STILL := &"checkpoint_still"
 const LINE := &"checkpoint_line"
-## A boom's counterweight, `[from, to]` px from its pivot along the boom (behind it), and its rust
-## collar.
-const WEIGHT := [-24.0, -6.0]
+## Where a boom's counterweight starts behind its pivot (px along the boom; it ends at
+## `CheckpointHardwareConfig.weight_reach`), and its rust collar, `[from, to]` px.
+const WEIGHT_NEAR := -6.0
 const COLLAR := [5.0, 11.0]
 ## A boom's half thickness across and up, px.
 const BOOM := Vector2(3.5, 3.0)
@@ -27,14 +27,19 @@ const CAP_STRIPE := 9.0
 
 ## Add the kinds and builders of a checkpoint's bodies to `registry`.
 static func register(registry: MeshRegistry) -> void:
+	register_kinds(registry)
+	registry.builders[PART] = _part
+	registry.builders[STILL] = Still.build
+
+
+## Tell `registry` what an arm or the gate, a still piece and the unseen line are, with no builder.
+static func register_kinds(registry: MeshRegistry) -> void:
 	var part := BodyKind.new(PART, func(body: Node) -> bool:
 		return body is CheckpointArm or body is CheckpointGate)
 	registry.add(part)
-	registry.builders[PART] = _part
 	var still := BodyKind.new(STILL, func(body: Node) -> bool: return body is CheckpointSolid)
 	still.movable = false
 	registry.add(still)
-	registry.builders[STILL] = Still.build
 	var line := BodyKind.new(LINE, func(body: Node) -> bool: return body is CheckpointLine)
 	line.movable = false
 	registry.add(line)
@@ -56,6 +61,7 @@ static func _tuning() -> Dictionary:
 	return {
 		"arm": CheckpointPartConfig.arm_height,
 		"stripe": CheckpointMeshConfig.stripe_length,
+		"weight": CheckpointHardwareConfig.weight_reach,
 		"gate": [CheckpointPartConfig.gate_base, CheckpointPartConfig.gate_top],
 		"colours": [CheckpointArtConfig.red, CheckpointArtConfig.white, CheckpointArtConfig.steel,
 				CheckpointArtConfig.rust, CheckpointArtConfig.hazard, CheckpointArtConfig.black],
@@ -71,7 +77,8 @@ static func _boom(length: float) -> Mesh:
 				CheckpointArtConfig.red,
 				CheckpointArtConfig.white,
 			], CheckpointMeshConfig.stripe_length)
-	kit.box(MeshKit.volume(Rect2(WEIGHT[0], -7.0, WEIGHT[1] - WEIGHT[0], 14.0), high - 7.0, 14.0),
+	var far := -CheckpointHardwareConfig.weight_reach
+	kit.box(MeshKit.volume(Rect2(far, -7.0, WEIGHT_NEAR - far, 14.0), high - 7.0, 14.0),
 			CheckpointArtConfig.steel.darkened(0.2))
 	kit.box(MeshKit.volume(Rect2(COLLAR[0], -5.0, COLLAR[1] - COLLAR[0], 10.0), high - 5.0, 10.0),
 			CheckpointArtConfig.rust)

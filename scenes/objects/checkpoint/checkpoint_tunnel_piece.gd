@@ -38,8 +38,8 @@ func _enter_tree() -> void:
 func get_surface() -> Dictionary:
 	return {
 		"penetration": 100.0, "material": &"metal" if see_through else &"stone",
-		"color": CheckpointPaintConfig.steel if see_through else CheckpointPaintConfig.concrete,
-		"stop_power": 1.0e9, "transparent": see_through,
+		"color": CheckpointArtConfig.steel if see_through else CheckpointArtConfig.concrete,
+		"stop_power": CheckpointSolid.STOPS_ALL, "transparent": see_through,
 	}
 
 

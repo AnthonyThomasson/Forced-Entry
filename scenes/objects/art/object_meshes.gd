@@ -97,6 +97,7 @@ static func register(registry: MeshRegistry) -> void:
 ## Tell `registry` what Objects' bodies are (pieces, walls, doors, floors), with no builder.
 static func register_kinds(registry: MeshRegistry) -> void:
 	StructureMeshes.register_kinds(registry)
+	CheckpointMeshes.register_kinds(registry)
 	CheckpointTunnelMeshes.register_kinds(registry)
 	registry.add(_furniture())
 

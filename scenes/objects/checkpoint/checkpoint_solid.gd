@@ -18,6 +18,8 @@ extends Node2D
 ## A light's colour changed.
 signal lights_changed
 
+## The still pieces' meshes, whose barrier profile the collider steps with.
+const Still := preload("res://scenes/objects/checkpoint/checkpoint_still_meshes.gd")
 ## The kinds.
 const MOTOR_POST := &"motor_post"
 const REST_POST := &"rest_post"
@@ -101,7 +103,8 @@ func twin_shapes() -> Array[CollisionShape3D]:
 			var high := CheckpointMeshConfig.gate_post_height
 			return [TwinShapes.lift(disc, Transform2D.IDENTITY, 0.0, high)]
 		BARRIER:
-			var knee := CheckpointHardwareConfig.barrier_height * 10.0 / 23.0
+			var high := CheckpointHardwareConfig.barrier_height
+			var knee := high * Still.KNEE / Still.PROFILE.y
 			return [
 				_box(size, 0.0, knee),
 				_box(Vector2(size.x, size.y * 0.5), knee, CheckpointHardwareConfig.barrier_height),

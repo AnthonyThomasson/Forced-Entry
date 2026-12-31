@@ -2,6 +2,7 @@ extends GameTest
 ## Ticket #344 rule 7: the unseen line stops every vehicle the arm would refuse, with the arms up: a
 ## car driven by the player, a defender or an invader, one carrying any of them as a passenger (one
 ## tailgating a civilian's car too) and an empty one, however fast. A civilian-driven car passes.
+## Stopping there is no crash: no crash event, no dent, nobody hurt.
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
@@ -60,6 +61,22 @@ func run(t: TestContext) -> void:
 	await _tailgating(t, car, lead_car)
 	await _empty(t, car)
 	await _civilian(t, car)
+	_unharmed(t, [car, lead_car])
+
+
+## Nothing that ran into the line crashed, dented or hurt anyone. A civilian's car, once through,
+## ends against the arena's far wall: that crash is well past the line.
+func _unharmed(t: TestContext, cars: Array) -> void:
+	var crashes := t.events_of(&"vehicle", func(d): return d.get("stage") == &"crash")
+	var at_line := crashes.filter(
+		func(d): return (Maps.frame().affine_inverse() * (d["position"] as Vector2)).y > THROUGH,
+	)
+	t.expect_eq(at_line.size(), 0, "no crash at the line")
+	for car: Node2D in cars:
+		t.expect_eq(car.hit_marks().size(), 0, "%s: no dent" % car.name)
+	for id: StringName in HOMES:
+		var health: Variant = t.actor(id).health
+		t.expect_eq(health.current, health.maximum, "%s is unhurt" % id)
 
 
 ## Fighter `id` at the wheel drives flat out at the line and is stopped.

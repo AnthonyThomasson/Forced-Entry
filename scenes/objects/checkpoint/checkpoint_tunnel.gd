@@ -45,8 +45,8 @@ static func _portal(record: Dictionary, checkpoint: Checkpoint) -> void:
 		"chips": cfg.chips,
 		"shade_radius": cfg.shade_radius, "shade_strength": cfg.shade_strength,
 		"shade_width": right - left + CheckpointRoofConfig.over * 2.0,
-		"concrete": CheckpointPaintConfig.concrete, "rust": CheckpointPaintConfig.rust,
-		"hazard": CheckpointPaintConfig.hazard, "black": CheckpointPaintConfig.black,
+		"concrete": CheckpointArtConfig.concrete, "rust": CheckpointArtConfig.rust,
+		"hazard": CheckpointArtConfig.hazard, "black": CheckpointArtConfig.black,
 	}
 	add(piece, checkpoint)
 
@@ -111,7 +111,7 @@ static func _exit_words(record: Dictionary, checkpoint: Checkpoint) -> void:
 	var piece := upright_at(&"words", Vector2(record["half"] - cfg.word_at.z, y), record)
 	piece.shape = {
 		"text": text, "px": cfg.word_px, "height": cfg.height + cfg.word_up,
-		"color": CheckpointPaintConfig.white,
+		"color": CheckpointArtConfig.white,
 	}
 	add(piece, checkpoint)
 
