@@ -12,8 +12,10 @@ extends GameTest
 ## car about (a spawn keeps off them), the 20 parked or not, and as many frames waited. A walking
 ## civilian's body is posed only where the camera sees it and the walkers never come back to where
 ## they were, so blocks one after another would not compare. Their 20 stand only in bays whose
-## vehicle bends no walkway lane (a few bays' cars do, and a civilian would walk round them). How
-## far apart the walks end with and without is logged, and held to `SAME_WALK`.
+## vehicle bends no walkway lane (a few bays' cars do, and a civilian would walk round them), so
+## the case does not measure the cost of going round a car, nor of the frame in which a car stops or
+## leaves: the parked ones are there and at rest before a block is measured. How far apart the
+## walks end with and without is logged, and held to `SAME_WALK`.
 ## The number is CPU time only: it holds no GPU cost.
 ## Beside the ms, the main-thread instructions the 20 add a frame are reported where they are
 ## counted (`perf-instructions.md`), with what they come to in ms at this run's own ms per

@@ -7,8 +7,8 @@ every map, as furniture is: `NavBuilder.solid_holes` is `furniture_holes`, then 
 everywhere: `NavSettle` compares holes in order). `NavVehicles.told` is the versioned read behind `NavWorld.stopped_vehicles`.
 
 **`told` is asked every physics frame** (each civilian asks), so it reads the outlines again only when they may have changed: a
-vehicle joined or left, one is at work (its physics processing is on) or has rested since (`rested`), one was not listed (under
-way, not yet `stop_time`, no twin), or `stop_time` changed. `NavVehicles.reads` counts the reads. A new way for a vehicle's
+vehicle joined or left, one is at work (its physics processing is on), has rested (`rested`) or left the tree since, one was not
+listed (under way, not yet `stop_time`, no twin), or `stop_time` changed. `NavVehicles.reads` counts the reads. A new way for a vehicle's
 footprint to change without its physics processing coming on needs its own signal here.
 
 **In a district walls are chosen by the furniture alone**, so a vehicle stopping or leaving reads none (`NavSource.wall_reads` counts

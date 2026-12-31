@@ -1,8 +1,8 @@
 extends GameTest
 ## Issue #346: `NavWorld.stopped_vehicles()`, asked every frame by every civilian, reads no
 ## vehicle's outline again while all of them rest (`NavVehicles.reads` counts the reads), and still
-## sees every change: one placed elsewhere while nobody asked, a push, a drive-off, one added and
-## one freed.
+## sees every change: one placed elsewhere while nobody asked, a push, a drive-off, one added, one
+## freed, and one taken out of the tree and put back elsewhere while nobody asked.
 
 const Floor := preload("res://tests/_navigation/vehicle_floor_probe.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
@@ -11,6 +11,7 @@ const CAR_AT := Vector2(400, 300)
 const VAN_AT := Vector2(900, 300)
 const CAR_PLACED := Vector2(400, 650)
 const ADDED_AT := Vector2(1800, 300)
+const CARRIED_TO := Vector2(1400, 600)
 ## Frames asked in a row while nothing moves.
 const ASKS := 120
 ## A shove, px/s of the car's speed.
@@ -21,7 +22,7 @@ func describe() -> Dictionary:
 	return {
 		"name": "Resting vehicles are not read again",
 		"description": "The stopped vehicles are told without reading an outline while all rest; "
-			+ "a teleport, a push, a drive-off, an add and a free are each seen.",
+			+ "a teleport, a push, a drive-off, an add, a free and a carry are each seen.",
 		"tags": ["navigation", "vehicle"],
 		"timeout": 60.0,
 	}
@@ -38,6 +39,7 @@ func run(t: TestContext) -> void:
 	await _kept_while_resting(t)
 	await _placed_unasked(t)
 	await _pushed(t)
+	await _carried_unasked(t)
 	await _added_and_freed(t)
 	await _driven_off(t)
 
@@ -105,6 +107,23 @@ func _pushed(t: TestContext) -> void:
 		return
 	t.require(car.global_position.distance_to(from) > 20.0, "premise: the shove moved it")
 	t.check(_listed(t, car.global_position), "listed where it came to rest")
+
+
+## The van is taken out of the tree, set down elsewhere and put back, with no ask between.
+func _carried_unasked(t: TestContext) -> void:
+	if not t.require(await _settle(t, 2), "premise: at rest before it is taken out"):
+		return
+	var van := t.vehicle(&"van") as Node2D
+	var from := van.global_position
+	var version := _version(t)
+	t.world.remove_child(van)
+	van.position = CARRIED_TO
+	t.world.add_child(van)
+	await t.seconds(4.0)
+	t.require(not van.is_physics_processing(), "premise: it rests")
+	t.check(_listed(t, CARRIED_TO), "one carried elsewhere is listed where it was put back")
+	t.check(not _listed(t, from), "and not where it was taken from")
+	t.check(_version(t) != version, "the version changed")
 
 
 func _added_and_freed(t: TestContext) -> void:

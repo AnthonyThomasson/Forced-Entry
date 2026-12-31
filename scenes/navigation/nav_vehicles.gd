@@ -15,7 +15,7 @@ static var reads := 0
 var _told: Dictionary = { "outlines": [], "version": 0 }
 var _frame := -1
 ## The vehicles the outlines were last read off (instance ids) and the `stop_time` they were judged
-## by; and whether they may differ since: one was not listed, or one has come to rest.
+## by; and whether they may differ since: one was not listed, has come to rest or left the tree.
 var _read_of: Array = []
 var _judged_by := 0.0
 var _unsettled := true
@@ -47,6 +47,8 @@ func told(root: Node) -> Dictionary:
 	for vehicle: Node in vehicles:
 		if not vehicle.is_connected(&"rested", _unsettle):
 			vehicle.connect(&"rested", _unsettle)
+			# One taken out and put back between two asks has the same id and may stand elsewhere.
+			vehicle.tree_exiting.connect(_unsettle)
 	if not NavSettle.same_holes(_told["outlines"], now):
 		_told = { "outlines": now, "version": int(_told["version"]) + 1 }
 	return _told
@@ -80,14 +82,15 @@ static func _outlines(vehicles: Array) -> Array:
 
 
 ## Whether the outlines of `vehicles` (`ids`: theirs) may differ from the last read: one joined or
-## left, one was not listed or has come to rest since, `stop_time` changed, or one is at work (its
-## physics processing is on: under way, woken, its engine on or a door moving).
+## left, one was not listed, has come to rest or left the tree since, `stop_time` changed, or one is
+## at work (its physics processing is on: under way, woken, its engine on or a door moving).
 func _may_differ(vehicles: Array, ids: Array) -> bool:
 	if _unsettled or stop_time != _judged_by or ids != _read_of:
 		return true
 	return vehicles.any(func(v: Node) -> bool: return v.is_physics_processing())
 
 
-## A vehicle has come to rest (`rested`): it may stand elsewhere than at the last read.
+## A vehicle has come to rest (`rested`) or is leaving the tree: it may stand elsewhere than at the
+## last read.
 func _unsettle() -> void:
 	_unsettled = true

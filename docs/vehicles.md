@@ -229,7 +229,8 @@ default none, other draws unshifted, the first bake and the ring, textures, gone
 every bay full on two seeds: nothing overlaps or is shoved, nobody starts against a vehicle or walled in),
 `general/match_civilians_walk_among_parked_vehicles` (100 civilians and every bay full: they get along and move no car),
 `perf/parked_vehicles_cost` (20 parked vehicles add at most 0.2 ms to the average frame, in a district alone and with its
-100 calm civilians).
+100 calm civilians; with them it parks only in bays whose vehicle bends no walkway lane, so it measures neither the cost of a
+civilian going round a car nor that of the frame in which a car stops or leaves).
 
 ### Obstacle and rest
 
@@ -245,7 +246,7 @@ Tests: `navigation/stopped_vehicle_is_carved` (a car and a van, placed, driven b
 `ai/movement/npc_walks_round_a_parked_car` (a defender and an invader), `navigation/nudged_vehicle_stays_carved` (hair's
 shoves, a 6 px/s crawl, a real shove), `navigation/stopped_vehicle_rebake_reaches_ring_and_avoid` (a district's ring and avoid
 maps after a re-bake), `navigation/resting_vehicles_are_not_read_again` (the list of stopped vehicles is kept while all rest and
-follows a teleport, a shove, a drive-off, one added and one freed).
+follows a teleport, a shove, a drive-off, one added, one freed and one carried elsewhere out of the tree).
 
 **V11. At rest it simulates nothing.** A vehicle asleep, its engine off and no door moving, does no per-frame simulation work.
 Boarding, a hit, a blast, a shove or a contact wakes it, and it rests again once all is still. A vehicle on camera is still
