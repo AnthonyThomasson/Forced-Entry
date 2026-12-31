@@ -366,7 +366,7 @@ _Avoid_: new tests, my tests, ticket tests
 The Mac's native shim (`tools/frame_counter/`) that tells a perf guard how many instructions its main thread retired in
 each frame, reported beside the frame's milliseconds and held to no budget. In a run it is working, broken (the guard
 fails) or gives no counts.
-_Avoid_: frame counter (a count of frames), profiler
+_Avoid_: profiler
 
 ### Runtime coverage
 

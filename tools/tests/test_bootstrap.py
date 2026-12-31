@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import functools
 import http.server
+import itertools
 import os
 import re
 import shutil
@@ -240,6 +241,15 @@ class CheckTests(BootstrapCase):
             self.assertIn("unknown step", out.stderr)
             self.assertIn("nonsense", out.stderr)
         self.each(check)
+
+    def test_help_is_the_header_comment_and_no_code(self):
+        def check(r):
+            out = r.run(["--help"], self.env())
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            source = (self.tree / "tools" / "setup" / "bootstrap.sh").read_text(encoding="utf-8").splitlines()[1:]
+            header = itertools.takewhile(lambda line: line.startswith("#"), source)
+            self.assertEqual(out.stdout.splitlines(), [line[1:].removeprefix(" ") for line in header])
+        self.each(check, ps=False)
 
     def test_skipped_steps_are_logged_and_counted(self):
         def check(r):

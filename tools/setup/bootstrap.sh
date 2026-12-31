@@ -31,7 +31,7 @@ for a in "$@"; do
   case "$a" in
     --check) CHECK=1 ;;
     --skip=*) SKIP=",${a#--skip=}," ;;
-    -h | --help) sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "bootstrap: unknown argument: $a (tools/setup/bootstrap.sh [--check] [--skip=STEP,...])" >&2; exit 2 ;;
   esac
 done

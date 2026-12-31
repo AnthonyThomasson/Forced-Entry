@@ -15,7 +15,7 @@ Every guard that prints avg / p95 / max ms per frame prints after them, under `-
 
 ## No counts, or broken
 
-- **No counts** (`PERF <label> main-thread instructions/frame: no counts (<reason>)`, verdicts as ever): off the Mac; windowed (`--windowed`, `--shots`: the counter is never loaded); a run `tools/run_tests.sh` did not start (the editor's GdUnit panel, the in-game runner); frame times `Perf.frame_stats` did not sample (`render_3d_post_cost`).
+- **No counts** (`PERF <label> main-thread instructions/frame: no counts (<reason>)`, verdicts as ever): off the Mac; windowed (`--windowed`, `--shots`: the counter is never loaded); a run `tools/run_tests.sh` did not start (the editor's GdUnit panel, the in-game runner); frame times `Perf.frame_stats` did not sample.
 - **Broken** (a Mac that should count): the test FAILs `the instruction counter is broken: <why>` and prints no number. The system call errs, reads zero, stands still or fails the load-time check, or the library cannot be built or loaded. The counter's first failure lasts the whole process.
 
 ## Where it comes from
@@ -37,6 +37,6 @@ The target: on each match guard, five plays, some under load, spread (max minus 
 | `match_civilians_stress` | 139.148, 139.320, 139.158, 139.199, 139.145 | 0.13% | 10, 21, 5, 6, 17 |
 | `match_npc_vision` | 140.012, 140.252, 140.031, 140.335, 140.215 | 0.23% | 9, 26, 6, 7, 18 |
 
-`grenade_match_stress` is an accepted exception to the 0.5% target (#354, 2026-12-31): the target stands for the others, and a difference under about 1% on this guard can be noise (21 unseeded plays spread 0.84%). Its effects draw from the unseeded global `randf` (blood, scorch marks, the grenade's spoon, dropped items), which moves single frames by several M; seeding it removes that, but is not shown to bring the average under the target.
+`grenade_match_stress` is an accepted exception to the 0.5% target (#354, 2026-12-31): the target stands for the others, and a difference under about 1% on this guard can be noise (21 unseeded plays spread 0.84%). Its effects draw from the unseeded global `randf` (blood, scorch marks, the grenade's spoon, dropped items), which moves single frames by several M; seeding it removes the large swings, but is not shown to bring the average under the target.
 
 The counter's own cost in ms is not measured: no quiet window for `tools/perf_ab.sh`.

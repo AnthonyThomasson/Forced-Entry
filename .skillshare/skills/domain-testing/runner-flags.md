@@ -66,7 +66,7 @@
   `tools/tests/test_run_tests_flags.py` checks that every flag the batch reads is forwarded.
 - **Test seams** (set only by tool tests): `GAME_TEST_SLOT_POLL`, `GAME_TEST_QUIET_MINUTE`,
   `GAME_TEST_QUIET_POLL`, `GAME_TEST_STOP_WAIT`, `GAME_TEST_VON_PORT` (the Von port probed, 8000) and
-  `GAME_TEST_FRAME_COUNTER` (handed over in place of a counter build: `perf-instructions.md`).
+  `GAME_TEST_FRAME_COUNTER` (handed over in place of a counter build: `counter_handover` in `tools/run_tests.sh`).
 
 ## `--changed`
 

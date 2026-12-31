@@ -202,9 +202,9 @@ class FrameCounterHandoverTests(unittest.TestCase):
     def test_the_test_seam_stands_in_for_the_build(self):
         for args in (("--id=perf/p",), ("--self-test",), ("--id=a/x",)):
             with self.subTest(args=args):
-                _, processes = self.run_tests(*args, GAME_TEST_FRAME_COUNTER="/broken/x.gdextension")
-                self.assertEqual(processes[0][1:], ["/broken/x.gdextension", ""])
-        _, processes = self.run_tests("--windowed", "--id=perf/p", GAME_TEST_FRAME_COUNTER="/broken/x.gdextension")
+                _, processes = self.run_tests(*args, GAME_TEST_FRAME_COUNTER="unbuilt.gdextension")
+                self.assertEqual(processes[0][1:], ["unbuilt.gdextension", ""])
+        _, processes = self.run_tests("--windowed", "--id=perf/p", GAME_TEST_FRAME_COUNTER="unbuilt.gdextension")
         self.assert_nothing(processes[0])
         self.assertEqual(self.compiles(), 0)
 

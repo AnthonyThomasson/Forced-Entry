@@ -42,7 +42,8 @@ own (start it with --log-file <file>) - errors and warnings will NOT fail this t
   the NOTE, and a start with `--log-file` still fails on its own error after another start rotated the default log
   (`GAME_TEST_PROBE_AFTER=<file>` holds the probe until then). Run it after
   editing `log_watch.gd`, `test_session.gd`, `test_batch.gd`, `game_test_suite.gd`, `unit_suite.gd`,
-  `test_report_hook.gd`, `run_tests.sh`, `scan_godot_log.py`, `tools/lint*` or `gdstyle.toml` (it also tests the lint: its
+  `test_report_hook.gd`, `run_tests.sh`, `scan_godot_log.py`, `tools/frame_counter/`, `tests/_perf/instruction_counter.gd`,
+  `tests/_perf/frame_points.gd`, `tests/_perf/perf_probe.gd`, `tools/lint*` or `gdstyle.toml` (it also tests the lint: its
   probes are written into a copy of the checkout, `copy_checkout()`; `GdStyleLintTests` holds every `quality/*` rule of
   `gdstyle.toml` in one of two rows, on or off by decision). `tools/test_gdunit_wrap.py` runs gdUnit's own discovery
   (`tools/gdunit_discover.gd`) and checks that every catalog test is one wrapper case, by id, and the harness tests are in
