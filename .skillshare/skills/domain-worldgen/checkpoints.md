@@ -29,6 +29,9 @@ World Generation's: it is built from the records.
   of `LONGEST_VEHICLE` (260, a van) plus 25. That leaves a van's nose 9.5 px off what the arm sweeps: one that stops more than
   that long holds the arm up (#347, #350). Going out, a car stands on the crossing in front of the arms while it waits
   (accepted). What drives or walks here (#347, #348, #350) builds on this.
+- **Lanes and vans** (for #350): a van (125 wide) does **not** fit the 100 px lane of a 200 px road past that arm's motor post,
+  with only its own arm up; a car (110) does, by 1 px, and grazes it if it wanders. A van fits a parked road's lane (150) and
+  any lane once every road drives 340 (#343), which the civilian traffic waits for (`worldgen/checkpoint_ways_through`).
 - **Waiting walkers** (`gate_in` / `gate_out`) stand `GATE_CLEAR` (6 px) clear of what the gate sweeps
   (`CheckpointPartConfig.sweep_margin`, and on the tunnel's side the leaf's reach too), or it would never close.
 - **Masks**: the sky mask and Vision's memory mask cover every street floor, so the checkpoints' floors make both a little

@@ -46,8 +46,9 @@ static func spawn(
 
 
 ## Set the checkpoints of `layout`, shifted by `delta`, on `root` as `checkpoints` (their records),
-## and close each one's tunnel with a building; set what stands on the ground of each, its floors of
-## `floors` among them, as `checkpoint_ground` (`DistrictReads.get_checkpoint_ground`).
+## stand each one (`CheckpointFactory.spawn`) and close its tunnel with a building; set what stands
+## on the ground of each, its floors of `floors` among them, as `checkpoint_ground`
+## (`DistrictReads.get_checkpoint_ground`).
 static func _checkpoints(layout: Dictionary, delta: Vector2, floors: Array, root: Node2D) -> void:
 	var records: Array = []
 	var ground: Array = []
@@ -65,6 +66,7 @@ static func _checkpoints(layout: Dictionary, delta: Vector2, floors: Array, root
 		var building := BuildingWalls.new(holder, WorldGenShellConfig.wall, GeneralCatalog.WALL)
 		var wall := building.add_room(rect, [], "Walls")
 		building.add_floor(rect, GeneralCatalog.FLOORS["concrete"], "Floor")
+		CheckpointFactory.spawn(record, holder)
 		records.append(record)
 		ground.append({
 			"place": place,

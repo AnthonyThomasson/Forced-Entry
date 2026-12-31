@@ -7,8 +7,9 @@
       (test read): `{ place, floors, back: { rect, node } }` each. The gate's waiting points keep clear of its sweep
       (`CheckpointPartConfig.sweep_margin`, `gate_swing`).
     - **Building one.** `CheckpointFactory.spawn(record: Dictionary, parent: Node) -> Checkpoint`: the moving parts of one checkpoint,
-      shut, and its unseen line: `arm_in` / `arm_out` (`CheckpointArm`), `gate` (`CheckpointGate`), `line` (`CheckpointLine`). It reads
-      of the record `place`, `frame` (own frame -> world: origin on the outer street's edge at the middle of the driving lanes,
+      shut, its unseen line (`arm_in` / `arm_out` (`CheckpointArm`), `gate` (`CheckpointGate`), `line` (`CheckpointLine`)) and the still
+      hardware at the arm (`CheckpointHardware.build(record, checkpoint)`). The district spawner builds one per record, under the
+      district. It reads of the record `booth`, `place`, `frame` (own frame -> world: origin on the outer street's edge at the middle of the driving lanes,
       -y out of the district, x right looking out, quarter turns, never mirrored) and, in that frame in px, `half`, `left` / `right`
       (the opening's wall faces), `side` (-1 / 1: the booth and gate's side), `arm_y`, `line_y`, `end_y`, `gate` (`{ from, to, y }`).
     - **A part** (`CheckpointPart`): `request_open(by) -> bool` (the gate: a living civilian; an arm: a vehicle one drives with no
@@ -17,6 +18,16 @@
       follows `open_amount()`: an arm lifts `CheckpointPartConfig.arm_lift` rad about its pivot, the gate swings
       `CheckpointPartConfig.gate_swing` rad out about its hinge. Each is hittable (3) and takes nothing; it is no door, interactable or
       pushable.
+    - **The still hardware** (`CheckpointSolid`, children of the `Checkpoint` named `motor_post_in` / `_out`, `rest_post`,
+      `latch_post`, `hinge_post`, `booth`, `side_barrier_<n>`, `exit_barrier_<n>`, `city_barrier_<n>`, `side_fence`,
+      `booth_fence`, `gate_fence`; `kind`, `size`): barriers and fence close the other sidewalk, both road edges and the gaps beside
+      the arms and gate. Each is hittable (3), stops every round and takes nothing; chain-link and the posts but the motor posts
+      are seen through, as the gate's mesh is. None is a door, interactable or pushable, and none is carved into the nav map. All
+      stand on `TWIN_WORLD` but the rest post between the lanes, on `TWIN_WALKOVER` (a plain road's lane is narrower than a car).
+    - **What shows it** (27, 20). `CheckpointMeshes.register` (through `ObjectMeshes.register`) claims the parts, the still pieces
+      and the line (no mesh); a part's mesh is carried on its twin, so it follows the pose, and pieces alike share a mesh. The booth
+      and each motor post give a light (`get_lights`); a motor post's is its arm's lamp, red until the arm is up, then green
+      (`lights_changed`).
     - **The topic** (10): `&"checkpoint"` `{ position (pivot or hinge), part (&"arm" / &"gate"), stage, duration (s a whole open or shut takes) }`, stage `open`, `opened`,
       `close`, `closed` or `reopen`. A refused request posts nothing. Audio voices them (`domain-audio`).
     - **Who passes** (`Passage`, statics, duck-typed). A **fighter** is a character not of the civilian faction. `is_civilian(body)` (a

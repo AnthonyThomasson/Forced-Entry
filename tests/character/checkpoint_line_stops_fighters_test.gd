@@ -29,7 +29,7 @@ func configure(s: TestSetup) -> void:
 	s.actor(&"player", &"player", Maps.at(236, -60, TURNS))
 	s.actor(&"defender", &"puppet", Maps.at(75, -60, TURNS), { "faction": Factions.HOUSEHOLD })
 	s.actor(&"invader", &"puppet", Maps.at(0, -60, TURNS), { "faction": Factions.INVADER })
-	s.actor(&"walker", &"puppet", Maps.at(-170, -60, TURNS), civilian)
+	s.actor(&"walker", &"puppet", Maps.at(-120, -60, TURNS), civilian)
 	s.actor(&"lead", &"puppet", Maps.at(130, -100, TURNS), civilian)
 	s.actor(&"tail", &"puppet", Maps.at(130, -60, TURNS), { "faction": Factions.INVADER })
 	s.actor(&"driver", &"puppet", Maps.at(-75, 700, TURNS), civilian)

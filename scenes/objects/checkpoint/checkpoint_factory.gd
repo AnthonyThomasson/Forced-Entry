@@ -9,7 +9,8 @@ class_name CheckpointFactory
 ## along x).
 
 
-## The checkpoint of `record`, under `parent`, its arms and gate shut.
+## The checkpoint of `record`, under `parent`, its arms and gate shut and its still hardware
+## (`CheckpointHardware`) standing.
 static func spawn(record: Dictionary, parent: Node) -> Checkpoint:
 	var checkpoint := Checkpoint.new()
 	checkpoint.name = "Checkpoint %d" % int(record.get("place", 0))
@@ -23,6 +24,7 @@ static func spawn(record: Dictionary, parent: Node) -> Checkpoint:
 	checkpoint.arm_in = _arm(checkpoint, "arm_in", frame, Vector2(-post, arm_y), 0.0)
 	checkpoint.gate = _gate(checkpoint, record, frame)
 	checkpoint.line = _line(checkpoint, record, frame)
+	CheckpointHardware.build(record, checkpoint)
 	return checkpoint
 
 

@@ -349,6 +349,20 @@ func _piece_light(piece: Node2D, index: int, spec: Dictionary) -> void:
 	var seed_value := hash([_seed, Vector2i(piece.global_position.round()), index])
 	_rhythm(lit, spec.get("rhythm", []), seed_value)
 	_lit.append(lit)
+	# a piece whose light changes colour says so: heard once, for all its lights
+	if piece.has_signal(&"lights_changed"):
+		var heed := _recolour.bind(piece)
+		if not piece.is_connected(&"lights_changed", heed):
+			piece.connect(&"lights_changed", heed)
+
+
+## Give each light of `piece` the colour it now declares for it.
+func _recolour(piece: Node2D) -> void:
+	var specs: Array = piece.call(&"get_lights")
+	for lit in _lit:
+		if is_instance_valid(lit.piece) and lit.piece == piece and is_instance_valid(lit.light):
+			var index: int = lit.light.get_meta(&"index")
+			lit.light.light_color = specs[index].get("colour", Color.WHITE)
 
 
 ## A ceiling fixture at the centre of `room` (`{ key, rect }`): an overhead light spanning the room,

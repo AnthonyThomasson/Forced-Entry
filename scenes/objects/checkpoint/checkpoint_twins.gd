@@ -1,7 +1,8 @@
 class_name CheckpointTwins
 extends RefCounted
 ## Objects domain, the 3D bodies of a checkpoint for the twin space (`TwinSpace`, interface 29): a
-## driven body for each arm and the gate, and a still one for the unseen line. `register` adds the
+## driven body for each arm and the gate, a still one for the unseen line and one for each still
+## piece of hardware (`CheckpointSolid`). `register` adds the
 ## hook Main and the tests wire into the space (through `ObjectTwins.register`).
 
 
@@ -14,6 +15,8 @@ static func register(space: TwinSpace) -> void:
 static func build(node: Node2D) -> Node3D:
 	if node is CheckpointLine:
 		return _line(node as CheckpointLine)
+	if node is CheckpointSolid:
+		return _solid(node as CheckpointSolid)
 	if not node is CheckpointPart:
 		return null
 	var part := node as CheckpointPart
@@ -22,6 +25,16 @@ static func build(node: Node2D) -> Node3D:
 	var stopper := part.stopper_shape()
 	if stopper != null:
 		body.add_stopper(stopper)
+	return body
+
+
+## A still piece's body, on the layer it says.
+static func _solid(solid: CheckpointSolid) -> Node3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = solid.twin_layer()
+	body.collision_mask = 0
+	for shape in solid.twin_shapes():
+		body.add_child(shape)
 	return body
 
 

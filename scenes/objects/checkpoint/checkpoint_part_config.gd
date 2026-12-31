@@ -13,9 +13,10 @@ static var arm_height: float = 39.0
 static var arm_thickness: float = 7.0
 ## How far a boom turns up from level.
 static var arm_lift: float = 1.45
-## How far outside its lane's outer edge a boom pivots (the middle of its motor post), and how far
-## short of the road's middle its tip rests.
-static var pivot_out: float = 9.0
+## How far outside its lane's outer edge a boom pivots (the middle of its motor post: the post
+## then stands clear of a car centred in the narrowest lane), and how far short of the road's middle
+## its tip rests.
+static var pivot_out: float = 16.0
 static var tip_gap: float = 4.0
 ## How far the gate's leaf swings, away from the city.
 static var gate_swing: float = 1.6
