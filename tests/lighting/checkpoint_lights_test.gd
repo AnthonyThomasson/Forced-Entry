@@ -1,7 +1,8 @@
 extends GameTest
 ## Ticket #344: the lights of a checkpoint's arm hardware: the booth's warm window light and a
 ## signal lamp on each motor post, red while its arm is down or moving and green once it is up.
-## Three lights a checkpoint: no other still piece gives one. The picked look's colours, by hand.
+## Three lights of the hardware a checkpoint: no other piece of it gives one (the far end's four are
+## `checkpoint_floodlights`'). The picked look's colours, by hand.
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const Probe := preload("res://tests/_lighting/lighting_3d_probe.gd")
@@ -44,7 +45,8 @@ func run(t: TestContext) -> void:
 		t.check(booth[0].light_color.is_equal_approx(WINDOW), "a warm one")
 	var given := 0
 	for piece: Node in checkpoint.get_children():
-		given += Probe.lights_of(lighting, piece).size()
+		if not piece is CheckpointTunnelPiece:
+			given += Probe.lights_of(lighting, piece).size()
 	t.expect_eq(given, 3, "three lights in all")
 	_check_lamps(t, lighting, posts, RED, "arm down")
 	for arm: CheckpointPart in [checkpoint.arm_in, checkpoint.arm_out]:

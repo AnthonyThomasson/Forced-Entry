@@ -42,6 +42,10 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var checkpoint := await Maps.spawn(t)
+	# The far end has its own tests; its sign stands on the pavement the car rams from.
+	for node: Node in checkpoint.get_children():
+		if node is CheckpointTunnelPiece:
+			node.free()
 	var solids := {}
 	var poses := {}
 	for node: Node in checkpoint.find_children("*", "Node2D", true, false):

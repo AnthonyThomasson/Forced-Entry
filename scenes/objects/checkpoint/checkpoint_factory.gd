@@ -1,16 +1,17 @@
 class_name CheckpointFactory
-## Objects domain (interface 31): builds a checkpoint's moving parts and unseen line from its
-## record. The record is World Generation's (`DistrictReads.get_checkpoints`): `frame` maps the
-## checkpoint's own frame to the world (origin on the outer street's edge at the middle of the
-## driving lanes, -y out of the district, x to the right looking out, quarter turns only, never
-## mirrored), and everything else is in that frame, px: `half` (half the driving width), `left` /
-## `right` (the opening's wall faces), `side` (-1 or 1: the side the booth and gate are on),
-## `arm_y`, `line_y`, `end_y` (the back of the tunnel) and `gate` (`{ from, to, y }`, its opening
-## along x).
+## Objects domain (interface 31): builds a checkpoint's moving parts, unseen line, still hardware at
+## the arm (`CheckpointHardware`) and still far end (`CheckpointTunnel`) from its record. The record
+## is World Generation's (`DistrictReads.get_checkpoints`): `frame` maps the checkpoint's own frame
+## to the world (origin on the outer street's edge at the middle of the driving lanes, -y out of the
+## district, x to the right looking out, quarter turns only, never mirrored), and everything else is
+## in that frame, px: `half` (half the driving width), `left` / `right` (the opening's wall faces),
+## `side` (-1 or 1: the side the booth and gate are on), `arm_y`, `line_y`, `mouth_y` and `end_y`
+## (the tunnel's mouth and back) and `gate` (`{ from, to, y }`, its opening along x). `link.path`
+## (world) is the walkers' way the sign keeps off.
 
 
-## The checkpoint of `record`, under `parent`, its arms and gate shut and its still hardware
-## (`CheckpointHardware`) standing.
+## The checkpoint of `record`, under `parent`, its arms and gate shut, its still hardware
+## (`CheckpointHardware`) and far end (`CheckpointTunnel`) standing.
 static func spawn(record: Dictionary, parent: Node) -> Checkpoint:
 	var checkpoint := Checkpoint.new()
 	checkpoint.name = "Checkpoint %d" % int(record.get("place", 0))
@@ -25,6 +26,7 @@ static func spawn(record: Dictionary, parent: Node) -> Checkpoint:
 	checkpoint.gate = _gate(checkpoint, record, frame)
 	checkpoint.line = _line(checkpoint, record, frame)
 	CheckpointHardware.build(record, checkpoint)
+	CheckpointTunnel.build(record, checkpoint)
 	return checkpoint
 
 

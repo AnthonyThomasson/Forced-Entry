@@ -235,14 +235,19 @@ func _sky(world: Node2D) -> void:
 
 ## Where the sun reaches: the street's floors (an Objects `Floor`'s `is_street()`), less every
 ## house floor drawn over them (a tower stands on street floors; its rooms are lit from within) and
-## the walls round it. A house or an arena has no street: the sun reaches nothing there, as the 2D
-## sky is on the street only. Returns `[streets, houses]`, the rects painted.
+## the walls round it, and less what a piece says it roofs over (`get_sky_covers()`, group
+## `sky_covers`). A house or an arena has no street: the sun reaches nothing there, as the 2D sky is
+## on the street only. Returns `[streets, houses]`, the rects painted.
 func _sky_mask(world: Node2D) -> Array:
 	var streets: Array[Rect2] = []
 	var houses: Array[Rect2] = []
 	for ground: Node2D in world.get_tree().get_nodes_in_group(&"floors"):
 		if world.is_ancestor_of(ground):
 			_sort_floor(ground, streets, houses)
+	for cover: Node2D in world.get_tree().get_nodes_in_group(&"sky_covers"):
+		if world.is_ancestor_of(cover):
+			for rect: Rect2 in cover.call(&"get_sky_covers"):
+				houses.append(cover.global_transform * rect)
 	var bounds := _bounds(streets)
 	var cell := _cell(bounds)
 	var image := _blank(bounds, cell, Image.FORMAT_L8)

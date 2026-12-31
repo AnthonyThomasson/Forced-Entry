@@ -27,6 +27,7 @@ const CLEAR_HITS := 8
 ## each batch it twins brings.
 static func register(space: TwinSpace) -> void:
 	CheckpointTwins.register(space)
+	space.builders.append(Callable(CheckpointTunnelPiece, &"twin_of"))
 	space.builders.append(Callable(ObjectTwins, &"build"))
 	space.track_group(&"floors", Floor)
 	space.batch_twinned.connect(Callable(ObjectTwins, &"_settle_batch"))

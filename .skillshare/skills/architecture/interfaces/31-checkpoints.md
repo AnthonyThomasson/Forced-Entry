@@ -7,11 +7,12 @@
       (test read): `{ place, floors, back: { rect, node } }` each. The gate's waiting points keep clear of its sweep
       (`CheckpointPartConfig.sweep_margin`, `gate_swing`).
     - **Building one.** `CheckpointFactory.spawn(record: Dictionary, parent: Node) -> Checkpoint`: the moving parts of one checkpoint,
-      shut, its unseen line (`arm_in` / `arm_out` (`CheckpointArm`), `gate` (`CheckpointGate`), `line` (`CheckpointLine`)) and the still
-      hardware at the arm (`CheckpointHardware.build(record, checkpoint)`). The district spawner builds one per record, under the
-      district. It reads of the record `booth`, `place`, `frame` (own frame -> world: origin on the outer street's edge at the middle of the driving lanes,
+      shut, its unseen line (`arm_in` / `arm_out` (`CheckpointArm`), `gate` (`CheckpointGate`), `line` (`CheckpointLine`)), the still
+      hardware at the arm (`CheckpointHardware.build(record, checkpoint)`) and the still far end, sign and floodlights
+      (`CheckpointTunnel.build(record, checkpoint)`). The district spawner builds one per record, under the district. It reads of the
+      record `booth`, `place`, `frame` (own frame -> world: origin on the outer street's edge at the middle of the driving lanes,
       -y out of the district, x right looking out, quarter turns, never mirrored) and, in that frame in px, `half`, `left` / `right`
-      (the opening's wall faces), `side` (-1 / 1: the booth and gate's side), `arm_y`, `line_y`, `end_y`, `gate` (`{ from, to, y }`).
+      (the opening's wall faces), `side` (-1 / 1: the booth and gate's side), `arm_y`, `mouth_y`, `line_y`, `end_y`, `gate` (`{ from, to, y }`), and, in world space, `link.path`.
     - **A part** (`CheckpointPart`): `request_open(by) -> bool` (the gate: a living civilian; an arm: a vehicle one drives with no
       fighter aboard; anything else, null too: false, nothing changed), `request_close()` (it waits for its sweep to clear, and reopens
       for a living person or vehicle coming under it), `is_open()`, `open_amount()` (0 shut .. 1 open, eased), signal `changed`. A mesh

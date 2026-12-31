@@ -42,7 +42,8 @@ their brightness near it (0.83 of 2D's). One `DirectionalLight3D`, the sky, in `
 `sun_elevation` **76** degrees, with hard shadows, so a wall of 96 throws a shadow of 24 px and a person of 74 one of 18: short
 like the 2D drop shadow, not the streak of a low sun (a character casts none of it: **L11-3D**). It reaches only the street's floors: a texture of the world (`ToonLight`'s
 sky mask) is white on every street floor and black under every house and tower floor and the walls round them
-(`floor_reach`), so a tower is lit from within as in 2D (a house or the arena, with no street floor, gets no sky), and the
+(`floor_reach`), and black over what a piece says it roofs (`get_sky_covers()`: a checkpoint's tunnel, test
+`lighting/checkpoint_roof_unlit`), so a tower is lit from within as in 2D (a house or the arena, with no street floor, gets no sky), and the
 tower's shadow on the street is the wall's, short and hard. A street floor is one that says `is_street()` (Objects' `Floor`). With `lighting.enabled` off no light is built: the ambient is
 white and the one sun too dim to show, so the art is as painted. Since the sun reaches only the street, its shadow pass draws only the
 meshes whose shadow can fall there (the rest are on a layer it does not cast from); the picture is the same as with all of them.

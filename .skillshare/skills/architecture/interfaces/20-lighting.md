@@ -19,6 +19,8 @@
       Lighting keeps each light at the piece, so a shoved piece carries it; the piece's mesh glows with it.
     - **A light that changes colour:** a piece with a `lights_changed` signal emits it when a declared `colour` changes; each of its
       lights reads its colour again (only the colour; a checkpoint's arm lamp, 31).
+    - **Objects → Lighting: `get_sky_covers() -> Array`** on a piece that roofs over the street (group `sky_covers`, read
+      duck-typed; a checkpoint's tunnel roof): `Rect2`s in the piece's frame the sun's mask is black over.
     - **Shadows and light layers:** shadows are the real geometry of the 3D meshes; Objects' street floors (catalogue `light_layer: "street"`, a district's cut to `WorldGenDistrictConfig.tile_max` on a side) are lit by the street's lights only. Lighting reads the floors (group `floors`, joined by every Objects `Floor` in `_ready`: their `size` and `is_street()`), and each frame the group `characters` (`health.is_dead`, `radius`, 7). A character has a drop-shadow patch, and its parts cast no light shadow.
     - **The sun's casters** (`sun_casters.gd`, private): Lighting owns the render `layers` of the meshes in the sun's world, moving what cannot shadow
       the street to `LightingCostConfig.sun_indoor_layer`, which the sun's `shadow_caster_mask` leaves out, telling Art of each write
