@@ -5,7 +5,7 @@ description: Use when editing scenes/vehicle/ or working on cars and vans: drivi
 
 # Vehicles domain
 
-A drivable **car** and **van** (one scene each, inheriting `vehicle.tscn`). `sandboxes/vehicle_sandbox.gd`, the tests (`TestSetup.vehicle`) and `match_vehicles.gd` (V9; `VehiclePaintConfig`) place them; the nav map carves a stopped one (V13). Spec, rule by rule with its tests: `docs/vehicles.md` (V1 to V13, with the numbers). Tests: `tests/vehicle/`, probed through `tests/_vehicle/` (`vehicle_probe.gd`, `vehicle_frame_probe.gd`, `vehicle_ride_probe.gd`, `vehicle_street_probe.gd`, `vehicle_bump_probe.gd`; `domain-testing`) plus `tests/audio/vehicle_*`, `tests/general/camera_zooms_out_driving_test.gd`, `tests/general/space_vehicle_key_test.gd`.
+A drivable **car** and **van** (one scene each, inheriting `vehicle.tscn`). `sandboxes/vehicle_sandbox.gd`, the tests (`TestSetup.vehicle`) and `match_vehicles.gd` (V9; `VehiclePaintConfig`) place them; the nav map carves a stopped one (V10). Spec, rule by rule with its tests: `docs/vehicles.md` (V1 to V13, with the numbers). Tests: `tests/vehicle/`, probed through `tests/_vehicle/` (`vehicle_probe.gd`, `vehicle_frame_probe.gd`, `vehicle_ride_probe.gd`, `vehicle_street_probe.gd`, `vehicle_bump_probe.gd`; `domain-testing`) plus `tests/audio/vehicle_*`, `tests/general/camera_zooms_out_driving_test.gd`, `tests/general/space_vehicle_key_test.gd`.
 
 ```
 player_controller (Space) ─▶ Character.use.try_interact (when a vehicle's door is the thing nearest the mouse: `use.interact_target()`) ─▶ CharacterVehicleUse ─▶ vehicle.board(character, door) ─▶ VehicleBoarding (the ride)
