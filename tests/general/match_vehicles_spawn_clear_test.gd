@@ -54,6 +54,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	await _check_parked_on_their_spots(t)
 	await _check_human_start(t)
+	await _check_start_blocked_twice(t)
 	for seed_value: int in FULL_SEEDS:
 		await _check_full_bays(t, seed_value)
 
@@ -88,25 +89,12 @@ func _drawn(characters: Array) -> Array:
 	)
 
 
-## How far (px) `point` is from vehicle `v`'s outline, 0 inside it.
-func _gap(point: Vector2, v: Node2D) -> float:
-	var hull := Bays.hull(v)
-	if Geometry2D.is_point_in_polygon(point, hull):
-		return 0.0
-	var best := INF
-	for i in hull.size():
-		var next: Vector2 = hull[(i + 1) % hull.size()]
-		var near := Geometry2D.get_closest_point_to_segment(point, hull[i], next)
-		best = minf(best, near.distance_to(point))
-	return best
-
-
 ## Those of `characters` standing against (or in) one of `vehicles`.
 func _against(characters: Array, vehicles: Array) -> Array:
 	return characters.filter(
 		func(c: Node2D) -> bool:
 			return vehicles.any(
-				func(v: Node2D) -> bool: return _gap(c.global_position, v) < BODY,
+				func(v: Node2D) -> bool: return Bays.gap(v, c.global_position) < BODY,
 			),
 	).map(func(c: Node) -> String: return String(c.name))
 
@@ -147,7 +135,7 @@ func _snapshot(handle: MatchHandle) -> Dictionary:
 func _moved(was: Array, now: Array, cars: Array) -> Array:
 	var out: Array = []
 	for i in mini(was.size(), now.size()):
-		var free := cars.all(func(v: Node2D) -> bool: return _gap(was[i], v) > CLEAR)
+		var free := cars.all(func(v: Node2D) -> bool: return Bays.gap(v, was[i]) > CLEAR)
 		if free and (now[i] as Vector2).distance_to(was[i]) > SAME:
 			out.append([i, was[i], now[i]])
 	return out
@@ -167,7 +155,7 @@ func _check_parked_on_their_spots(t: TestContext) -> void:
 	if not t.require(cars.size() == under.size(), "premise: the cars are parked"):
 		return
 	t.check(
-		under.all(func(p: Vector2) -> bool: return cars.any(func(v): return _gap(p, v) < BODY)),
+		under.all(func(p: Vector2) -> bool: return cars.any(func(v): return Bays.gap(v, p) < BODY)),
 		"premise: a car is in the way of each of those spots",
 	)
 	t.expect_eq(_against(handle.combatants + handle.civilians, cars), [],
@@ -194,6 +182,44 @@ func _check_human_start(t: TestContext) -> void:
 	t.expect_eq(_moved(was["fighters"], _spots(handle.combatants), cars), [],
 			"and its team starts where it did")
 	await _free(t, handle.world)
+
+
+## A start that furniture blocks as well as a car is left too: nobody starts inside a vehicle.
+func _check_start_blocked_twice(t: TestContext) -> void:
+	var world := _world(t)
+	var handle: MatchHandle = await MatchBuilder.stage(_spec(0), world)
+	var at := _outermost_piece(handle)
+	var car := CAR.instantiate() as Node2D
+	car.position = world.to_local(at)
+	world.add_child(car, true)
+	await t.frames(2)
+	var spawner := Spawner.new()
+	spawner.handle = handle
+	if not t.require(Bays.gap(car, at) < BODY and not spawner.is_clear(at, [], false),
+			"premise: a piece and a car both block the start"):
+		return
+	var to: Vector2 = spawner.out_of_vehicles(at, handle.rooms)
+	t.check(spawner.is_clear(to, []), "such a start moves to a spot clear of both (%s)" % to)
+	await _free(t, world)
+
+
+## The middle of the piece of furniture nearest the outside of the house.
+func _outermost_piece(handle: MatchHandle) -> Vector2:
+	var bounds := WorldGen.bounds(handle.rooms)
+	var best := Vector2.INF
+	var least := INF
+	for hole: PackedVector2Array in NavBuilder.furniture_holes(handle.house):
+		var middle := Vector2.ZERO
+		for p in hole:
+			middle += p / hole.size()
+		var deep := minf(
+			minf(middle.x - bounds.position.x, bounds.end.x - middle.x),
+			minf(middle.y - bounds.position.y, bounds.end.y - middle.y),
+		)
+		if deep < least:
+			least = deep
+			best = middle
+	return best
 
 
 func _check_full_bays(t: TestContext, seed_value: int) -> void:

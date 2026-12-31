@@ -202,7 +202,8 @@ included. **0 places none and changes nothing in a match.**
 - **Which.** The bays, kinds and paints come from a random stream of their own (the match seed XOR a salt), so a seed
   reproduces them and no other draw (placement, guns, styles, civilians, district) shifts by having vehicles. A defender, an
   invader, a civilian or a human stepping out of the front door whose spot a vehicle is in the way of stands elsewhere, on
-  nobody else's spot; everyone else starts where they would have.
+  nobody else's spot and never inside a vehicle. Everyone else starts where they would have, save a civilian whose spot a
+  fighter or the human so moved now stands on: it stands elsewhere too, though no vehicle is near it.
 - **Fit.** One vehicle a bay, at the bay's `center`, nose along `facing`. Compact and standard bays take a car; a large bay
   takes a van with a share of **2/3** (`MatchVehicles.van_share`), else a car. Never a loading zone. More asked than usable
   bays: every one is filled and the number left out is logged. A world with no bays (a lone house) gets none, logged when
@@ -216,6 +217,7 @@ Tests: `general/match_vehicles_placed` (several seeds and a lone house: count, s
 default none, other draws unshifted, the first bake and the ring, textures, gone with the world),
 `general/match_vehicles_spawn_clear` (cars parked on the spots fighters, civilians and a human invader would have taken;
 every bay full on two seeds: nothing overlaps or is shoved, nobody starts against a vehicle or walled in),
+`general/match_civilians_walk_among_parked_vehicles` (100 civilians and every bay full: they get along and move no car),
 `perf/parked_vehicles_cost` (20 parked vehicles add at most 0.2 ms to the average frame).
 
 ### Obstacle and rest
@@ -241,7 +243,8 @@ Tests: `vehicle/parked_vehicle_idles`, `vehicle/resting_vehicle_mesh` (every cha
 
 **V12. Taking one.** Any vehicle with an empty driver's seat can be taken and driven by the player, wherever it stands. With
 somebody at the wheel the player may ride in a free passenger seat (V2) but never drives. The AI neither uses nor perceives
-vehicles (it walks round a stopped one by the nav map, V10).
+vehicles (NPCs walk round a stopped one by the nav map, V10; civilians by their own way, `docs/civilians.md` CV17).
+
 A parked vehicle's driver's door may be blocked by its neighbour; the player then boards by the passenger door and slides
 across (V2). Measured over 10 seeds with every bay filled (39 to 78 vehicles): the driver's door was blocked on one or two
 vehicles on five of them, and none had both front doors blocked.

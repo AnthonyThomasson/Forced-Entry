@@ -9,4 +9,6 @@ Side file of `domain-vehicle` (`SKILL.md`). Spec: `docs/vehicles.md` V10 and V11
   each frame on a still vehicle needs its own wake.
 - `still_for()` does not depend on processing: `VehicleRest.note` keeps when it last moved, told by the 3D body each step it is
   awake and by every `still_for()` read (so a sleeping vehicle set down elsewhere is seen). A nudge is no movement (V10).
-- Art's 3D mirror still calls the mesh rig's per-frame update for a shown vehicle at rest.
+- Art's 3D mirror still calls the mesh rig's per-frame update for a shown vehicle at rest. The rig then reads only steering,
+  lamps and dents; its doors and wheel roll are read once as the vehicle comes to rest (the `rested` signal), test
+  `vehicle/resting_vehicle_mesh`.

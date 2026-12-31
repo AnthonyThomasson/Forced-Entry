@@ -11,7 +11,9 @@ extends RefCounted
 ##
 ## **Vehicles move nobody but whom they are in the way of.** Every spot is first chosen exactly as
 ## if no vehicle stood anywhere; then only a character a vehicle displaces is chosen another, off a
-## stream of its own and keeping off every such first spot, so no other draw and nobody else moves.
+## stream of its own and keeping off every such first spot, so no other draw shifts and nobody else
+## moves, save one whose first spot someone so moved stands on now (a civilian, placed after the
+## fighters and the human, whose spots theirs did not know): it is moved too.
 
 ## Minimum clearance (px) from solid furniture a character is dropped with, by default.
 const CLEARANCE := 20.0
@@ -96,14 +98,25 @@ func displaced(spot: Vector2, taken: Array) -> bool:
 	return not handle.nav.stopped_vehicles()["outlines"].is_empty() and not is_clear(spot, taken)
 
 
-## `at`, or where a vehicle is in the way of it the nearest spot to it that is clear of everything,
-## of `rooms`' outside.
+## `at`, or where a vehicle is in the way of it (whatever else is) the nearest spot to it that is
+## clear of everything, of `rooms`' outside.
 func out_of_vehicles(at: Vector2, rooms: Array) -> Vector2:
-	if is_clear(at, []) or not is_clear(at, [], false):
+	if is_clear(at, []) or not _against_a_vehicle(at):
 		return at
 	var bounds := WorldGen.bounds(rooms)
 	var outside := func(p: Vector2) -> bool: return _outdoors(p, rooms, bounds)
 	return _group_spot(at, _spots() + _bare_spots(), outside, true)
+
+
+## Whether a stopped vehicle is within `spawn_clearance` of `p`.
+func _against_a_vehicle(p: Vector2) -> bool:
+	return handle.nav.stopped_vehicles()["outlines"].any(
+		func(outline: PackedVector2Array) -> bool:
+			return Geometry2D.offset_polygon(outline, spawn_clearance).any(
+				func(grown: PackedVector2Array) -> bool:
+					return Geometry2D.is_point_in_polygon(p, grown),
+			),
+	)
 
 
 ## Whether `p` keeps `spawn_clearance` from every solid piece of furniture and, with `vehicles`,

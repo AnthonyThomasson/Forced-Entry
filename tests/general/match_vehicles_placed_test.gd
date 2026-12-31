@@ -119,7 +119,11 @@ func _check_bays_and_seeds(t: TestContext) -> bool:
 				"seed %d: 20 vehicles (got %d)" % [SEEDS[i], handle.vehicles().size()]):
 			return false
 		_check_parked(t, handle, "seed %d" % SEEDS[i])
-		followed.append(_follows_plain_seed(handle, SEEDS[i]))
+		# Were the bays drawn in another order, the check below could never fail.
+		if not t.require(_takes_first_pick(handle, SEEDS[i] ^ MatchVehicles.VEHICLE_SEED_SALT),
+				"premise: the first car parked is the first draw of its own stream"):
+			return false
+		followed.append(_takes_first_pick(handle, SEEDS[i]))
 		seen.append(_records(handle))
 		await _free(t, built)
 	var again := await _build(t, { "seed": SEEDS[0], "vehicles": 20, "wait_nav": false })
@@ -130,13 +134,13 @@ func _check_bays_and_seeds(t: TestContext) -> bool:
 	return true
 
 
-## Whether the first vehicle parked in `handle` stands in the bay the first draw of the match
-## seed's own stream (the placement's) picks.
-func _follows_plain_seed(handle: MatchHandle, seed_value: int) -> bool:
-	var plain := RandomNumberGenerator.new()
-	plain.seed = seed_value
+## Whether the first vehicle parked in `handle` stands in the bay that the first draw of the stream
+## seeded `from` picks. With the match seed itself (the placement's stream) it must not.
+func _takes_first_pick(handle: MatchHandle, from: int) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = from
 	var usable := _usable(handle)
-	var bay: Dictionary = usable[plain.randi_range(0, usable.size() - 1)]
+	var bay: Dictionary = usable[rng.randi_range(0, usable.size() - 1)]
 	return (handle.vehicles()[0] as Node2D).global_position.distance_to(bay["center"]) < 1.0
 
 

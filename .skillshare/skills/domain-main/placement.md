@@ -25,7 +25,8 @@ Side file of `domain-main` (`SKILL.md`).
   vehicle-less spot, off a stream of its own (`aside_of`): a defender or a human defender in the same room, an invader
   round the same point, a civilian on another sidewalk point, a human stepping out of the front door
   (`MatchHuman.stepped_out`) at the nearest clear spot. The vehicle-less spot stays on the character (`BARE_SPOT`,
-  `bare_spot`), and later draws are made against it.
+  `bare_spot`), and later draws are made against it. A civilian whose spot a moved fighter or human now stands on moves
+  too.
 - **`add_npc` goes through `MatchBuilder.enter`**, which places it, hands it the site, then adds it. A body added at the world origin and moved
   afterwards overlaps whatever stands there for a frame, and physics launches that piece across the map
   (`match_spawn_origin_test`).

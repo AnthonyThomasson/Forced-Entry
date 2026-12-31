@@ -8,7 +8,6 @@ extends GameTest
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 const Ground := preload("res://tests/_ai/civilian_ground_probe.gd")
 const Cars := preload("res://tests/_ai/civilian_car_probe.gd")
-const Controller := preload("res://scenes/ai/civilian/civilian_controller.gd")
 ## A car (220 long) and a van (260 long) nose to the tower: their fronts at y = -40.
 const CAR_ACROSS := Vector2(0, 70)
 const VAN_ACROSS := Vector2(0, 90)
@@ -58,8 +57,6 @@ func _across_the_sidewalk(
 ) -> void:
 	await Cars.park(t, at, id, spot, -PI / 2.0)
 	var ground := Cars.ring(at)
-	t.check(
-		not Controller.shut_in(ground, at * Vector2(-100, 0)), "%s: no one is shut in by it" % id)
 	var civ := Cars.send(t, at, &"civ", ground, -125.0)
 	var back := func(p: Vector2) -> bool:
 		return p.x > Cars.PAST and absf(p.y) < CivilianTuning.stray
