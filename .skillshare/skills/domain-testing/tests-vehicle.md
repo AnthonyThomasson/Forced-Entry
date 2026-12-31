@@ -18,6 +18,8 @@ Helpers in `tests/_vehicle/` (not tests; everything goes through the drivable co
   driving (`reach_speed`, `hold_speed`, `hold`).
 - `vehicle_street_probe.gd` (`const Street`, V13): street slabs and a kerb (`lay`, `dig` a pit under a wheel), what
   the 3D body does (`height`, `tilt`, `pitch`, `roll`, `asleep`, `clear_of_floors`, `floors_under`).
+- `drawn_wheel_probe.gd` (`const Drawn`, V13): the wheels as the 3D view draws them (`mirror`, after `own_picture`; `tyre`,
+  `bottom`, `plan`), so a test reads what is seen and not what the suspension felt.
 - `vehicle_bump_probe.gd` (`const Bumps`, V13): real dead bodies and fallen doors (`lay_dead`, `hang_door`, `lies_flat`,
   `lie`) and what each wheel felt (`felt`).
 - `bay_probe.gd` (`const Bays`): a row of parking bays laid from `WorldGenLotConfig.bay_sizes` (`row`, `inside_lines`) and what a parked

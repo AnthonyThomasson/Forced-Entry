@@ -1,11 +1,14 @@
 extends GameTest
 ## V13 (#360): parked on the pavement, on the road or across the kerb, a car or van settles on its
 ## wheels and sleeps: put there by a script, or spawned asleep over a road a kerb below where it is
-## built, its wheels find their floors, it tilts to them and lies still without bouncing.
+## built, its wheels find their floors, it tilts to them and lies still without bouncing. There it
+## is at rest as any parked vehicle is (V11): it does nothing each frame, its drawn wheels stand on
+## the floors under them and the skirt under its hull is where it is.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
 const Street := preload("res://tests/_vehicle/vehicle_street_probe.gd")
+const Drawn := preload("res://tests/_vehicle/drawn_wheel_probe.gd")
 const AT := Vector2(6000, 6000)
 const CELL := Vector2(1400, 1400)
 ## Where the kerb is in each cell, and the cell's size.
@@ -14,11 +17,13 @@ const SIZE := Vector2(1200, 1200)
 ## Each case: kind, the pavement's extent in its cell, where it stands (from the kerb) and its
 ## heading, and whether it is spawned there rather than moved there. The road is the rest of the
 ## cell, a kerb below the pavement. `ALONG` puts the pavement over the car's left (-y), `ACROSS`
-## over its nose (+x), `NONE` nowhere, `ALL` everywhere.
+## over its nose (+x), `NONE` nowhere, `ALL` everywhere, `CORNER` under its front right wheel alone
+## (the one case where the body's tilt alone does not put every wheel on its floor).
 const ALONG := Rect2(0, 0, 1200, 600)
 const ACROSS := Rect2(600, 0, 600, 1200)
 const ALL := Rect2(0, 0, 1200, 1200)
 const NONE := Rect2()
+const CORNER := Rect2(620, 620, 580, 580)
 const CASES := [
 	[&"car", NONE, Vector2.ZERO, 0.0, true],
 	[&"van", NONE, Vector2.ZERO, 0.0, true],
@@ -30,6 +35,8 @@ const CASES := [
 	[&"van", ACROSS, Vector2.ZERO, 0.0, false],
 	[&"car", ALONG, Vector2(0, 10), 0.3, false],
 	[&"van", ACROSS, Vector2(-10, 0), PI / 4.0, false],
+	[&"car", CORNER, Vector2.ZERO, 0.0, false],
+	[&"van", CORNER, Vector2.ZERO, 0.0, false],
 ]
 const SETTLE := 5.0
 const LOOK := 2.0
@@ -46,6 +53,7 @@ func describe() -> Dictionary:
 
 
 func configure(s: TestSetup) -> void:
+	s.own_picture()
 	s.arena(Rect2(0, 0, 3000, 2600), { "floor": "concrete" })
 	s.switch(&"nav.rebake", false)
 	for i in CASES.size():
@@ -56,13 +64,16 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	_lay_street(t)
 	await t.frames(3)
+	# the 3D view looks on while they are put there, as a match's does
+	var mirror := Drawn.mirror(t)
 	var vehicles := await _place(t)
 	await t.seconds(SETTLE)
 	var looks: Array[Dictionary] = []
 	for i in CASES.size():
 		var v := vehicles[i]
 		t.check(Street.asleep(v), "%s is asleep" % _what(i))
-		looks.append({ "height": Street.height(v), "tilt": Street.tilt(v), "moved": 0.0 })
+		t.check(not v.is_physics_processing(), "%s does nothing each frame" % _what(i))
+		looks.append({ "height": Street.height(v), "moved": 0.0 })
 	for _frame in int(LOOK * 60):
 		await t.frames(1)
 		for i in CASES.size():
@@ -70,6 +81,7 @@ func run(t: TestContext) -> void:
 				looks[i]["moved"], absf(Street.height(vehicles[i]) - looks[i]["height"]))
 	for i in CASES.size():
 		_judge(t, i, vehicles[i], looks[i])
+		_judge_drawn(t, i, vehicles[i], mirror)
 
 
 func _id(i: int) -> StringName:
@@ -82,7 +94,8 @@ func _origin(i: int) -> Vector2:
 
 func _what(i: int) -> String:
 	var floors := { NONE: "on the road", ALL: "on the pavement", ALONG: "with its left side on the "
-		+ "pavement", ACROSS: "with its nose on the pavement" }
+		+ "pavement", ACROSS: "with its nose on the pavement",
+		CORNER: "with one wheel on the pavement" }
 	var turned := " turned %.1f" % CASES[i][3] if CASES[i][3] != 0.0 else ""
 	var spawned := " (spawned)" if CASES[i][4] else ""
 	return "the %s %s%s%s" % [CASES[i][0], floors[CASES[i][1]], turned, spawned]
@@ -98,6 +111,12 @@ func _lay_street(t: TestContext) -> void:
 			slabs["asphalt"] = [Rect2(Vector2.ZERO, SIZE)]
 		elif pavement == ALL:
 			slabs["sidewalk"] = [Rect2(Vector2.ZERO, SIZE)]
+		elif pavement == CORNER:
+			slabs["sidewalk"] = [pavement]
+			slabs["asphalt"] = [
+				Rect2(0, 0, CORNER.position.x, SIZE.y),
+				Rect2(CORNER.position.x, 0, CORNER.size.x, CORNER.position.y),
+			]
 		elif pavement == ALONG:
 			slabs["sidewalk"] = [pavement]
 			slabs["asphalt"] = [Rect2(0, KERB.y, SIZE.x, SIZE.y - KERB.y)]
@@ -170,3 +189,22 @@ func _judge_lean(t: TestContext, what: String, v: Node2D, floors: Array) -> void
 		"%s rolls as its floors lie" % what)
 	t.expect_near(rad_to_deg(Street.pitch(v)), rad_to_deg(pitched), 0.35,
 		"%s pitches as its floors lie" % what)
+
+
+## Its drawn wheels stand on the floors under them, as last looked at when it came to rest, and the
+## skirt is under the hull.
+func _judge_drawn(t: TestContext, i: int, v: Node2D, mirror: MeshCarrier) -> void:
+	var what := _what(i)
+	var origin := _origin(i)
+	var pavement: Rect2 = CASES[i][1]
+	for wheel: String in Drawn.WHEELS:
+		var tyre := Drawn.tyre(mirror, v, wheel)
+		var at := Drawn.plan(tyre) - origin
+		var floor_height := Street.PAVEMENT if pavement.has_point(at) else Street.ROAD
+		t.expect_near(Drawn.bottom(tyre, v.get("kind")), floor_height, Drawn.PARKED,
+				"%s: the drawn %s stands on its floor" % [what, wheel])
+	var lead := TwinSpace.leader_of(v)
+	var skirt := lead.get_node(^"Skirt") as StaticBody3D
+	var stands: Transform3D = PhysicsServer3D.body_get_state(
+			skirt.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM)
+	t.check(stands.is_equal_approx(lead.global_transform), "%s: the skirt is under its hull" % what)

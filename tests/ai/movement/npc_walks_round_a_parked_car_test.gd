@@ -3,16 +3,11 @@ extends GameTest
 ## a car parked across its lane, and an invader in the next room a van: each goes round, without
 ## stalling against it or shoving it.
 
-const Bays := preload("res://tests/_vehicle/bay_probe.gd")
+const Walk := preload("res://tests/_ai/npc_round_probe.gd")
 ## How far along (px) an NPC is once it is past the vehicle in its lane.
 const PAST_X := 950.0
 const CAR_AT := Vector2(700, 250)
 const VAN_AT := Vector2(700, 750)
-## How near (px) an NPC's middle may come to a vehicle's outline. Its body circle is 14 px in
-## radius, so one that walks into a vehicle stands at 14; the 2 px over that is the margin.
-const CLEAR_OF := 16.0
-## How far (px) a vehicle may have been nudged and still count as left alone.
-const SHOVED := 3.0
 
 
 func describe() -> Dictionary:
@@ -54,8 +49,8 @@ func configure(s: TestSetup) -> void:
 
 func run(t: TestContext) -> void:
 	var walks := [
-		Walk.new(t, &"defender", &"car"),
-		Walk.new(t, &"invader", &"van"),
+		Walk.new(t, &"defender", &"car", PAST_X),
+		Walk.new(t, &"invader", &"van", PAST_X),
 	]
 	var start := t.time
 	while t.time - start < 30.0 and walks.any(func(w: Walk) -> bool: return not w.past()):
@@ -64,51 +59,3 @@ func run(t: TestContext) -> void:
 			walk.sample()
 	for walk: Walk in walks:
 		walk.check(t)
-
-
-## One NPC's way past the vehicle in its lane, as sampled each frame until it is past.
-class Walk:
-	extends RefCounted
-
-
-	var npc: Node2D
-	var vehicle: Node2D
-	var brain: Node
-	var who := ""
-	var from := Vector2.ZERO
-	var closest := INF
-	var stalled := 0.0
-
-
-	func _init(t: TestContext, npc_id: StringName, vehicle_id: StringName) -> void:
-		npc = t.actor(npc_id)
-		vehicle = t.vehicle(vehicle_id) as Node2D
-		brain = t.controller(npc_id, &"current_act")
-		who = "the %s, round the %s" % [npc_id, vehicle_id]
-		from = vehicle.global_position
-
-
-	func past() -> bool:
-		return npc.global_position.x >= PAST_X
-
-
-	func sample() -> void:
-		if past():
-			return
-		var hull := Bays.hull(vehicle)
-		for i in hull.size():
-			var near := Geometry2D.get_closest_point_to_segment(
-				npc.global_position, hull[i], hull[(i + 1) % hull.size()])
-			closest = minf(closest, near.distance_to(npc.global_position))
-		stalled = maxf(stalled, float(brain.debug_progress().get("stalled_for", 0.0)))
-
-
-	func check(t: TestContext) -> void:
-		t.check(
-			past(),
-			"%s: it gets past (x=%.0f, %s)" % [who, npc.global_position.x, brain.current_act()],
-		)
-		t.check(closest >= CLEAR_OF, "%s: without walking into it (%.1f px)" % [who, closest])
-		t.check(stalled < 1.0, "%s: without a stall (%.2f s)" % [who, stalled])
-		var shoved := vehicle.global_position.distance_to(from)
-		t.check(shoved < SHOVED, "%s: without shoving it (%.1f px)" % [who, shoved])

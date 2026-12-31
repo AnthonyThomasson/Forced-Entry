@@ -259,17 +259,21 @@ vehicle leaves no hole of their own. A vehicle stopping or leaving re-reads no t
 Tests: `navigation/stopped_vehicle_is_carved` (a car and a van, placed, driven by and forced re-bakes, the first bake included),
 `navigation/moving_vehicle_not_carved` (two aboard, at a crawl and at speed), `navigation/vehicle_stop_rereads_no_walls` (a district),
 `ai/movement/npc_walks_round_a_parked_car` (a defender and an invader), `navigation/nudged_vehicle_stays_carved` (hair's
-shoves, a 6 px/s crawl, a real shove), `navigation/stopped_vehicle_rebake_reaches_ring_and_avoid` (a district's ring and avoid
+shoves, a 6 px/s crawl, a real shove), `navigation/vehicle_left_on_a_kerb_is_left_alone` (driven or set on a sidewalk or across
+a kerb and left: listed about a second after it stops, asleep, no bounce, no re-bake and no read after),
+`ai/movement/npc_walks_round_a_car_left_on_a_kerb`, `ai/civilian/civilian_walks_round_a_car_left_on_a_kerb` (a district's
+kerb), `general/match_vehicles_rest_on_their_bays` (a district's parked vehicles asleep on their floors, no re-bake of their
+own), `navigation/stopped_vehicle_rebake_reaches_ring_and_avoid` (a district's ring and avoid
 maps after a re-bake), `navigation/resting_vehicles_are_not_read_again` (the list of stopped vehicles is kept while all rest and
 follows a teleport, a shove, a drive-off, one added, one freed and one carried elsewhere out of the tree).
 
 **V11. At rest it simulates nothing.** A vehicle asleep, its engine off and no door moving, does no per-frame simulation work.
 Boarding, a hit, a blast, a shove or a contact wakes it, and it rests again once all is still. A new 3D body (the vehicle
-moved under another node) does not wake it: a checkpoint's line holds over that body from its first step
+moved under another node) does not wake it on level ground: a checkpoint's line holds over that body from its first step
 (`docs/checkpoints.md` CP18). A vehicle on camera is still mirrored into the 3D view every frame (`MeshCarrier`), but its
-rig (`VehicleMeshRig`) looks at its doors and wheel roll only while it works and once more as it comes to rest
-(`Vehicle.rested`), so what changed while it was out of view shows on its return. Steering, the lamps and the dents are one
-compare each, made every frame.
+rig (`VehicleMeshRig`) looks at its doors and its wheels (their roll and the ground under them) only while it works and once
+more as it comes to rest (`Vehicle.rested`), so what changed while it was out of view shows on its return. Steering, the
+lamps and the dents are one compare each, made every frame.
 Tests: `vehicle/parked_vehicle_idles`, `vehicle/resting_vehicle_mesh` (every change to a resting vehicle reaches its mesh).
 
 **V12. Taking one.** Any vehicle with an empty driver's seat can be taken and driven by the player, wherever it stands. With
@@ -344,7 +348,8 @@ Tests: `vehicle/drives_over_street_seams_and_kerbs` (the kerb and the seams betw
 `vehicle/bumps_over_a_body` (dead bodies and fallen doors at every speed, one side and both, and a body across the kerb),
 `vehicle/a_fallen_door_on_a_kerb` (a leaf propped on a kerb raises a wheel 6 px, a kerb under a leaf still jolts),
 `vehicle/a_body_under_a_vehicle` (a plate is no bump, a living character is struck not climbed, a car sleeps on a body and is not woken
-by a death beside it, no kick), `vehicle/rests_on_a_sidewalk_and_across_a_kerb` (placed or built there: each wheel on its floor, leaning as they lie, asleep),
+by a death beside it, no kick), `vehicle/rests_on_a_sidewalk_and_across_a_kerb` (placed or built there: each wheel, felt and drawn, on its floor, leaning as they
+lie, asleep, idle, its skirt in place),
 `vehicle/rocks_but_never_flips` (and never near the floor, struck at nose, flank and corner), `vehicle/hull_clears_the_ground` (the
 underside, lines and grenades stopped at every side; braking and steering into kerbs it touches nothing and its lean never snaps),
 `vehicle/wheels_follow_the_ground` (each drawn wheel's bottom on its floor, parked flat and with one wheel up a kerb, and driving up
