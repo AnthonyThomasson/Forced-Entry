@@ -159,13 +159,15 @@ Tests: `worldgen/checkpoint_waits_clear`.
 
 ## Budget
 
-**CP24. Frame time.** The district performance guards stay in budget at the default count. One guard's budgets were raised for
-it, by Anthony's decision on #344: `perf/match_civilians_stress`, average 16.7 to 18.0 ms and p95 21.5 to 23.5 ms (worst
-frame 33.4 as before; every other guard keeps its limits). 18.0 ms a frame is under 60 frames a second. Why: with
-checkpoints on, its seed plays another fight (first contact at 8.3 s against 7.2), at about 163 M main-thread instructions
-a frame against 139 M without them; over 5 `--quiet` plays a side after #345, medians of 16.90 ms avg and 22.46 p95 against
-15.28 and 20.65. Measured before #345: checkpoints add about 2% over 14 fights, within chance, and about half of this
-fight's extra cost is unexplained.
+**CP24. Frame time.** The district performance guards stay in budget at the default count, but for
+`perf/match_npc_vision`, red pending #223 (`domain-testing` (`perf.md`)): on 31 Dec, before #345, it missed its p95 budget
+of 23.0 ms in 1 of 5 plays with checkpoints and in 3 of 5 on main. One guard's budgets were raised for checkpoints, by
+Anthony's decision on #344: `perf/match_civilians_stress`, average 16.7 to 18.0 ms and p95 21.5 to 23.5 ms (worst frame
+33.4 as before; every other guard keeps its limits). 18.0 ms a frame is under 60 frames a second. Why: with checkpoints
+on, its seed plays another fight (first contact at 8.3 s against 7.2), at about 163 M main-thread instructions a frame
+against 139 M without them; over 5 `--quiet` plays a side after #345, medians of 16.90 ms avg and 22.46 p95 against 15.28
+and 20.65. Measured before #345: checkpoints add about 2% over 14 fights, within chance, and about half of this fight's
+extra cost is unexplained.
 Tests: `perf/ambush_order_stress`, `perf/bake_and_path_stress`, `perf/cone_corner_cost`, `perf/frame_report_nav_counters`,
 `perf/generate_houses_stress`, `perf/grenade_match_stress`, `perf/match_10v10_opening`, `perf/match_10v10_stress`,
 `perf/match_5v5_stress`, `perf/match_civilians_come_and_go`, `perf/match_civilians_stress`, `perf/match_npc_vision`,

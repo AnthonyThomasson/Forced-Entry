@@ -30,7 +30,8 @@ invaders starting in the street), so these gates moved. Each was signed off by t
   and every other guard keeps its limits): with checkpoints on, its seed (`MATCH_SEED`) plays another fight (first contact at 8.3 s
   against 7.2, about 163 M main-thread instructions a frame against 139 M). Five `--quiet` plays a side, interleaved, after #345, none
   `loaded`: avg 16.70 to 17.75 (median 16.90), p95 21.61 to 22.65 (22.46), max 27.75 to 31.18; without checkpoints 14.79 to 15.73
-  (15.28), 19.68 to 21.32 (20.65), 25.42 to 30.68. Measured before #345 and the per-character fix: more bodies fall at once in it,
+  (15.28), 19.68 to 21.32 (20.65), 25.42 to 30.68. Measured before #345, and before the walk mask was worked out only when the faction changes: more bodies fall at once
+  in it,
   checkpoints add about 2% over 14 fights (within chance), and about half of this fight's extra cost is unexplained. The decision was
   taken on 5 interleaved runs a side at load about 6 to 11, one a side marked `loaded` (17.42 avg / 22.71 p95 against 15.29 / 20.58).
   18.0 ms a frame is under 60 frames a second.

@@ -1,8 +1,9 @@
 extends GameTest
 ## A civilian who joins the match passes a security checkpoint, and one taken out of it
 ## (`MatchCivilians.leave`, `docs/civilians.md` CV18) holds no arm or gate (`docs/checkpoints.md`
-## CP14): a part waiting to shut on it shuts once it is gone, and a gate it opened and never asked
-## to shut still shuts when asked, and opens for the next.
+## CP14): a part waiting to shut on it shuts once it is gone, and a gate it opened and left the
+## match from the swing of, before anyone asked it to shut, shuts when next asked and opens for the
+## next.
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
@@ -68,7 +69,7 @@ func _walks_through_then_leaves_under_the_gate(
 	t.expect_near(gate.open_amount(), 0.0, 0.001, "the gate shuts once it has left the match")
 
 
-## One opens the gate and leaves before anyone asks it to shut.
+## One opens the gate and leaves from its swing before anyone asks it to shut.
 func _leaves_with_its_request_open(
 	t: TestContext,
 	crowd: MatchCivilians,
@@ -79,6 +80,8 @@ func _leaves_with_its_request_open(
 		return
 	t.require(gate.request_open(first), "premise: it opens the gate")
 	await t.seconds(1.2)
+	first.global_position = Maps.at(IN_GATE.x, IN_GATE.y)
+	await t.frames(3)
 	crowd.leave(first)
 	await t.frames(3)
 	gate.request_close()
