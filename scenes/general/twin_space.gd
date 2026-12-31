@@ -591,7 +591,7 @@ func _adopt(row: Dictionary) -> void:
 	lead.linear_velocity = Vector3.ZERO
 	lead.angular_velocity = Vector3.ZERO
 	lead.sleeping = false
-	lead.force_update_transform()
+	_push(lead)
 	row["last3"] = lead.global_transform
 	lead.twin_update(body)
 
@@ -614,8 +614,17 @@ func _write(row: Dictionary, xf: Transform2D) -> void:
 	row["last"] = xf
 	var twin := row["twin"] as Node3D
 	twin.transform = PlanSpace.lift_transform(xf)
-	twin.force_update_transform()  # a Node3D pushes its transform at the frame's end otherwise
+	_push(twin)
 	written += 1
+
+
+## Push `twin`'s pose to the physics engine now (a `Node3D` would at the frame's end), with that of
+## every body it carries as a child (a vehicle's skirt), so a line cast next meets them all there.
+func _push(twin: Node3D) -> void:
+	twin.force_update_transform()
+	for part: Node in twin.get_children():
+		if part is CollisionObject3D:
+			(part as CollisionObject3D).force_update_transform()
 
 
 ## A slice (`1 / PARK_SPREAD`) of the parked rows is looked at each frame: one whose body has been
@@ -676,7 +685,8 @@ func _on_exiting(body: Node) -> void:
 		_drop(row)
 
 
-## Free a row's twin (it is out of every query at once) and forget the row.
+## Free a row's twin (it is out of every query at once, with the bodies it carries) and forget the
+## row.
 func _drop(row: Dictionary) -> void:
 	_rows.erase(row["id"])
 	row["id"] = 0  # a moving list still holding the row drops it at its next update
@@ -691,7 +701,7 @@ func _drop(row: Dictionary) -> void:
 	if is_instance_valid(row["body"]):
 		(row["body"] as Node).remove_meta(TWIN_META)
 	if is_instance_valid(twin):
-		var solid := twin as CollisionObject3D
-		if solid != null:
-			solid.collision_layer = 0
+		for part: Node in [twin] + (twin as Node).get_children():
+			if part is CollisionObject3D:
+				(part as CollisionObject3D).collision_layer = 0
 		(twin as Node).queue_free()

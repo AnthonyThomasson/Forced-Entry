@@ -203,7 +203,8 @@ a wall, a piece, a door or a body under it is not ground.
   drawn sill (car **9**, van **11**) at nose and tail.
 - **A car still stops a grenade, and a line along the floor.** Under those raised ends and flanks a skirt fills the outline from the
   floor up to the underside (`PhysicsLayers.TWIN_SKIRT`): lines and what lands meet it, on every side; nothing that walks or drives,
-  no wheel and no hull does.
+  no wheel and no hull does. To a round or a fragment the skirt and the hull are one body: a pass through both is one hit. The skirt
+  is where the vehicle is, at speed too, moves with it at once when a script moves it and leaves with it.
 - **It sleeps** once settled with the engine off, on a road, on a sidewalk or tilted across a kerb. A vehicle built or placed by a
   script settles to the ground under it (a parked one on one level is set down there asleep).
 - **Each drawn wheel stands on the ground under it** while the body rocks above: it moves along the body's up axis to the floor the
@@ -224,7 +225,9 @@ Tests: `vehicle/drives_over_street_seams_and_kerbs` (the kerb and the seams betw
 `vehicle/rocks_but_never_flips` (and never near the floor, struck at nose, flank and corner), `vehicle/hull_clears_the_ground` (the
 underside, lines and grenades stopped at every side, braking into kerbs), `vehicle/wheels_follow_the_ground` (each drawn wheel's
 bottom on its floor, parked flat and with one wheel up a kerb, and driving up and down one straight and at an angle; a wheel over
-nothing and one pressed up stop at their limits).
+nothing and one pressed up stop at their limits), `vehicle/a_round_through_skirt_and_hull_is_one_hit` (one hit, dent and loss of
+speed, lengthwise along the body's underside and falling out through it), `vehicle/skirt_goes_with_its_vehicle` (moved, removed and
+at the top speed).
 
 ### Presentation
 
