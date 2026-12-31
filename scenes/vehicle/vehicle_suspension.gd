@@ -114,8 +114,7 @@ func level_under(space: PhysicsDirectSpaceState3D, xf: Transform3D) -> float:
 		var at := xf * PlanSpace.lift(wheels[i])
 		var plan := PlanSpace.plan_of(at)
 		var felt := footing.floor_under(space, plan, at.y / RenderConfig.unit)
-		if not footing.on_leaf:
-			felt += footing.body_under(plan, _roll)
+		felt += footing.rise_on_floor(plan, _roll)
 		ground[i] = felt
 		touching[i] = felt != -INF
 		level = felt if i == 0 or is_equal_approx(felt, level) else NAN
@@ -187,8 +186,7 @@ func _wheel(space: PhysicsDirectSpaceState3D, i: int, at: Vector3, rising: float
 	var height := at.y / RenderConfig.unit
 	var plan := PlanSpace.plan_of(at)
 	var floor_at := footing.floor_under(space, plan, height)
-	var bump := 0.0 if footing.on_leaf else footing.body_under(plan, _roll)
-	ground[i] = floor_at + bump
+	ground[i] = floor_at + footing.rise_on_floor(plan, _roll)
 	touching[i] = height - ground[i] <= VehicleSuspensionConfig.droop
 	if not touching[i]:
 		_felt[i] = NAN
@@ -196,10 +194,8 @@ func _wheel(space: PhysicsDirectSpaceState3D, i: int, at: Vector3, rising: float
 	# how fast the floor rises under the wheel. What lies on it (a body, a fallen leaf) only
 	# presses the spring: a damper kicked by their 6 px would launch the vehicle, and one that
 	# turns up under a standing wheel would kick it
-	var climbing := 0.0
-	if not footing.on_leaf and not is_nan(_felt[i]):
-		climbing = (floor_at - _felt[i]) / dt
-	_felt[i] = NAN if footing.on_leaf else floor_at
+	var climbing := 0.0 if is_nan(_felt[i]) else (floor_at - _felt[i]) / dt
+	_felt[i] = floor_at
 	var omega := TAU * VehicleSuspensionConfig.frequency
 	var push := (VehicleCollisionConfig.gravity
 			+ omega * omega * (ground[i] - height)

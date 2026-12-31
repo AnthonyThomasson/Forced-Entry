@@ -17,8 +17,8 @@
     - **Where to stand:** `latch_side_spot(from: Vector2) -> Vector2`, beside the latch jamb on the side of the doorway `from` lies on: where
       the AI works the latch from.
     - **A fallen leaf is ground for wheels** (`docs/vehicles.md` V10): lying flat, the leaf's 3D body is on `TWIN_WALKOVER`, where a
-      flat item is too; a vehicle's wheel ray stands on a hit there only when its owner (`TwinSpace.owner_of`) is in the group `doors` and
-      `is_down()`.
+      flat item is too; a vehicle's wheel ray counts a hit there only when its owner (`TwinSpace.owner_of`) is in the group `doors` and
+      `is_down()`, and raises the wheel over the floor under it by that height, capped.
     - **Signal:** `changed` (a swing began or ended, the door was hurt, its panes shattered, it fell). Events: `&"door"` (10).
     - **Hittable (3) and pushable (5):** `get_surface()`, `take_hit(hit)`, `take_blast(hit)` (3), `take_blow(kind, amount, impulse)`, `take_damage(amount)`, `apply_impulse(v, at)`, `get_mass()`. A kick
       (`take_blow(&"kick", ...)`) or a blast from the push side wears a shut door's latch

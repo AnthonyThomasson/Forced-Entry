@@ -20,6 +20,8 @@ const FRONT_RIGHT := Vector2(70, 50)
 ## The most a standing car's rise or fall may change in one step (px/s) as a body turns up under
 ## one wheel: a spring's push is about 4, a damper kicked by the body's height over 20.
 const KICK := 8.0
+## A body's trunk is 6 px thick or more: a wheel on it is raised this much.
+const FELT := 5.8
 
 
 func describe() -> Dictionary:
@@ -127,7 +129,7 @@ func _turns_up(t: TestContext, idles: Node2D) -> void:
 		was = rising
 		high = maxf(high, Street.height(idles))
 		felt = maxf(felt, float(Bumps.felt(idles)[1]) - Street.ROAD)
-	t.check(felt > 4.0, "premise: the wheel stands on the body (%.2f px)" % felt)
+	t.check(felt >= FELT, "premise: the wheel stands on the body (%.2f px)" % felt)
 	t.check(high - level > 0.3 and high - level <= Bumps.CAP,
 			"the car is pressed up by it (%.2f px)" % (high - level))
 	t.check(kick <= KICK, "it is not kicked (%.2f px/s in a step)" % kick)
@@ -177,7 +179,7 @@ func _drives(t: TestContext) -> void:
 	_check_rest(t, rests, lies, lay)
 	t.check(run_down.health.is_dead and kills.global_position.x > run_down.global_position.x,
 			"premise: the car kills and passes on")
-	t.check(seen["down"] > 2.0, "its wheels ride over whom it killed (%.2f px)" % seen["down"])
+	t.check(seen["down"] >= FELT, "its wheels ride over whom it killed (%.2f px)" % seen["down"])
 	t.check(seen["lift"] <= 9.0 and seen["tilt"] <= 3.5 and seen["snap"] <= 0.5,
 			"gently (%.2f px up, %.2f deg, %.3f snap)" % [seen["lift"], seen["tilt"], seen["snap"]])
 	t.check(seen["clear"], "its hull meeting no floor")
@@ -205,7 +207,7 @@ func _sample(t: TestContext, seen: Dictionary, frame: int) -> void:
 
 func _check_rest(t: TestContext, car: Node2D, dead: Node2D, lay: Array) -> void:
 	var felt := float(Bumps.felt(car)[1]) - Street.ROAD
-	t.check(car.speed() == 0.0 and felt > 4.0, "a car rolls to rest on a body (%.2f px)" % felt)
+	t.check(car.speed() == 0.0 and felt >= FELT, "a car rolls to rest on a body (%.2f px)" % felt)
 	t.check(Street.height(car) - Street.ROAD > 0.3, "held up by it (%.2f px)" %
 			(Street.height(car) - Street.ROAD))
 	t.check(Street.asleep(car), "and sleeps there")

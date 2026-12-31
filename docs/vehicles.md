@@ -201,12 +201,14 @@ what lies on them (below); a wall, a piece, a standing or leaning door or a livi
 - **A dead body is ground** for a wheel, its thickness there added to the floor or kerb under it, at most **6 px** (`bump_cap`), its
   sides eased over the wheel's radius so the wheel rolls up and off it. Only what is down on the floor counts, so a body still falling
   counts as it comes down. The body stays exactly where it lies: it is not pushed, dragged or woken.
-- **A fallen door's leaf** lying flat is ground at its lying height. A flat item on the same layer is passed over with no bump.
-- **What lies on the floor only presses the spring.** The damper follows the floor's rise alone, so 6 px of body or leaf never launches
+- **A fallen door's leaf** lying flat raises a wheel over the floor under it by how high it stands there, at most **6 px**: propped on
+  a kerb it stands higher than it is thick. A flat item on the same layer is passed over with no bump.
+- **What lies on the floor only presses the spring.** The damper follows the floor's rise alone, under a body or a leaf too (a kerb
+  under a fallen door jolts a wheel as a bare one does), so 6 px of body or leaf never launches
   a vehicle, and a body that turns up under a standing wheel presses it up without a kick. Over either, car or van, from 100 px/s to the
   top speed, straight and at 45 degrees, one side or both: it rises at most 9 px (measured up to 3.5), loses at most 5 % more speed than
-  on the flat, leans no further than the cap without a snap and is steady within 1 s. At the top speed the springs take much of
-  it: about 1 px on one side, up to 3.4 on both.
+  on the flat, leans no further than the cap without a snap and is steady within 1 s of the last wheel on it (measured up to 0.5).
+  At the top speed the springs take much of it: on the road about 1 px on one side and up to 3 on both.
 - A sleeping vehicle feels nothing: a death beside or under a parked car does not wake it. One that comes to rest on a body sleeps on it.
 - **It rocks but never flips.** Its lean is capped at **3.5 degrees**, and lower toward any way an underside **5 px** up between the
   axles would come within the solver's reach (**1.5** px) of level ground: a car pitches at most about 2.9 (nose down) and 3.0 (nose
@@ -247,6 +249,7 @@ Tests: `vehicle/drives_over_street_seams_and_kerbs` (the kerb and the seams betw
 `vehicle/crosses_a_street_before_it_settles`, `vehicle/feels_the_road_from_above` (thrown up off a road near the origin),
 `vehicle/tilts_over_a_kerb_and_settles`, `vehicle/stands_still_on_flat_street` (parked and idling: no bob, no lean, asleep when parked),
 `vehicle/bumps_over_a_body` (dead bodies and fallen doors at every speed, one side and both, and a body across the kerb),
+`vehicle/a_fallen_door_on_a_kerb` (a leaf propped on a kerb raises a wheel 6 px, a kerb under a leaf still jolts),
 `vehicle/a_body_under_a_vehicle` (a plate is no bump, a living character is struck not climbed, a car sleeps on a body and is not woken
 by a death beside it, no kick), `vehicle/rests_on_a_sidewalk_and_across_a_kerb` (placed or built there: each wheel on its floor, leaning as they lie, asleep),
 `vehicle/rocks_but_never_flips` (and never near the floor, struck at nose, flank and corner), `vehicle/hull_clears_the_ground` (the

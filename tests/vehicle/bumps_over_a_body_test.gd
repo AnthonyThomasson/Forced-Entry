@@ -4,7 +4,8 @@ extends GameTest
 ## speed, straight and at 45 degrees, with the wheels of one side and of both, and with a body lying
 ## across the kerb: each is raised a little and no more than 9 px, loses at most 5 % more speed than
 ## on its flat lane, is steady within a second, never leans past the cap or snaps, keeps its hull
-## out of every floor and kerb, and leaves the body exactly where it lies.
+## out of every floor and kerb, and leaves the body exactly where it lies. What a lane's thing adds
+## is read against its flat control lane, so a kerb's own bump counts for nothing.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const Street := preload("res://tests/_vehicle/vehicle_street_probe.gd")
@@ -15,8 +16,12 @@ const LOSS := 0.05
 ## The spec's cap on any lean (degrees), and the most a lean may change its pace in one step.
 const TILT_CAP := 3.5
 const SNAP := 0.5
-## Steady means this near its level (px) and this near upright (rad), from `SETTLE` frames after its
-## last wheel is past until `WATCH` after.
+## A body's trunk and a door's leaf are 6 px thick or more: a wheel over one is raised this much.
+const FELT := 5.8
+## The least a lane on the flat road leans (degrees): a bump mostly gone at top speed fails.
+const BUMP_TILT := 0.5
+## Steady means this near its level (px) and this near upright (rad), from `SETTLE` frames after a
+## wheel last felt the thing until the lane is over (`WATCH` frames past it).
 const STEADY_HEIGHT := 0.25
 const STEADY_TILT := 0.006
 const SETTLE := 60
@@ -202,8 +207,8 @@ func _place(t: TestContext, lanes: Array[Dictionary], middles: Array[Vector2]) -
 		car.global_rotation = heading
 
 
-## Set every vehicle coasting and watch it cross. Per lane `{ middle, high, tilt, snap, felt, lift,
-## clear, clipped, past, speeds, rest_low, rest_high, rest_tilt, done, was, change }`.
+## Set every vehicle coasting and watch it cross. Per lane `{ middle, tilt, snap, lift, clear,
+## clipped, past, end, speeds, steps, done, was, change }`; `steps` holds one `_step` a frame.
 func _cross(t: TestContext, lanes: Array[Dictionary], middles: Array[Vector2]) -> Array[Dictionary]:
 	var runs: Array[Dictionary] = []
 	for i in lanes.size():
@@ -214,10 +219,9 @@ func _cross(t: TestContext, lanes: Array[Dictionary], middles: Array[Vector2]) -
 		launch *= sqrt(speed * speed + 2.0 * Street.ROLLING * way)
 		t.vehicle(_id(i)).set("linear_velocity", launch)
 		runs.append({
-			"middle": middles[i], "high": -INF, "tilt": 0.0, "snap": 0.0, "felt": 0.0,
-			"lift": 0.0, "clear": true, "clipped": 0, "past": -1, "speeds": [], "rest_low": INF,
-			"rest_high": -INF, "rest_tilt": 0.0, "done": false, "was": Vector2.ZERO,
-			"change": Vector2.ZERO,
+			"middle": middles[i], "tilt": 0.0, "snap": 0.0, "lift": 0.0, "clear": true,
+			"clipped": 0, "past": -1, "end": 0, "speeds": [], "steps": [], "done": false,
+			"was": Vector2.ZERO, "change": Vector2.ZERO,
 		})
 	var frame := 0
 	while frame < DRIVE_TIME * 60.0 and not runs.all(func(r): return r["done"]):
@@ -231,12 +235,24 @@ func _cross(t: TestContext, lanes: Array[Dictionary], middles: Array[Vector2]) -
 func _sample(t: TestContext, lane: Dictionary, i: int, run_of: Dictionary, frame: int) -> void:
 	var car := t.vehicle(_id(i)) as Node2D
 	(run_of["speeds"] as Array).append(car.speed())
+	(run_of["steps"] as Array).append(_step(car))
 	if run_of["done"]:
 		return
 	_sample_lean(car, run_of, frame)
-	_sample_felt(car, lane, i, run_of)
+	var floors := _floors(lane)
+	run_of["lift"] = maxf(run_of["lift"], Street.height(car) - maxf(floors[0], floors[1]))
 	run_of["clear"] = run_of["clear"] and Street.clear_of_floors(t, car)
-	_sample_rest(car, lane, run_of, frame)
+	_sample_past(car, lane, run_of, frame)
+
+
+## One frame of a vehicle: `{ felt, lean (signed pitch and roll, deg), height, tilt (rad) }`.
+func _step(car: Node2D) -> Dictionary:
+	return {
+		"felt": Bumps.felt(car),
+		"lean": Vector2(Street.pitch(car), Street.roll(car)) * 180.0 / PI,
+		"height": Street.height(car),
+		"tilt": Street.tilt(car),
+	}
 
 
 ## How far it leans, how much the pace of that changes in a step (signed pitch and roll), and how
@@ -252,39 +268,16 @@ func _sample_lean(car: Node2D, run_of: Dictionary, frame: int) -> void:
 	run_of["clipped"] += int(_at_cap(car))
 
 
-## How high over their floors its wheels felt, and how high over the higher floor it stands.
-func _sample_felt(car: Node2D, lane: Dictionary, i: int, run_of: Dictionary) -> void:
-	var floors := _floors(lane)
-	var kerb := _spot(i).x
-	var wheels := Street.wheels(car.get("kind"), car.global_rotation)
-	var felt := Bumps.felt(car)
-	for k in wheels.size():
-		var at: Vector2 = car.global_position + wheels[k]
-		# what was felt is a step behind the wheel: near the kerb it may be either floor
-		var floor_at: float = floors[0] if at.x < kerb else floors[1]
-		if absf(at.x - kerb) < 30.0:
-			floor_at = maxf(floors[0], floors[1])
-		run_of["felt"] = maxf(run_of["felt"], float(felt[k]) - floor_at)
-	var height := Street.height(car)
-	run_of["high"] = maxf(run_of["high"], height)
-	run_of["lift"] = maxf(run_of["lift"], height - maxf(floors[0], floors[1]))
-
-
-## From `SETTLE` frames after its last wheel is past its thing: how far it strays from rest.
-func _sample_rest(car: Node2D, lane: Dictionary, run_of: Dictionary, frame: int) -> void:
+## The lane is over `WATCH` frames after its last wheel is past its thing.
+func _sample_past(car: Node2D, lane: Dictionary, run_of: Dictionary, frame: int) -> void:
 	var along := Vector2.RIGHT.rotated(lane["heading"])
 	var rear: float = Street.AXLES[lane["kind"]].y
 	var gone: float = (car.global_position - (run_of["middle"] as Vector2)).dot(along) + rear
 	if run_of["past"] < 0 and gone > PAST:
 		run_of["past"] = frame
 	var past: int = run_of["past"]
-	if past < 0 or frame < past + SETTLE:
-		return
-	var height := Street.height(car)
-	run_of["rest_low"] = minf(run_of["rest_low"], height)
-	run_of["rest_high"] = maxf(run_of["rest_high"], height)
-	run_of["rest_tilt"] = maxf(run_of["rest_tilt"], Street.tilt(car))
-	run_of["done"] = frame >= past + WATCH
+	run_of["done"] = past >= 0 and frame >= past + WATCH
+	run_of["end"] = frame
 
 
 ## Whether the body leans as far as its suspension lets it that way (a measure, not an assertion).
@@ -309,6 +302,32 @@ func _control(lanes: Array[Dictionary], i: int) -> int:
 	return -1
 
 
+## What a lane's thing adds to its flat control, until the lane is over: `{ felt (px, the most any
+## wheel is raised), last (the last frame a wheel felt it), lean (deg), height (px) }`.
+func _added(run_of: Dictionary, control: Dictionary) -> Dictionary:
+	var added := { "felt": 0.0, "last": 0, "lean": 0.0, "height": 0.0 }
+	for f in mini(run_of["end"], (control["steps"] as Array).size()):
+		var on: Dictionary = run_of["steps"][f]
+		var off: Dictionary = control["steps"][f]
+		var more := _raised(on["felt"], off["felt"])
+		added["felt"] = maxf(added["felt"], more.x)
+		if more.y > 0.05:
+			added["last"] = f + 1
+		added["lean"] = maxf(added["lean"], (on["lean"] as Vector2).distance_to(off["lean"]))
+		added["height"] = maxf(added["height"], absf(float(on["height"]) - float(off["height"])))
+	return added
+
+
+## How much higher the wheels felt `on` than `off`: x the most any is raised, y the most any
+## differs either way (px).
+func _raised(on: Array, off: Array) -> Vector2:
+	var out := Vector2.ZERO
+	for k in on.size():
+		var more: float = float(on[k]) - float(off[k])
+		out = out.max(Vector2(more, absf(more)))
+	return out
+
+
 func _judge(t: TestContext, lanes: Array[Dictionary], i: int, runs: Array[Dictionary]) -> void:
 	var lane: Dictionary = lanes[i]
 	var run_of: Dictionary = runs[i]
@@ -316,34 +335,65 @@ func _judge(t: TestContext, lanes: Array[Dictionary], i: int, runs: Array[Dictio
 		lane["kind"], lane["speed"], lane["thing"], lane["sides"],
 		rad_to_deg(lane["heading"]), lane["ground"],
 	]
-	var past: int = run_of["past"]
-	if not t.require(past >= 0 and run_of["done"], "premise: %s gets past" % what):
+	if not t.require(run_of["past"] >= 0 and run_of["done"], "premise: %s gets past" % what):
 		return
-	var floors := _floors(lane)
-	var control: Array = runs[_control(lanes, i)]["speeds"]
-	var at := mini(past + SETTLE, control.size() - 1)
-	var lost: float = (float(control[at]) - float(run_of["speeds"][at])) / float(lane["speed"])
-	# the measures, kept in the report
-	t.trace("%s rise" % what, run_of["lift"])
-	t.trace("%s tilt" % what, run_of["tilt"])
-	t.trace("%s snap" % what, run_of["snap"])
-	t.trace("%s lost" % what, lost)
-	t.trace("%s frames at the cap" % what, run_of["clipped"])
-	t.check(run_of["felt"] > 2.0, "%s: a wheel feels it (%.2f px)" % [what, run_of["felt"]])
-	t.check(run_of["felt"] <= Bumps.CAP + 0.2, "%s: at most 6 px (%.2f)" % [what, run_of["felt"]])
-	t.check(run_of["lift"] > 0.1 or run_of["tilt"] > 0.1, "%s: it bumps (%.2f px, %.2f deg)" %
-			[what, run_of["lift"], run_of["tilt"]])
+	var control: Dictionary = runs[_control(lanes, i)]
+	var added := _added(run_of, control)
+	_judge_bump(t, what, lane, run_of, added)
+	var at := mini(run_of["past"] + SETTLE, (control["speeds"] as Array).size() - 1)
+	var lost: float = float(control["speeds"][at]) - float(run_of["speeds"][at])
+	lost /= float(lane["speed"])
+	_judge_ride(t, what, run_of, lost)
+	var settled := _judge_rest(t, what, _floors(lane)[1], run_of, added["last"])
+	_report(what, run_of, added, Vector2(lost * 100.0, settled / 60.0))
+
+
+## The lane's measures, shown by a `--verbose` run; `after` is x the speed lost (%), y the time to
+## steady (s).
+func _report(what: String, run_of: Dictionary, added: Dictionary, after: Vector2) -> void:
+	var bump := "felt %.2f, rise %.2f, tilt %.2f, adds %.2f deg %.2f px, snap %.3f" % [
+		added["felt"], run_of["lift"], run_of["tilt"], added["lean"], added["height"],
+		run_of["snap"],
+	]
+	var rest := "lost %.2f%%, %d frames at the cap, steady after %.2f s" % [
+		after.x, run_of["clipped"], after.y,
+	]
+	GameLog.say("MEASURE %s: %s, %s" % [what, bump, rest])
+
+
+## A wheel feels the thing's thickness and no more, and the vehicle bumps by it.
+func _judge_bump(t: TestContext, what: String, lane: Dictionary, run_of: Dictionary,
+		added: Dictionary) -> void:
+	var felt: float = added["felt"]
+	t.check(felt >= FELT and felt <= Bumps.CAP + 0.2, "%s: a wheel rides 6 px up (%.2f)" %
+			[what, felt])
+	if lane["ground"] == "road":
+		t.check(run_of["tilt"] >= BUMP_TILT, "%s: it bumps (%.2f deg)" % [what, run_of["tilt"]])
+	else:
+		var beyond: float = added["lean"]
+		t.check(beyond >= BUMP_TILT,
+				"%s: the body tips it beyond what the kerb does (%.2f deg)" % [what, beyond])
+
+
+func _judge_ride(t: TestContext, what: String, run_of: Dictionary, lost: float) -> void:
 	t.check(run_of["lift"] <= RISE, "%s is not launched (%.2f px up)" % [what, run_of["lift"]])
 	t.check(lost <= LOSS, "%s loses little speed (%.2f%%)" % [what, lost * 100.0])
 	var tilt: float = run_of["tilt"]
 	t.check(tilt <= TILT_CAP, "%s leans within the cap (%.2f deg)" % [what, tilt])
 	t.check(run_of["snap"] <= SNAP, "%s: its lean never snaps (%.3f)" % [what, run_of["snap"]])
 	t.check(run_of["clear"], "%s: the hull meets no floor or kerb" % what)
-	var to: float = floors[1]
-	t.check(
-		absf(run_of["rest_low"] - to) <= STEADY_HEIGHT
-				and absf(run_of["rest_high"] - to) <= STEADY_HEIGHT
-				and run_of["rest_tilt"] <= STEADY_TILT,
-		"%s is steady within a second (%.2f to %.2f, %.4f rad)"
-				% [what, run_of["rest_low"], run_of["rest_high"], run_of["rest_tilt"]],
-	)
+
+
+## Level at `to` and still from `SETTLE` frames after a wheel `last` felt the thing. Returns how
+## many frames after that it was last unsteady.
+func _judge_rest(t: TestContext, what: String, to: float, run_of: Dictionary, last: int) -> int:
+	var unsteady := last
+	for f in range(last, run_of["end"]):
+		var step: Dictionary = run_of["steps"][f]
+		if absf(float(step["height"]) - to) > STEADY_HEIGHT or float(step["tilt"]) > STEADY_TILT:
+			unsteady = f + 1
+	var watched: int = run_of["end"] - last
+	t.check(watched > SETTLE and unsteady - last <= SETTLE,
+			"%s is steady within a second of the last wheel on it (%.2f s)" %
+			[what, (unsteady - last) / 60.0])
+	return unsteady - last
