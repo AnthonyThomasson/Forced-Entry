@@ -1,7 +1,7 @@
 extends GameTest
 ## #270: how many civilians a match gets. The match spec names no count by default, as Main's does:
 ## a district match then has 100, a match in a lone house none, and a test world's declared match
-## none unless it names a count. Civilians are the handle's `civilians`, never its `combatants`,
+## none unless it names a count. Civilians are the handle's `crowd.civilians`, never `combatants`,
 ## and no controller of theirs is a combat one (the group `npc_controllers`), so the match HUD, the
 ## verdict and the command server never count them.
 

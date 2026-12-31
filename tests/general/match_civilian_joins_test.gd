@@ -60,6 +60,13 @@ func run(t: TestContext) -> void:
 		"it stands exactly there, another standing there or not (%s)" % exact.global_position,
 	)
 	t.expect_eq(exact.name, &"Civilian 8", "numbered after the one before")
+	handle.crowd.leave(exact)
+	# Its node gone, its name is free: a number used again would show.
+	await t.frames(2)
+	var next: Node2D = handle.crowd.join()
+	if not t.require(next != null, "one joins after it left"):
+		return
+	t.expect_eq(next.name, &"Civilian 9", "a number is never used twice")
 	await _check_lone_house(t)
 	await _check_no_ground(t)
 
