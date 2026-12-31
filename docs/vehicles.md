@@ -197,18 +197,20 @@ behind the chair; kept 130 / 168 / 139 px/s, the chair shoved 63 and 57 px), `ve
 them. Each wheel feels the floor under its own point and pushes there with a spring and damper (**2 Hz**, damping **0.5** of critical,
 `VehicleSuspensionConfig`): a spring only pushes, a wheel with nothing within `droop` **5** px below it carries nothing, and the damper
 acts against the body's motion relative to the floor's rise under that wheel, so a kerb kicks the wheel up. Floors carry a wheel, and
-what lies on them (below); a wall, a piece, a standing or leaning door or a living character under it is not ground.
+what lies on them (below); where no floor slab is, the twin space's ground plane carries it (it reaches about 1000 px from the origin).
+A wall, a piece, a standing or leaning door, another vehicle or a living character under a wheel is not ground.
 - **A dead body is ground** for a wheel, its thickness there added to the floor or kerb under it, at most **6 px** (`bump_cap`), its
   sides eased over the wheel's radius so the wheel rolls up and off it. Only what is down on the floor counts, so a body still falling
   counts as it comes down. The body stays exactly where it lies: it is not pushed, dragged or woken.
 - **A fallen door's leaf** lying flat raises a wheel over the floor under it by how high it stands there, at most **6 px**: propped on
-  a kerb it stands higher than it is thick. A flat item on the same layer is passed over with no bump.
+  a kerb it stands higher than it is thick. Where a leaf and a dead body both lie, the leaf counts. A flat item on the same layer is
+  passed over with no bump.
 - **What lies on the floor only presses the spring.** The damper follows the floor's rise alone, under a body or a leaf too (a kerb
   under a fallen door jolts a wheel as a bare one does), so 6 px of body or leaf never launches
   a vehicle, and a body that turns up under a standing wheel presses it up without a kick. Over either, car or van, from 100 px/s to the
   top speed, straight and at 45 degrees, one side or both: it rises at most 9 px (measured up to 3.5), loses at most 5 % more speed than
   on the flat, leans no further than the cap without a snap and is steady within 1 s of the last wheel on it (measured up to 0.5).
-  At the top speed the springs take much of it: on the road about 1 px on one side and up to 3 on both.
+  At the top speed the springs take much of it: on the road about 1 px on one side and up to 3.4 on both.
 - A sleeping vehicle feels nothing: a death beside or under a parked car does not wake it. One that comes to rest on a body sleeps on it.
 - **It rocks but never flips.** Its lean is capped at **3.5 degrees**, and lower toward any way an underside **5 px** up between the
   axles would come within the solver's reach (**1.5** px) of level ground: a car pitches at most about 2.9 (nose down) and 3.0 (nose
@@ -356,10 +358,11 @@ vehicle has a front door that opens, with a way on foot to it from the street).
 ## How the rules are enforced
 
 - **Vehicles** (`scenes/vehicle/`): `VehicleConfig` (one `kinds` and one `looks` row per kind) and the topic holders (the shared numbers), `vehicle.gd` (the plan handle, the
-  contracts, `still_for()`, idle at rest and the `rested` signal), `vehicle_body.gd` and `vehicle_suspension.gd` (the 3D body and
-  its wheels), `vehicle_rest.gd` (whether it
-  stands, and since when: V10's nudge), `vehicle_events.gd` (every `vehicle` event), `vehicle_cabin.gd` (seats and doors),
-  `vehicle_contacts.gd` (contacts and harm), `vehicle_paint_config.gd` (`VehiclePaintConfig`: V9's paints),
+  contracts, `still_for()`, idle at rest and the `rested` signal), `vehicle_twins.gd` (builds the 3D body: hull, cabin, skirt),
+  `vehicle_body.gd`, `vehicle_suspension.gd` and `vehicle_ground.gd` (the 3D body, its wheels and what they stand on),
+  `vehicle_rest.gd` (whether it stands, and since when: V10's nudge), `vehicle_events.gd` (every `vehicle` event),
+  `vehicle_cabin.gd` (seats and doors), `vehicle_contacts.gd` (contacts and harm), `vehicle_paint_config.gd`
+  (`VehiclePaintConfig`: V9's paints),
   `vehicle_drive.gd` (the bicycle, the drive intent, the engine and the skids), `vehicle_door.gd` (the open
   amount, the pose, the stand point, the blocked check), `vehicle_boarding.gd` (the ride's phase machine), `character_vehicle_use.gd` (the
   character's component), `art/` (the painters and the 3D meshes: `art/vehicle_mesh*.gd`, `VehicleMeshConfig`).
@@ -397,16 +400,16 @@ Suspension: 2 Hz, damping 0.5, droop 5, tilt cap 3.5 degrees, underside 7.5 px b
 
 ## This game's own rules
 
-Everything numeric; the bicycle model itself (it does not feel the suspension; no gearbox beyond the engine sound's rev bands, no
-engine braking beyond rolling and drag); the static grip below 1 px/s; the handbrake as the run key; boarding only below 20 and getting out braking to a stop
+Everything numeric; the bicycle model itself (all it takes from the suspension is which wheels are down: no grip from weight shift; no
+gearbox beyond the engine sound's rev bands, no engine braking beyond rolling and drag); the capped lean (a vehicle never flips); the static grip below 1 px/s; the handbrake as the run key; boarding only below 20 and getting out braking to a stop
 first; the slide across from the passenger seat; the steering lock at speed set by the front grip; harm proportional to the closing
 speed between 90 and 300 with a fixed bounce, one blow per run-in; a character and what it is pressed against struck as one pile; harm
-through a piece only from a vehicle; a dead body rolled over; no destruction; no vehicle parked in a match unless it is
-asked for.
+through a piece only from a vehicle; a dead body rolled over, its wheels riding over it; no destruction; no vehicle parked in a
+match unless it is asked for.
 
 ## Not modelled
 
 An AI using a vehicle, or NPCs perceiving one; cars that drive themselves; pulling a driver out; a setup-window setting for parked
-vehicles; vehicle destruction, tyres
+vehicles; rolling over, vehicle destruction, tyres
 shot out, occupants hit through the body or the glass; shooting from a vehicle; a horn; headlights at night; damage to the vehicle from
 crashes (only bullets dent it); a locked or jammed door.

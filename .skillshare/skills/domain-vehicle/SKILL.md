@@ -5,7 +5,7 @@ description: Use when editing scenes/vehicle/ or working on cars and vans: drivi
 
 # Vehicles domain
 
-A drivable **car** and **van** (one scene each, inheriting `vehicle.tscn`). `sandboxes/vehicle_sandbox.gd`, the tests (`TestSetup.vehicle`) and `match_vehicles.gd` (V9; `VehiclePaintConfig`) place them; the nav map carves a stopped one (V10). Spec, rule by rule with its tests: `docs/vehicles.md` (V1 to V13, with the numbers). Tests: `tests/vehicle/`, probed through `tests/_vehicle/` (`vehicle_probe.gd`, `vehicle_frame_probe.gd`, `vehicle_ride_probe.gd`, `vehicle_street_probe.gd`; `domain-testing`) plus `tests/audio/vehicle_*`, `tests/general/camera_zooms_out_driving_test.gd`, `tests/general/space_vehicle_key_test.gd`.
+A drivable **car** and **van** (one scene each, inheriting `vehicle.tscn`). `sandboxes/vehicle_sandbox.gd`, the tests (`TestSetup.vehicle`) and `match_vehicles.gd` (V9; `VehiclePaintConfig`) place them; the nav map carves a stopped one (V10). Spec, rule by rule with its tests: `docs/vehicles.md` (V1 to V13, with the numbers). Tests: `tests/vehicle/`, probed through `tests/_vehicle/` (`vehicle_probe.gd`, `vehicle_frame_probe.gd`, `vehicle_ride_probe.gd`, `vehicle_street_probe.gd`, `vehicle_bump_probe.gd`; `domain-testing`) plus `tests/audio/vehicle_*`, `tests/general/camera_zooms_out_driving_test.gd`, `tests/general/space_vehicle_key_test.gd`.
 
 ```
 player_controller (Space) ─▶ Character.use.try_interact (when a vehicle's door is the thing nearest the mouse: `use.interact_target()`) ─▶ CharacterVehicleUse ─▶ vehicle.board(character, door) ─▶ VehicleBoarding (the ride)
@@ -60,6 +60,8 @@ Events: `&"vehicle"` (`stage`: `ignition`, `door_open`, `slide_open`, `door_clos
 
 ## Gotchas
 
+- **Floor under a vehicle is finite.** Where no floor slab is, the twin space's ground plane holds the wheels, and it reaches only about 1000 px from the origin: anything driving further out needs slabs.
+- **Floors come in the same build as parked cars.** A parked vehicle is set down once, on its first physics frame (`VehicleBody._physics_process`): a floor laid later under a sleeping vehicle is not felt until something wakes it.
 - **A body added this frame is not in the space yet** (the 2D footprint, nor its 3D body: the twin space builds that on the next update), so a shape query (`is_clear`, a probe's ray) on that frame misses it, and `linear_velocity` set on the footprint then is lost; `TestWorld` waits a physics frame after placing vehicles. A script that wakes the 3D body must call `VehicleBody.wake()` (the `sleeping = false` shim does), or the twin space never hears of it. `max_linear_velocity` 5000 px/s is above a vehicle's top speed (1280): no raise needed.
 - **Arena size at these speeds:** a test running flat out for a second needs about 1000 px; a full-lock circle at walking pace is about 200 px.
 - The `bounce` value is tiny on purpose: a crash near the top speed rebounds under 40 px/s, which rolling stops within a second (`vehicle/crash_into_wall_stops`).

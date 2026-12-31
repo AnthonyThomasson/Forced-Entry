@@ -233,6 +233,29 @@ on its mesh. Furniture pieces and characters show none and only count damage (`d
 points.
 _Avoid_: deformation (the Physics math behind it), wear (the decay a building is dressed with)
 
+### Vehicles
+
+**Suspension**:
+The four sprung wheels a vehicle stands on. Each feels the ground under its own point and pushes there, so the vehicle
+rises, falls, pitches and rolls with what is under it. A wheel is **down** while its ground is within reach, and the
+engine, brakes and tyres act only through wheels down (`docs/vehicles.md` V10, ADR 0023).
+_Avoid_: grounded
+
+**Lean**:
+How far a vehicle stands from upright, pitch and roll together: the ground under its wheels and its own driving tip it,
+and the **tilt cap** bounds it, so it rocks and never flips.
+_Avoid_: tipping (a piece of furniture going over), turn (about up)
+
+**Underside clearance**:
+The gap under a vehicle's hull over level ground, more than a kerb between the axles and rising to the drawn sill at
+nose and tail, so the hull never rests on a floor.
+_Avoid_: ride height
+
+**Skirt**:
+What closes the underside clearance to a line or a lob, from the floor up to the hull. Nothing that walks or drives
+meets it, and to a round or a fragment it and the hull are one body.
+_Avoid_: bumper, lower hull
+
 ### Height and cover
 
 **Top height**:
@@ -297,7 +320,7 @@ _Avoid_: 2D body, collider
 
 **Twin**:
 A 3D body in the twin space (`TwinSpace`) that stands for one solid root, with its real heights: a wall (96 px; its dents are kept as polygon
-data on the `Wall` handle, `segment_shapes()`, and cut into the twin), a floor slab, a piece of furniture as one box per part (`PieceHeights`), a door's leaf, a vehicle's body, a
+data on the `Wall` handle, `segment_shapes()`, and cut into the twin), a floor slab, a piece of furniture as one box per part (`PieceHeights`), a door's leaf, a vehicle's body with its skirt, a
 character's upright cylinder whose height follows its posture (`BodyHeights`; off while it rides, when nothing reads it). Built by each
 domain from outline data lifted by `PlanSpace`; a free piece, a vehicle and a character lead their plan handle, which is written from the
 twin each physics frame (only when it moved); mapped back by `TwinSpace.owner_of` (ADR 0014).

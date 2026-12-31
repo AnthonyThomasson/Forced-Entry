@@ -295,7 +295,7 @@ pose or standing (solid, or a fallen door lying flat) of any blocker where a ray
 shapes came or went, and 2 px: `vision/cone_ignores_solids_outside_its_sector`), each frame, and once more the frame after a rebuild made while one moved (a query in the frame a body moved
 can read it where it was). The pose of a blocker a free 3D body leads (`TwinSpace.leader_of`: a piece, a fallen door, a vehicle) is that
 body's, not its footprint's: a leaf or a wardrobe tips about its foot, so what stands at the eye's height travels while the
-footprint's place hardly does, and the cone follows the fall (`vision/cone_follows_a_toppling_solid`; a vehicle is locked upright). Further triggers: by signal a blocker's shapes coming or going, its leaving the tree, a door's `changed`; a collider that
+footprint's place hardly does, and the cone follows the fall (`vision/cone_follows_a_toppling_solid`; a vehicle only rocks on its suspension, a few degrees). Further triggers: by signal a blocker's shapes coming or going, its leaving the tree, a door's `changed`; a collider that
 entered the tree; the viewer's eye height (it ducks or stands: every collider is sorted again by it, the lows and the blockers); and
 `rebuild_every` frames since the last. A low piece is looked over, so it is in no ray and is not watched; a character is looked over at any
 height, so it is never watched and costs no rebuild however it moves. A piece's top (its twin's, `TwinShapes.top_of`, kept on the twin)
