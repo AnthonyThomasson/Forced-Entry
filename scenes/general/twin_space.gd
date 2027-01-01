@@ -492,7 +492,8 @@ func _twin(node: Node2D) -> void:
 
 
 ## Except the new twin `made` from colliding across `WALLED`: a walled twin from every vehicle's
-## body, a vehicle's body from every walled twin, whichever of the two is built first.
+## body of this space, a vehicle's body from every walled twin of it, whichever of the two is built
+## first.
 func _part_from_walls(made: Node3D) -> void:
 	var body := made as PhysicsBody3D
 	if body == null:
@@ -506,7 +507,8 @@ func _part_from_walls(made: Node3D) -> void:
 	else:
 		return
 	for other: Node in get_tree().get_nodes_in_group(others):
-		body.add_collision_exception_with(other)
+		if other.get_parent() == self:
+			body.add_collision_exception_with(other)
 
 
 ## Hand `node` to its twin `made`, by the twin's kind, and put its `row` where it is followed from:

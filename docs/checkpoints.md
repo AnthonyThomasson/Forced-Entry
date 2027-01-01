@@ -78,7 +78,8 @@ climbed (`docs/vehicles.md` V13), and a crash into one is a crash. A straight ru
 vehicle, its joints no edge: a hull sliding along it goes as it would along one long barrier, and a crash into its side or
 end is one crash.
 Tests: `vehicle/checkpoint_barriers_are_not_climbed` (car and van, crashed and driven into them),
-`vehicle/drives_along_a_barrier_run` (the joints, against one unbroken barrier; one crash),
+`vehicle/drives_along_a_barrier_run` (the joints, against one unbroken barrier; every row from every side; one crash),
+`vehicle/pinned_against_a_barrier_row` (a character against a row),
 `vehicle/checkpoint_wheels_read_the_floor` (no wheel stands on a barrier, a boom or the rest post),
 `objects/checkpoint_hardware_is_solid` (the hardware at the arm, and the sign for the far end),
 `objects/checkpoint_fighters_cannot_interact`, `objects/checkpoint_tunnel_far_end` (the portal; sight),

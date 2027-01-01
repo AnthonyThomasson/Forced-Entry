@@ -46,8 +46,8 @@ var variant := 0
 var side := 1
 ## The span of the stop line a rest post's mesh paints across the lanes, px.
 var line_span := 0.0
-## The barriers of the run this one is the first of (`join`), itself among them; empty on the rest
-## and on every other kind.
+## The barriers of the run this one is in (`join`), first to last, itself among them; empty for a
+## barrier in no run, which is a run of one, and on every other kind.
 var run: Array[CheckpointSolid] = []
 ## The arm whose lamp a motor post bears (null: no lamp).
 var arm: CheckpointArm
@@ -69,7 +69,9 @@ func bear_lamp(of: CheckpointArm) -> void:
 
 ## Make `barriers`, a straight run of them in order, one wall to vehicles: the first holds it.
 static func join(barriers: Array[CheckpointSolid]) -> void:
-	barriers[0].run = barriers.duplicate()
+	var whole: Array[CheckpointSolid] = barriers.duplicate()
+	for barrier in barriers:
+		barrier.run = whole
 
 
 ## The lights the piece gives (interface 20): a motor post its lamp, the booth its windows' light.
@@ -132,9 +134,10 @@ func twin_shapes() -> Array[CollisionShape3D]:
 
 ## The shape, in the frame of this node, of what holds vehicles alone (`TWIN_BARRIER`): the feet of
 ## a run of barriers and the joints between them, carried up to `STOPPER_TOP`, one unbroken box, as
-## a hull sliding along catches the end of a barrier across a joint. Null but on a run's first.
+## a hull sliding along catches the end of a barrier across a joint. Null but on a barrier in no
+## run and on a run's first.
 func stopper_shape() -> CollisionShape3D:
-	if run.is_empty():
+	if kind != BARRIER or (not run.is_empty() and run[0] != self):
 		return null
 	var foot := Rect2(-size * 0.5, size)
 	for barrier in run:

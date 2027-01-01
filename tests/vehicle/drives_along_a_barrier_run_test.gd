@@ -4,10 +4,15 @@ extends GameTest
 ## run or drifting into it at 0.5, 1.5 and 3 degrees, end up as they do against one unbroken
 ## barrier of the run's length, and are heard to crash as often. A crash into a built run's side
 ## or far end is one crash, where it met it.
+##
+## And every row of a checkpoint's barriers from every side, with vehicles built after them as a
+## match builds its parked ones: no vehicle gets through a row, each ends on its wheels, drives
+## away and goes as against one lone barrier in the row's place, which holds it as a row does.
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
 const Street := preload("res://tests/_vehicle/vehicle_street_probe.gd")
+const Rows := preload("res://tests/_vehicle/barrier_rows_probe.gd")
 const TOP := { &"car": 1280.0, &"van": 880.0 }
 const AWAY := { &"car": Vector2(60, 830), &"van": Vector2(200, 830) }
 ## The road face of the barriers along the other side, own x, and the own y of the two ends of
@@ -40,6 +45,16 @@ const END_X := -136.0
 const SLANT := 35.0
 const CRASH_SPEED := 600.0
 const KERB := 3.0
+## Top speed, and a middle one, px/s.
+const FAST := 1280.0
+const MIDDLING := 500.0
+## How long (physics frames) a way at a row is watched, and then how long a vehicle is given to
+## settle once stopped, and to leave.
+const WATCHED := 45
+const SETTLE := 40
+const LEAVE := 20
+## Where a copy's driver waits, own, clear of every vehicle's way.
+const DRIVER := Vector2(-500.0, 700.0)
 
 
 func describe() -> Dictionary:
@@ -53,9 +68,12 @@ func describe() -> Dictionary:
 
 
 func configure(s: TestSetup) -> void:
-	Maps.arena(s)
+	Rows.arena(s)
 	for kind: StringName in TOP:
 		s.vehicle(kind, kind, Maps.at(AWAY[kind].x, AWAY[kind].y), -PI * 0.5)
+	for lane in Rows.LANES.size():
+		var at := Rows.origin(lane) + DRIVER
+		s.actor(StringName("driver%d" % lane), &"puppet", at)
 
 
 func run(t: TestContext) -> void:
@@ -95,6 +113,9 @@ func run(t: TestContext) -> void:
 			piece.queue_free()
 	await t.frames(3)
 	await _crashes(t)
+	checkpoint.queue_free()
+	await t.frames(3)
+	await _every_side(t)
 
 
 ## The checkpoint without its unseen line: the drives are read past the run, short of the line.
@@ -230,3 +251,198 @@ func _put(t: TestContext, car: Node2D, at: Vector2, slant: float) -> void:
 	await VehicleRide.move_vehicle(t, car, Maps.at(at.x, at.y), -PI * 0.5 + deg_to_rad(slant))
 	car.linear_velocity = Vector2.ZERO
 	car.angular_velocity = 0.0
+
+
+## Every row from every side, a car and a van at once, each at its own copy of the checkpoint and
+## again at one whose rows are lone barriers.
+func _every_side(t: TestContext) -> void:
+	var checkpoints: Array[Checkpoint] = []
+	for lane in Rows.LANES.size():
+		checkpoints.append(Rows.spawn(t, lane))
+	await t.frames(3)
+	var cars: Array[Node2D] = []
+	var elsewhere := _walled_elsewhere(t)
+	for lane in Rows.LANES.size():
+		var kind: StringName = Rows.LANES[lane][0]
+		cars.append(Rows.vehicle(t, kind, Rows.origin(lane) + Vector2(0.0, 600.0)))
+	await t.frames(3)
+	for car in cars:
+		var excepted := (TwinSpace.leader_of(car) as PhysicsBody3D).get_collision_exceptions()
+		t.check(not excepted.is_empty(), "a vehicle built after the barriers is excepted from them")
+		t.check(not excepted.has(elsewhere), "and from no walled twin of another space")
+	for way: Array in _ways():
+		await _try(t, cars, way[0], way[1])
+	await _back_out(t, cars, "the city row", Rows.hit(Rows.CITY_ROAD, Vector2(-1, 0), 0.0, 0.0))
+	await _back_out(
+		t,
+		cars,
+		"the far sidewalk's row",
+		Rows.hit(Rows.SIDE, Vector2(0, -1), 0.0, 0.0),
+	)
+	for checkpoint in checkpoints:
+		Rows.strip(checkpoint)
+	await t.frames(3)
+	for way: Array in _open_ways():
+		await _try(t, cars, way[0], way[1])
+	await _back_out(t, cars, "the exit row", Rows.hit(Rows.EXIT_ROAD, Vector2(1, 0), 0.0, 0.0))
+
+
+## A walled body in a twin space of its own, which no vehicle of this one has to do with.
+func _walled_elsewhere(t: TestContext) -> PhysicsBody3D:
+	var other := TwinSpace.new()
+	t.world.add_child(other)
+	var body := StaticBody3D.new()
+	body.add_to_group(TwinSpace.WALLED)
+	other.add_child(body)
+	return body
+
+
+## The ways with the whole checkpoint standing, `[what, way]`.
+func _ways() -> Array:
+	var out: Array = [
+		["slow and flush along the city row", Rows.scrape(
+			Rows.CITY_ROAD, Vector2(-156, 20), Vector2(0, -1), { "speed": 100.0 }
+		)],
+		["drifting 0.5 deg along the city row", Rows.scrape(
+			Rows.CITY_ROAD, Vector2(-156, -40), Vector2(0, -1),
+			{ "speed": FAST, "off": 2.0, "drift": 0.5 }
+		)],
+		["drifting 1.5 deg along the city row's back", Rows.scrape(
+			Rows.CITY_BACK, Vector2(-176, 20), Vector2(0, -1),
+			{ "speed": FAST, "off": 2.0, "drift": 1.5 }
+		)],
+		["30 deg into the city row's back", Rows.hit(
+			Rows.CITY_BACK, Vector2(0.5, -0.87), 150.0, MIDDLING
+		)],
+		["drifting 1.5 deg along the far sidewalk's row", Rows.scrape(
+			Rows.SIDE, Vector2(-450, -280), Vector2(-1, 0),
+			{ "speed": FAST, "off": 2.0, "drift": 1.5 }
+		)],
+		["30 deg into the far sidewalk's row", Rows.hit(
+			Rows.SIDE, Vector2(-0.87, -0.5), 150.0, MIDDLING
+		)],
+		["into the corner of the far sidewalk's row and the motor post", Rows.hit(
+			{ "at": Vector2(-195, -280), "out": Vector2(0, 1), "ends": [-900.0, -192.0] },
+			Vector2(0.7, -0.7), 120.0, FAST
+		)],
+	]
+	for slant: float in [10.0, 30.0, 60.0]:
+		for speed: float in [MIDDLING, FAST]:
+			var heading := Vector2(0, -1).rotated(-deg_to_rad(slant))
+			out.append([
+				"%.0f deg into the city row at %.0f px/s" % [slant, speed],
+				Rows.hit(Rows.CITY_ROAD, heading, 150.0, speed),
+			])
+	return out
+
+
+## The ways that need the rows alone: their ends, and the exit row, which an arm and the booth
+## stand by.
+func _open_ways() -> Array:
+	return [
+		["into the city row's near end", Rows.hit(Rows.CITY_NEAR, Vector2(0, -1), 200.0, FAST)],
+		["into the city row's far end", Rows.hit(Rows.CITY_FAR, Vector2(0, 1), 150.0, FAST)],
+		["into the exit row's near end", Rows.hit(Rows.EXIT_NEAR, Vector2(0, -1), 200.0, FAST)],
+		["into the exit row's far end", Rows.hit(Rows.EXIT_FAR, Vector2(0, 1), 100.0, FAST)],
+		["slow and flush along the exit row", Rows.scrape(
+			Rows.EXIT_ROAD, Vector2(156, -340), Vector2(0, -1), { "speed": 100.0 }
+		)],
+		["drifting 1.5 deg along the exit row", Rows.scrape(
+			Rows.EXIT_ROAD, Vector2(156, -340), Vector2(0, -1),
+			{ "speed": FAST, "off": 2.0, "drift": 1.5 }
+		)],
+		["30 deg into the exit row's back", Rows.hit(
+			Rows.EXIT_BACK, Vector2(-0.5, -0.87), 150.0, MIDDLING
+		)],
+	]
+
+
+## The `cars`, each set on `way` at its copy: none gets through its row, each goes as its like at
+## the lone barrier, ends on its wheels and leaves.
+func _try(t: TestContext, cars: Array[Node2D], what: String, way: Dictionary) -> void:
+	await _line_up(t, cars, way)
+	for lane in cars.size():
+		cars[lane].linear_velocity = (way["heading"] as Vector2) * float(way["speed"])
+	var held := [true, true, true, true]
+	var met := [false, false, false, false]
+	for i in WATCHED:
+		await t.frames(1)
+		for lane in cars.size():
+			var copy := Rows.origin(lane)
+			var at := cars[lane].global_position - copy
+			held[lane] = held[lane] and not Rows.through(at, way["face"])
+			met[lane] = (met[lane]
+					or Rows.at_row(cars[lane], Rows.LANES[lane][0], copy, way["face"]))
+	var ends: Array = []
+	for lane in cars.size():
+		ends.append(cars[lane].global_position - Rows.origin(lane))
+		t.check(met[lane], "%s, %s: reaches the row" % [_who(lane), what])
+		t.check(held[lane], "%s, %s: held by the row" % [_who(lane), what])
+		cars[lane].linear_velocity = Vector2.ZERO
+		cars[lane].angular_velocity = 0.0
+	for lane in 2:
+		var built: Vector2 = ends[lane]
+		var lone: Vector2 = ends[lane + 2]
+		t.check(
+			built.distance_to(lone) <= THROW,
+			"%s, %s: ends at %v, against the lone barrier %v" % [_who(lane), what, built, lone],
+		)
+	await _leaves(t, cars, what, -(way["heading"] as Vector2))
+
+
+## Each of `cars` is on its wheels and moves off along `away`.
+func _leaves(t: TestContext, cars: Array[Node2D], what: String, away: Vector2) -> void:
+	await t.frames(SETTLE)
+	var from: Array = []
+	for lane in cars.size():
+		t.check(Rows.on_its_wheels(cars[lane]), "%s, %s: on its wheels" % [_who(lane), what])
+		from.append(cars[lane].global_position)
+		cars[lane].linear_velocity = away * 150.0
+	await t.frames(LEAVE)
+	for lane in cars.size():
+		var moved: float = cars[lane].global_position.distance_to(from[lane])
+		t.check(moved > 20.0, "%s, %s: drives away (%.0f px)" % [_who(lane), what, moved])
+
+
+## Each of `cars` stood with its nose on the row, as `way` points it, is backed out by a driver.
+func _back_out(t: TestContext, cars: Array[Node2D], what: String, way: Dictionary) -> void:
+	await _line_up(t, cars, way)
+	var drivers: Array[StringName] = []
+	for lane in cars.size():
+		drivers.append(StringName("driver%d" % lane))
+		var seated := await VehicleRide.board_by(t, drivers[lane], cars[lane], &"front_left")
+		if not t.require(seated, "%s takes the wheel at %s" % [_who(lane), what]):
+			return
+	var from: Array = []
+	for lane in cars.size():
+		from.append(cars[lane].global_position)
+		t.puppet(drivers[lane]).drive(-1.0, 0.0, false)
+	await t.seconds(1.0)
+	for lane in cars.size():
+		t.puppet(drivers[lane]).drive(0.0, 0.0, true)
+		var back: float = (from[lane] - cars[lane].global_position).dot(way["heading"])
+		t.check(back > 40.0, "%s backs out of %s (%.0f px)" % [_who(lane), what, back])
+	await t.seconds(2.0)
+	for lane in cars.size():
+		t.check(Rows.on_its_wheels(cars[lane]), "%s, out of %s: on its wheels" % [_who(lane), what])
+		t.puppet(drivers[lane]).drive(0.0, 0.0, false)
+		t.check(await VehicleRide.exit(t, drivers[lane]), "%s's driver gets out" % _who(lane))
+		await VehicleRide.place(t, drivers[lane], Rows.origin(lane) + DRIVER)
+
+
+## Each of `cars` at rest where `way` starts it at its copy, facing along it.
+func _line_up(t: TestContext, cars: Array[Node2D], way: Dictionary) -> void:
+	var heading: Vector2 = way["heading"]
+	for lane in cars.size():
+		var car := cars[lane]
+		car.linear_velocity = Vector2.ZERO
+		car.angular_velocity = 0.0
+		car.global_position = Rows.origin(lane) + Rows.start(Rows.LANES[lane][0], way)
+		car.global_rotation = heading.angle()
+	await t.frames(TwinSpace.PARK_SPREAD + 2)
+
+
+func _who(lane: int) -> String:
+	return "a %s at %s" % [
+		Rows.LANES[lane][0], "lone barriers" if Rows.LANES[lane][1] else "the built rows",
+	]

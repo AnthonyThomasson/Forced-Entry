@@ -42,7 +42,7 @@
     - **In the twin space** (29; `ObjectTwins.register` adds `CheckpointTwins`). A part's body is a `CheckpointPartBody` on `TWIN_WORLD`,
       driven by the part. A shut arm also has a still wall on `PhysicsLayers.TWIN_BARRIER` (128), masked by every vehicle's body:
       a car would ride over the boom alone. So has each straight run of jersey barriers (`CheckpointSolid.join` makes the run,
-      `stopper_shape` on its first: the feet and joints as one box to 46 px): a foot, just over a raised hull, is a ramp, and the end
+      `stopper_shape` on its first, or on a barrier in no run: the feet and joints as one box to 46 px): a foot, just over a raised hull, is a ramp, and the end
       of one across a joint catches a hull sliding along. A run's wall names its first barrier as its `TwinSpace.OWNER_META` and
       `VehicleContacts` asks the layer too, so a crash into it counts; every barrier's own twin is in the group `TwinSpace.WALLED`,
       which `TwinSpace` excepts from colliding with vehicles' bodies and those contacts pass by, so the run is one body to a vehicle (a

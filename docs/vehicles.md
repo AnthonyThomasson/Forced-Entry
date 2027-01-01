@@ -353,7 +353,7 @@ Tests: `vehicle/drives_over_street_seams_and_kerbs` (the kerb and the seams betw
 `vehicle/crosses_a_street_before_it_settles`, `vehicle/feels_the_road_from_above` (thrown up off a road near the origin),
 `vehicle/tilts_over_a_kerb_and_settles`, `vehicle/stands_still_on_flat_street` (parked and idling: no bob, no lean, asleep when parked),
 `vehicle/bumps_over_a_body` (dead bodies and fallen doors at every speed, one side and both, and a body across the kerb),
-`vehicle/checkpoint_barriers_are_not_climbed`, `vehicle/drives_along_a_barrier_run`,
+`vehicle/checkpoint_barriers_are_not_climbed`, `vehicle/drives_along_a_barrier_run`, `vehicle/pinned_against_a_barrier_row`,
 `vehicle/checkpoint_wheels_read_the_floor` (a checkpoint's hardware),
 `vehicle/a_fallen_door_on_a_kerb` (a leaf propped on a kerb raises a wheel 6 px, a kerb under a leaf still jolts),
 `vehicle/a_vehicle_at_its_tilt_cap_sleeps` (one wheel up a kerb and on a body or a leaf: held at the cap, asleep, outlines not read
