@@ -19,4 +19,4 @@ The user accepted these (2026-11-13): equal-or-shorter routes, every destination
 
 With the sync at ~0.3 ms, a tick's tiles need not land together for the map's sake (`rebake.md`): the burst's one landing stays as it is, it also gives a walker one consistent map.
 
-Measured on `perf/match_10v10_stress --verbose` (load ~3.5): with the pass on all five worst frames were tile-landing frames (30.5 to 45.5 ms, max 45.5 against 33.4); off, the max is 27.1 ms and the tile frames are 25 to 26 ms. A same-fight `tools/perf_ab.sh` (8 rounds) 10v10_stress avg -1.6 %, npc_vision -1.6 %.
+Measured on `perf/match_10v10_stress --verbose` (load ~3.5): with the pass on all five worst frames were tile-landing frames (30.5 to 45.5 ms, max 45.5 against 33.4); off, the max is 27.1 ms and the tile frames are 25 to 26 ms. A same-fight `tools/perf_ab.sh --ms` (8 rounds) 10v10_stress avg -1.6 %, npc_vision -1.6 %.

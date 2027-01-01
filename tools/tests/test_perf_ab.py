@@ -588,6 +588,11 @@ class PerfAbTests(unittest.TestCase):
         result = self.perf_ab(self.base, self.tip, "--ids=perf/match_5v5_stress", plan={"3": {"broken": "implausible count"}})
         self.assert_broken(result, "BASE", self.base, "perf/match_5v5_stress", "implausible count", ["base", "tip", "base"])
 
+    def test_a_round_with_a_broken_counter_and_another_fight_names_the_counter(self):
+        base, tip = self.revs(tip={"broken": "stood still", "diverge": 3})
+        self.assert_broken(self.perf_ab(base, tip, "--ids=perf/match_5v5_stress"), "TIP", tip, "perf/match_5v5_stress",
+                           "stood still", ["base", "tip"])
+
     def test_ms_compares_the_milliseconds_of_a_revision_with_a_broken_counter(self):
         base, tip = self.revs(tip={"broken": "stood still"})
         code, out = self.perf_ab(base, tip, "--ms", "--rounds=2", "--ids=perf/match_5v5_stress")
