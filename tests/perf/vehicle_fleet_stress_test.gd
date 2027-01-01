@@ -5,9 +5,9 @@ extends GameTest
 ## plan-space handle written from it each frame, so what it costs is the body and its strike
 ## queries. The rolling frames hold the frame standard. The crowd and the furniture cost most of a
 ## frame, whatever the vehicles do, so the vehicles also have a budget of their own: what a frame
-## costs over the same lot standing idle (the fleet asleep), at most `EXTRA_MS` (a quiet machine
-## measures a fraction of it, so several times the fleet's cost fails). It is not an A/B: a change's
-## cost against the revision before is `tools/perf_ab.sh` (this test copied into that tree).
+## costs over the same lot standing idle (the fleet asleep), at most `EXTRA_MS` (the measured
+## figures: ADR 0024). It is not an A/B: a change's cost against the revision before is
+## `tools/perf_ab.sh` (this test copied into that tree).
 ## Where main-thread instructions are counted the frames are judged on them, and on the ms
 ## only in a quiet run (`perf-instructions.md`).
 

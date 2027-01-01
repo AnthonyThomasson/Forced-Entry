@@ -11,7 +11,7 @@ passes or fails on them, and `tools/perf_ab.sh` compares two revisions by them (
   `--quiet` run whose gate gave up is this case; its results keep the `loaded` mark.
 - **Counts, a quiet run** (`--quiet`, the gate got a quiet machine: the wrapper sets `FE_PERF_QUIET=1` for that process
   alone): both are judged, and either fails the guard. The gate looks only before the process starts, so a run the machine
-  fills up during still judges ms (ADR 0024).
+  fills up during still judges ms (#375, ADR 0024).
 - **No counts** (below): the ms are judged in every run.
 - **Broken counter** (below): the guard FAILs naming it.
 
