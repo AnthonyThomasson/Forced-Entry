@@ -12,16 +12,11 @@ extends GameTest
 ## middle of the other on full lock, starts clear, is at speed, and goes over at the junction's
 ## corner.
 ##
-## **A green run is not proof that shipped vehicles can drive a district.** Until #360 a real
-## vehicle stops at the seams between street floor slabs, so this test's own cars and vans (the
-## control's too) drive on a stand-in hull (`hull_stand_in_probe.gd`), valid only at this low
-## speed. The sidewalk and solid checks do not read the hull: they measure the body's full
-## rectangle from the vehicle's pose.
+## The cars and vans are the game's own, hull and all.
 
 const Junctions := preload("res://tests/_vehicle/junction_probe.gd")
 const Driver := preload("res://tests/_vehicle/turn_driver_probe.gd")
 const Fleet := preload("res://tests/_vehicle/turn_fleet_probe.gd")
-const HullStandIn := preload("res://tests/_vehicle/hull_stand_in_probe.gd")
 ## A district whose turns have, both ways, roads with no parking on either, and kerb extensions.
 const SEED := 365
 ## Cars and vans driving at once.
@@ -41,8 +36,7 @@ func describe() -> Dictionary:
 	return {
 		"name": "A car and a van can turn at every junction",
 		"description": "Every shape of left and right turn in a district, driven by a real car "
-			+ "and van: no sidewalk or kerb extension under the body, nothing solid touched. On a "
-			+ "test-only stand-in hull until #360: shipped vehicles still stop at street seams.",
+			+ "and van: no sidewalk or kerb extension under the body, nothing solid touched.",
 		"tags": ["vehicle", "district", "street", "turn", "car", "van"],
 		"timeout": 290.0,
 	}
@@ -71,10 +65,6 @@ func run(t: TestContext) -> void:
 		return
 	if not t.require(await Fleet.board(t, EACH), "premise: the drivers are at their wheels"):
 		return
-	# Until #360 (see the header): without this they stop at the first seam between floor slabs.
-	for kind: StringName in Fleet.KINDS:
-		for n in EACH:
-			HullStandIn.apply(t.vehicle(StringName("%s%d" % [kind, n])))
 	await Fleet.drive(t, jobs + [control], EACH)
 	for job: Fleet.Job in jobs:
 		t.check(

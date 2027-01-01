@@ -98,6 +98,12 @@ const PIECES := &"pieces"
 const WALLS := &"walls"
 ## The meta a twin carries: the 2D body it stands for.
 const OWNER_META := &"twin_owner"
+## The group of the twins a vehicle meets through a wall on `PhysicsLayers.TWIN_BARRIER` alone,
+## which covers them: this space excepts each from colliding with any vehicle's body, and a
+## vehicle's contacts pass it by.
+const WALLED := &"walled_twins"
+## The group of the vehicles' bodies this space has built.
+const VEHICLE_TWINS := &"vehicle_twins"
 ## The meta a 2D body carries while it has a twin: the twin (`twin_for`).
 const TWIN_META := &"twin"
 
@@ -138,7 +144,7 @@ func _init() -> void:
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	process_physics_priority = PRIORITY
 	# the plane a free piece of furniture rests on where no floor slab is (a shove past a room's
-	# edge must not drop it out of the world); no ray or sweep asks for its layer
+	# edge must not drop it out of the world); of the rays only a vehicle's wheels ask for its layer
 	var ground := StaticBody3D.new()
 	ground.name = "TwinGround"
 	ground.collision_layer = PhysicsLayers.TWIN_GROUND
@@ -476,12 +482,33 @@ func _twin(node: Node2D) -> void:
 	made.transform = PlanSpace.lift_transform(xf)
 	add_child(made)
 	made.force_update_transform()
+	_part_from_walls(made)
 	var row := _new_row(node, made)
 	_rows[id] = row
 	count += 1
 	node.tree_exiting.connect(_on_exiting.bind(node), CONNECT_ONE_SHOT)
 	_hand_over(row, node, made)
 	twinned.emit(node, made)
+
+
+## Except the new twin `made` from colliding across `WALLED`: a walled twin from every vehicle's
+## body of this space, a vehicle's body from every walled twin of it, whichever of the two is built
+## first.
+func _part_from_walls(made: Node3D) -> void:
+	var body := made as PhysicsBody3D
+	if body == null:
+		return
+	var others := &""
+	if body.is_in_group(WALLED):
+		others = VEHICLE_TWINS
+	elif body.collision_layer == PhysicsLayers.TWIN_VEHICLE:
+		body.add_to_group(VEHICLE_TWINS)
+		others = WALLED
+	else:
+		return
+	for other: Node in get_tree().get_nodes_in_group(others):
+		if other.get_parent() == self:
+			body.add_collision_exception_with(other)
 
 
 ## Hand `node` to its twin `made`, by the twin's kind, and put its `row` where it is followed from:
@@ -591,7 +618,7 @@ func _adopt(row: Dictionary) -> void:
 	lead.linear_velocity = Vector3.ZERO
 	lead.angular_velocity = Vector3.ZERO
 	lead.sleeping = false
-	lead.force_update_transform()
+	_push(lead)
 	row["last3"] = lead.global_transform
 	lead.twin_update(body)
 
@@ -614,8 +641,16 @@ func _write(row: Dictionary, xf: Transform2D) -> void:
 	row["last"] = xf
 	var twin := row["twin"] as Node3D
 	twin.transform = PlanSpace.lift_transform(xf)
-	twin.force_update_transform()  # a Node3D pushes its transform at the frame's end otherwise
+	_push(twin)
 	written += 1
+
+
+## Push `twin`'s pose to the physics engine now (a `Node3D` would at the frame's end), with that of
+## every body it carries (`TwinShapes.colliders_of`), so a line cast next meets them all there.
+func _push(twin: Node3D) -> void:
+	twin.force_update_transform()
+	for part in TwinShapes.colliders_of(twin):
+		part.force_update_transform()
 
 
 ## A slice (`1 / PARK_SPREAD`) of the parked rows is looked at each frame: one whose body has been
@@ -676,7 +711,8 @@ func _on_exiting(body: Node) -> void:
 		_drop(row)
 
 
-## Free a row's twin (it is out of every query at once) and forget the row.
+## Free a row's twin (it is out of every query at once, with the bodies it carries) and forget the
+## row.
 func _drop(row: Dictionary) -> void:
 	_rows.erase(row["id"])
 	row["id"] = 0  # a moving list still holding the row drops it at its next update
@@ -691,7 +727,6 @@ func _drop(row: Dictionary) -> void:
 	if is_instance_valid(row["body"]):
 		(row["body"] as Node).remove_meta(TWIN_META)
 	if is_instance_valid(twin):
-		var solid := twin as CollisionObject3D
-		if solid != null:
-			solid.collision_layer = 0
+		for part in TwinShapes.colliders_of(twin as Node):
+			part.collision_layer = 0
 		(twin as Node).queue_free()

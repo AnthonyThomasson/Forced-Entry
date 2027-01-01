@@ -6,6 +6,10 @@ class_name CheckpointHardware
 ## driving lanes, the gate's swing and the counterweights' reach, and is solid
 ## (`CheckpointSolid`). `CheckpointFactory.spawn` calls `build`.
 
+## The widest space (px) between two barriers of a row that is still a joint of one run, not an
+## opening: far less than the narrowest vehicle is wide.
+const WIDEST_JOINT := 16.0
+
 
 ## Stand the hardware of `record` under `checkpoint`, its `record`.
 static func build(record: Dictionary, checkpoint: Checkpoint) -> void:
@@ -58,9 +62,13 @@ static func _edge_barriers(record: Dictionary, checkpoint: Checkpoint) -> void:
 		["city", -booth_side, CheckpointHardwareConfig.city_barriers],
 	]:
 		var list: Array = row[2]
+		var stood: Array[CheckpointSolid] = []
 		for i in list.size():
 			var at := Vector2(float(row[1]) * edge, float(record["arm_y"]) + float(list[i][0]))
-			_barrier(checkpoint, "%s_barrier_%d" % [row[0], i], at, PI * 0.5, list[i][1])
+			stood.append(
+				_barrier(checkpoint, "%s_barrier_%d" % [row[0], i], at, PI * 0.5, list[i][1]),
+			)
+		_join_runs(stood)
 
 
 ## The other sidewalk, closed at the arms' line: barriers from the wall to where the
@@ -73,10 +81,12 @@ static func _far_side(record: Dictionary, checkpoint: Checkpoint) -> void:
 	var span := wall - weight
 	var gap := CheckpointHardwareConfig.barrier_gap
 	var count := ceili((span + gap) / (CheckpointHardwareConfig.barrier_longest + gap))
+	var stood: Array[CheckpointSolid] = []
 	for i in maxi(count, 0):
 		var length := (span - gap * (count - 1)) / count
 		var at := Vector2(away * (weight + i * (length + gap) + length * 0.5), record["arm_y"])
-		_barrier(checkpoint, "side_barrier_%d" % i, at, 0.0, length)
+		stood.append(_barrier(checkpoint, "side_barrier_%d" % i, at, 0.0, length))
+	_join_runs(stood)
 	_fence(checkpoint, "side_fence",
 			float(record["arm_y"]) - CheckpointHardwareConfig.fence_setback,
 			away * _post_edge(record), away * wall)
@@ -109,9 +119,27 @@ static func _barrier(
 	at: Vector2,
 	turn: float,
 	length: float,
-) -> void:
+) -> CheckpointSolid:
 	var size := Vector2(length, CheckpointHardwareConfig.barrier_width)
-	_stand(checkpoint, piece_name, CheckpointSolid.BARRIER, _about(at, size), turn)
+	return _stand(checkpoint, piece_name, CheckpointSolid.BARRIER, _about(at, size), turn)
+
+
+## Join the barriers `line`, set in order along one straight line, into runs
+## (`CheckpointSolid.join`): a run ends where the next barrier is further than a joint's width, and
+## that opening is left as it is.
+static func _join_runs(line: Array[CheckpointSolid]) -> void:
+	var held: Array[CheckpointSolid] = []
+	for barrier in line:
+		if not held.is_empty():
+			var last := held[-1]
+			var clear := (last.position.distance_to(barrier.position)
+					- (last.size.x + barrier.size.x) * 0.5)
+			if clear > WIDEST_JOINT:
+				CheckpointSolid.join(held)
+				held = []
+		held.append(barrier)
+	if not held.is_empty():
+		CheckpointSolid.join(held)
 
 
 ## A run of fence along own x from `from`, on its side of the middle, out to `to` at `y`; nothing

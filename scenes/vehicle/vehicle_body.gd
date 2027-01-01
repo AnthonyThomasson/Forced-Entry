@@ -2,9 +2,10 @@ class_name VehicleBody
 extends LedBody
 ## Vehicles domain, the 3D body of a vehicle (D13,
 ## `docs/adr/0014-twin-staging-and-plan-space.md`): a `RigidBody3D` in the twin space (`TwinSpace`,
-## interface 29), locked upright (it cannot roll or pitch: it turns about up and slides on the
-## floor, gravity and the floor under it), shaped from the vehicle's real body (`VehicleTwins`: the
-## outline up to the belt, the cabin on up to the roof). It is the vehicle's truth: the driving
+## interface 29), held off the ground by its wheels' suspension (`VehicleSuspension`), which it
+## rides, rolls and pitches on under gravity, never past the tilt cap, shaped from the vehicle's
+## real body (`VehicleTwins`: the outline up to the belt, its underside off the floor, the cabin on
+## up to the roof). It is the vehicle's truth: the driving
 ## model (`VehicleDrive`) steps in its `_integrate_forces`, in plan space as it always did (the same
 ## bicycle, the same numbers), and the 2D body (`Vehicle`, a plain `Node2D` plan handle) follows it,
 ## written from it each frame by the twin space (`TwinSpace.leader_of`), so the doors, the seats and
@@ -17,23 +18,24 @@ extends LedBody
 ## takes, the harm and the crashes are judged outside the step by shape queries (`VehicleContacts`),
 ## never by Jolt's contact events, which arrive in a different count and order run to run.
 
+## Its wheels' suspension, which holds it off the ground: whether each wheel touches it and how
+## high it is there (null for a body of no vehicle).
+var suspension: VehicleSuspension
 ## The 2D vehicle this is the body of.
 var _vehicle: Node2D
 
 
-## A body for `of` (a `Vehicle`): its mass, inertia, grip and locks set. The shapes are added by
-## the builder (`VehicleTwins`).
+## A body for `of` (a `Vehicle`): its mass, inertia, grip and suspension set. The shapes are added
+## by the builder (`VehicleTwins`).
 func _init(of: Node2D = null) -> void:
 	_vehicle = of
 	collision_layer = PhysicsLayers.TWIN_VEHICLE
+	# not the ground plane: its wheels stand on that, its hull never rests on it
 	collision_mask = (
 		PhysicsLayers.TWIN_WORLD
 		| PhysicsLayers.TWIN_VEHICLE
-		| PhysicsLayers.TWIN_GROUND
 		| PhysicsLayers.TWIN_BARRIER
 	)
-	axis_lock_angular_x = true
-	axis_lock_angular_z = true
 	gravity_scale = VehicleCollisionConfig.gravity * RenderConfig.unit / float(
 		ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 	)
@@ -49,7 +51,7 @@ func _init(of: Node2D = null) -> void:
 	var size: Vector2 = row["size"]
 	mass = row["mass"]
 	var yaw := mass * (size.x * size.x + size.y * size.y) / 12.0
-	inertia = Vector3(yaw, yaw, yaw)
+	inertia = _leaning(row, yaw)
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	var heights: Dictionary = VehicleMeshConfig.heights[of.get("kind")]
 	center_of_mass = Vector3(0.0, float(heights["belt"]) * 0.5 * RenderConfig.unit, 0.0)
@@ -58,6 +60,25 @@ func _init(of: Node2D = null) -> void:
 	grip.friction = 0.0
 	grip.bounce = row["bounce"]
 	physics_material_override = grip
+	suspension = VehicleSuspension.new(row, float(heights["sill"]), self)
+	# gravity is applied by the suspension's step, against the springs (`VehicleSuspension`)
+	custom_integrator = true
+
+
+## Once, when the floors built with it stand in the space, a parked vehicle is set down on them:
+## on one level (a floor, a road a kerb below where it is built) it is put there, still asleep; on
+## ground that differs under its wheels (a kerb across it) it wakes to settle on it.
+func _physics_process(_delta: float) -> void:
+	set_physics_process(false)
+	if suspension == null or not sleeping:
+		return
+	var level := suspension.level_under(get_world_3d().direct_space_state, global_transform)
+	if is_nan(level):
+		wake()
+	elif level != -INF:
+		global_position.y = level * RenderConfig.unit
+		force_update_transform()
+		sleeping = true  # a move wakes it
 
 
 ## The 2D vehicle this is the body of.
@@ -66,22 +87,26 @@ func vehicle() -> Node2D:
 
 
 ## Called by the twin space as it takes the vehicle over: the 2D body is the footprint (a
-## body only the twin space moves). A parked vehicle is asleep: it costs Jolt nothing. One whose
-## engine already runs (it was started before this body was built) keeps what the 2D vehicle was
-## told: it may not sleep and it is awake. A new body is given a checkpoint line's answer here,
-## before its first step (`VehiclePassage.refresh`): a vehicle at rest does not work over it.
+## body only the twin space moves). A parked vehicle is asleep: it costs Jolt nothing (unless the
+## ground under its wheels is uneven: `_physics_process`). One whose engine already runs (it was
+## started before this body was built) keeps what the 2D vehicle was told: it may not sleep and it
+## is awake. A new body is given a checkpoint line's answer here, before its first step
+## (`VehiclePassage.refresh`): a vehicle at rest does not work over it.
 func take_over(footprint: Node2D) -> void:
 	can_sleep = bool(footprint.get("can_sleep"))
 	sleeping = can_sleep and not _vehicle.drive.running
 	_vehicle.passage.refresh()
 
 
-## The drive's step, in plan space, then what it ended the step at, for the contacts of the next
-## (`VehicleContacts.remember`). The engine calls it only for a body that is awake, so it is also
-## where a vehicle at rest is switched on again, before that frame's `_physics_process`, and where
-## the time it last moved is kept (`still_for()`).
+## The suspension's step, then the drive's in plan space, the lean its forces at the ground give
+## the body, then what the step ended at, for the contacts of the next (`VehicleContacts.remember`).
+## The engine calls it only for a body that is awake, so it is also where a vehicle at rest is
+## switched on again, before that frame's `_physics_process`, and where the time it last moved is
+## kept (`still_for()`).
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
-	_vehicle.drive.step(state, _vehicle.row)
+	suspension.step(state)
+	var driven: Vector2 = _vehicle.drive.step(state, _vehicle.row, suspension.down())
+	suspension.lean_by(state, driven)
 	_vehicle.contacts.remember(state)
 	_vehicle.set_physics_process(true)
 	var pace := PlanSpace.plan_of(state.linear_velocity).length()
@@ -90,14 +115,17 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 ## Shove the vehicle: `impulse` (plan space, as `apply_impulse`'s) at the point `at` px from its
 ## origin (world orientation; zero is the origin), `height` px above the floor (a negative height is
-## its centre of mass). Locked upright, only the plan part of the shove turns it (a yaw about up) or
-## moves it: a blow at the roof does not lean it.
+## its centre of mass). The plan part turns it (a yaw about up) and moves it; a shove above or
+## below the centre of mass rocks it as well, within the tilt cap.
 func push(impulse: Vector2, at: Vector2 = Vector2.ZERO, height: float = -1.0) -> void:
 	var lift := impulse * RenderConfig.unit
 	var offset := Vector3(at.x, 0.0, at.y) * RenderConfig.unit
 	var centre := global_transform.basis * center_of_mass
 	offset.y = centre.y if height < 0.0 else height * RenderConfig.unit - global_position.y
 	apply_impulse(Vector3(lift.x, 0.0, lift.y), offset)
+	var state := PhysicsServer3D.body_get_direct_state(get_rid())
+	if state != null:
+		suspension.hold_upright(state, 1.0 / Engine.physics_ticks_per_second)
 
 
 ## The vehicle's velocity in plan space (px/s), as the physics server has it now, shoves given this
@@ -127,9 +155,9 @@ func plan_spin() -> float:
 	return -(state.angular_velocity.y if state != null else angular_velocity.y)
 
 
-## Set the turn about up (rad/s, a 2D body's sign).
+## Set the turn about up (rad/s, a 2D body's sign), its roll and pitch left as they are.
 func set_plan_spin(spin: float) -> void:
-	angular_velocity = Vector3(0.0, -spin, 0.0)
+	angular_velocity = Vector3(angular_velocity.x, -spin, angular_velocity.z)
 	wake()
 
 
@@ -143,3 +171,13 @@ func inverse_yaw_inertia() -> float:
 ## How high (px) its centre of mass is above the floor now.
 func centre_height() -> float:
 	return (global_transform * center_of_mass).y / RenderConfig.unit
+
+
+## The inertia about the body's own axes of a vehicle of kind row `row` whose yaw inertia is `yaw`:
+## roll (about its length) and pitch (about its width) such that each sways on the springs at the
+## frequency it heaves at.
+func _leaning(row: Dictionary, yaw: float) -> Vector3:
+	var half_track := absf(VehicleConfig.wheels_of(row)[0].y)
+	var front: float = row["axle_front"]
+	var rear: float = -float(row["axle_rear"])
+	return Vector3(mass * half_track * half_track, yaw, mass * front * rear)

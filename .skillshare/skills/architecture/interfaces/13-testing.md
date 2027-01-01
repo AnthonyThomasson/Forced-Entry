@@ -15,7 +15,7 @@
       house. A district world takes no placed objects (a `push_error`); the tower reads are `DistrictReads` (1). Pin parking: `worldgen.curbs`, `worldgen.loading`.
     - **Actors:** character scenes plus the controller contract (7): a puppet `ScriptedController` or `player_controller.gd` on
       `character/character_base.tscn`. `TestSetup.vehicle(id, kind, pos, rotation := 0.0, props := {})` instances
-      `res://scenes/vehicle/<kind>.tscn` under the world root after the bake (not carved) and waits one physics frame; `t.vehicle(id)` reads
+      `res://scenes/vehicle/<kind>.tscn` under the world root after the bake (carved by re-bake) and waits one physics frame; `t.vehicle(id)` reads
       it back (19); the puppet presses Space with `use()` (what is nearest its aim: a chair, a door in reach or a vehicle), turns a door with `turn_door(steps)` (the wheel
       with Space held) and drives with `drive(throttle, steer, handbrake)`, writing `movement.move_input` / `movement.run_input` as the
       player's keys do.

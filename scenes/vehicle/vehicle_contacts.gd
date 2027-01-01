@@ -96,11 +96,13 @@ func remember(state: PhysicsDirectBodyState3D) -> void:
 func _strongest_contacts(lead: VehicleBody, touching: Dictionary) -> Array:
 	var space := lead.get_world_3d().direct_space_state
 	var query := PhysicsShapeQueryParameters3D.new()
+	# the barrier layer too: a jersey barrier's stopper holds a hull short of the barrier's shape
 	query.collision_mask = (
 		PhysicsLayers.TWIN_WORLD | PhysicsLayers.TWIN_CHARACTER | PhysicsLayers.TWIN_VEHICLE
+		| PhysicsLayers.TWIN_BARRIER
 	)
 	query.margin = TOUCH_MARGIN
-	var hull := lead.get_child(0) as CollisionShape3D  # its whole outline: the shape at the ground
+	var hull := lead.get_child(0) as CollisionShape3D  # its whole outline, from the underside up
 	query.shape = hull.shape
 	query.transform = lead.global_transform * hull.transform
 	var seen := _hits(space, query, lead)
@@ -121,8 +123,9 @@ func _strongest_contacts(lead: VehicleBody, touching: Dictionary) -> Array:
 ## Everything `query` meets, page by page (each page's colliders are left out of the next), so a
 ## floor slab or a wall segment cannot crowd a body out: `{ bodies, rids }`, the bodies of the
 ## sim met (instance id -> body: a plan handle that is not the vehicle and shares no space with
-## it) and each hit's owner (collider rid -> its instance id, or 0 for anything
-## else).
+## it) and each hit's owner (collider rid -> its instance id, or 0 for anything else). A twin its
+## wall covers (`TwinSpace.WALLED`) counts for nothing: its faces inside that wall would read as
+## met across a joint.
 func _hits(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3D,
 		lead: VehicleBody) -> Dictionary:
 	var bodies := {}
@@ -132,9 +135,11 @@ func _hits(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3
 		query.exclude = exclude
 		var page := space.intersect_shape(query, TOUCH_HITS)
 		for found: Dictionary in page:
-			var body := TwinSpace.owner_of(found["collider"])
+			var collider: Object = found["collider"]
+			var body := TwinSpace.owner_of(collider)
 			var counted := (
 				body != null
+				and not (collider as Node).is_in_group(TwinSpace.WALLED)
 				and body.is_in_group(TwinSpace.BODIES)
 				and body != vehicle
 				and not shares_space_with(body)

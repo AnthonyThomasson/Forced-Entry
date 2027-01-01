@@ -135,8 +135,7 @@ tower, lot and shell past a widened road moves by what it grew. The road tile is
 glyphs and `StreetMarks.lane_width` are the driving lanes', it is never cut across, and mark keys and glyph numbers come from the
 plain layout, so they do not move. Prewarm paints every size the options can make.
 Tests: `worldgen/district_curbs` (widths, growth, dash and glyphs in the driving lanes, pre-warmed sizes), `worldgen/district_road_width`,
-`worldgen/district_wide_glyphs`, `art/prewarm_paints_shared_textures`, `vehicle/junction_turns` (one turn of each shape; until
-#360 it drives a stand-in hull, as shipped vehicles still stop at the seams between street floors).
+`worldgen/district_wide_glyphs`, `art/prewarm_paints_shared_textures`, `vehicle/junction_turns` (one turn of each shape).
 
 **P15. The parked side's floors, crossings, landings.** A **parking lane** is asphalt (`curb_lane`) beside the road tile with a
 gutter on its sidewalk side; a **kerb extension** (`cut_in`) is raised sidewalk (`kerb`) with a curb on its road side and at each

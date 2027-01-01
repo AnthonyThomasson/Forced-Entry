@@ -31,6 +31,10 @@ const FENCE := &"fence"
 const STOPS_ALL := 1.0e9
 ## The kinds sight looks through.
 const SEE_THROUGH: Array[StringName] = [REST_POST, GATE_POST, FENCE]
+## How high (px) the wall that holds vehicles off a barrier stands: over a car's belt, and far
+## deeper than a vehicle drives into it in one physics step (21 px at a car's top speed), so that it
+## is pushed back and never up. A barrier's foot alone, just over a raised hull, is a ramp.
+const STOPPER_TOP := 46.0
 
 ## Which of the kinds it is.
 var kind: StringName
@@ -42,6 +46,9 @@ var variant := 0
 var side := 1
 ## The span of the stop line a rest post's mesh paints across the lanes, px.
 var line_span := 0.0
+## The barriers of the run this one is in (`join`), first to last, itself among them; empty for a
+## barrier in no run, which is a run of one, and on every other kind.
+var run: Array[CheckpointSolid] = []
 ## The arm whose lamp a motor post bears (null: no lamp).
 var arm: CheckpointArm
 ## The colour that lamp shows.
@@ -58,6 +65,13 @@ func bear_lamp(of: CheckpointArm) -> void:
 	arm = of
 	arm.changed.connect(_heed_arm)
 	_heed_arm()
+
+
+## Make `barriers`, a straight run of them in order, one wall to vehicles: the first holds it.
+static func join(barriers: Array[CheckpointSolid]) -> void:
+	var whole: Array[CheckpointSolid] = barriers.duplicate()
+	for barrier in barriers:
+		barrier.run = whole
 
 
 ## The lights the piece gives (interface 20): a motor post its lamp, the booth its windows' light.
@@ -116,6 +130,21 @@ func twin_shapes() -> Array[CollisionShape3D]:
 		BOOTH:
 			return [_box(size, 0.0, CheckpointMeshConfig.roof_top)]
 	return [_box(size, 0.0, CheckpointHardwareConfig.fence_height)]
+
+
+## The shape, in the frame of this node, of what holds vehicles alone (`TWIN_BARRIER`): the feet of
+## a run of barriers and the joints between them, carried up to `STOPPER_TOP`, one unbroken box, as
+## a hull sliding along catches the end of a barrier across a joint. Null but on a barrier in no
+## run and on a run's first.
+func stopper_shape() -> CollisionShape3D:
+	if kind != BARRIER or (not run.is_empty() and run[0] != self):
+		return null
+	var foot := Rect2(-size * 0.5, size)
+	for barrier in run:
+		var half := barrier.size * 0.5
+		var placed := transform.affine_inverse() * barrier.transform
+		foot = foot.merge(placed * Rect2(-half, barrier.size))
+	return TwinShapes.box(foot, Transform2D.IDENTITY, 0.0, STOPPER_TOP)
 
 
 ## A steady light of `colour` at `at`, `row` its `[energy, radius, height]`.

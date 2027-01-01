@@ -216,24 +216,24 @@ static func tail_lamps(kind: StringName, row: Dictionary, look: Dictionary) -> M
 ## The four wheels at the axles as the 2D draws them, the front pair on pivots that steer.
 static func _add_wheels(rig: Rig, row: Dictionary, tuning: Dictionary) -> void:
 	var size: Vector2 = row["wheel_size"]
-	var half: Vector2 = (row["size"] as Vector2) * 0.5
 	rig.radius = size.x * 0.5
 	var key := MeshCache.key("vehicle_wheel", size, Color.WHITE, tuning)
 	var mesh := MeshCache.fetch(key, func() -> Mesh: return wheel(row))
-	for x: float in [row["axle_front"], row["axle_rear"]]:
-		for side in [-1.0, 1.0]:
-			var pivot := Node3D.new()
-			pivot.name = "Wheel_%s_%s" % [
-				"front" if x == row["axle_front"] else "rear",
-				"right" if side > 0.0 else "left",
-			]
-			MeshNodes.place(pivot, Vector3(x, size.x * 0.5, side * (half.y - size.y * 0.35)))
-			var tyre := MeshNodes.instance(mesh)
-			pivot.add_child(tyre)
-			rig.add_child(pivot)
-			rig.wheels.append(tyre)
-			if x == row["axle_front"]:
-				rig.front.append(pivot)
+	var places := VehicleConfig.wheels_of(row)
+	for i in places.size():
+		var at := places[i]
+		var front := i < 2  # `wheels_of` puts the front pair first
+		var pivot := Node3D.new()
+		pivot.name = "Wheel_%s_%s" % [
+			"front" if front else "rear", "right" if at.y > 0.0 else "left",
+		]
+		MeshNodes.place(pivot, Vector3(at.x, size.x * 0.5, at.y))
+		var tyre := MeshNodes.instance(mesh)
+		pivot.add_child(tyre)
+		rig.add_child(pivot)
+		rig.wheels.append(tyre)
+		if front:
+			rig.front.append(pivot)
 
 
 ## The bumpers: black bars across the nose and the tail between the corners.

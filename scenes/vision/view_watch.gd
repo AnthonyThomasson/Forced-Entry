@@ -14,8 +14,8 @@ extends RefCounted
 ##   its leaving the tree and a door's `changed`; a new solid in the tree is read on the next check.
 ##   The pose of a solid a free 3D body leads (`TwinSpace.leader_of`: a piece, a fallen door, a
 ##   vehicle) is that body's, not the plan handle's: a piece or a fallen door tips about its foot,
-##   so what stands at the eye's height travels while the handle's place hardly does (a vehicle is
-##   locked upright). Any other's is the handle's transform.
+##   so what stands at the eye's height travels while the handle's place hardly does (a vehicle only
+##   rocks on its suspension, a few degrees). Any other's is the handle's transform.
 ##   One wholly outside the reach before and after a move, a change or a leave is in no ray, so it
 ##   forces no rebuild; one that moves into or out of the reach does;
 ## - no character: a body is looked over whatever the eye's height (`SightRay.top_of`), so it never

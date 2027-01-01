@@ -1,6 +1,6 @@
 # Vehicle tests (domain `vehicle`, `tests/vehicle/`)
 
-The rules are `docs/vehicles.md` (V1 to V12, each with its tests named under it). The domain's tests are puppet-driven, plus
+The rules are `docs/vehicles.md` (V1 to V13, each with its tests named under it). The domain's tests are puppet-driven, plus
 `tests/audio/vehicle_sounds_test.gd`, `tests/audio/vehicle_door_tone_test.gd`,
 `tests/general/camera_zooms_out_driving_test.gd` and `tests/general/space_vehicle_key_test.gd` (a `player` actor and injected
 Space, the `interact` action). `tools/run_tests.sh --domain=vehicle` runs the domain; `--changed` on `scenes/vehicle/` runs vehicle, character, items,
@@ -16,6 +16,15 @@ Helpers in `tests/_vehicle/` (not tests; everything goes through the drivable co
 - `vehicle_frame_probe.gd` (`const VehicleFrame`): the vehicle's frame (`forward`, `right`, `outward`, `stand_point`, …).
 - `vehicle_ride_probe.gd` (`const VehicleRide`): placing (`place`, `move_vehicle`), the ride (`exit`, `board_by`) and
   driving (`reach_speed`, `hold_speed`, `hold`).
+- `vehicle_street_probe.gd` (`const Street`, V13): street slabs and a kerb (`lay`, `dig` a pit under a wheel), what
+  the 3D body does (`height`, `tilt`, `pitch`, `roll`, `asleep`, `clear_of_floors`, `floors_under`).
+- `drawn_wheel_probe.gd` (`const Drawn`, V13): the wheels as the 3D view draws them (`mirror`, after `own_picture`; `tyre`,
+  `bottom`, `plan`), so a test reads what is seen and not what the suspension felt.
+- `vehicle_bump_probe.gd` (`const Bumps`, V13): real dead bodies and fallen doors (`lay_dead`, `hang_door`, `lies_flat`,
+  `lie`) and what each wheel felt (`felt`).
+- `barrier_rows_probe.gd` (`const Rows`): copies of the arena checkpoint side by side, some with each row of barriers stood
+  as one lone barrier, and the ways at their faces (`hit`, `scrape`, `start`); what a body does at a row (`at_row`,
+  `through`, `sunk` and `past` into the row's box) and `on_its_wheels`. `vehicle/drives_along_a_barrier_run` uses it.
 - `bay_probe.gd` (`const Bays`): a row of parking bays laid from `WorldGenLotConfig.bay_sizes` (`row`, `inside_lines`) and what a parked
   vehicle takes of one (`overshoot`, `box`, `hull`, by `VehicleConfig.outline_of`); an angled lot's bays too: `slanted_row` (the
   bays side by side as `DistrictLots.bay_corners` gives them), `is_spec_bay` (the corners against P24's own terms), `centre_of`
@@ -27,9 +36,6 @@ Helpers in `tests/_vehicle/` (not tests; everything goes through the drivable co
   `turn_driver_probe.gd` plans a line through a turn and holds the keys that follow it (`plan`, `steer`, `start`; it may use
   the opposite lane); `turn_fleet_probe.gd` drives many such turns, several at once, and keeps what each came near (`declare`,
   `board`, `job`, `drive`). `vehicle/junction_turns` uses them (#343).
-- `hull_stand_in_probe.gd` (`const HullStandIn`): **a stand-in until #360**, not game behaviour: a shipped vehicle stops at the
-  seams between street floor slabs, so a test that drives a district swaps its own vehicles' hulls (`apply`, after boarding).
-  Valid only at low speed (about 100 px/s); #360 removes it.
 
 `board_animation_is_continuous` checks the door's and the fold's measured ease against `DOOR_OPEN_TIME` and `FOLD_TIME`,
 within 0.4× to 2×.

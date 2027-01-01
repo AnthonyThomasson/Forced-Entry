@@ -52,7 +52,8 @@ Tests: `ai/civilian/civilian_walks_round_clutter`, `ai/civilian/civilian_keeps_t
 `ai/civilian/civilian_walks_back_round_a_bin_off_lots`, `ai/civilian/civilian_passes_one_standing_by_a_bin`,
 `ai/civilian/civilian_walks_back_round_cars_and_a_bin`, `ai/civilian/civilian_bends_round_another_off_a_lot`,
 `ai/civilian/civilian_bends_round_another_across_a_lot`, `ai/civilian/civilian_detour_suite`,
-`ai/civilian/civilian_lane_suite`, `ai/civilian/civilian_lanes_suite` (a lane weighs only the vehicles near its edge).
+`ai/civilian/civilian_lane_suite`, `ai/civilian/civilian_lanes_suite` (a lane weighs only the vehicles near its edge),
+`ai/civilian/civilian_walks_round_a_car_left_on_a_kerb` (a car and a van resting across a district's kerb).
 
 **CV4. Round people.** NPCs shove past civilians and do not mind them, so a civilian minds everyone. It bends round a
 living character just ahead, head on to its own right. With no room there it waits short of one that is walking, and

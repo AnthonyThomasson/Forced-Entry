@@ -13,6 +13,8 @@ const THROUGH := -380.0
 const FIGHTERS := [&"player", &"defender", &"invader"]
 const START := Vector2(75, 250)
 const PARK := Vector2(-90, 800)
+## The lead car's own spot, beside it: two vehicles never stand in one place.
+const LEAD_PARK := Vector2(150, 800)
 ## Where each character waits, out of every door's way.
 const HOMES := {
 	&"player": Vector2(-190, 950), &"defender": Vector2(-140, 950),
@@ -33,7 +35,7 @@ func describe() -> Dictionary:
 func configure(s: TestSetup) -> void:
 	Maps.arena(s)
 	s.vehicle(&"car", &"car", Maps.at(START.x, START.y), -PI * 0.5)
-	s.vehicle(&"lead_car", &"car", Maps.at(PARK.x, PARK.y), -PI * 0.5)
+	s.vehicle(&"lead_car", &"car", Maps.at(LEAD_PARK.x, LEAD_PARK.y), -PI * 0.5)
 	var civilian := { "faction": Factions.CIVILIAN }
 	s.actor(&"player", &"puppet", _home(&"player"))
 	s.actor(&"defender", &"puppet", _home(&"defender"), { "faction": Factions.HOUSEHOLD })
@@ -116,7 +118,7 @@ func _tailgating(t: TestContext, car: Node2D, lead_car: Node2D) -> void:
 	tail.drive(0.0, 0.0, false)
 	t.check(_own(lead_car).y < THROUGH, "the civilian's car passes (%.0f)" % _own(lead_car).y)
 	_stopped(t, car, "the car tailgating it")
-	await _to(t, lead_car, PARK)
+	await _to(t, lead_car, LEAD_PARK)
 	await _leave(t, car, [&"invader"])
 
 

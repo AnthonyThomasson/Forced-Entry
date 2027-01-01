@@ -16,8 +16,8 @@
      its `PieceBody` through `Knockback.push` at the point and height struck: a fist high on a tall thin piece tips it, a foot low on it slides it.
    - Pushers: furniture→character contact transfers, bullet impacts, a grenade's burst (`take_blast`, 3: central, at the burst's height, capped by `get_mass()`), the character's punch, kick, leg press
      and walking push (each at its contact point).
-   - A vehicle (`vehicle.gd`, the 2D footprint of a free 3D body locked upright, `VehicleBody`: `TwinSpace.leader_of`) is pushable through `Knockback.push` like a led
-     piece (a bullet shoves it at the hit, at its height; locked upright, a blow turns it about up or slides it, never leans it); its
+   - A vehicle (`vehicle.gd`, the 2D footprint of a free 3D body on its suspension, `VehicleBody`: `TwinSpace.leader_of`) is pushable through `Knockback.push` like a led
+     piece (a bullet shoves it at the hit, at its height; a blow turns it about up, slides it and at most rocks it within its tilt cap, `docs/vehicles.md` V13); its
      `apply_impulse(v, at)` is a no-op, `get_mass()` is its kind row's mass, and `linear_velocity`, `angular_velocity` and `sleeping`
      on the 2D vehicle answer through its 3D body. It shoves free furniture as two free 3D bodies (the
      engine solves them) plus the bumper's blow through `Knockback.push` at the bumper's height (`VehicleContacts`), so a tall thin piece goes over and a low heavy one slides; a character it strikes

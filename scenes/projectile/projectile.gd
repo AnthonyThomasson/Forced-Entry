@@ -292,16 +292,30 @@ func _penetrate(result: Dictionary, info: HitInfo, squareness: float, surface: D
 	var rng := WorldRng.of(self)
 	_deflect(rng.randf_range(-j, j), rng.randf_range(-j, j))
 	_ray.new_line()
-	_ray.exclude.append(result.rid)
+	var through := _colliders_of(result)
+	_ray.exclude.append_array(through)
 	GameLog.say("Shot penetrated %s for %.0f damage (%.0f%% square)"
 			% [body.name, info.damage, squareness * 100.0])
 	info.penetrated = true
 	info.blood = _take_blood(surface)
-	_find_exit(info, result.position, result.rid, incoming)
+	_find_exit(info, result.position, through, incoming)
 	_deal(body, info, &"penetrate", surface)
 	if StringName(surface.get("material", "")) == BallisticsPenetrationConfig.blood_material:
 		_blood_from = (_traveled
 				+ (info.exit_position.distance_to(info.position) if info.has_exit else 0.0))
+
+
+## Every collider of the body `result` struck: the one the ray met and, for a body of more than one
+## (a vehicle's skirt under its hull), the rest, so one pass through it is one hit.
+func _colliders_of(result: Dictionary) -> Array[RID]:
+	var out: Array[RID] = [result.rid]
+	var twin := TwinSpace.twin_for(result.body)
+	if twin == null:
+		return out
+	for solid in TwinShapes.colliders_of(twin):
+		if not out.has(solid.get_rid()):
+			out.append(solid.get_rid())
+	return out
 
 
 ## Swing the travel `side` rad about up and `lift` rad about the axis across it (a penetration's
@@ -366,23 +380,24 @@ func _take_blood(surface: Dictionary) -> float:
 	return clampf(1.0 - dist / reach, 0.0, 1.0) if reach > 0.0 and dist <= reach else 0.0
 
 
-## Fill `info`'s exit fields for a bullet that just penetrated `rid` at `entry` travelling along
-## `incoming` (the line it came in on, not the one a deflection turned it onto): cast a ray back
-## from `exit_probe_distance` px ahead toward the entry, skipping anything else in between, until it
-## meets the penetrated collider's far face. Leaves `has_exit` false for a body thicker than the
-## probe.
-func _find_exit(info: HitInfo, entry: Vector3, rid: RID, incoming: Vector3) -> void:
+## Fill `info`'s exit fields for a bullet that just penetrated the body of colliders `through` at
+## `entry` travelling along `incoming` (the line it came in on, not the one a deflection turned it
+## onto): cast a ray back from `exit_probe_distance` px ahead toward the entry, skipping anything
+## else in between, until it meets the penetrated body's far face. Leaves `has_exit` false for a
+## body thicker than the probe.
+func _find_exit(info: HitInfo, entry: Vector3, through: Array[RID], incoming: Vector3) -> void:
 	if BallisticsPenetrationConfig.exit_probe_distance <= 0.0:
 		return
 	var space := TwinSpace.space_of(self)
 	var from := entry + incoming * BallisticsPenetrationConfig.exit_probe_distance
 	var skip := _ray.exclude.duplicate()
-	skip.erase(rid)
+	for rid in through:
+		skip.erase(rid)
 	for _i in 4:
 		var found := _ray.probe(space, from, entry, collision_mask, skip)
 		if found.is_empty():
 			return
-		if found.rid == rid:
+		if through.has(found.rid):
 			info.has_exit = true
 			info.exit_position = PlanSpace.plan_of(found.position)
 			info.exit_normal = _plan_normal(found.normal, direction)

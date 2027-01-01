@@ -1,8 +1,8 @@
 extends Node2D
 ## Vehicles domain: a drivable vehicle (a car or a van, `kind`, tuned by its `VehicleConfig.kinds`
-## row). The control layer. Its truth is a free 3D body locked upright (`VehicleBody`, in the twin
-## space, interface 29: `TwinSpace.leader_of`), which the physics engine moves and collides, driven
-## by this vehicle's `drive`, the bicycle model (vehicle_drive.gd), inside the body's
+## row). The control layer. Its truth is a free 3D body on its suspension (`VehicleBody`, in the
+## twin space, interface 29: `TwinSpace.leader_of`), which the physics engine moves and collides,
+## driven by this vehicle's `drive`, the bicycle model (vehicle_drive.gd), inside the body's
 ## `_integrate_forces` from the drive intent its driver hands on. This node is the plan handle, a
 ## plain `Node2D` in the groups `vehicles` and `TwinSpace.BODIES` (no 2D shape, no 2D layer) that
 ## the twin space writes from the 3D body each frame, so everything that reads where a vehicle is

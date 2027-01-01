@@ -144,6 +144,11 @@ func point(i: int) -> Vector3:
 	return _pos[i]
 
 
+## Point `i`'s collision radius (px).
+func radius_of(i: int) -> float:
+	return _radius[i]
+
+
 ## How many points the body has.
 func point_count() -> int:
 	return _pos.size()

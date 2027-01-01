@@ -82,6 +82,17 @@ static func _ring(out: PackedVector3Array, radius: float, y: float) -> void:
 		out.append(Vector3(_ring_cos[i] * radius, y, _ring_sin[i] * radius))
 
 
+## The bodies that make up `twin`: itself, when it is a collision object, and every one it carries
+## as a child (a vehicle's skirt under its hull, a roofed floor's roof). They move, leave the world
+## and are struck as one.
+static func colliders_of(twin: Node) -> Array[CollisionObject3D]:
+	var out: Array[CollisionObject3D] = []
+	for part: Node in [twin] + twin.get_children():
+		if part is CollisionObject3D:
+			out.append(part as CollisionObject3D)
+	return out
+
+
 ## The height (px above the floor) of the highest point of `twin`'s shapes: its top, read once and
 ## kept on the twin (a twin's shapes are built once). 0 for a twin with none.
 static func top_of(twin: Node3D) -> float:
