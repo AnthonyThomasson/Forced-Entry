@@ -11,7 +11,7 @@ extends GameTest
 ## out. The test logs the medians (`PERF cone corners: ...`) and holds the price to the measured
 ## ratio within `PRICE_SLACK`, so a retune of the cone that makes the corners much cheaper or
 ## dearer than their price fails here, where the price is made again. The price held is `PRICE`,
-## the user's 225 (2026-11-19), a constant: the run's own price (`cost_shape` for the query and
+## the user's 150 (2027-01-01), a constant: the run's own price (`cost_shape` for the query and
 ## `cost_hits` a chunk of the hits, the median of what a read counted) is held near it, and the two
 ## parts, the query (the first step) and the chunks (the steps after it), are each timed apart and
 ## held within `PRICE_SLACK` of their own price. Timing: run it on a quiet machine (`--quiet`), a
@@ -27,9 +27,11 @@ const FACINGS := 3
 const REPEATS := 5
 const SOLID_CLEAR := 20.0
 const INSET := 80.0
-## What the corners cost, in units: the price the user chose (`cost_shape` plus `cost_hits` a chunk
-## are set to make it, in the median read).
-const PRICE := 225.0
+## What the corners are pinned at, in units: the price the user chose on 2027-01-01 (`cost_shape`
+## plus `cost_hits` a chunk are within `PRICE_DRIFT` of it in the median read: 165 with its 3
+## chunks, 130 with 2, so a district a little emptier, 64 hits or fewer, does not fail it; a read
+## measures 174 to 185, quiet).
+const PRICE := 150.0
 ## The price may differ from the measured ratio by this factor either way.
 const PRICE_SLACK := 2.0
 ## How far the run's own median price may be from `PRICE` (a share of it): the chunks a read counts
@@ -57,9 +59,9 @@ func configure(s: TestSetup) -> void:
 	Perf.configure_match(s, PER_SIDE)
 	# A calibration, so its world is pinned: the price is measured on the district without parking
 	# lanes (#297). With them the bay keepouts leave fewer lamps and clutter on the sidewalks, so
-	# the region query is cheaper: the query measured 47 units against `cost_shape` 95 (2.02, just
-	# over `PRICE_SLACK`, 3 runs at load 2.3 to 4, corners 169 units) against 56 (1.7) and corners
-	# 214 units without. Retuning the price to the curbside district is the vision domain's call.
+	# the region query is cheaper (2027-01-01): with parking lanes on it measured 43 units and a
+	# median 50 hits (2 chunks) in one run on a loaded machine; with them off, 47 to 52 units and
+	# 66 hits. Retuning the price to the curbside district is the vision domain's call.
 	s.switch(&"worldgen.curbs", false)
 	s.actor(&"viewed", &"puppet", Vector2.ZERO, { "health:maximum": HEALTH })
 

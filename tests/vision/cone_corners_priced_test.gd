@@ -1,7 +1,7 @@
 extends GameTest
 ## V1 cost (`docs/player-vision.md`): the cone's corners are priced at what they cost, so the frame
 ## a job starts in holds the corners and then the first rays, up to the slice. The corners (one
-## region shape query and its polygons) cost about 200 to 225 units of a ray's work in the twin
+## region shape query and its polygons) cost about 174 to 185 units of a ray's work in the twin
 ## space (`perf/cone_corner_cost` measures it; the user chose that price over a slice, 2026-11-19),
 ## so `VisionSliceConfig.cost_shape` is below `slice_units`: the start step spends the corners and
 ## casts rays for the rest of the slice. A query asked again (a crowded region) is priced as a

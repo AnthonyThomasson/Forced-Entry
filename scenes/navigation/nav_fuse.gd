@@ -4,7 +4,8 @@ class_name NavFuse extends RefCounted
 ## wanted (every thread busy) would hold the frame until a thread frees. The fusing is claimed by
 ## whoever gets to it first: the worker (the task finds it claimed no more) or `join`, which then
 ## runs it on the calling thread, so a frame never waits for a thread that has not begun. Either
-## way the result is the one a single `NavUnion.fuse` makes.
+## way the result is the one a single `NavUnion.fuse` makes. A task holds no reference to its
+## fusing, so one left queued is held by the class (`_orphans`) until it is waited for.
 
 ## How `join` found the fusing.
 enum Found {
@@ -13,9 +14,10 @@ enum Found {
 	INLINE,
 }
 
-## Tasks whose fusing `join` ran itself: queued still, a no-op when they run, waited for once done
-## (`reap`), as the pool wants every task waited for.
-static var _orphans: Array[int] = []
+## The fusings a `join` or an `abandon` took from a task still queued: held here so the task runs on
+## a live object, until that task is waited for (the pool wants every task waited for): by the call
+## the task makes for as it runs (`_reap_late`), or by a `reap` before it.
+static var _orphans: Array[NavFuse] = []
 
 ## The fusion the outlines were fed to; read its `result()` after `join`.
 var fusion := NavUnion.new()
@@ -24,6 +26,9 @@ var prepared: Array = []
 var _outlines: Array = []
 var _origin := Vector2.ZERO
 var _task := -1
+## The task of a fusing in `_orphans`, -1 otherwise: apart from `_task`, so a later `join` or
+## `abandon` never waits for it.
+var _late := -1
 var _mutex := Mutex.new()
 var _claimed := false
 
@@ -66,18 +71,30 @@ func abandon() -> void:
 		_task = -1
 
 
-## Wait for the tasks `join` left queued that are done now (the pool wants each waited for once).
+## Wait for the queued tasks `join` and `abandon` left that are done now, and let their fusings go.
 static func reap() -> void:
-	for id in _orphans.duplicate():
-		if WorkerThreadPool.is_task_completed(id):
-			WorkerThreadPool.wait_for_task_completion(id)
-			_orphans.erase(id)
+	for fuse in _orphans.duplicate():
+		if WorkerThreadPool.is_task_completed(fuse._late):
+			fuse._reap_late()
 
 
-## The worker's task: fuse, unless a `join` has.
+## The worker's task: fuse, unless a `join` or an `abandon` has claimed it; then ask the main thread
+## to reap this task, which nothing else waits for.
 func _run() -> void:
 	if _take():
 		_fuse()
+	else:
+		_reap_late.call_deferred()
+
+
+## On the main thread: wait for this fusing's late task, which has run and is returning, and let the
+## fusing go. Nothing to do when `reap` has.
+func _reap_late() -> void:
+	if _late < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_late)
+	_late = -1
+	_orphans.erase(self)
 
 
 ## Fuse the outlines and prepare the result: the work of whoever claimed it.
@@ -95,8 +112,9 @@ func _take() -> bool:
 	return mine
 
 
-## The task is queued still and a no-op when it runs: waited for once it is done (`reap`).
+## The task is queued still and a no-op when it runs: this fusing is held until it is waited for.
 func _orphan() -> void:
 	if _task >= 0:
-		_orphans.append(_task)
+		_late = _task
 		_task = -1
+		_orphans.append(self)
