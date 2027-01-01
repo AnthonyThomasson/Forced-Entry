@@ -32,7 +32,8 @@ func run(t: TestContext) -> void:
 	for reaping: bool in [true, false]:
 		await _check_dropped(t, false, reaping)
 		await _check_dropped(t, true, reaping)
-	await _check_reaped_before_its_own_call(t)
+	await _check_reaped_before_its_own_call(t, true)
+	await _check_reaped_before_its_own_call(t, false)
 
 
 ## Hold every pool thread, start a fusing, join it (or abandon it) and drop it, then let the queued
@@ -58,16 +59,21 @@ func _check_dropped(t: TestContext, abandoned: bool, reaping: bool) -> void:
 	t.check(NavFuse._orphans.is_empty(), "%s: NavFuse holds nothing" % how)
 
 
-## The late task asks for its own reaping; when `reap` got there first, that call finds nothing to
-## do (a second wait for the task would log an engine error, which fails the test). The fusing is
-## held, so the call has an object to run on.
-func _check_reaped_before_its_own_call(t: TestContext) -> void:
+## The late task asks for its own reaping, but `reap` gets there first, before that call is flushed.
+## With `held` the fusing is still there when it is, and the call finds nothing to do (a second wait
+## for the task would log an engine error); without, `reap` freed the fusing and the engine drops
+## the call for the freed object. Any error logged fails the test.
+func _check_reaped_before_its_own_call(t: TestContext, held: bool) -> void:
+	var how := "reap() first, %s" % ("held" if held else "dropped")
 	await _drain(t, null, true)
 	var gate := Semaphore.new()
 	var sleepers := _hold_pool(gate)
 	var fuse := NavFuse.new()
 	fuse.start(_outlines())
 	fuse.join()
+	var left: WeakRef = weakref(fuse)
+	if not held:
+		fuse = null
 	_free_pool(gate, sleepers)
 	# no frame between the task's end and the reap, so its deferred call cannot have run yet
 	for _i in DRAIN_FRAMES:
@@ -75,9 +81,11 @@ func _check_reaped_before_its_own_call(t: TestContext) -> void:
 		if NavFuse._orphans.is_empty():
 			break
 		OS.delay_msec(DRAIN_STEP_MS)
-	t.check(NavFuse._orphans.is_empty(), "reap() first: it reaped the late task")
-	await t.frames(2)
-	t.check(fuse.join() == NavFuse.Found.DONE, "reap() first: the held fusing is done")
+	t.check(NavFuse._orphans.is_empty(), "%s: it reaped the late task" % how)
+	t.check((left.get_ref() != null) == held, "%s: the fusing lives only while held" % how)
+	await t.frames(2)  # the message queue flushes the call
+	if held:
+		t.check(fuse.join() == NavFuse.Found.DONE, "%s: the fusing is done" % how)
 
 
 ## Hold every pool thread until `gate` is posted: two waves, so a task added next is queued behind a
