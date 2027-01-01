@@ -39,25 +39,25 @@ checks of each guard are the replay tests (`perf/match_5v5_replay`, `grenade_mat
 
 Compare two revisions only through it (`tools/perf_ab.py`'s header holds the flags, the scratch trees and the exit codes):
 
-- **Rounds interleave** (BASE, TIP, BASE, TIP, ...), each round one `run_tests.sh --quiet --verbose` of that revision's own scratch
-  worktree (`forced-entry-perf-ab/<sha>` in the system temp folder, built once and reused; BASE and TIP the one sha share one) with `GAME_TEST_FINGERPRINT_DIR` set per round. This replaces
-  interleaving by hand: a drifting machine hits both revisions alike.
-- **A round marked `loaded`** (the quiet gate gave up, `runner-flags.md`) is dropped and run again, at most `--retries` times (3), then the
-  run ends: a loaded result says nothing about the code.
-- **The fights must be the same.** Every round's fingerprint is checked against the first one of BASE, test by test; the first
-  difference ends the run with `fights differ from frame N` (the test, the two revisions or rounds, the files kept), no delta and exit 3
-  (a regression over the bar is exit 1, an unreadable run 2). Not the tool's fault: the revisions play different matches, or one revision does not replay its own. A revision from before the fingerprint
-  has none and the run says so.
-- **Only then** it prints per test the medians of avg / p95 / max ms per frame for both and the delta of each, in percent of BASE's
-  median avg, and fails (exit 1) when the avg delta is over `--bar` (5). The medians resist a round the machine spoiled; p95 and max are
-  read, not held.
-- The pass is a statement about the revisions' cost on *one* fight; a budget (`Perf.within_frames`) is still the standard
+- **It compares main-thread instructions** (`perf-instructions.md`), which a busy machine barely moves: 2 rounds a side, no quiet wait,
+  the medians of avg / p95 / max a frame, the avg delta held to 1% of BASE's median avg (`--bar`; exit 1 over it), p95 and max printed,
+  not held. The avg ms of both sides is one line a test, "not compared".
+- **Rounds interleave** (BASE, TIP, BASE, TIP), each one `run_tests.sh --verbose` of that revision's own scratch worktree
+  (`forced-entry-perf-ab/<sha>` in the system temp folder, built once and reused; one sha twice shares one) with its own `GAME_TEST_FINGERPRINT_DIR`.
+- **The fights must be the same.** Every round's fingerprint is checked against BASE's first, test by test: a difference ends the run with
+  `fights differ from frame N` (the test, the rounds, the files kept), no delta, exit 3: the revisions play different matches, or one does
+  not replay its own. A revision from before the fingerprint has none and the run says so.
+- **Milliseconds** (`--ms`, or when either revision has `no counts (<reason>)` or no instruction line, as before #354): the whole run,
+  naming revision, test and reason, is done as `run_tests.sh --quiet`, 6 rounds, bar 5%; a round marked `loaded` is dropped and run
+  again (`--retries`, 3). One report compares one unit. The medians resist a spoiled round.
+- **A broken counter** is no fallback: exit 2, naming it (`--ms` ignores it, and compares where the guard still prints its ms).
+- The pass is a statement about the revisions' cost on *one* fight; the budget (`Perf.within_frames`) is still the standard
   (`perf.md`), and the bar never replaces it.
-- **`--different-fights`** (a slice that changes the fight on purpose): 10 rounds (2 at least); BASE's fingerprints are not held against TIP's, but each
-  side's rounds against that side's first (a miss: exit 3, `<SIDE> does not replay its own fight, from frame N`). Medians are labelled
-  "different fights", with whether the sides happened to match; avg held to `--bar`. Judge an identical change by the default.
+- **`--different-fights`** (a slice that changes the fight on purpose): 2 rounds (10 in milliseconds), bar 5%; each side's rounds are
+  held against that side's first, not BASE's against TIP's (a miss: exit 3, `<SIDE> does not replay its own fight, from frame N`). The
+  report says "different fights" and whether the sides happened to match. Judge an identical change by the default.
 
-A reading is only as quiet as its machine: quote the load of each `PERF` line (`perf.md`), and say when a run was not `--quiet`.
+A millisecond reading is only as quiet as its machine: quote the load of each `PERF` line (`perf.md`), and say when a run was not `--quiet`.
 
 ## History
 
