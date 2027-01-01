@@ -68,6 +68,7 @@ static func _arms(i: int, j: int) -> Array:
 	)
 
 
+## The turn at junction `(i, j)`: in by its arm `from`, out by its arm `to`.
 static func _turn(town: Town, i: int, j: int, from: Vector2, to: Vector2) -> Turn:
 	var turn := Turn.new()
 	turn.junction = Vector2i(i, j)
@@ -181,6 +182,7 @@ static func _gap(corners: PackedVector2Array, walk: Rect2) -> float:
 	return best
 
 
+## Where `points` lie along `axis`: (lowest, highest).
 static func _span(points: PackedVector2Array, axis: Vector2) -> Vector2:
 	var out := Vector2(INF, -INF)
 	for p in points:

@@ -103,6 +103,7 @@ static func _open(next: Job, active: Array) -> bool:
 	return not active.any(func(other: Job) -> bool: return other.area.intersects(next.area))
 
 
+## Put the `job_.kind` vehicle in `slot` and its puppet at the start of `job_`'s line, at rest.
 static func _set_off(t: TestContext, job_: Job, slot: int) -> void:
 	job_.seat.slot = slot
 	job_.seat.v = t.vehicle(StringName("%s%d" % [job_.kind, slot]))
