@@ -247,10 +247,14 @@ static func sunk(car: Node2D, kind: StringName, from: Vector2, face: Dictionary)
 	)
 
 
-## How far (px) that body has come past `face` into its row's box, 0 clear of it.
+## How far (px) that body has come past `face` anywhere behind it within the row's span, through
+## the row and out of its far side included, 0 clear of it.
 static func past(car: Node2D, kind: StringName, from: Vector2, face: Dictionary) -> float:
+	var out: Vector2 = face["out"]
+	var box: Rect2 = BOXES[face["box"]]
+	box = box.merge(Rect2(box.position - out * 100.0, box.size))
 	var most := 0.0
-	for point in _in_box(car, kind, from, BOXES[face["box"]]):
+	for point in _in_box(car, kind, from, box):
 		most = maxf(most, ((face["at"] as Vector2) - point).dot(face["out"]))
 	return most
 

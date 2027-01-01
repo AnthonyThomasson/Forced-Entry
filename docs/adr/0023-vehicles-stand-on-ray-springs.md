@@ -15,7 +15,7 @@ plan velocity, and acts only through the wheels that are down. This amends ADR 0
 - A line along the floor would pass under the raised hull, so a second, static body fills the gap for lines and lobs alone
   (the skirt, `TWIN_SKIRT`). One twin can be several colliders (`TwinShapes.colliders_of`): whatever moves or drops a
   twin takes them all, and so does a round that has gone through one. `SightRay.exclude_of` takes the twin alone: no
-  caller passes it a vehicle, and a ray of one that did would still meet the skirt.
+  game code passes it a vehicle, and a ray of one that did would still meet the skirt.
 - What a wheel stands on is now a question the domain answers: a floor slab, the twin space's ground plane where no slab
   is (it reaches about 1000 px from the origin), and on them a dead body or a flat fallen door.
 - A parked vehicle is set down, once, on the floors built with it. A floor laid later under a sleeping vehicle is not

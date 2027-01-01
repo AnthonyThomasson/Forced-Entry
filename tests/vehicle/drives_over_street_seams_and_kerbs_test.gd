@@ -6,7 +6,7 @@ extends GameTest
 ## flat road, and each is steady again within a second. Coasting lanes are set rolling with their
 ## nose just short of the kerb, so fast that their leading wheel meets it at the lane's pace; a few
 ## more are driven at 100 px/s by a driver, the engine pushing, as a car is in play. Each lane has
-## a flat lane of one slab beside it, of the same kind, pace and heading, to be measured against.
+## a flat lane of one slab beside it, of the same kind and pace, to be measured against.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const VehicleFrame := preload("res://tests/_vehicle/vehicle_frame_probe.gd")
