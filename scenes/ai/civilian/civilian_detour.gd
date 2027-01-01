@@ -52,7 +52,9 @@ func _init(
 ## on that, the nearest point along it that nothing stands on and the straight walk reaches; with
 ## no such one, the nearest that no vehicle stands on; INF when vehicles cover it all.
 func end_on(a: Vector2, b: Vector2, on: Vector2) -> Vector2:
-	var cars := Lane.walls([], _near(a, b), Lane.CLEAR + Lane.ROUND_SPARE + PAST)
+	var keep := Lane.CLEAR + Lane.ROUND_SPARE + PAST
+	var cars := _near(a, b).map(
+		func(car: PackedVector2Array) -> PackedVector2Array: return Lane.grown(car, keep))
 	var free := Vector2.INF
 	for k in ceili(a.distance_to(b) / STEP) + 1:
 		for end: Vector2 in [a, b]:
@@ -137,7 +139,7 @@ func _kept_off(rects: Array, to: Vector2, longest: float) -> Array[PackedVector2
 
 
 ## Whether `point` is inside one of the vehicles' kept outlines `cars`.
-func _on_one(point: Vector2, cars: Array[PackedVector2Array]) -> bool:
+func _on_one(point: Vector2, cars: Array) -> bool:
 	return cars.any(
 		func(car: PackedVector2Array) -> bool:
 			return Geometry2D.is_point_in_polygon(point, car))
@@ -157,8 +159,10 @@ func _is_wall(rect: Rect2) -> bool:
 
 ## Whether a straight leg from `a` to `b` goes into none of `walls` and is allowed.
 func _open_leg(a: Vector2, b: Vector2, walls: Array[PackedVector2Array]) -> bool:
-	return _allows.call(a, b) and not walls.any(
-		func(wall: PackedVector2Array) -> bool: return Lane.crosses(a, b, wall))
+	# The walls first: they are cheap, and `_allows` samples the leg.
+	return (not walls.any(
+			func(wall: PackedVector2Array) -> bool: return Lane.crosses(a, b, wall))
+			and _allows.call(a, b))
 
 
 ## The vehicles within a detour's reach of the line from `a` to `b`.
