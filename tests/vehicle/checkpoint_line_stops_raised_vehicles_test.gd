@@ -149,7 +149,7 @@ func _into(t: TestContext, car: Node2D, kind: StringName, what: String, how: Dic
 			"%s: sped on (%.0f)" % [what, seen["speed"]],
 		)
 	if how.has("high"):
-		t.check(seen["height"] > HIGH - 40.0, "%s: high up (%.1f)" % [what, seen["height"]])
+		t.check(seen["up"] > HIGH - 40.0, "%s: high up at the line (%.1f)" % [what, seen["up"]])
 		t.check(seen["height"] < LINE_TOP, "%s: its underside below the line's top" % what)
 	else:
 		var top: float = seen["height"] + float(ROOF[kind])
@@ -157,9 +157,10 @@ func _into(t: TestContext, car: Node2D, kind: StringName, what: String, how: Dic
 
 
 ## Watch `car` run into the line: `{ nose (its furthest point's least own y), height (px, the most
-## its body rose), felt (px, the most a wheel was raised over the arena floor), speed (its most) }`.
+## its body rose), up (px, how far it was risen as its nose reached the line), felt (px, the most a
+## wheel was raised over the arena floor), speed (its most) }`.
 func _watch(t: TestContext, car: Node2D, kind: StringName, how: Dictionary) -> Dictionary:
-	var seen := { "nose": INF, "height": 0.0, "felt": 0.0, "speed": 0.0 }
+	var seen := { "nose": INF, "height": 0.0, "up": 0.0, "felt": 0.0, "speed": 0.0 }
 	var blasted := false
 	for frame in 90:
 		if how.has("blast") and frame == 2 and not blasted:
@@ -169,7 +170,10 @@ func _watch(t: TestContext, car: Node2D, kind: StringName, how: Dictionary) -> D
 			var behind := car.global_position + Maps.dir(0, 1) * 170.0
 			Explosion.frag(behind, t.world.house, null, spec)
 		await t.frames(1)
-		seen["nose"] = minf(seen["nose"], _far_point(car, kind))
+		var far := _far_point(car, kind)
+		if far <= CITY_FACE + 30.0 and seen["nose"] > CITY_FACE + 30.0:
+			seen["up"] = Street.height(car)
+		seen["nose"] = minf(seen["nose"], far)
 		seen["height"] = maxf(seen["height"], Street.height(car))
 		seen["speed"] = maxf(seen["speed"], car.speed())
 		for felt: float in Bumps.felt(car):
