@@ -205,14 +205,17 @@ func _wheel(space: PhysicsDirectSpaceState3D, i: int, at: Vector3, rising: float
 
 ## Write what the springs hold (`held`, px/s²) over `state`'s gravity, and turn it by `torque` (3D,
 ## mass included), to its velocities, each only when it matters. With the springs balanced, a creep
-## left over is taken away: a settled body lies exactly still.
+## left over is taken away: a settled body lies exactly still. A speed that is nothing but the
+## solver's rounding (a contact leaves 1e-20) is left: taking it away each step would be a write
+## each step, and the body would never sleep.
 func _give(state: PhysicsDirectBodyState3D, held: float, torque: Vector3, dt: float) -> void:
 	var still := VehicleSuspensionConfig.still
 	var change := (held + state.total_gravity.y / RenderConfig.unit) * dt
 	var velocity := state.linear_velocity
 	if absf(change) > still:
 		velocity.y += change * RenderConfig.unit
-	elif absf(velocity.y) < VehicleSuspensionConfig.creep * RenderConfig.unit:
+	elif (not is_zero_approx(velocity.y)
+			and absf(velocity.y) < VehicleSuspensionConfig.creep * RenderConfig.unit):
 		velocity.y = 0.0
 	if velocity.y != state.linear_velocity.y:
 		state.linear_velocity = velocity
@@ -223,8 +226,11 @@ func _give(state: PhysicsDirectBodyState3D, held: float, torque: Vector3, dt: fl
 	# rad/s, felt at the hull's end, about 100 px out
 	if turn.length() * 100.0 > still:
 		spin += turn
-	elif Vector2(spin.x, spin.z).length() * 100.0 < VehicleSuspensionConfig.creep:
-		spin = Vector3(0.0, spin.y, 0.0)
+	else:
+		var rocking := Vector2(spin.x, spin.z)
+		if (not rocking.is_zero_approx()
+				and rocking.length() * 100.0 < VehicleSuspensionConfig.creep):
+			spin = Vector3(0.0, spin.y, 0.0)
 	if spin != state.angular_velocity:
 		state.angular_velocity = spin
 
