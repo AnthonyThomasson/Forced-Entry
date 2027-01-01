@@ -58,3 +58,15 @@ static func put(
 ## Where `civ` stands in the frame `at`.
 static func local(at: Transform2D, civ: Node2D) -> Vector2:
 	return at.affine_inverse() * civ.global_position
+
+
+## The footprint of each of `pieces`, as the streets' solids are read.
+static func footprints(t: TestContext, pieces: Array) -> Array:
+	var out: Array = []
+	for hole: PackedVector2Array in NavBuilder.furniture_holes(t.world):
+		var rect := Rect2(hole[0], Vector2.ZERO)
+		for point in hole:
+			rect = rect.expand(point)
+		if pieces.any(func(piece: Node2D) -> bool: return rect.has_point(piece.global_position)):
+			out.append(rect)
+	return out

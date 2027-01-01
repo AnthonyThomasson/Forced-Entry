@@ -161,17 +161,46 @@ static func grown(outline: PackedVector2Array, by: float) -> PackedVector2Array:
 	return Geometry2D.offset_polygon(outline, by, Geometry2D.JOIN_MITER)[0]
 
 
-## What a walk from `from` may not cross of the vehicles `cars` (outlines): each with `margin` kept
-## off it, its bare outline for one `from` stands within that of, and nothing for one it stands in.
-static func walls(from: Vector2, cars: Array, margin: float) -> Array[PackedVector2Array]:
+## What a walk with its ends at `ends` may not cross of what stands there (`outlines`): each with
+## `margin` kept off it, its bare outline where that would hold an end, and nothing of one an end
+## is in.
+static func walls(
+	ends: PackedVector2Array,
+	outlines: Array,
+	margin: float,
+) -> Array[PackedVector2Array]:
 	var out: Array[PackedVector2Array] = []
-	for car: PackedVector2Array in cars:
-		var kept := grown(car, margin)
-		if not Geometry2D.is_point_in_polygon(from, kept):
+	for outline: PackedVector2Array in outlines:
+		var kept := grown(outline, margin)
+		if not _holds(kept, ends):
 			out.append(kept)
-		elif not Geometry2D.is_point_in_polygon(from, car):
-			out.append(car)
+		elif not _holds(outline, ends):
+			out.append(outline)
 	return out
+
+
+## The corners of `rect`, as an outline.
+static func corners(rect: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([
+		rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
+		Vector2(rect.position.x, rect.end.y),
+	])
+
+
+## Whether the way through the points `path` enters `outline`.
+static func meets(path: PackedVector2Array, outline: PackedVector2Array) -> bool:
+	for i in range(1, path.size()):
+		if crosses(path[i - 1], path[i], outline):
+			return true
+	return false
+
+
+## Whether `outline` holds any of `points`.
+static func _holds(outline: PackedVector2Array, points: PackedVector2Array) -> bool:
+	for point in points:
+		if Geometry2D.is_point_in_polygon(point, outline):
+			return true
+	return false
 
 
 ## Whether the segment from `a` to `b` enters `outline`.
@@ -190,7 +219,7 @@ static func crosses(a: Vector2, b: Vector2, outline: PackedVector2Array) -> bool
 ## would cut a vehicle it stands beside, step out across to its offset first; where that too is into
 ## one (a slanted body), back along the edge to behind it, and across there.
 func _step_out(out: PackedVector2Array, start: Vector2, first: Vector2) -> void:
-	var bodies := walls(start, _cars, CLEAR)
+	var bodies := walls([start], _cars, CLEAR)
 	var into := func(to: Vector2) -> Array:
 		return bodies.filter(
 			func(body: PackedVector2Array) -> bool: return crosses(start, to, body))

@@ -10,6 +10,7 @@ const Lane := preload("res://scenes/ai/civilian/civilian_lane.gd")
 const Lanes := preload("res://scenes/ai/civilian/civilian_lanes.gd")
 const Headway := preload("res://scenes/ai/civilian/civilian_headway.gd")
 const WayOut := preload("res://scenes/ai/civilian/civilian_way_out.gd")
+const Detour := preload("res://scenes/ai/civilian/civilian_detour.gd")
 ## A civilian stands this long (s, drawn between) before its first step.
 const FIRST_STAND_MIN := 0.2
 const FIRST_STAND_MAX := 1.0
@@ -17,8 +18,6 @@ const FIRST_STAND_MAX := 1.0
 const LOST := 24.0
 ## A straight way back is checked for entering a building at points this far apart (px).
 const SAMPLE := 8.0
-## The bounds across a straight way back's lane (`_leg`): unbounded.
-const LEG_WIDTH := 1.0e5
 ## With no way back to be had, it looks again this long (s) after.
 const RETRY := 2.0
 
@@ -46,10 +45,9 @@ var _headway := Headway.new()
 var _steer := Steer.new()
 ## The lanes along the graph's edges, round what is solid and the stopped vehicles.
 var _lanes := Lanes.new()
-## While it walks straight back to the graph (`_plan_back`), that way as a lane of no bounds in
-## which only the parking lots are solid, so a bend round another never takes it onto a lot's floor;
-## else null.
-var _leg: RefCounted = null
+## While it walks straight back to the graph (`_plan_back`), that way (`Detour`), which gives the
+## lane a bend round another keeps to; else null.
+var _leg: Detour = null
 ## The way out of a building it is in.
 var _out := WayOut.new()
 
@@ -177,7 +175,9 @@ func move(character: Node2D, delta: float) -> Vector2:
 	if held or stuck or _steer.gives_way(character):
 		_give_up()
 		return Vector2.ZERO
-	var lane: RefCounted = _lanes.walked if _to >= 0 else _leg
+	var lane: RefCounted = _lanes.walked if _to >= 0 else null
+	if _leg != null:
+		lane = _leg.lane(_path, _next)
 	return _steer.round_others(character, here.direction_to(_path[_next]), lane) * _pace
 
 
@@ -270,11 +270,12 @@ func _lay_way(character: Node2D) -> bool:
 ## The way back to the walkway. On foot (a sidewalk edge within `_reach`): on along such an edge,
 ## toward an end nothing shuts it off from. Further off: straight to the nearest point of the
 ## nearest sidewalk edge that the straight walk reaches through no tower and across no parking lot
-## (a lot's floor is no sidewalk; one put on a lot walks out of it by the nearest edge), whence it
-## goes on as on foot; with no such edge, the nearest the lot is no bar to (a way across a lot's
-## floor beats standing for ever). On foot by edges the lots leave it that are all shut, it widens
-## to every edge by (`_get_on`). Inside a building: out (`way_out`). Shut in, round a seal
-## (`_escape`). False, and a wait, when there is none to be had.
+## (a lot's floor is no sidewalk; one put on a lot walks out of it by the nearest edge), round
+## what stands on the way (`_head_back`), whence it goes on as on foot; with no such edge, the
+## nearest the lot is no bar to (a way across a lot's floor beats standing for ever). On foot by
+## edges the lots leave it that are all shut, it widens to every edge by (`_get_on`). Inside a
+## building: out (`way_out`). Shut in, round a seal (`_escape`). False, and a wait, when there is
+## none to be had.
 func _plan_back(character: Node2D) -> bool:
 	var here := character.global_position
 	if _inside(here):
@@ -294,17 +295,22 @@ func _plan_back(character: Node2D) -> bool:
 	return false
 
 
-## Straight to the nearest point of one of `edges` (the `_skip`th, else the next with a way), round
-## any stopped vehicle in the way. False, and a wait, when the vehicles leave no way to any.
+## Straight to one of `edges` (the `_skip`th, else the next with a way), round what is solid and
+## the stopped vehicles (`Detour`). False, and a wait, when the vehicles leave no way to any.
 func _head_back(here: Vector2, edges: Array, off_lots: bool) -> bool:
 	var allows := func(a: Vector2, b: Vector2) -> bool:
 		return not _enters(a, b) and not (off_lots and _crosses_lot(a, b))
+	var back := Detour.new(here, _ground, off_lots, _lanes.cars, allows)
 	for k in edges.size():
 		var edge: Dictionary = edges[(_skip + k) % edges.size()]
-		var way := _lanes.back(here, edge, allows)
+		var ends: Vector2i = edge["edge"]
+		var on := back.end_on(_node(ends.x), _node(ends.y), edge["on"])
+		if on == Vector2.INF:
+			continue
+		var way := back.way(on)
 		if way.is_empty():
 			continue
-		_leg = _lane_off_lots(here, way[way.size() - 1]) if off_lots else null
+		_leg = back
 		_path = way
 		return true
 	_wait = RETRY
@@ -430,18 +436,6 @@ func _crosses_lot(a: Vector2, b: Vector2) -> bool:
 			elif not leaving.has(rect):
 				return true
 	return false
-
-
-## The straight way from `a` to `b` as a lane in which only the parking lots `a` is not on are
-## solid (`_leg`).
-func _lane_off_lots(a: Vector2, b: Vector2) -> RefCounted:
-	var lots := _ground.lots.filter(
-		func(rect: Rect2) -> bool: return not rect.has_point(a),
-	)
-	var lane := Lane.new()
-	lane.lay(a, b, Vector2(-LEG_WIDTH, LEG_WIDTH), 0.0, lots)
-	lane.block(_lanes.cars)
-	return lane
 
 
 ## Pass every point of the way reached or gone by; true at its end.

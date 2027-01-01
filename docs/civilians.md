@@ -31,14 +31,24 @@ Tests: `ai/civilian/civilian_keeps_to_walkways`.
 
 **CV3. Round what is solid.** Lamps, benches, vending machines, bins, podiums and tower walls stand on or by the line. A
 civilian walks round them within `stray` px of the line, the body free to overhang the road, and never brushes one: it
-holds its pace beside a tower. Where two together leave no way by (a lamp and a bench, vending machine or bin, mostly by
-a podium) the side is sealed: it does not choose it at a node or on its way back, and turns back from it if it is
-already on it. One standing just in the margin round what seals it walks out of that. It reads the footprints once, at
-the start of the match: a bin shoved since is walked into, and turned back from. Vehicles it reads as they stand
-(CV19).
+holds its pace beside a tower. On its way back to the walkway (CV5) it goes straight unless something stands on the
+way: a stopped vehicle, which it goes round as CV19 says, or something solid. It takes the shortest way round that enters
+nothing solid, no vehicle, no tower and no parking lot it keeps off, if that is no more than 200 px longer than the way
+without the solid things (the straight one, or the one round the vehicles alone); with no such way, or once more than 12
+solid things have stood on the ways it tried, it takes that way all the same. It heads for the nearest point of the
+sidewalk edge, or with something on that, the nearest one along it that nothing stands on and that the straight walk
+reaches through no tower and across no lot it keeps off (with no such point along the edge, the nearest one no vehicle
+stands on). A bend round another (CV4) on that way goes into no piece or vehicle by it and onto no such lot, a tower's
+wall apart, and a piece or lot that holds the start of the stretch being walked: with no room it waits, as along an edge.
+Where two together leave no way by (a lamp and a bench, vending machine or bin, mostly by a podium) the side is sealed:
+it does not choose it at a node or on its way back, and turns back from it if it is already on it. One standing just in
+the margin round what seals it walks out of that. It reads the footprints once, at the start of the match: a bin shoved
+since is walked into, and turned back from. Vehicles it reads as they stand (CV19).
 
 Tests: `ai/civilian/civilian_walks_round_clutter`, `ai/civilian/civilian_keeps_to_walkways`,
 `ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_picks_its_way_back`,
+`ai/civilian/civilian_walks_back_round_a_bin`, `ai/civilian/civilian_walks_back_between_two_bins`,
+`ai/civilian/civilian_walks_back_round_a_bin_off_lots`, `ai/civilian/civilian_passes_one_standing_by_a_bin`,
 `ai/civilian/civilian_lane_suite`, `ai/civilian/civilian_lanes_suite` (a lane weighs only the vehicles near its edge).
 
 **CV4. Round people.** NPCs shove past civilians and do not mind them, so a civilian minds everyone. It bends round a
@@ -64,14 +74,15 @@ Tests: `ai/civilian/civilian_steers_round_others`, `ai/civilian/civilian_passes_
 
 **CV5. Back to the walkway.** A civilian off the graph (where it was placed, or shoved or thrown well off its edge) gets
 back along the sidewalk. By a sidewalk edge (within `stray` + 24 px of it) it walks on along one, toward an end nothing
-seals it off from (one with a lot's rim between it and the edge only when every other such edge is sealed); from further off it first goes straight to the nearest point of a sidewalk edge, through no tower and across no
-parking lot (a lot's floor is no sidewalk: it takes the nearest edge the straight way reaches, so a civilian placed deep in
-a block, which angled lots grow, walks round the lot, and a bend round another never takes it onto the floor; one put on
-a lot's floor takes the nearest edge out of it; with a lot on every straight way it takes the nearest edge across a lot rather
-than stand for ever);
-from inside a tower, out as in CV12 (waiting 2 s when there is no way). It never gets back by a way over a road, nor
-sets out over one from a sidewalk. So a civilian placed on a sidewalk stays on sidewalks and crossings from the start;
-on a block whose sides are all sealed it leaves by a crossing, and at a corner with none it walks what is open to it.
+seals it off from (one with a lot's rim between it and the edge only when every other such edge is sealed); from further
+off it first goes to the nearest point of a sidewalk edge, round what stands on the way (CV3, CV19),
+through no tower and across no parking lot (a lot's floor is no sidewalk: it takes the nearest edge the straight way
+reaches, so a civilian placed deep in a block, which angled lots grow, walks round the lot, and a bend round another
+never takes it onto the floor; one put on a lot's floor takes the nearest edge out of it; with a lot on every straight
+way it takes the nearest edge across a lot rather than stand for ever); from inside a tower, out as in CV12 (waiting 2 s
+when there is no way). It never gets back by a way over a road, nor sets out over one from a sidewalk. So a civilian
+placed on a sidewalk stays on sidewalks and crossings from the start; on a block whose sides are all sealed it leaves by
+a crossing, and at a corner with none it walks what is open to it.
 
 **Shut in.** No civilian is placed between two seals with no node to be reached either way. One that ends up there
 (shoved or thrown, or walled in as it walks) gets out round the nearer seal: for that leg alone it may step over the
@@ -111,8 +122,9 @@ not walk up to the vehicle.
 A vehicle that stops across a walker's way, or leaves it, makes that walker plan its way again; others walk on
 undisturbed, and one that has got nowhere still turns back when its patience runs out. The next side it takes at a node,
 being shut in (CV5) and the way back to the walkway all take the vehicles as they stand: the straight way back goes round
-one by its corners, makes for a point of the sidewalk no vehicle stands on, and with no way at all waits and looks again
-every 2 s.
+one by its corners, however far (CV3's 200 px bounds only what solid things add), makes for a point of the sidewalk no
+vehicle stands on, tries the next edge where the vehicles leave no way to one, and with no way to any waits and looks
+again every 2 s.
 
 Fleeing, its route is over the nav map, which carves stopped vehicles; running straight away (CV9) it takes one as it
 takes the house: it bends round it or stops short, and does not shove it.
