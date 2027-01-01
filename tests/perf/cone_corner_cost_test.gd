@@ -59,9 +59,9 @@ func configure(s: TestSetup) -> void:
 	Perf.configure_match(s, PER_SIDE)
 	# A calibration, so its world is pinned: the price is measured on the district without parking
 	# lanes (#297). With them the bay keepouts leave fewer lamps and clutter on the sidewalks, so
-	# the region query is cheaper: 43 units with a median 50 hits (2 chunks) against 47 to 52 and
-	# 66 without (2027-01-01, the former one run on a loaded machine). Retuning the price to the
-	# curbside district is the vision domain's call.
+	# the region query is cheaper (2027-01-01): with parking lanes on it measured 43 units and a
+	# median 50 hits (2 chunks) in one run on a loaded machine; with them off, 47 to 52 units and
+	# 66 hits. Retuning the price to the curbside district is the vision domain's call.
 	s.switch(&"worldgen.curbs", false)
 	s.actor(&"viewed", &"puppet", Vector2.ZERO, { "health:maximum": HEALTH })
 
