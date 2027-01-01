@@ -68,7 +68,7 @@ func run(t: TestContext) -> void:
 		return true
 	await t.until(all_asleep, 6.0)
 	var resting := await Perf.frame_stats(t, RESTING_FRAMES)
-	Perf.within(t, "furniture pile resting avg ms/frame", resting["avg_ms"], Perf.SMOOTH_AVG_MS)
+	Perf.within_frame(t, "furniture pile resting", "avg", resting, Perf.SMOOTH_AVG_MS)
 	var grown := Perf.nodes() - nodes_before
 	GameLog.say("PERF furniture pile node growth %d" % grown)
 	t.check(grown <= 2, "shoving furniture neither spawns nor leaks nodes (grew by %d)" % grown)

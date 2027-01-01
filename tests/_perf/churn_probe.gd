@@ -4,8 +4,9 @@ extends RefCounted
 ## joins and leaves through `join` and `leave` from `Perf.frame_stats`'s `each`, then `judge`s the
 ## frames: the judged ones are each join's or leave's own and the `AFTER` after it; every other
 ## measured frame is a plain one, reported beside them. With the worst frames and what ran in each
-## (`--verbose`), a red run shows whether only join and leave frames were slow. The frames'
-## main-thread instructions (perf-instructions.md) are reported beside the ms, never judged.
+## (`--verbose`), a red run shows whether only join and leave frames were slow. The worst join and
+## the worst leave frame are each judged by `Perf.within_frame`: main-thread instructions where
+## they are counted, ms where they are not or the run is quiet (perf-instructions.md).
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 ## How many frames after a join's or leave's own are judged with it.
@@ -40,12 +41,13 @@ func count(what: String, how: String) -> int:
 
 ## Report the frames of `stats` (`Perf.frame_stats`) as `PERF <label> ...` lines, the late nav
 ## bakes, the worst frames and the instructions among them, and check that no join or leave frame,
-## nor the `AFTER` after it, is over `Perf.SMOOTH_MAX_MS`.
+## nor the `AFTER` after it, is over `Perf.SMOOTH_MAX_MS` or its instruction ceiling.
 func judge(t: TestContext, label: String, stats: Dictionary) -> void:
 	Perf.log_late_bakes(label)
 	Perf.report_worst(label, stats)
 	Perf.report_instructions(t, label, stats)
 	var samples: Array = stats["samples"]
+	GameLog.say("PERF %s max ms/frame %.2f (the window, no budget)" % [label, _at(samples, 1.0)])
 	var judged := {}
 	for event: Dictionary in events:
 		for offset in AFTER + 1:
@@ -108,12 +110,25 @@ func _judge_kind(
 		])
 		var frames := mine.map(func(e: Dictionary) -> int: return int(e["frame"]) + offset)
 		_report_counts(label, "%s frames +%d" % [what, offset], stats, frames)
-	t.trace(label + " " + what + " max ms", worst)
-	t.check(
-		worst <= Perf.SMOOTH_MAX_MS,
-		"%s: no %s frame nor the %d after is over %.1f ms (%d are; the worst %s; %s)"
-			% [label, what, AFTER, Perf.SMOOTH_MAX_MS, over, worst_is, beside],
-	)
+	Perf.within_frame(t, label + " " + what, "max", {
+		"max_ms": worst,
+		"instructions": stats["instructions"].merged({ "max": _most_counted(stats, mine) }, true),
+		"detail": " (of each %s frame and the %d after, %d are over in ms; the slowest %s; %s)"
+			% [what, AFTER, over, worst_is, beside],
+	}, Perf.SMOOTH_MAX_MS)
+
+
+## The most instructions the main thread retired in one of the judged frames of the joins or leaves
+## `mine`, 0 where none are counted.
+static func _most_counted(stats: Dictionary, mine: Array) -> float:
+	var counted: Dictionary = stats["instructions"]
+	var most := 0.0
+	if counted["state"] != Perf.Instructions.State.WORKING:
+		return most
+	for event: Dictionary in mine:
+		for offset in AFTER + 1:
+			most = maxf(most, counted["samples"][int(event["frame"]) + offset])
+	return most
 
 
 ## Report the median and max of the main thread's instructions in the frames `frames` of `stats`,

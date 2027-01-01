@@ -76,6 +76,56 @@ class FilterWordTests(FakeTree):
         self.assertEqual(self.listed(), [])
 
 
+class QuietVariableTests(FakeTree):
+    """FE_PERF_QUIET, by which a perf guard knows to judge its milliseconds: set for a process that holds perf tests
+    only when --quiet was given and its gate got a quiet machine, and unset for every other process."""
+
+    def quiet_machine(self):
+        # a load under max_load, and no process can burn enough to count as a busy Godot
+        (self.bin / "uptime").write_text('#!/bin/sh\necho " 0:31  up 5 days, load averages: 1.00 1.00 1.00"\n')
+        self.conf.write_text("max_load=6\ntimeout_min=30\nbusy_cpu=100000\nbusy_sample_s=0.05\n")
+
+    def test_a_perf_process_behind_a_gate_that_got_a_quiet_machine_is_told(self):
+        self.quiet_machine()
+        code, out = self.run_tests("--domain=perf", "--quiet=1")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("quiet gate timed out", out)
+        self.assertEqual(self.told_quiet(), [("start --domain=perf", "1")])
+
+    def test_without_quiet_no_process_is_told_however_quiet_the_machine_and_whatever_the_caller_set(self):
+        self.quiet_machine()
+        code, out = self.run_tests("--domain=perf", FE_PERF_QUIET="1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.told_quiet(), [("start --domain=perf", "")])
+
+    def test_a_gate_that_gave_up_tells_nothing_and_still_marks_the_result_loaded(self):
+        code, out = self.run_tests("--domain=perf", "--quiet=1", FE_PERF_QUIET="1")  # the fake load is 9
+        self.assertEqual(code, 0, out)
+        self.assertIn("quiet gate timed out", out)
+        self.assertEqual(self.told_quiet(), [("start --domain=perf", "")])
+        self.assertEqual([r.get("loaded") for r in self.last_report()], [True])
+
+    def test_of_a_sharded_run_only_the_perf_process_is_told(self):
+        self.quiet_machine()
+        code, out = self.run_tests("--jobs=2", "--quiet=1", FE_PERF_QUIET="1")
+        self.assertEqual(code, 0, out)
+        told = self.told_quiet()
+        self.assertEqual(sorted(told[:2]), [("start --shard=0/2 --skip-domain=perf", ""),
+                                            ("start --shard=1/2 --skip-domain=perf", "")])
+        self.assertEqual(told[2:], [("start --domain=perf", "1")])
+
+    def test_a_process_with_no_perf_test_is_told_nothing(self):
+        self.quiet_machine()
+        code, out = self.run_tests("--domain=general", "--quiet=1", suite="general/m_suite", FE_PERF_QUIET="1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.told_quiet(), [("start --domain=general", "")])
+
+    def test_the_test_seam_tells_any_process(self):
+        code, out = self.run_tests("--domain=general", suite="general/m_suite", GAME_TEST_PERF_QUIET="1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.told_quiet(), [("start --domain=general", "1")])
+
+
 # Added to the throwaway tree's copy of godot_slot.py: every call notes each `--ancestor=PID` it was given and whether that
 # pid is one of this process's own ancestors in the machine's process table (the wrapper's own pid, as that table has it).
 RECORD_ANCESTORS = r"""

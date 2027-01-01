@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # Stands in for Godot: `--import` does nothing; the list script (`-s res://scenes/testing/test_list.gd`) notes its
 # arguments in $FAKE_LISTS and says it lists $FAKE_LISTED tests (the line `<n> test(s)`; none for "no answer"); any other start notes its arguments in $FAKE_STARTS and
-# writes a report of one passing case of the native suite $FAKE_SUITE (an id `<suite id>::test_x`).
+# writes a report of one passing case of the native suite $FAKE_SUITE (an id `<suite id>::test_x`). Each start also
+# notes `start <args>|<FE_PERF_QUIET>` in $FAKE_STARTS.quiet.
 FAKE_GODOT = r"""#!/usr/bin/env bash
 for a in "$@"; do [ "$a" = "--import" ] && exit 0; done
 log=""; out=""; listing=""; after=""
@@ -36,6 +37,7 @@ if [ -n "$listing" ]; then
   exit 0
 fi
 echo "start$rest" >> "$FAKE_STARTS"
+echo "start$rest|${FE_PERF_QUIET-}" >> "$FAKE_STARTS.quiet"
 printf '{"results": [{"id": "%s::test_x", "status": "PASS"}], "stray_logs": [], "log_end": %s}' "$FAKE_SUITE" \
   "$(wc -c < "$log" | tr -d ' ')" > "$out/report.json"
 echo "1 passed, 0 failed, 0 timed out, 0 skipped, 0 gap"
@@ -108,6 +110,12 @@ class FakeTree(unittest.TestCase):
         The `--skip-own-process` the wrapper adds to every main run is left out: it is no part of what a test selects."""
         lines = self.starts.read_text().splitlines() if self.starts.exists() else []
         return [ln.replace(" --skip-own-process", "") for ln in lines]
+
+    def told_quiet(self):
+        """One (arguments, FE_PERF_QUIET) per engine process the run started."""
+        path = Path(f"{self.starts}.quiet")
+        lines = path.read_text().splitlines() if path.exists() else []
+        return [tuple(ln.replace(" --skip-own-process", "").split("|")) for ln in lines]
 
     def last_report(self):
         return json.loads(next(self.state.glob("example_godot_last_report_*.json")).read_text())["results"]

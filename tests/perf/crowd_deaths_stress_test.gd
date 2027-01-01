@@ -41,7 +41,7 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	var count := COLUMNS * ROWS
 	var idle := await Perf.frame_stats(t, IDLE_FRAMES)
-	Perf.within(t, "idle crowd avg ms/frame", idle["avg_ms"], Perf.SMOOTH_AVG_MS)
+	Perf.within_frame(t, "idle crowd", "avg", idle, Perf.SMOOTH_AVG_MS)
 
 	var nodes_before := Perf.nodes()
 	for i in count:

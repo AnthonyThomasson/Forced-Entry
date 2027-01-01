@@ -2203,7 +2203,8 @@ class GdUnitEngineTests(unittest.TestCase):
     OWN = "_harness/own_process_probe"
     PLAIN = "_harness/plain_process_probe"
     PROBE_ENV = ("GAME_TEST_PROBE_RECORDING", "GAME_TEST_PROBE", "GAME_TEST_VERDICT", "GAME_TEST_GAP", "GAME_TEST_HOLD", "GAME_TEST_VON_PORT",
-                 "GAME_TEST_FLAKY_COUNT", "GAME_TEST_OWN_FAIL", "GAME_TEST_PID_LOG", "GAME_TEST_FRAME_COUNTER", "FE_CC")
+                 "GAME_TEST_FLAKY_COUNT", "GAME_TEST_OWN_FAIL", "GAME_TEST_PID_LOG", "GAME_TEST_FRAME_COUNTER", "FE_CC",
+                 "GAME_TEST_PERF_QUIET", "GAME_TEST_CEILINGS")
 
     @classmethod
     def setUpClass(cls):
@@ -2670,12 +2671,14 @@ func test_gdunit_reads_this_runs_log() -> void:
 @unittest.skipUnless(godot_binary(), "no Godot binary (set GODOT=/path/to/Godot)")
 class InstructionCounterTests(unittest.TestCase):
     """A frame guard's main-thread instructions through the real runner: the harness probe's three lines with a counter,
-    `no counts` without one, and a FAIL naming the counter and the reason with a broken one (built by build.sh --broken,
-    handed over through the runner's seam), the milliseconds' lines and verdicts as they are."""
+    `no counts` without one, a FAIL naming the counter and the reason with a broken one (built by build.sh --broken,
+    handed over through the runner's seam), and the verdicts of the ceilings probe: counts against their ceilings,
+    milliseconds judged only without counts or in a run told it is quiet."""
 
     PROBE = "_harness/instructions_probe"
+    CEILINGS = "_harness/instruction_ceilings_probe"
     NUMBER = re.compile(r"main-thread instructions/frame [0-9]")
-    LINE = re.compile(r"^PERF counter probe (avg|p95|max) main-thread instructions/frame (\d+\.\d{3}) M \(no budget\)"
+    LINE = re.compile(r"^PERF counter probe (avg|p95|max) main-thread instructions/frame (\d+\.\d{3}) M \(ceiling 1000000 M\)"
                       r"( \(load [0-9.]+, \d+ busy Godot\))?$", re.M)
     MAC = sys.platform == "darwin"
 
@@ -2706,9 +2709,88 @@ class InstructionCounterTests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         return r.stdout.strip()
 
-    def assert_ms_lines(self, run):
+    def assert_ms_lines(self, run, judged=True):
+        said = "" if judged else ", not judged"
         for metric, budget in (("avg", "16.70"), ("p95", "20.00"), ("max", "33.40")):
-            self.assertIn(f"PERF counter probe {metric} ms/frame 1.00 (budget {budget})", run.out)
+            self.assertIn(f"PERF counter probe {metric} ms/frame 1.00 (budget {budget}{said})", run.out)
+
+    def judged(self, case, counts=True, quiet=False):
+        """The ceilings probe's case through the runner, with a working counter or none, told it is quiet or not."""
+        given = {"GAME_TEST_CEILINGS": case}
+        if counts:
+            given["GAME_TEST_FRAME_COUNTER"] = str(self.built())
+        if quiet:
+            given["GAME_TEST_PERF_QUIET"] = "1"
+        return self.run_tests("--self-test", f"--id={self.CEILINGS}", "--no-lint", "--verbose", **given)
+
+    def assert_failed(self, run, *checks):
+        """The probe FAILed on exactly these checks, each a regex over a failed check's line."""
+        self.assertEqual(run.code, 1, run.out)
+        self.assertEqual(run.status(self.CEILINGS), ["FAIL"], run.out)
+        failed = re.findall(r"(?m)^ *\u2717 (.*)$", run.out)
+        self.assertEqual(len(failed), len(checks), run.out)
+        for said, pattern in zip(failed, checks):
+            self.assertRegex(said, pattern, run.out)
+
+    def assert_passed(self, run):
+        self.assertEqual(run.code, 0, run.out)
+        self.assertEqual(run.status(self.CEILINGS), ["PASS"], run.out)
+
+    SLOW = (r"ceiling probe avg ms/frame: 100\.00 is over its budget of 16\.70",
+            r"ceiling probe p95 ms/frame: 100\.00 is over its budget of 20\.00",
+            r"ceiling probe max ms/frame: 100\.00 is over its budget of 33\.40",
+            r"ceiling probe avg ms/frame over the idle lot: 100\.00 is over its budget of 4\.00")
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_a_count_over_its_ceiling_fails_naming_the_value_and_the_ceiling(self):
+        run = self.judged("over")
+        self.assert_failed(
+            run,
+            r"ceiling probe max main-thread instructions/frame: \d+\.\d{3} M is over its ceiling of 0 M",
+            r"ceiling probe avg main-thread instructions/frame over the idle lot: \d+\.\d{3} M is over its ceiling of 0 M")
+        self.assertRegex(run.out, r"(?m)^PERF ceiling probe max main-thread instructions/frame \d+\.\d{3} M \(ceiling 0 M\)")
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_with_counts_slow_milliseconds_are_printed_and_not_judged(self):
+        run = self.judged("slow")
+        self.assert_passed(run)
+        for line in ("avg ms/frame 100.00 (budget 16.70", "p95 ms/frame 100.00 (budget 20.00",
+                     "max ms/frame 100.00 (budget 33.40", "avg ms/frame over the idle lot 100.00 (budget 4.00"):
+            self.assertIn(f"PERF ceiling probe {line}, not judged)", run.out)
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_with_counts_in_a_quiet_run_slow_milliseconds_fail_too(self):
+        run = self.judged("slow", quiet=True)
+        self.assert_failed(run, *self.SLOW)
+        self.assertIn("PERF ceiling probe avg ms/frame 100.00 (budget 16.70)", run.out)
+        self.assertRegex(run.out, r"(?m)^PERF ceiling probe avg main-thread instructions/frame \d+\.\d{3} M \(ceiling 1000000 M\)")
+
+    def test_with_no_counts_the_milliseconds_are_judged(self):
+        run = self.judged("slow", counts=False)
+        self.assert_failed(run, *self.SLOW)
+        self.assertIn("PERF ceiling probe main-thread instructions/frame: no counts (", run.out)
+        self.assert_passed(self.judged("missing", counts=False))  # and no ceiling is asked for
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_a_failed_premise_fails_with_the_counts_under_their_ceilings(self):
+        self.assert_failed(self.judged("premise"), r"premise: the probe's own")
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_a_check_with_no_recorded_ceiling_fails_naming_it(self):
+        self.assert_failed(
+            self.judged("missing"),
+            r"no instruction ceiling is recorded for ceiling probe p95 ",
+            r"no instruction ceiling is recorded for ceiling probe over the idle lot avg ")
+
+    @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
+    def test_a_joins_worst_frame_is_held_to_its_ceiling(self):
+        run = self.judged("churn")
+        self.assert_failed(run, r"ceiling probe join max main-thread instructions/frame: \d+\.\d{3} M is over its ceiling of 0 M")
+        for kind in ("join", "leave"):
+            self.assertIn(f"PERF ceiling probe {kind} max ms/frame 100.00 (budget 33.40, not judged)", run.out)
+        self.assert_failed(self.judged("churn", counts=False),
+                           r"ceiling probe join max ms/frame: 100\.00 is over its budget of 33\.40",
+                           r"ceiling probe leave max ms/frame: 100\.00 is over its budget of 33\.40")
 
     def assert_broken(self, run, reason, test_id=PROBE):
         self.assertEqual(run.code, 1, run.out)
@@ -2738,14 +2820,14 @@ class InstructionCounterTests(unittest.TestCase):
             self.assertGreater(float(millions), 0.0, f"{metric}: an empty arena's frame retires instructions")
         self.assertIn("PERF own stats probe main-thread instructions/frame: no counts (", run.out,
                       "frames frame_stats did not sample have no counts, and the run goes on")
-        self.assert_ms_lines(run)
+        self.assert_ms_lines(run, judged=False)
         quiet = self.probe(counter=self.built())
         self.assertEqual(quiet.code, 0, quiet.out)
         self.assertNotIn("instructions/frame", quiet.out, "the lines are printed under --verbose, as the ms are")
 
     @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
     def test_the_vehicle_fleet_guard_reports_its_rolling_frames_instructions(self):
-        # it judges its ms itself (no within_frames), so it asks for the lines itself; its ms verdict is not judged here
+        # it judges a figure over the idle lot too, which within_frames does not; no verdict is judged here
         run = self.run_tests("--id=perf/vehicle_fleet_stress", "--no-lint", "--verbose",
                              GAME_TEST_FRAME_COUNTER=self.built())
         lines = re.findall(r"(?m)^PERF vehicle fleet rolling (avg|p95|max) main-thread instructions/frame \d+\.\d{3} M",

@@ -1,13 +1,16 @@
 extends GameTest
 ## Harness probe for a frame guard's instruction lines (tools/test_log_gate.py): a few frames of an
 ## empty arena measured by `Perf.frame_stats` and reported by `Perf.within_frames`, the
-## milliseconds replaced by cheap made-up ones, so its verdict turns on the counter alone. A second
-## report is of frame times `frame_stats` did not sample, as `perf/render_3d_post_cost` makes.
+## milliseconds replaced by cheap made-up ones and its ceilings ones no frame reaches, so its
+## verdict turns on the counter alone. A second report is of frame times `frame_stats` did not
+## sample, as `perf/render_3d_post_cost` makes.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const Instructions := preload("res://tests/_perf/instruction_counter.gd")
 const FRAMES := 5
 const CHEAP_MS := { "avg_ms": 1.0, "p95_ms": 1.0, "max_ms": 1.0 }
+## A ceiling (M) no frame of an empty arena reaches.
+const HIGH := 1_000_000
 
 
 func describe() -> Dictionary:
@@ -27,6 +30,8 @@ func run(t: TestContext) -> void:
 	var stats := await Perf.frame_stats(t, FRAMES)
 	await Perf.frame_stats(t, FRAMES)  # a second window: a broken counter is still said once
 	stats.merge(CHEAP_MS, true)
+	var high := { "avg": HIGH, "p95": HIGH, "max": HIGH }
+	StaticLedger.override(Perf, &"ceilings", { "counter probe": high })
 	Perf.within_frames(t, "counter probe", stats)
 	Perf.within_frames(t, "own stats probe", CHEAP_MS.duplicate())
 	_check_traced(t, stats["instructions"])

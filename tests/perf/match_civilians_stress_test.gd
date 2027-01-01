@@ -115,10 +115,10 @@ static func _within_budgets(t: TestContext, stats: Dictionary) -> void:
 	const LABEL := "civilian match"
 	Perf.log_late_bakes(LABEL)
 	Perf.report_worst(LABEL, stats)
-	Perf.within(t, LABEL + " avg ms/frame", stats["avg_ms"], AVG_MS)
-	Perf.within(t, LABEL + " p95 ms/frame", stats["p95_ms"], P95_MS)
-	Perf.within(t, LABEL + " max ms/frame", stats["max_ms"], Perf.SMOOTH_MAX_MS)
-	Perf.report_instructions(t, LABEL, stats)
+	Perf.within_frame(t, LABEL, "avg", stats, AVG_MS)
+	Perf.within_frame(t, LABEL, "p95", stats, P95_MS)
+	Perf.within_frame(t, LABEL, "max", stats, Perf.SMOOTH_MAX_MS)
+	Perf.report_uncounted(t, LABEL, stats)
 
 
 ## Whether `civ` is walking calmly now.
