@@ -31,8 +31,8 @@ const DOOR_AT := -60.0
 ## The height (px) and rise (px/s) a vehicle is given to hop higher than anything in the game.
 const HIGH := 170.0
 const HOP := 300.0
-## How high (px) a hop must take a vehicle to count as one: half of what that rise gains under
-## gravity, and far over any kerb, body or door.
+## How high (px) a hop must take a vehicle to count as one: well under the 109 px that rise gains
+## under gravity, and far over any kerb, body or door.
 const HOPPED := 40.0
 const PARK := Vector2(-90, 800)
 const HOME := Vector2(-190, 950)

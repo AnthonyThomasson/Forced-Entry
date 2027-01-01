@@ -18,6 +18,9 @@ const TOUCH := 6.0
 const START_Y := 130.0
 const SLANT_RUN := 340.0
 const SLANTS: Array[float] = [35.0, 62.0]
+## The least (px) a run starts a nose short of the line's near face, over a frame's travel at top
+## speed: a start nearer than that is no run at it.
+const RUN_IN := 25.0
 ## The strip of sidewalk (px) between the driving lanes and the barriers along the road's edge: a
 ## vehicle running along their face has its wheels up on it.
 const BARRIER_STRIP := 6.0
@@ -176,7 +179,7 @@ func _charge(
 	# the other vehicle out of the way: it would be left against the line from its own run
 	await _park(t, &"van" if kind == &"car" else &"car")
 	var frame: Transform2D = checkpoint.record["frame"]
-	var start: Variant = _start(t, car, frame, way)
+	var start: Variant = _start(t, car, kind, checkpoint, way)
 	if start == null:
 		var there := _against(t, car, 0.0, _pose(frame, way, way[4]))
 		return { "at_line": false, "pavement": false, "touching": there }
@@ -236,13 +239,26 @@ func _pose(frame: Transform2D, way: Array, back: float) -> Transform2D:
 	return Transform2D(heading, frame * (way[1] - (way[2] as Vector2) * back))
 
 
-## Where `way` starts the `car` (a plan pose): its whole run short of its point, or as much of it as
-## leaves the start clear of everything solid; null when none does.
-func _start(t: TestContext, car: Node2D, frame: Transform2D, way: Array) -> Variant:
+## Where `way` starts the `car`, a `kind` (a plan pose): its whole run short of its point, or as
+## much of it as leaves the start clear of everything solid and the nose `RUN_IN` short of the
+## line; null when none does.
+func _start(
+	t: TestContext,
+	car: Node2D,
+	kind: StringName,
+	checkpoint: Checkpoint,
+	way: Array,
+) -> Variant:
+	var frame: Transform2D = checkpoint.record["frame"]
+	var face: float = float(checkpoint.record["line_y"]) + HALF_LINE
 	var back: float = way[4]
 	while true:
 		var at := _pose(frame, way, back)
-		if _against(t, car, 0.0, at).is_empty():
+		var own := frame.affine_inverse() * at
+		var short := Array(Street.outline(kind)).all(
+			func(p: Vector2) -> bool: return (own * p).y >= face + RUN_IN
+		)
+		if short and _against(t, car, 0.0, at).is_empty():
 			return at
 		if back <= 0.0:
 			break
