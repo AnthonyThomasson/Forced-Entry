@@ -418,8 +418,8 @@ _Avoid_: new tests, my tests, ticket tests
 
 **Instruction counter**:
 The Mac's native shim (`tools/frame_counter/`) that tells a perf guard how many instructions its main thread retired in
-each frame, reported beside the frame's milliseconds and held to no budget. In a run it is working, broken (the guard
-fails) or gives no counts.
+each frame. In a run it is working (a frame-loop guard passes or fails on the counts, and on the milliseconds only in a
+quiet run), broken (the guard fails) or gives no counts (the guard judges the milliseconds).
 _Avoid_: profiler
 
 ### Runtime coverage

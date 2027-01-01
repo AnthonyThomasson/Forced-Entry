@@ -8,15 +8,14 @@ re-bake, world-gen of houses and of a district, the sound library's cold render)
 guard times a whole planning and ring bake (150 ms), `rebake_now`'s main-thread part (60 ms) and a `steering_only` one (10 ms).
 
 - **Run:** `tools/run_tests.sh --domain=perf --quiet --summary` (add `--verbose` for the `PERF` lines). The pre-commit hook
-  leaves the domain out (`--skip-domain=perf`): its frame-time budgets fail on a busy machine, so run it on its own before
+  leaves the domain out (`--skip-domain=perf`): its ms budgets fail on a busy machine, so run it on its own before
   a push that touches a per-frame path. The default run holds it back from the shards and runs it alone last;
   `--changed` adds it when a scene they exercise changes (`affected()` in `tools/run_tests.sh`) or `tests/_perf/` changes.
-- **A run that was not `--quiet` says so.** The gate waits only for a *busy* other Godot: an engine process (editor, test run,
-  game) over `busy_cpu` percent of a core across `busy_sample_s` (`tools/perf_quiet.conf`); `godot-mcp` servers and idle
-  editors do not hold it. If you run ungated (`uptime` under 6, none of your Godot busy), quote the
+- **A run that was not `--quiet` says so.** What the gate waits for: `runner-flags.md`. If you run ungated (`uptime` under 6, none of your Godot busy), quote the
   `(load <x>, <n> busy Godot)` tails and never call it a `--quiet` run (`perf-district.md`).
-- **Judge only a result not marked `loaded`:** `--quiet` waits for a quiet machine and marks a result `loaded` when it
-  gave up (`runner-flags.md`); a `loaded` red or green says nothing about the code. Every `PERF` line ends with
+- **Judge ms only in a result not marked `loaded`:** `--quiet` waits for a quiet machine and marks a result `loaded` when
+  it gave up (`runner-flags.md`); its ms say nothing about the code. A frame guard's instruction verdict holds at any
+  load; where instructions are counted its ms are judged only in a quiet run (`perf-instructions.md`). Every `PERF` line ends with
   `(load <x>, <n> busy Godot)`, so a number read from a log carries the state of its machine.
 
 ## The standard
@@ -47,7 +46,7 @@ Update the "before" numbers in a test's comment only when its load changes.
 
 - **Measured:** wall-clock ms per frame (`Perf.frame_stats` → avg / p95 / max): the main-loop iteration a frame ran in.
   Headless `--fixed-fps` steps one physics frame an iteration, so this is the CPU cost; rendering is not covered. Also
-  `Perf.time_ms` and exact counts (`Perf.nodes()`, `Despawner.count()`, blood-pool caps). A Mac also reports main-thread instructions (`perf-instructions.md`).
+  `Perf.time_ms` and exact counts (`Perf.nodes()`, `Despawner.count()`, blood-pool caps). A Mac also counts main-thread instructions and judges the frame guards on them (`perf-instructions.md`).
 - **The match guards share one match and warm-up:** `configure_match(s, per_side)` declares it (the downtown district
   `MATCH_SEED` with `MATCH_PLAN` as its centre house, pinned to the largest plan so a catalogue change never shrinks it; `s.declared_match`;
   scripted Von; callouts, vision and pursuit on; `worldgen.doors` off until #178 and #159 make the entry door-aware, the way the older AI
