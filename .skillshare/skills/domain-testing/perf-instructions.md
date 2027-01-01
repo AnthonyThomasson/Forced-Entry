@@ -45,3 +45,18 @@ The `match_civilians_stress` row is of its fight before checkpoints. With them o
 `grenade_match_stress` is an accepted exception to the 0.5% target (#354, 2026-12-31): the target stands for the others, and a difference under about 1% on this guard can be noise (21 unseeded plays spread 0.84%). Its effects draw from the unseeded global `randf` (blood, scorch marks, the grenade's spoon, dropped items), which moves single frames by several M; seeding it removes the large swings, but is not shown to bring the average under the target.
 
 The counter's own cost in ms is not measured: no quiet window for `tools/perf_ab.sh --ms`.
+
+## The A/B under load
+
+Measured 2027-01-01 (#355) at ff1cc739, Apple M2 Max (12 cores), Godot 4.4.1-stable: `tools/perf_ab.sh`, default guards and options, one run each. A is `HEAD HEAD`. B is `HEAD` against a throwaway commit with a GDScript loop in every frame `Perf.frame_stats` samples (about 251 instructions an iteration), its iterations set by the running guard. Every round played the same fight.
+
+M instructions a frame, medians of the avg. These rounds record the fingerprint: do not compare them with the table above.
+
+| `perf/` guard | A: BASE, TIP, delta | B: BASE, TIP, delta | Planted in B (iterations; share of BASE) |
+|---|---|---|---|
+| `match_5v5_stress` | 74.655, 74.647, -0.01% | 74.654, 76.200, +2.07% | 1.534 M (6091; 2.05%) |
+| `grenade_match_stress` | 72.707, 72.677, -0.04% | 72.607, 74.172, +2.15% | 1.494 M (5932; 2.06%) |
+| `match_10v10_stress` | 98.084, 97.959, -0.13% | 98.059, 99.884, +1.86% | 2.014 M (8002; 2.05%) |
+| `match_npc_vision` | 147.974, 147.957, -0.01% | 148.179, 151.141, +2.00% | 3.035 M (12072; 2.05%) |
+
+A passed at the 1% bar (exit 0); B failed on all four (exit 1). The 1-minute load on the `PERF` lines, all of it other sessions' work (2 to 8 other busy Godot): 18.0 to 28.1 in A, 13.6 to 31.4 in B.
