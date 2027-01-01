@@ -31,6 +31,9 @@ const DOOR_AT := -60.0
 ## The height (px) and rise (px/s) a vehicle is given to hop higher than anything in the game.
 const HIGH := 170.0
 const HOP := 300.0
+## How high (px) a hop must take a vehicle to count as one: half of what that rise gains under
+## gravity, and far over any kerb, body or door.
+const HOPPED := 40.0
 const PARK := Vector2(-90, 800)
 const HOME := Vector2(-190, 950)
 
@@ -148,6 +151,8 @@ func _into(t: TestContext, car: Node2D, kind: StringName, what: String, how: Dic
 			seen["speed"] > float(TOP[kind]) + 5.0,
 			"%s: sped on (%.0f)" % [what, seen["speed"]],
 		)
+	if how.has("hop"):
+		t.check(seen["height"] > HOPPED, "%s: hopped (%.1f)" % [what, seen["height"]])
 	if how.has("high"):
 		t.check(seen["up"] > HIGH - 40.0, "%s: high up at the line (%.1f)" % [what, seen["up"]])
 		t.check(seen["height"] < LINE_TOP, "%s: its underside below the line's top" % what)
