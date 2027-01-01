@@ -5,9 +5,11 @@ extends GameTest
 ## plan-space handle written from it each frame, so what it costs is the body and its strike
 ## queries. The rolling frames hold the frame standard. The crowd and the furniture cost most of a
 ## frame, whatever the vehicles do, so the vehicles also have a budget of their own: what a frame
-## costs over the same lot standing idle (the fleet asleep), at most `EXTRA_MS` (a quiet machine
-## measures a fraction of it, so several times the fleet's cost fails). It is not an A/B: a change's
-## cost against the revision before is `tools/perf_ab.sh` (this test copied into that tree).
+## costs over the same lot standing idle (the fleet asleep), at most `EXTRA_MS` (the measured
+## figures: ADR 0024). It is not an A/B: a change's cost against the revision before is
+## `tools/perf_ab.sh` (this test copied into that tree).
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
@@ -72,6 +74,7 @@ func run(t: TestContext) -> void:
 	await t.seconds(0.5)
 	var idle := await Perf.frame_stats(t, IDLE_FRAMES)
 	GameLog.say("PERF vehicle lot idle avg ms/frame %.2f" % idle["avg_ms"])
+	Perf.report_instructions(t, "vehicle lot idle", idle)
 	var starts: Array[Vector2] = []
 	for i in ROWS * COLUMNS:
 		var v := t.vehicle(_id(i)) as Node2D
@@ -93,12 +96,9 @@ func run(t: TestContext) -> void:
 	await t.seconds(12.0)
 	var nodes_before := Perf.nodes()
 	var resting := await Perf.frame_stats(t, RESTING_FRAMES)
-	Perf.within(
-		t,
-		"vehicle fleet resting avg ms/frame over the idle lot",
-		resting["avg_ms"] - idle["avg_ms"],
-		EXTRA_MS,
-	)
+	GameLog.say("PERF vehicle fleet resting avg ms/frame %.2f" % resting["avg_ms"])
+	Perf.report_instructions(t, "vehicle fleet resting", resting)
+	Perf.within_frame(t, "vehicle fleet resting", "avg", _over_idle(resting, idle), EXTRA_MS)
 	var grown := Perf.nodes() - nodes_before
 	GameLog.say("PERF vehicle fleet node growth %d" % grown)
 	t.check(grown <= 2, "a resting fleet neither spawns nor leaks nodes (grew by %d)" % grown)
@@ -107,14 +107,18 @@ func run(t: TestContext) -> void:
 ## Report the rolling phase: the lines `tools/perf_ab.sh` reads, held to the frame standard, and
 ## what the fleet adds over the idle lot, held to `EXTRA_MS`.
 func _report_rolling(t: TestContext, moving: Dictionary, idle: Dictionary) -> void:
-	Perf.report_worst("vehicle fleet rolling", moving)
-	Perf.within(t, "vehicle fleet rolling avg ms/frame", moving["avg_ms"], Perf.SMOOTH_AVG_MS)
-	Perf.within(t, "vehicle fleet rolling p95 ms/frame", moving["p95_ms"], Perf.SMOOTH_P95_MS)
-	Perf.within(t, "vehicle fleet rolling max ms/frame", moving["max_ms"], Perf.SMOOTH_MAX_MS)
-	Perf.report_instructions(t, "vehicle fleet rolling", moving)
-	Perf.within(
-		t,
-		"vehicle fleet rolling avg ms/frame over the idle lot",
-		moving["avg_ms"] - idle["avg_ms"],
-		EXTRA_MS,
-	)
+	Perf.within_frames(t, "vehicle fleet rolling", moving)
+	Perf.within_frame(t, "vehicle fleet rolling", "avg", _over_idle(moving, idle), EXTRA_MS)
+
+
+## What a frame of `stats` costs on average over one of the idle lot, as `Perf.within_frame`
+## judges it: ms and instructions.
+static func _over_idle(stats: Dictionary, idle: Dictionary) -> Dictionary:
+	var counted: Dictionary = stats["instructions"]
+	return {
+		"avg_ms": stats["avg_ms"] - idle["avg_ms"],
+		"instructions": counted.merged(
+			{ "avg": counted["avg"] - idle["instructions"]["avg"] }, true,
+		),
+		"over": " over the idle lot",
+	}

@@ -10,6 +10,8 @@ extends GameTest
 ## walking in every frame and some running in the window are checked. The fight fingerprint records
 ## the civilians after the combatants.
 ## Headless measures CPU only; rendering is not in these numbers.
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 ## The district's parking lots are straight (`worldgen.lot_angles` off, `docs/parking.md` P23).
 ## With angled lots and curbside parking together two of this match's defenders freeze on the way
 ## to their ambush post (ORDER ambush the doorway from the bedroom, #328), the rest end up waiting
@@ -115,10 +117,10 @@ static func _within_budgets(t: TestContext, stats: Dictionary) -> void:
 	const LABEL := "civilian match"
 	Perf.log_late_bakes(LABEL)
 	Perf.report_worst(LABEL, stats)
-	Perf.within(t, LABEL + " avg ms/frame", stats["avg_ms"], AVG_MS)
-	Perf.within(t, LABEL + " p95 ms/frame", stats["p95_ms"], P95_MS)
-	Perf.within(t, LABEL + " max ms/frame", stats["max_ms"], Perf.SMOOTH_MAX_MS)
-	Perf.report_instructions(t, LABEL, stats)
+	Perf.within_frame(t, LABEL, "avg", stats, AVG_MS)
+	Perf.within_frame(t, LABEL, "p95", stats, P95_MS)
+	Perf.within_frame(t, LABEL, "max", stats, Perf.SMOOTH_MAX_MS)
+	Perf.report_uncounted(t, LABEL, stats)
 
 
 ## Whether `civ` is walking calmly now.

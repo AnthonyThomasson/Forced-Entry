@@ -8,6 +8,8 @@ extends GameTest
 ## meet the smooth standard (`Perf.SMOOTH_*`). The runner's camera frames every actor on a player's
 ## screen, so every body is drawn. Headless measures the CPU only (the drawing calls included, not
 ## the GPU); `tools/run_tests.sh --windowed` measures the render too.
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const Probe := preload("res://tests/_ai/grenade_probe.gd")

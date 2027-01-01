@@ -13,8 +13,12 @@ extends GameTest
 ## paragraph below) and no frame takes over 33.4 ms. Headless measures CPU only (the cone's physics
 ## queries and its polygons, the painters' work);
 ## the GPU cost is measured by hand, windowed (`docs/lighting.md`, "Measured cost").
-## Known red on the district. 2026-11-02: avg 25.0, p95 48.7, max 70.1 ms against 16.7, 20 and 33.4.
-## It was red with `perf/match_10v10_stress` on a house (#98). 2026-11-07, #192, two runs (not
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
+## History of its ms. They were red on the district; in ADR 0024's ten quiet samples they were
+## within budget (in busy runs they have been over it since). 2026-11-02: avg 25.0, p95 48.7,
+## max 70.1 ms against 16.7, 20 and 33.4. It was red with
+## `perf/match_10v10_stress` on a house (#98). 2026-11-07, #192, two runs (not
 ## `--quiet`: the gate was bypassed, `perf-district.md`; load 3.2 to 5.6, six other Godot processes
 ## that were no test's): avg 22.53 and 20.13, p95 35.97 and 31.25, max 46.69 and 42.67 ms. What it
 ## adds to the 10v10's own tail (the grenades' escape search, `match_10v10_stress_test.gd`) is the

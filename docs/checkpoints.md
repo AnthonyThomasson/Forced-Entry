@@ -180,7 +180,7 @@ Tests: `worldgen/checkpoint_waits_clear`.
 ## Budget
 
 **CP24. Frame time.** The district performance guards stay in budget at the default count, but for
-`perf/match_npc_vision`, red pending #223 (`domain-testing` (`perf.md`)): on 31 Dec, before #345, it missed its p95 budget
+`perf/match_npc_vision`, red at times on its ms (`domain-testing` (`perf.md`)): on 31 Dec, before #345, it missed its p95 budget
 of 23.0 ms in 1 of 5 plays with checkpoints and in 3 of 5 on main. One guard's budgets were raised for checkpoints, by
 Anthony's decision on #344: `perf/match_civilians_stress`, average 16.7 to 18.0 ms and p95 21.5 to 23.5 ms (worst frame
 33.4 as before; every other guard keeps its limits). 18.0 ms a frame is under 60 frames a second. Why: with checkpoints

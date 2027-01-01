@@ -2,6 +2,8 @@ extends GameTest
 ## Performance guard: six defenders and six invaders share a furnished arena (a 2 s warm-up, then
 ## 300 measured frames) with Von scripted (no server), so every NPC senses, decides, paths and
 ## fights each frame. Frame cost stays within budget and the AI does not leak nodes per decision.
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const PER_SIDE := 6

@@ -1,13 +1,13 @@
 # Runner flags: what the header of `tools/run_tests.sh` leaves out
 
-- **Per-run output dir:** every process gets a fresh `mktemp -d` (`--log-file <dir>/godot.log`, `--out=<dir>`). The
-  report, failure bundles, shots, gdUnit's reports (`gdunit/`) and its console (`gdunit.txt`) go there, and `LogWatch`
+- **Per-run output dir:** every process gets a fresh `mktemp -d` (`--log-file <dir>/godot.log`, `--out=<dir>`) for the
+  report, failure bundles, shots, gdUnit's reports (`gdunit/`) and its console (`gdunit.txt`). `LogWatch`
   follows that `godot.log` (`test_batch.gd` derives it from `--out`), so concurrent runs and a game played meanwhile never
-  share a log (the shared `user://logs/godot.log` is written by every start and never read: `log-gate.md`) or overwrite a
+  share a log (the shared `user://logs/godot.log` is never read: `log-gate.md`) or overwrite a
   report. A run without `--out` (the GdUnit panel) writes no `report.json` and keeps bundles in `user://test_failures/`.
 - **Jobs:** the whole suite runs on `--jobs=auto`; any selection (words, `--id`, `--domain`, `--failed`, `--repeat`) runs
   one process, since a process costs about 3 s to start and filter words load every test script to match (about 10 s
-  more). `--jobs` never starts more processes than the `--id` list has ids, and is not used with
+  more). `--jobs` is capped at the `--id` list's count and unused with
   `--list` / `--self-test`; `--windowed`, and `--shots` without `--jobs`, run in one process (`_a` / `_b` restore pairs).
 - **Shards are balanced by measured cost:** the wrapper keeps each test's wall-clock ms in
   `${TMPDIR:-/tmp}/example_godot_costs_<checkout hash>.json` (rewritten after all shards finish; none yet: the declared
@@ -20,18 +20,19 @@
   `auto` = the free slots, at least 1; `--jobs=N` keeps N shards, each waiting for its slot ("waiting for a Godot slot").
   `GAME_TEST_JOBS=N` caps the jobs of every run in a process tree. The lint's engine pass, editors and played games take
   no slot. `python3 tools/godot_slot.py status` (Windows: `py`) prints `<taken> <size>`, `free` the free count.
-- **Perf after the shards:** with more than one process, perf tests are held back and run alone in one process after
-  every shard ends, then folded into the combined summary and `--failed` report. With one process (a selection,
+- **Perf after the shards:** with more than one process, perf tests run alone in one process after every shard ends,
+  folded into the combined summary and `--failed` report. With one process (a selection,
   `--windowed`, perf alone) nothing is held back.
 - **`--quiet[=MINUTES]`** (the rule lives here): before a process that holds perf tests starts, the wrapper waits until no
   other Godot is busy and the 1-minute load is under `max_load` in `tools/perf_quiet.conf`. A Godot is an engine process
-  (an editor, a test run, a game; not a `godot-mcp` server, which is node) that burned at least `busy_cpu` percent of a
-  core (50) over a `busy_sample_s`-second sample (2), both in the conf; an idle editor does not count, and what the run's
-  own wrapper started never does. A run that starts just after the gate clears is seen only at the next poll. A process holds perf
+  (editor, test run, game; not a `godot-mcp` server, which is node) that burned at least `busy_cpu` percent of a core
+  (50) over a `busy_sample_s`-second sample (2), both in the conf; an idle editor does not count, nor ever what the run's
+  own wrapper started. A run that starts just after the gate clears is seen only at the next poll. A process holds perf
   tests when it is the perf phase of a sharded run, the one process of a run whose selection holds perf (the whole suite
   on one job, perf alone, `--id=perf/x,ai/y`), or a `--repeat` rerun of a `tests/perf` native suite. Filter words hold
   one only if a `--list <words> --domain=perf` engine start lists a perf test. After `MINUTES` (default `timeout_min`) it
-  runs anyway and marks that process's results `loaded`: a `loaded` result is no evidence of a regression. An unreadable
+  runs and marks that process's results `loaded`: their ms are no evidence. Only a gate that got a quiet
+  machine sets `FE_PERF_QUIET=1` for that process (`perf-instructions.md`). An unreadable
   `perf_quiet.conf` ends the run with exit 2. The wrapper appends `(load <x>, <n> busy Godot)` to every `PERF` line.
 - **Von tests:** a `requires_von` test runs in every normal run (`--changed`, the pre-commit hook, `--base`) from `<name>_test.von.json` beside it (`VonRecording`, keyed as `domain-ai` (`decision-von.md`) says). Each answer lands 12 physics frames after its ask in replay, live and
   record alike. No server or pacing; sharded as any test. An ask the recording lacks, or a missing or unreadable file, FAILs naming the question and `tools/run_tests.sh --record-von --id=<id>` (a snapshot or question wording change stales recordings): run it against a live Von on :8000, commit the diff. A replay miss: `von-determinism.md`.
@@ -65,7 +66,7 @@
   other `--` argument exits 2 with `unknown flag: <arg>`: the wrapper forwards only its `BATCH_FLAGS`, and
   `tools/tests/test_run_tests_flags.py` checks that every flag the batch reads is forwarded.
 - **Test seams** (set only by tool tests): `GAME_TEST_SLOT_POLL`, `GAME_TEST_QUIET_MINUTE`,
-  `GAME_TEST_QUIET_POLL`, `GAME_TEST_STOP_WAIT`, `GAME_TEST_VON_PORT` (the Von port probed, 8000) and
+  `GAME_TEST_QUIET_POLL`, `GAME_TEST_PERF_QUIET`, `GAME_TEST_STOP_WAIT`, `GAME_TEST_VON_PORT` (the Von port probed, 8000) and
   `GAME_TEST_FRAME_COUNTER` (handed over in place of a counter build: `counter_handover` in `tools/run_tests.sh`).
 
 ## `--changed`

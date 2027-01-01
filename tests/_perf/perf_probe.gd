@@ -9,13 +9,17 @@ extends RefCounted
 ## test.
 ##
 ## Beside the ms, on a Mac, `frame_stats` samples the instructions the main thread retired in each
-## frame (`instruction_counter.gd`, `frame_points.gd`, perf-instructions.md). No budget is held on
-## them.
+## frame (`instruction_counter.gd`, `frame_points.gd`). Where they are counted, a frame check is
+## judged on them, against its ceiling (`instruction_ceilings.gd`), and on the ms only in a quiet
+## run (`within_frame`, perf-instructions.md).
 
 const Instructions := preload("res://tests/_perf/instruction_counter.gd")
 const Points := preload("res://tests/_perf/frame_points.gd")
 const Fingerprint := preload("res://tests/_perf/fight_fingerprint.gd")
 const Report := preload("res://tests/_perf/frame_report.gd")
+const Ceilings := preload("res://tests/_perf/instruction_ceilings.gd")
+## Set by tools/run_tests.sh for a process whose `--quiet` gate got a quiet machine.
+const QUIET_VAR := "FE_PERF_QUIET"
 ## The standard a running match must meet, for every frame-based stress test: the average frame fits
 ## in one 60 fps frame (16.7 ms, the Performance overlay's target), the 95th percentile stays near
 ## it, and no frame takes over two.
@@ -170,6 +174,9 @@ const MATCH_LOGS := [
 ## warm-up began (`log_late_bakes`): empty until `warm_until_contact` takes one, and again once
 ## `log_late_bakes` has read it.
 static var _bakes_mark: Array = []
+## The instruction ceilings the frame checks are held to (`instruction_ceilings.gd`). A harness
+## probe puts its own here through the `StaticLedger`.
+static var ceilings: Dictionary = Ceilings.MILLIONS
 
 
 ## Declare a match guard's match in `s`: the downtown district `MATCH_SEED` with `MATCH_PLAN` as
@@ -372,11 +379,11 @@ static func log_late_bakes(label: String) -> void:
 	])
 
 
-## `within` for each of a `frame_stats` result's average, 95th percentile and worst frame (ms),
+## `within_frame` for each of a `frame_stats` result's average, 95th percentile and worst frame,
 ## against the frame standard every frame-based test holds: `SMOOTH_AVG_MS`, `SMOOTH_P95_MS`,
 ## `SMOOTH_MAX_MS`. A guard whose p95 or worst frame has its own decided budget passes it as
 ## `p95_limit` or `max_limit`; the average and whichever of the two it does not pass keep the
-## standard. The frames' instructions follow (`report_instructions`).
+## standard.
 static func within_frames(
 	t: TestContext,
 	label: String,
@@ -386,18 +393,75 @@ static func within_frames(
 ) -> void:
 	log_late_bakes(label)
 	report_worst(label, stats)
-	within(t, label + " avg ms/frame", stats["avg_ms"], SMOOTH_AVG_MS)
-	within(t, label + " p95 ms/frame", stats["p95_ms"], p95_limit)
-	within(t, label + " max ms/frame", stats["max_ms"], max_limit)
-	report_instructions(t, label, stats)
+	within_frame(t, label, "avg", stats, SMOOTH_AVG_MS)
+	within_frame(t, label, "p95", stats, p95_limit)
+	within_frame(t, label, "max", stats, max_limit)
+	report_uncounted(t, label, stats)
 
 
-## Print and trace the main thread's instructions per frame of a `frame_stats` result beside its
-## milliseconds: `PERF <label> <avg|p95|max> main-thread instructions/frame <n> M (no budget)`, or
+## Judge one figure (`metric`: `avg`, `p95` or `max`) of a headless frame loop against its ms
+## `budget` and the instruction ceiling recorded for `label` and `metric`. This is the one place
+## that says which of the two is judged (perf-instructions.md): where `stats` holds a working
+## counter's instructions, those, and the ms only in a run the wrapper's quiet gate let through
+## (`QUIET_VAR`); where it does not, the ms. A premise or a count a guard checks itself is judged
+## either way. `stats` is a `frame_stats` result, or holds the same two entries for the metric
+## (`<metric>_ms` and `instructions`), with `over` naming what a difference is over. A `detail` ends
+## a failure's message: the ms failure's in `stats`, the instruction failure's in `instructions`.
+static func within_frame(
+	t: TestContext,
+	label: String,
+	metric: String,
+	stats: Dictionary,
+	budget: float,
+) -> void:
+	var counting := _counting(stats)
+	var ms_judged := not counting or OS.get_environment(QUIET_VAR) != ""
+	var over: String = stats.get("over", "")
+	var ms: float = stats[metric + "_ms"]
+	var line := "%s %s ms/frame%s" % [label, metric, over]
+	GameLog.say("PERF %s %.2f (budget %.2f%s)" % [
+		line, ms, budget, "" if ms_judged else ", not judged",
+	])
+	t.trace(line, ms)
+	if ms_judged:
+		t.check(ms <= budget, "%s: %.2f is over its budget of %.2f%s" % [
+			line, ms, budget, stats.get("detail", ""),
+		])
+	if not counting:
+		return
+	var millions: float = stats["instructions"][metric] / 1e6
+	line = "%s %s main-thread instructions/frame%s" % [label, metric, over]
+	var recorded: Dictionary = ceilings.get(label + over, {})
+	var named := "ceiling %d M" % recorded[metric] if recorded.has(metric) else "no ceiling"
+	GameLog.say("PERF %s %.3f M (%s)" % [line, millions, named])
+	t.trace(line + " M", millions)
+	if not recorded.has(metric):
+		t.check(false, "no instruction ceiling is recorded for %s %s (%s): %.3f M unjudged" % [
+			label + over, metric, "tests/_perf/instruction_ceilings.gd", millions,
+		])
+		return
+	t.check(millions <= recorded[metric], "%s: %.3f M is over its ceiling of %d M%s" % [
+		line, millions, recorded[metric], stats["instructions"].get("detail", ""),
+	])
+
+
+## Whether `stats` holds the instructions of a working counter.
+static func _counting(stats: Dictionary) -> bool:
+	var counted: Dictionary = stats.get("instructions", {})
+	return counted.get("state", Instructions.State.NO_COUNTS) == Instructions.State.WORKING
+
+
+## Where `stats` has no counts to judge, say why (`report_instructions`'s `no counts` line).
+static func report_uncounted(t: TestContext, label: String, stats: Dictionary) -> void:
+	if not _counting(stats):
+		report_instructions(t, label, stats)
+
+
+## Print and trace the main thread's instructions per frame of a `frame_stats` result that no
+## check judges: `PERF <label> <avg|p95|max> main-thread instructions/frame <n> M (no budget)`, or
 ## one `no counts (<reason>)` line where nothing is counted (off the Mac, windowed, a run handed no
-## counter, or frame times `frame_stats` did not sample). No budget and no verdict: a broken counter
-## already failed the test in `frame_stats`, and prints nothing here. A guard that judges its
-## frames itself calls this; `within_frames` calls it for the rest.
+## counter, or frame times `frame_stats` did not sample). A broken counter already failed the test
+## in `frame_stats`, and prints nothing here. A checked figure's line is `within_frame`'s.
 static func report_instructions(t: TestContext, label: String, stats: Dictionary) -> void:
 	var counted: Dictionary = stats.get("instructions", {})
 	var state: int = counted.get("state", Instructions.State.NO_COUNTS)

@@ -5,6 +5,8 @@ extends GameTest
 ## resolution (the rifle's goes on through what it hits), dents furniture, sprays debris and drops a
 ## casing. Frame cost stays within budget, the Despawner cap holds, the pistols' rounds really land,
 ## and once the firing ends the world does not keep growing.
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 # The SMGs and pistols on the left wall, the rifles on the right one, each firing across the room at

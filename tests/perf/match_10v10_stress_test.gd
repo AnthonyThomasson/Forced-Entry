@@ -21,6 +21,8 @@ extends GameTest
 ## only; rendering is not in these numbers. Its max (and p95) have missed the standard on a quiet
 ## machine: an invader's decision that weighs its grenades (the throw spots and the escape from the
 ## burst, in its decision snapshot) spikes in one frame (#98).
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 ## Baseline in the district on a loaded machine (load 4 to 7, three or more other Godot: no run was
 ## quiet enough to judge): avg 20 to 25 ms, p95 36 to 61, max 53 to 130; the house alone on that
 ## machine and load: avg 20.0, p95 35.2, max 61.3, so it misses the standard there too.

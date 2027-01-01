@@ -20,7 +20,7 @@
 #                                         --id=a --id=b is --id=a,b
 #   tools/run_tests.sh --skip-domain=perf leave out the tests of exactly that domain (comma list allowed); wins over
 #                                         every other selection, --changed's included. The pre-commit hook skips perf:
-#                                         its frame-time budgets fail on a loaded machine, so they are a separate run.
+#                                         its ms-only budgets fail on a loaded machine, so it is a separate run.
 #   tools/run_tests.sh --failed           only the tests that FAILED / TIMED OUT in the previous run
 #                                         of this checkout (its report is kept in $TMPDIR); none: it says so
 #                                         ("nothing to rerun") and exits 0; a report it cannot read: exit 2
@@ -123,9 +123,12 @@
 #                   busy_sample_s seconds; an idle editor and the godot-mcp servers are not) and the 1-minute load is under
 #                   max_load in tools/perf_quiet.conf (6, this box's idle baseline), printing both each minute. After MINUTES
 #                   (timeout_min, 30) it runs anyway and marks that process's results `loaded` (on their verdict lines
-#                   and as "loaded": true in report.json); judge only a perf result that is not. A gate that fails
-#                   otherwise (an unreadable conf) exits 2 before any test runs. Every PERF line (shown with --verbose)
-#                   ends with `(load <x>, <n> busy Godot)`, as it passes.
+#                   and as "loaded": true in report.json); their ms say nothing, an instruction ceiling they fail is
+#                   real. A gate that fails otherwise (an unreadable conf) exits 2 before any test runs. Every PERF line
+#                   (shown with --verbose) ends with `(load <x>, <n> busy Godot)`, as it passes. A process that holds perf
+#                   tests and whose gate got a quiet machine is told so (FE_PERF_QUIET=1): its frame guards judge
+#                   milliseconds beside the instruction counts. No other process has the variable: without --quiet, after a
+#                   gate that gave up, and whatever the caller's environment holds (perf-instructions.md).
 # Other
 #   --repeat=5      run each test 5 times, a native suite's cases too (it runs again in 4 more processes); names
 #                   FLAKY / FAILING tests. With a --shard given by hand a native suite runs once ("NOTE native suites
@@ -138,7 +141,8 @@
 #                   finding fails the run before a single test starts. Not run for --list or --self-test, nor when
 #                   the sources are unchanged since the last clean lint (fingerprint kept in $TMPDIR; the lint of
 #                   --changed --staged never records one).
-# Instruction counter (tools/frame_counter/, a Mac only): a perf guard also reports main-thread instructions per frame.
+# Instruction counter (tools/frame_counter/, a Mac only): a perf frame guard is judged on main-thread instructions per
+# frame (perf-instructions.md).
 #   Before a headless process that holds perf tests starts (the lone run, the perf phase, a --repeat rerun of a native
 #   perf suite, an own-process run, a --base run), the wrapper builds the counter (tools/frame_counter/build.sh: a no-op
 #   when current) and hands the process its extension. A failed build is said on stderr, and the perf guards of that
@@ -169,8 +173,9 @@ exec 3>&2   # the run's own stderr: a shard's output is held back, but its wait 
 # Every engine process runs with the dev command server off (over any port the caller set): a test run never drives
 # it, and a port another worktree's game or run holds would otherwise fail the run on its "failed to listen" warning.
 export GODOT_CMD_PORT=off
-# The instruction counter reaches a process from counter_handover alone (tests/_perf/instruction_counter.gd reads it).
-unset FE_FRAME_COUNTER FE_FRAME_COUNTER_FAILED
+# The instruction counter reaches a process from counter_handover alone (tests/_perf/instruction_counter.gd reads it),
+# the word that its quiet gate got a quiet machine from perf_run alone (tests/_perf/perf_probe.gd reads it).
+unset FE_FRAME_COUNTER FE_FRAME_COUNTER_FAILED FE_PERF_QUIET
 # The fight fingerprint's directory (tests/_perf/fight_fingerprint.gd) reaches every engine process as an absolute path: a
 # --base run's engine runs in another checkout, a relative one would land inside it.
 if [[ -n "${GAME_TEST_FINGERPRINT_DIR:-}" ]]; then
@@ -784,13 +789,18 @@ counter_handover() {
 
 # One foreground process, `bg_wait "$@"` (a runner function, its output dir, its selection args), behind the quiet gate
 # when --quiet is given and the process holds perf tests (the selection args are the third argument on), and handed the
-# instruction counter. The gate's `loaded` mark is for that process alone.
+# instruction counter. The gate's `loaded` mark is for that process alone, and so is FE_PERF_QUIET, exported when the gate
+# got a quiet machine. GAME_TEST_PERF_QUIET is the tools tests' seam: any process started here gets it, gate or none.
 perf_run() {
   local rc=0
   counter_handover "${@:3}"
-  if [[ $QUIET_GATE -eq 1 ]] && holds_perf "${@:3}"; then quiet_gate; fi
+  if [[ $QUIET_GATE -eq 1 ]] && holds_perf "${@:3}"; then
+    quiet_gate
+    [[ -n "$LOADED_RUN" ]] || export FE_PERF_QUIET=1
+  fi
+  if [[ -n "${GAME_TEST_PERF_QUIET:-}" ]]; then export FE_PERF_QUIET=1; fi
   bg_wait "$@" || rc=$?
-  unset FE_FRAME_COUNTER FE_FRAME_COUNTER_FAILED
+  unset FE_FRAME_COUNTER FE_FRAME_COUNTER_FAILED FE_PERF_QUIET
   LOADED_RUN=""
   return $rc
 }

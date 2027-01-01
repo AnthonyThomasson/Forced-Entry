@@ -23,6 +23,8 @@ GUARDS = ["perf/match_5v5_stress", "perf/grenade_match_stress", "perf/match_10v1
 # "counts_max". Instead of them: "no_counts": reason (the guard says why), "no_count_lines" (a revision from before #354) or
 # "broken": reason (the test FAILs, and the reason follows its verdict line as in the real runner; with "no_ms" it stopped
 # before any measurement). "only": the test ids those three apply to (all of them). A plan entry overrides fake.json for its run.
+# What judged the figures, as the revision's guards print it: "counted_by" ends an instruction line (default "no budget"; a
+# revision that judges them says "ceiling <n> M", or "no ceiling"), "ms_note" follows the budget on an ms line (", not judged").
 FAKE_RUN_TESTS = r"""#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
@@ -67,14 +69,15 @@ for test_id in ids:
         (Path(fp) / (test_id.replace("/", "__") + ".fp")).write_text("\n".join(rows) + "\n")
     perf("fake match contact at 8.7 s")
     if not data.get("no_perf") and not gap.get("no_ms"):
-        perf("%s avg ms/frame %.2f (budget 16.70)" % (label, avg))
-        perf("%s p95 ms/frame %.2f (budget 20.00)" % (label, data.get("p95", avg + 3)))
-        perf("%s max ms/frame %.2f (budget 33.40)" % (label, data.get("max", avg + 8)))
+        note = run.get("ms_note", "")
+        perf("%s avg ms/frame %.2f (budget 16.70%s)" % (label, avg, note))
+        perf("%s p95 ms/frame %.2f (budget 20.00%s)" % (label, data.get("p95", avg + 3), note))
+        perf("%s max ms/frame %.2f (budget 33.40%s)" % (label, data.get("max", avg + 8), note))
         if gap.get("no_counts"):
             perf("%s main-thread instructions/frame: no counts (%s)" % (label, gap["no_counts"]))
         elif not gap.get("no_count_lines") and not broken:
             for metric, value in (("avg", counted), ("p95", run.get("counts_p95", counted + 30)), ("max", run.get("counts_max", counted + 80))):
-                perf("%s %s main-thread instructions/frame %.3f M (no budget)" % (label, metric, value))
+                perf("%s %s main-thread instructions/frame %.3f M (%s)" % (label, metric, value, run.get("counted_by", "no budget")))
             # a second measurement of the same guard, under its own label: it says nothing about the guard's frames
             perf("%s, rolling part main-thread instructions/frame: no counts (these frames were not sampled by the counter)" % label)
     perf("fake match node growth 251")
@@ -543,6 +546,34 @@ class PerfAbTests(unittest.TestCase):
         self.assertEqual(self.names(), ["base", "tip", "base", "base", "tip", "base", "tip"])
         self.assertEqual(self.quiet_flags(), [[]] * 2 + [["--quiet=2"]] * 5, "the minutes are the millisecond run's")
         self.assertNotIn("99.00", out)
+
+    def assert_counted(self, base, tip):
+        """A same-fight run of `base` and `tip` compares their instructions (500 against 502 M), asking for no quiet."""
+        base, tip = self.revs({"counts": [500.0], **base}, {"counts": [502.0], **tip})
+        self.log.unlink(missing_ok=True)
+        code, out = self.perf_ab(base, tip, "--ids=perf/match_5v5_stress")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.quiet_flags(), [[]] * 4, out)
+        self.assertRegex(out, r"avg\s+BASE\s+500\.000 M\s+TIP\s+502\.000 M\s+delta \+2\.000 M \(\+0\.40% of BASE avg\)")
+        return out
+
+    def test_a_base_that_only_reports_its_counts_is_compared_with_a_tip_that_judges_them(self):
+        self.assert_counted({}, {"counted_by": "ceiling 168 M"})
+
+    def test_a_tip_that_only_reports_its_counts_is_compared_with_a_base_that_judges_them(self):
+        self.assert_counted({"counted_by": "ceiling 168 M"}, {})
+
+    def test_a_count_with_no_ceiling_to_judge_it_is_counted_too(self):
+        self.assert_counted({"counted_by": "no ceiling"}, {"counted_by": "no ceiling"})
+
+    def test_milliseconds_printed_as_not_judged_are_read_counting_and_in_the_fallback(self):
+        note = {"ms_note": ", not judged"}
+        out = self.assert_counted({}, {"counted_by": "ceiling 168 M", **note})
+        self.assertIn("ms, not compared: avg BASE 10.00 ms  TIP 10.00 ms", out)
+        base, tip = self.revs({"no_count_lines": True}, {"avgs": [10.2], "counted_by": "ceiling 168 M", **note})
+        code, out = self.perf_ab(base, tip, "--rounds=2", "--ids=perf/match_5v5_stress")
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, r"avg\s+BASE\s+10\.00 ms\s+TIP\s+10\.20 ms")
 
     def test_ms_asks_for_the_quiet_millisecond_run_on_revisions_with_counts(self):
         base, tip = self.revs({"counts": [200.0]}, {"counts": [300.0]})

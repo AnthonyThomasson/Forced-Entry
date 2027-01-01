@@ -10,6 +10,8 @@ extends GameTest
 ## in contact, a shot fired and some NPC knowing a hostile (`Perf.warm_until_contact`: a premise);
 ## then 300 frames are measured: the average frame must fit in one 60 fps frame, with no spike over
 ## two. Headless measures CPU only; rendering is not in these numbers.
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 ## Baseline in the district on a loaded machine (load 4 to 7, three or more other Godot: no run was
 ## quiet enough to judge): avg 8 to 14 ms, p95 13 to 43, max 27 to 104 over a dozen runs; the house
 ## alone on that machine and load: avg 8.4, p95 11.9, max 27.3. Contact came at 18 to 30 s.

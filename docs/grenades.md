@@ -506,7 +506,9 @@ characters (blood, debris, hit particles and sound on). Measured over the burst 
 
 **How they measure.** Each test frames the whole fight with the test camera, as a player's screen would show it, so every body is drawn.
 Headless (the default) the frame time is the CPU's work, the drawing calls included; `tools/run_tests.sh --windowed` runs the same test in a
-window with vsync off, so the render is in each frame too. The absolute budgets stay as they are in both modes: a red windowed run is the
+window with vsync off, so the render is in each frame too. Where main-thread instructions are counted (headless on a Mac)
+the guards are judged on ceilings made from these budgets, and on the ms only in a `--quiet` run whose gate got a quiet machine
+(ADR 0024). The absolute budgets stay as they are in both modes: a red windowed run is the
 honest state of the game's performance, not a test to loosen. P1's p95 of 25 and worst frame of 37 are the only budgets moved, by the decisions on #195 (item 4, rule 13).
 Tests: `perf/grenade_match_stress`, `perf/grenade_burst_stress`.
 
