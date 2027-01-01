@@ -59,4 +59,4 @@ M instructions a frame, medians of the avg. These rounds record the fingerprint:
 | `match_10v10_stress` | 98.084, 97.959, -0.13% | 98.059, 99.884, +1.86% | 2.014 M (8002; 2.05%) |
 | `match_npc_vision` | 147.974, 147.957, -0.01% | 148.179, 151.141, +2.00% | 3.035 M (12072; 2.05%) |
 
-A passed at the 1% bar (exit 0); B failed on all four (exit 1). The 1-minute load on the `PERF` lines, all of it other sessions' work (2 to 8 other busy Godot): 18.0 to 28.1 in A, 13.6 to 31.4 in B.
+A passed at the 1% bar (exit 0); B failed on all four (exit 1). No load was added; 2 to 8 other Godot were busy. The 1-minute load on the `PERF` lines, each round's own included: 18.0 to 28.1 in A, 13.6 to 31.4 in B.
