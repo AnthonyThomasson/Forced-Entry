@@ -31,6 +31,9 @@ func configure(s: TestSetup) -> void:
 	# 1.2 px some points sampled here stand off a tower's walls.
 	s.switch(&"worldgen.lots", false)
 	s.switch(&"worldgen.curbs", false)
+	# In an opening the pavement runs up to the shells' walls, which cover it as a tower's walls do,
+	# and the samples here allow only for the towers'.
+	s.switch(&"worldgen.checkpoints", false)
 	s.switch(&"nav.rebake", false)
 
 

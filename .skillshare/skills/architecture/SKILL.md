@@ -13,8 +13,8 @@ A folded sub-domain is a side file `<skill>/<name>.md`.
 
 | Domain | Folder | Skill | Owns |
 |---|---|---|---|
-| World Generation | `worldgen/` | `domain-worldgen` | Floorplan (front door, exits, hallways), building and furnishing a house or tower, its doors, its run-down dressing, the downtown district (towers, streets, lamps, shells). |
-| Objects | `objects/` | `domain-objects` | Furniture, walls, floors, the street and the house doors: data, hit / push behaviour, wear and decals, every painter. |
+| World Generation | `worldgen/` | `domain-worldgen` | Floorplan (front door, exits, hallways), building and furnishing a house or tower, its doors, its run-down dressing, the downtown district (towers, streets, lamps, shells, checkpoints' ground). |
+| Objects | `objects/` | `domain-objects` | Furniture, walls, floors, street, house doors, checkpoint hardware: data, hit / push behaviour, wear and decals, every painter. |
 | Items | `items/` | `domain-items` | What a character holds and does with it (guns, grenades, loadout), and what it wears (outfits). |
 | Character | `character/` | `domain-character` (`body.md`; `character/body/`) | The player character and its components, built so other character types can exist. |
 | Interaction | `interaction/` | `domain-interaction` | Finding a reachable object and running one of its actions (sit, lie, …). |
@@ -68,6 +68,7 @@ Everything not listed here is private to its domain. A signature lives only in i
 28. **`PieceHeights`; Objects ↔ World Generation: `PieceCarries`.** Read for a piece's top, parts, carries: `interfaces/28-piece-heights.md`
 29. **Main → General, Objects, Vehicle, Character: `TwinSpace`.** Read for the twin 3D space: `interfaces/29-twin-space.md`
 30. **World Generation → Objects: street marks.** Read for a floor's `marks`: `interfaces/30-street-marks.md`
+31. **Security checkpoints.** Read for their parts and who may pass: `interfaces/31-checkpoints.md`
 
 ## Dependency graph
 
@@ -80,7 +81,7 @@ main ──(MatchBuilder.stage: twin space, 29)──▶ general (TwinSpace), ob
 main ──(Tests button: scene change)──▶ testing (TestBrowser)
 testing ──▶ every domain; builds its worlds through MatchBuilder
 Sandbox ──(recipe_for / render)──▶ SoundBank / SoundSynth (Audio)
-worldgen ──▶ objects (`BuildingWalls`, the factories, `ObjectPrewarm`: 2, `DoorConfig.open_angle`: 24, `PieceCarries`: 28), art (`PixelArt.warm`: 12)
+worldgen ──▶ objects (`BuildingWalls`, the factories, `ObjectPrewarm`: 2, `DoorConfig.open_angle`: 24, `PieceCarries`: 28, `CheckpointFactory`, `CheckpointPartConfig`: 31), art (`PixelArt.warm`: 12)
 objects ──▶ physics, art, audio (SoundSurface.register), vehicle (VehicleMeshConfig)   (a door posts `&"door"`: 10; a nav bake carves a leaf at its open stop, duck-typed: 9, 24; a door's swing nudges a character clear, duck-typed: 7, 24; a bed's mesh reads `use.active_interaction()`, duck-typed: 8)
 character ──▶ items, interaction, vehicle (CharacterVehicleUse), physics, art   (and a house door, duck-typed: 24, and `DoorConfig.step_degrees`)
 items ──▶ projectile, art    projectile ──▶ physics, art    vehicle ──▶ physics, art    physics ──▶ art (12)
@@ -97,7 +98,7 @@ every domain ──▶ general
 
 - **Layered control / animate / draw.** Within an entity the three verbs live in separate files wired by the scene tree. Scene scripts have no `class_name` (a typed component's or a composer-named one has); cross-file calls resolve through `$` / `get_parent()`. A draw file sits on its own child `Node2D` (only `CanvasItem`s draw). A parent's `_physics_process` runs first. Exceptions: a primed ambusher runs at `process_physics_priority` 1 (`docs/leadership.md` D37, interface 7), a `Vehicle` at -1 (it moves before the characters it strikes), and the `TwinSpace` at -100 (29); Character's children keep none.
 - **Runtime shapes.** Collision shapes are built in code in `_ready()`. The editor's "no shape" warning in `character_base.tscn` is expected; keep scene shapes out.
-- **Typed components.** A body too big for one file splits into typed components held as public properties (`character.movement`, `character.inventory`, …), each one topic, ≤ 15 vars and 20 public methods (gdstyle's `max-class-variables`, `max-public-methods`). Callers name the component; no forwarders (`character.health`: 0020). A polymorphic base splits per concern into small bases its kinds subclass (`item.art`, `item.ammo`); per-kind data goes in the kind's config row. ADRs 0004 to 0008, 0020. The AI's parts, owner references and the shell: `typed-components.md`.
+- **Typed components.** A body too big for one file splits into typed components held as public properties (`character.movement`, `character.inventory`, …), each one topic, ≤ 15 vars and 20 public methods (gdstyle's `max-class-variables`, `max-public-methods`). Callers name the component; no forwarders (`character.health`: 0020). The AI's parts, owner references and the shell: `typed-components.md`.
 - **Tuning** lives in `class_name` static holders, one per topic, ≤ 15 vars (ADR 0003); there is no `Config` autoload: `tuning-holders.md`.
 
 ## Running and verifying

@@ -23,6 +23,8 @@ dict from World-Gen into a node. Interfaces: 2 (World Generation → Objects, in
 | `object_twins.gd` (`ObjectTwins`) | The 3D twins of walls (96 px), doors (84), floors (slabs) and solid furniture (a box per `PieceHeights` part, a round piece's full footprint a cylinder) for General's twin space (29, `heights.md`). A wall, door, floor, anchored or wall-hung piece is a `StaticBody3D` written when its body moves; a free piece on the floor is a `PieceBody`. A dent reshapes a wall's twin (`WallTwin`), not the others'. On `batch_twinned` it settles overlaps with what is new (`settle_out`). A free item: `item_body.gd`, `piece_rest.gd` (`heights.md`). |
 | `piece_body.gd` (`PieceBody`), `piece_body_config.gd` (`PieceBodyConfig`) | A free piece's 3D body (`LedBody`, 29; Jolt), the truth of the piece (ADR 0014): shaped from its real parts, mass from the catalogue, centre of mass at its shapes' middle; it slides, spins and tips; its plan handle is the footprint written from it (`TwinSpace.leader_of`). Pushed through `Knockback.push` at a real height (5); tipped past `tipped_degrees`, its footprint is the hull of its projected shapes (`footprint_stamp` for the nav), `get_interactions` drops every `move_to` action, and it sleeps when at rest. Heights, 29. |
 | `collider_cuts.gd` (`ColliderCuts`) | The shared queue of convex cuts of a dented wall segment, run on worker threads. |
+| `checkpoint/` (`CheckpointFactory`, `CheckpointPart`, `CheckpointLine`, `CheckpointHardware`, `CheckpointSolid`, `CheckpointTwins`, `CheckpointMeshes`) | A security checkpoint: moving parts, unseen line, the still hardware at the arm, their 3D meshes and lights (interface 31). Tests: `tests/{objects,worldgen,lighting}/checkpoint_*`. |
+| `checkpoint/checkpoint_tunnel*.gd` (`CheckpointTunnel`, `CheckpointTunnelPiece`, `CheckpointTunnelMeshes`) | A checkpoint's far end (portal, dark roof, tube), its "DISTRICT EXIT" sign, neon column and floodlights: still, indestructible pieces with their own twins, meshes (the wall fade takes the sign and column alone) and lights, built by `CheckpointFactory.spawn` from the record. Tests: `tests/objects/checkpoint_tunnel_*`, `tests/lighting/checkpoint_floodlights_test.gd`, `checkpoint_roof_unlit_test.gd`. |
 | `decals/` | `decal_layer.gd`, `room_wear.gd`, `street_marks.gd`, `stencil_decal.gd`, `decal_factory.gd` (`DecalFactory`: the floor stencil). |
 | `art/` | Painters and holders: `art.md`, `carries.md` (`PieceCarries`), `meshes.md`, `furniture-art.md`, `structure-meshes.md`. `piece_heights.gd` (`PieceHeights`: every piece's real top and parts: `heights.md`). |
 
@@ -98,20 +100,5 @@ On `_ready` a floor registers (and unregisters on exit):
 
 ## Wear and the street's marks (`decals/`, interfaces 2, 30)
 
-Damage is decals placed in the world, never in a tile (a tile carries only even grain and seam dirt, so no mark repeats on its
-grid). `decal_layer.gd` is a plain holder of `[texture, rect, kind]` marks; the 3D render lays them as flat decals (`wear-meshes.md`), their textures the painters' flat art (`ObjectArt.flat_facing`).
+Room wear, the street's marks and the floor stencil: `wear.md`.
 
-- **A room's wear** (`BuildingWalls.add_wear`; `room_wear.gd`): World-Gen places the clusters (seeded); the room's
-  wear node decides each cluster's 1-3 floor marks by the floor's pattern (planks break along a row, tiles go missing on the grid,
-  carpet wears bald, concrete cracks and takes oil; grid marks snap to the painter's own numbers, `FloorPainter.row_px` /
-  `cell_px` / `parquet_strip`), and with `ObjectArtWearConfig.wall_chance` a mark on the free wall beside it. Two layers,
-  `FloorWear` and `WallWear`, built after every room's floor and walls so they draw over them.
-- **The street's marks** (`street_marks.gd`, from the definition's `marks` `{ seed, lane, edges, crossings, glyphs, along_x, bays, zones }`): sidewalk slabs,
-  cracks, stains, gum, weeds and the curb along `edges`; on a road the lane dashes, cracks, patches, oil, and gutter litter and puddles,
-  and at a junction's end a worn zebra and stop line (`crossings`, a kerb strip too) and a lane number and arrow (`glyphs`); a
-  lot's bay lines (`bays`) and a parked side's loading zones (`zones`): `wear-meshes.md`; `laid(kind)` says where they went.
-- **`DecalFactory`** (`decals/decal_factory.gd`, interface 2) lays the floor `stencil` (floor text in a hazard border, painted upright on a canvas
-  the size of the area so a turned building does not turn it): a plain `StencilDecal` node at the area's corner holding the flat texture,
-  with no collider; the 3D render lays it (`StencilMesh`).
-
-Tests: `tests/objects/`.

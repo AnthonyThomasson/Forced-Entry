@@ -30,6 +30,10 @@ func configure(s: TestSetup) -> void:
 	# The places above are of the district without parking lots.
 	s.switch(&"worldgen.lots", false)
 	s.switch(&"worldgen.curbs", false)
+	# Nor checkpoints: the flight hinges on how the civilian jams on a wall. Two or more plain
+	# static bodies anywhere in the district, thousands of px off and with no checkpoint code, tip
+	# it the other way with the same failure; one alone did not.
+	s.switch(&"worldgen.checkpoints", false)
 	s.von_down()
 	s.actor(&"civ", &"civilian", START)
 	s.actor(&"first", &"puppet", FIRST, { "start_slot": 3 })

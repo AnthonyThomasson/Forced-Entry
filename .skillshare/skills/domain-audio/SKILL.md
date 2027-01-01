@@ -17,7 +17,7 @@ A sandbox renders a sound itself: `SoundBank.recipe_for` / `SoundSynth.render` �
 | `sound.gd` (autoload `Sound`) | The service: EventBus listener, variant / pitch / volume, range cull, voice pool, deafness, vehicle loops, the pre-warm. |
 | `sound_bank.gd` (`SoundBank`) | The cache and dispatch: `sound(profile, variant)`, `recipe_for(profile)` (the family is the profile's first part), `profiles()`, `band(power)`. |
 | `sound_synth.gd` (`SoundSynth`) | `render(recipe, seed)`: layers (`noise`, `tone`, `modes`, `pulses`), optional `vary` (each seed its own take) and `drive`, normalised to `peak`. Same recipe + seed gives the same bytes. |
-| `sound_guns.gd`, `sound_impacts.gd`, `sound_footsteps.gd`, `sound_grenades.gd`, `sound_vehicles.gd`, `sound_doors.gd` | The six families: the tables, the profile-name functions and the recipes. A house door's: `doors.md`. |
+| `sound_guns.gd`, `sound_impacts.gd`, `sound_footsteps.gd`, `sound_grenades.gd`, `sound_vehicles.gd`, `sound_doors.gd`, `sound_checkpoints.gd` | The seven families: the tables, the profile-name functions and the recipes. A house door's: `doors.md`; a checkpoint's: `checkpoints.md`. |
 | `sound_surface.gd` (`SoundSurface`) | Static floor registry (the `BloodSurface` pattern): `register`, `unregister`, `at(pos)` (newest floor wins; none, the street included, is `outdoor`), `surface_for(material, pattern)`. |
 | `sound_config.gd`, `sound_library_config.gd`, `sound_deafness_config.gd`, `sound_vehicle_config.gd` | Tuning. `SoundConfig`: the master switch and the per-category mix (`category_db`, `category_voices`, `category_range`, `category_jitter_scale`, `range_follows_zoom`, jitters). `SoundLibraryConfig`: sample rate, `category_variants`, the weight bands, `rng_seed`, `prewarm`. `SoundDeafnessConfig`: the muffle and the tinnitus. `SoundVehicleConfig`: engine pitch and load, skid, the crash speed bands. |
 
@@ -28,7 +28,7 @@ A profile is a `StringName` that fully determines a sound, so tests assert on it
 `impact/<material>/punch`, no band), `footstep/<surface>/<walk|run>`, `reload/<gun>/<out|in>`, `throw/<kind>`,
 `grenade/<kind>/<surface>` (a bounce), `explosion/<kind>`, `tinnitus/whine`, `engine/<kind>`, `ignition/<kind>`,
 `door/<kind>/<open|close|slide_open|slide_close>`, `skid/tyre`, `crash/<material>/<light|medium|heavy>` (`crash/flesh/<band>` is a
-character struck), `leaf/...` (a house door: `doors.md`). Rules that hold across them:
+character struck), `leaf/...` (a house door: `doors.md`), `checkpoint/<arm|gate>/<open|close>` (`checkpoints.md`). Rules that hold across them:
 
 - An unknown gun borrows its band's recipe; an unknown material is `default`, a wall's empty material `wall`; an unknown vehicle kind
   is voiced as a car; an unknown landing floor is open ground. A profile may not run past 1 s (`tests/audio/bank_test.gd`).
@@ -54,8 +54,9 @@ character struck), `leaf/...` (a house door: `doors.md`). Rules that hold across
 | `&"vehicle"` | `vehicle.gd` | stage `ignition`, `door_*` / `slide_*`, `crash`, `bump_character` (louder by `speed / crash_speed_ref` within the band); category `vehicle` |
 | `&"engine"`, `&"skid"` | `vehicle_drive.gd` | stage `start` / `stop` the vehicle's loop |
 | `&"door"` | `door.gd` | a house door's stage → `leaf/...` (`doors.md`); category `door` |
+| `&"checkpoint"` | `CheckpointPart` | an arm's or gate's `open` / `reopen` / `close` → `checkpoint/...`, one voice a part (`checkpoints.md`) |
 
-It posts `&"sound"` `{ kind, profile, variant, position, volume_db, pitch }` for every sound it accepts; that is what tests assert on.
+It posts `&"sound"` `{ kind, profile, variant, position, volume_db, pitch, from }` (`from`: s into the clip) for every sound it accepts; that is what tests assert on.
 
 ## How a sound is played
 

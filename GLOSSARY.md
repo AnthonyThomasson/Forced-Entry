@@ -53,7 +53,8 @@ _Avoid_: building (any structure), base
 
 **District**:
 The whole world a match is generated into: a 3×3 grid of blocks, the streets between and round them, and a ring of
-shells past the outer street. One seed reproduces all of it. The house is the centre block's tower.
+shells past the outer street, open only at its checkpoints. One seed reproduces all of it. The house is the centre
+block's tower.
 _Avoid_: city, map (the navigation map), level
 
 **Block**:
@@ -72,6 +73,26 @@ A roofless closed building past the district's outer street: a solid outer wall 
 partition walls, bare, under construction or derelict. It cannot be entered, is no room for the AI and is left off the
 navigation map.
 _Avoid_: ruin, building (a tower)
+
+**Checkpoint**:
+A way out of the district for civilians and their cars only, where the seed opens the ring of shells at an end of a road
+between blocks: a barrier arm over each lane, a pedestrian gate, a booth with no guard, barriers and fence, and a tunnel
+mouth with a closed end (`docs/checkpoints.md`). Its **arms** and **gate** are its moving parts.
+_Avoid_: blockade, roadblock, border post, exit (a house's back door)
+
+**Fighter**:
+A character not of the civilian faction: the player, a defender or an invader. No fighter passes a checkpoint.
+_Avoid_: combatant (a match's armed sides), hostile
+
+**Passage**:
+Whether something may pass a checkpoint, one rule (`Passage`) for the arms, the gate and the unseen line: a living
+civilian may, and a vehicle with a living civilian at the wheel and no fighter aboard.
+_Avoid_: permission, access
+
+**Unseen line**:
+A checkpoint's collision line across its whole opening, on the city's side of its hardware: it stops fighters and every
+vehicle without passage, whatever the arms and gate are doing, and rounds, sight and throws cross it.
+_Avoid_: invisible wall, barrier (the concrete ones)
 
 **Walkway graph**:
 Where someone on foot goes in a district: waypoints at the corners of every block's sidewalk and straight walks between

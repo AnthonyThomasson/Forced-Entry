@@ -9,8 +9,9 @@ extends Node2D
 ## reads it here; its `linear_velocity`, `angular_velocity` and `sleeping` are a rigid body's reads
 ## and writes, answered by the 3D body (`mass` is its kind row's). Its `cabin`
 ## (vehicle_cabin.gd) holds its doors (vehicle_door.gd) and seats, and the rides of the characters
-## getting in and out (vehicle_boarding.gd, stepped by each character's CharacterVehicleUse). The 3D
-## mirror shows it (`VehicleMeshRig`, `art/`).
+## getting in and out (vehicle_boarding.gd, stepped by each character's CharacterVehicleUse); its
+## `passage` (vehicle_passage.gd) says whether a checkpoint's unseen line stops it. The 3D mirror
+## shows it (`VehicleMeshRig`, `art/`).
 ## Vehicles are found by the group `vehicles`.
 ##
 ## The drivable contract (interface 19): `doors()`, `seats()`, `driver()`, `board(character, door)`,
@@ -50,6 +51,8 @@ var row: Dictionary
 var drive := VehicleDrive.new(self)
 ## Its doors and seats and the rides through them (`VehicleCabin`), built in `_ready` from its row.
 var cabin: VehicleCabin
+## Whether a checkpoint's unseen line is solid to it (`VehiclePassage`), built in `_ready`.
+var passage: VehiclePassage
 ## The dents, oldest first (`Deformation.new_impact`, local space).
 var _marks: Array = []
 ## Its contacts: the crashes, and the characters and furniture it strikes (`VehicleContacts`).
@@ -113,10 +116,12 @@ func _ready() -> void:
 	process_physics_priority = -1
 	mass = row["mass"]
 	cabin = VehicleCabin.new(self, row)
+	passage = VehiclePassage.new(self)
 
 
 func _physics_process(delta: float) -> void:
 	cabin.update(delta)
+	passage.refresh()
 	contacts.read()
 	contacts.apply()
 	drive.update_skid()
@@ -162,14 +167,16 @@ func driver() -> Node:
 
 
 ## Whether `character` could board by door `door_id` now: the vehicle moves slower than
-## `board_max_speed`, the character is not riding, the seat behind the door is free and the door's
-## swing (and the stand point beside it) is clear. Changes nothing.
+## `board_max_speed`, the character is not riding, the seat behind the door is free, the door's
+## swing (and the stand point beside it) is clear and, for a fighter, the vehicle is neither on a
+## checkpoint's unseen line nor past it. Changes nothing.
 func can_board(character: Node2D, door_id: StringName) -> bool:
 	var by := cabin.door(door_id)
 	return (by != null
 			and speed() < VehicleBoardingConfig.board_max_speed
 			and cabin.ride_of(character) == null
 			and cabin.is_free(by.seat)
+			and passage.admits(character)
 			and by.is_clear(self, character, character.radius))
 
 

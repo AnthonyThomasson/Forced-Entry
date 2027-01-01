@@ -1,6 +1,6 @@
 11. **General → every domain: shared ids, `Factions`, `PhysicsLayers`, `GameClock`, `BodyHeights`, `PlanSpace`, shared rules**
     - `Factions` (`general/factions.gd`): the ids `HOUSEHOLD`, `INVADER`, `CIVILIAN` (on no side, never hostile).
-    - `PhysicsLayers` (`general/physics_layers.gd`, static holder): there is no 2D layer (every sim root is a plan handle, 29); `TWIN_WORLD` (1), `TWIN_VEHICLE` (2), `TWIN_CHARACTER` (4), `TWIN_ROOF` (8, out of `TWIN_ALL`), `TWIN_WALKOVER` (32: a body lying flat within a step over: a fallen door's leaf, a small item (`ItemBody`); walkers and vehicles do not meet it) and `TWIN_ALL` are the twin 3D space's layers (29). Masks: `TWIN_ALL` lines, `TWIN_BLOCKS` what stops a mover (no walk-over), `TWIN_SURFACES` what lands rest on (world, vehicles, walk-over).
+    - `PhysicsLayers` (`general/physics_layers.gd`, static holder): there is no 2D layer (every sim root is a plan handle, 29); `TWIN_WORLD` (1), `TWIN_VEHICLE` (2), `TWIN_CHARACTER` (4), `TWIN_ROOF` (8, out of `TWIN_ALL`), `TWIN_WALKOVER` (32: a body lying flat within a step over: a fallen door's leaf, a small item (`ItemBody`); walkers and vehicles do not meet it), `TWIN_UNSEEN` (64), `TWIN_BARRIER` (128; 31) and `TWIN_ALL` are the twin 3D space's layers (29). Masks: `TWIN_ALL` lines, `TWIN_BLOCKS` what stops a mover (no walk-over), `TWIN_SURFACES` what lands rest on (world, vehicles, walk-over).
 	  Every ray and sweep reads the twin layers (29), never a number: Interaction's reach,
 	  `use.keep_clear_of`, a vehicle's door checks, the hand and leg queries, AI sight and line of fire, a grenade's flight, the bullet.
     - `GameClock` (`general/game_clock.gd`, an autoload, `PROCESS_MODE_PAUSABLE`): counts physics frames in `_physics_process`, so it stands
@@ -47,7 +47,7 @@
 	  its standing head top; what a bullet and sight read: `domain-general` (`heights.md`).
     - `StaticLedger` (`general/static_ledger.gd`): `override`, `on_restore`, `mark`, `restore`, `put_back`, `arm`,
 	  `disarm`, `is_armed`. `domain-general` (`helpers.md`).
-    - `PlanSpace` (`general/plan_space.gd`, static holder): the plan-space helper. A `Vector2` in the AI, world generation, navigation and most tests means plan space, the floor
+    - `PlanSpace` (`general/plan_space.gd`, static holder): a `Vector2` in the AI, world generation, navigation and most tests means plan space, the floor
 	  plan `(x, y)` = `(x, z)` on the 3D ground; `PlanSpace.lift(plan, height := 0.0) -> Vector3` is `(x, height, y) * RenderConfig.unit`, `plan_of(point) -> Vector2` and
 	  `height_of(point) -> float` undo it; `lift_transform(xf: Transform2D, height := 0.0) -> Transform3D` lifts a body's 2D transform (a turn of `a` is a turn of `-a` about up; a local `(x, y)` is the local `(x, 0, y)`) and
-	  `plan_transform(xf3) -> Transform2D` undoes it. It is the mapping of the mirror, the camera rig and the twin space (`MeshCarrier`, `CameraRig`, `TwinSpace`, 29), written once. Test: `tests/general/plan_space_test.gd`.
+	  `plan_transform(xf3) -> Transform2D` undoes it. The mirror, camera rig and twin space share it (`MeshCarrier`, `CameraRig`, `TwinSpace`, 29). Test: `tests/general/plan_space_test.gd`.

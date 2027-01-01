@@ -26,6 +26,8 @@ const CLEAR_HITS := 8
 ## Add the hooks of every kind to `space` (a `TwinSpace`), have it twin the floors, and settle what
 ## each batch it twins brings.
 static func register(space: TwinSpace) -> void:
+	CheckpointTwins.register(space)
+	space.builders.append(Callable(CheckpointTunnelPiece, &"twin_of"))
 	space.builders.append(Callable(ObjectTwins, &"build"))
 	space.track_group(&"floors", Floor)
 	space.batch_twinned.connect(Callable(ObjectTwins, &"_settle_batch"))

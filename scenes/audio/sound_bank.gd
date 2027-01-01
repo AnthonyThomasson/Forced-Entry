@@ -7,9 +7,10 @@ class_name SoundBank
 ## tables, its name rule (its profile functions, which render nothing) and its recipes:
 ## SoundGuns (`shot`, `reload`), SoundImpacts (`impact`), SoundFootsteps (`footstep`),
 ## SoundGrenades (`throw`, `grenade`, `explosion`, `tinnitus`), SoundVehicles (`engine`,
-## `ignition`, `door`, `skid`, `crash`) and SoundDoors (`leaf`: a house door's latch, burst,
-## fall and shattering panes). The bank keeps the round-weight `band` the guns and the impacts are
-## voiced in, the list of every profile and the cache.
+## `ignition`, `door`, `skid`, `crash`), SoundDoors (`leaf`: a house door's latch, burst,
+## fall and shattering panes) and SoundCheckpoints (`checkpoint`: a checkpoint's arms and gate). The
+## bank keeps the round-weight `band` the guns and the impacts are voiced in, the list of every
+## profile and the cache.
 ##
 ## Pieces of a profile:
 ## - gun: a GunConfig id (`pistol`, `smg`, `rifle`); an unknown gun is voiced as the gun of its
@@ -67,6 +68,7 @@ static func profiles() -> Array[StringName]:
 	out.append_array(SoundGrenades.profiles())
 	out.append_array(SoundVehicles.profiles())
 	out.append_array(SoundDoors.profiles())
+	out.append_array(SoundCheckpoints.profiles())
 	return out
 
 
@@ -137,6 +139,8 @@ static func recipe_for(profile: StringName) -> Dictionary:
 			out = SoundVehicles.recipe(parts, profile)
 		"leaf":
 			out = SoundDoors.recipe(parts)
+		"checkpoint":
+			out = SoundCheckpoints.recipe(parts)
 	return out
 
 

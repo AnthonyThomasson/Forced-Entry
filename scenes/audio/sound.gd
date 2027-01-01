@@ -23,18 +23,24 @@ extends Node
 ##                and shut (the leaf arriving at shut) sound its latch, burst, down, glass (the
 ##                panes shattering)
 ##                { position, door, material, stage }
+##   &"checkpoint" a checkpoint's arm or gate starting to open (open, reopen) or shut (close); its
+##                arriving (opened, closed) is silent: the motion's clip ends on the stop
+##                { position, part, stage, duration (s a whole open or shut takes) }
 ##   &"engine"    a vehicle's engine started / stopped   { vehicle, kind, stage }
 ##   &"skid"      a vehicle's tyres began / stopped sliding   { vehicle, stage }
 ## Each becomes a *profile* (SoundBank), a rendered variant of it, and a voice: a pooled
 ## AudioStreamPlayer2D, capped per category with the oldest cut off first. The surface under a
 ## footfall comes from SoundSurface. Everything accepted is announced back on the bus as &"sound" {
-## kind, profile, variant, position, volume_db, pitch } — what tests assert on and what a debug view
-## could show.
+## kind, profile, variant, position, volume_db, pitch, from } — what tests assert on and what a
+## debug view could show.
 ##
 ## `focus` is the character whose ears this is (Main sets the human; nothing hears for an AI). While
 ## it is deafened (`stun.view().deaf`) `muffled()` is true: game audio goes through a low-pass on
 ## its own bus, closing at once and lifting slowly, and a tinnitus whine (a looping voice that
 ## follows the deafness and is cut when it ends) plays once per stun.
+##
+## Each moving checkpoint part has one voice. Turned round in mid-motion, it is cut and the other
+## direction's clip starts where the part now is (`_moves`), so that it ends when the motion does.
 ##
 ## A running engine and a sliding vehicle's tyres are loops: one looping voice per vehicle and kind
 ## (`loop_of`), started by the `engine` / `skid` start event and following the vehicle every frame,
@@ -46,13 +52,6 @@ extends Node
 ## gameplay one. Voice lifetimes are counted in simulated time (`_now`), not read from the players,
 ## so a fixed-FPS test run that outpaces the clock frees them correctly.
 
-const SHOT := &"shot"
-const IMPACT := &"impact"
-const FOOTSTEP := &"footstep"
-const RELOAD := &"reload"
-const THROW := &"throw"
-const GRENADE := &"grenade"
-const EXPLOSION := &"explosion"
 const TINNITUS := &"tinnitus"
 const ENGINE := &"engine"
 const VEHICLE := &"vehicle"
@@ -73,9 +72,8 @@ const MIXER_DRAIN_MS := 80
 ## The character whose hearing the player has (a deafened `focus` muffles the game and hears
 ## tinnitus); null = nobody's.
 var focus: Node = null
-## The tinnitus voice while it plays ({} when none) and the level it started at.
+## The tinnitus voice while it plays ({} when none), with `db`, the level it started at.
 var _tinnitus: Dictionary = {}
-var _tinnitus_db := 0.0
 ## How far the muffle is closed (0 open .. 1 shut) and the game bus's index (-1: none).
 var _muffle := 0.0
 var _bus := -1
@@ -87,7 +85,7 @@ var _rng := RandomNumberGenerator.new()
 ## pauses).
 var _now := 0.0
 ## Every voice built so far: [{ player: AudioStreamPlayer2D, category: StringName, until: float,
-## started: float }].
+## started: float, owner: String (the loop or checkpoint part it voices, "" for a one-shot) }].
 var _voices: Array = []
 ## Last variant played per profile, so the same one is not repeated back to back.
 var _last_variant: Dictionary = {}
@@ -102,6 +100,9 @@ var _warm_lock := Mutex.new()
 ## The loops following a vehicle, by `_loop_key`: { vehicle, kind (`engine` / `skid`), profile,
 ## voice, pitch, volume_db }.
 var _loops: Dictionary = {}
+## The motion each moving checkpoint part is making, by part and place: { at (`_now` when it began),
+## left (seconds of motion it then had to make), voice (its voice, {} when unheard) }.
+var _moves: Dictionary = {}
 
 
 func _ready() -> void:
@@ -170,10 +171,11 @@ func reset() -> void:
 	for v: Dictionary in _voices:
 		(v["player"] as AudioStreamPlayer2D).stop()
 		v["until"] = 0.0
-		v["loop"] = ""
+		v["owner"] = ""
 	_last_variant.clear()
 	_tinnitus = {}
 	_loops.clear()
+	_moves.clear()
 	_rng.seed = SoundLibraryConfig.rng_seed
 
 
@@ -184,7 +186,6 @@ func _on_posted(topic: StringName, data: Dictionary) -> void:
 	match topic:
 		&"shot":
 			_play(
-				SHOT,
 				SoundGuns.shot_profile(data.get("gun", &""), float(data.get("power", 1.0))),
 				data,
 			)
@@ -195,11 +196,11 @@ func _on_posted(topic: StringName, data: Dictionary) -> void:
 		&"reload":
 			_on_reload(data)
 		&"throw":
-			_play_named(THROW, SoundGrenades.throw_profile(data.get("kind", &"")), data)
+			_play_named(SoundGrenades.throw_profile(data.get("kind", &"")), data)
 		&"grenade":
 			_on_grenade(data)
 		&"explosion":
-			_play_named(EXPLOSION, SoundGrenades.explosion_profile(data.get("kind", &"")), data)
+			_play_named(SoundGrenades.explosion_profile(data.get("kind", &"")), data)
 		&"stun":
 			if (data.get("character") == focus
 					and focus != null
@@ -209,20 +210,21 @@ func _on_posted(topic: StringName, data: Dictionary) -> void:
 			_vehicle_sound(data)
 		&"door":
 			_play_named(
-				DOOR,
 				SoundDoors.profile(String(data.get("material", "")), data.get("stage", &"")),
 				data,
 			)
+		&"checkpoint":
+			_checkpoint_sound(data)
 		&"engine":
 			_loop_event(ENGINE, data)
 		&"skid":
 			_loop_event(SKID, data)
 
 
-## Play `profile` for the category at the event, unless the event named no sound (`&""`).
-func _play_named(category: StringName, profile: StringName, data: Dictionary) -> void:
+## Play `profile` at the event, unless the event named no sound (`&""`).
+func _play_named(profile: StringName, data: Dictionary) -> void:
 	if profile != &"":
-		_play(category, profile, data)
+		_play(profile, data)
 
 
 ## A hit that says how it met the surface (not a blast's): the impact of its material, outcome and
@@ -237,7 +239,7 @@ func _on_hit(data: Dictionary) -> void:
 		float(data.get("power", 1.0)),
 	)
 	if profile != &"":
-		_play(IMPACT, profile, data, _impact_db(outcome, data))
+		_play(profile, data, _impact_db(outcome, data))
 
 
 ## A foot landing: the step of the floor under it and the gait, louder the faster.
@@ -250,7 +252,6 @@ func _on_footfall(data: Dictionary) -> void:
 	var pace := clampf(float(data.get("speed", 150.0)) / 150.0, 0.5, 1.5)
 	# Left and right feet differ a touch in pitch.
 	_play(
-		FOOTSTEP,
 		profile,
 		data,
 		linear_to_db(pace),
@@ -264,7 +265,6 @@ func _on_grenade(data: Dictionary) -> void:
 	if data.get("stage", &"") != &"bounce":
 		return
 	_play_named(
-		GRENADE,
 		SoundGrenades.bounce_profile(
 			data.get("kind", &""),
 			SoundSurface.at(data.get("position", Vector2.ZERO)),
@@ -280,7 +280,6 @@ func _on_reload(data: Dictionary) -> void:
 			if data.get("stage", &"") == &"start"
 			else (&"in" if data.get("stage", &"") == &"done" else &""))
 	_play_named(
-		RELOAD,
 		SoundGuns.reload_profile(data.get("gun", &""), stage, float(data.get("power", 1.0))),
 		data,
 	)
@@ -321,7 +320,39 @@ func _vehicle_sound(data: Dictionary) -> void:
 			profile = SoundVehicles.crash_profile(material, speed)
 			extra_db = linear_to_db(clampf(speed / SoundVehicleConfig.crash_speed_ref, 0.5, 1.6))
 	if profile != &"":
-		_play(VEHICLE, profile, data, extra_db)
+		_play(profile, data, extra_db)
+
+
+## A checkpoint part's `checkpoint` event. A stage that starts a motion cuts the part's last voice
+## and plays the direction's clip from as far in as the part now is from the end it heads for (its
+## start: a whole motion); arriving only forgets the motion, the clip ending on its own stop.
+func _checkpoint_sound(data: Dictionary) -> void:
+	var part: StringName = data.get("part", &"")
+	var at: Vector2 = data.get("position", Vector2.ZERO)
+	var key := "%s@%s" % [part, at]
+	var move: Dictionary = _moves.get(key, {})
+	_moves.erase(key)
+	var profile := SoundCheckpoints.profile(part, data.get("stage", &""))
+	if profile == &"":
+		return
+	var from := 0.0
+	if not move.is_empty():
+		from = maxf(float(move["left"]) - (_now - float(move["at"])), 0.0)
+		_cut(move["voice"], key)
+	var voice := _play(profile, data, 0.0, 1.0, from)
+	if not voice.is_empty():
+		voice["owner"] = key
+	var left := maxf(float(data.get("duration", 0.0)) - from, 0.0)
+	_moves[key] = { "at": _now, "left": left, "voice": voice }
+
+
+## Stop `voice` and free it, if `key` still holds it.
+func _cut(voice: Dictionary, key: String) -> void:
+	if voice.get("owner") != key:
+		return
+	(voice["player"] as AudioStreamPlayer2D).stop()
+	voice["until"] = 0.0
+	voice["owner"] = ""
 
 
 ## How loud a hit is beyond its profile's own level: a faster bullet hits harder, a punch by its
@@ -332,10 +363,12 @@ func _impact_db(outcome: StringName, data: Dictionary) -> float:
 	return linear_to_db(clampf(float(data.get("speed_factor", 1.0)), 0.25, 1.3))
 
 
-## Play one sound of `profile` for the category at `data.position`: pick a variant, find a voice,
-## post the event. Returns the voice, or {} when nothing played.
-func _play(category: StringName, profile: StringName, data: Dictionary, extra_db: float = 0.0,
-		pitch_scale: float = 1.0) -> Dictionary:
+## Play one sound of `profile` (under its `_category_of`) at `data.position`, `from` seconds into
+## its clip: pick a variant, find a voice, post the event. Returns the voice, or {} when nothing
+## played.
+func _play(profile: StringName, data: Dictionary, extra_db: float = 0.0, pitch_scale: float = 1.0,
+		from: float = 0.0) -> Dictionary:
+	var category := _category_of(profile)
 	var at: Vector2 = data.get("position", Vector2.ZERO)
 	var reach := _reach(category, at)
 	if reach <= 0.0:
@@ -352,7 +385,7 @@ func _play(category: StringName, profile: StringName, data: Dictionary, extra_db
 	return _voice(
 		{
 			"kind": category, "profile": profile, "variant": variant, "position": at,
-			"volume_db": volume, "pitch": pitch,
+			"volume_db": volume, "pitch": pitch, "from": from,
 		},
 		entry["stream"],
 		reach,
@@ -366,7 +399,8 @@ func _level(category: StringName, entry: Dictionary) -> float:
 
 
 ## Start `stream` on a voice at `reach`, the sound `sound` describes (the `&"sound"` event:
-## `kind` its category, `profile`, `variant`, `position`, `volume_db`, `pitch`), and announce it.
+## `kind` its category, `profile`, `variant`, `position`, `volume_db`, `pitch` and `from`, the
+## seconds into the clip it starts at), and announce it.
 ## The tinnitus plays on the Master bus, so the muffle does not dull it; everything else on the game
 ## bus.
 func _voice(sound: Dictionary, stream: AudioStreamWAV, reach: float) -> Dictionary:
@@ -380,9 +414,10 @@ func _voice(sound: Dictionary, stream: AudioStreamWAV, reach: float) -> Dictiona
 	player.max_distance = reach
 	player.bus = &"Master" if category == TINNITUS else GAME_BUS
 	player.global_position = sound["position"]
-	player.play()
+	var from: float = sound["from"]
+	player.play(from)
 	voice["started"] = _now
-	voice["until"] = _now + stream.get_length() / pitch + 0.02
+	voice["until"] = _now + (stream.get_length() - from) / pitch + 0.02
 	EventBus.post(&"sound", sound)
 	return voice
 
@@ -397,12 +432,12 @@ func _start_tinnitus(data: Dictionary) -> void:
 	var at: Vector2 = ((focus as Node2D).global_position
 			if focus is Node2D
 			else data.get("position", Vector2.ZERO))
-	var voice := _play(TINNITUS, SoundGrenades.tinnitus_profile(), { "position": at }, loudness)
+	var voice := _play(SoundGrenades.tinnitus_profile(), { "position": at }, loudness)
 	if voice.is_empty():
 		return
 	voice["until"] = _now + deaf
 	_tinnitus = voice
-	_tinnitus_db = (voice["player"] as AudioStreamPlayer2D).volume_db
+	_tinnitus["db"] = (voice["player"] as AudioStreamPlayer2D).volume_db
 
 
 ## Seconds `focus` stays deaf (0 with no focus, a dead or freed one, or one that cannot be stunned).
@@ -446,7 +481,7 @@ func _hear_stun(delta: float) -> void:
 		_tinnitus = {}
 		return
 	_tinnitus["until"] = _now + deaf
-	player.volume_db = (_tinnitus_db
+	player.volume_db = (float(_tinnitus["db"])
 			+ linear_to_db(clampf(deaf / SoundDeafnessConfig.tinnitus_tail, 0.001, 1.0)))
 	if focus is Node2D:
 		player.global_position = (focus as Node2D).global_position
@@ -527,17 +562,17 @@ func _acquire(category: StringName) -> Dictionary:
 		(oldest["player"] as AudioStreamPlayer2D).stop()
 		oldest["category"] = category
 		# A loop cut off for a newer voice is over (`_follow_loops` lets it go).
-		oldest["loop"] = ""
+		oldest["owner"] = ""
 		return oldest
 	if not free.is_empty():
 		free["category"] = category
-		free["loop"] = ""
+		free["owner"] = ""
 		return free
 	var player := AudioStreamPlayer2D.new()
 	player.name = "Voice%d" % _voices.size()
 	add_child(player)
 	var voice := {
-		"player": player, "category": category, "until": 0.0, "started": 0.0, "loop": "",
+		"player": player, "category": category, "until": 0.0, "started": 0.0, "owner": "",
 	}
 	_voices.append(voice)
 	return voice
@@ -690,13 +725,13 @@ func _start_loop(category: StringName, vehicle: Variant, profile: StringName) ->
 	var voice := _voice(
 		{
 			"kind": category, "profile": profile, "variant": int(_last_variant.get(profile, 0)),
-			"position": at, "volume_db": loop["volume_db"], "pitch": loop["pitch"],
+			"position": at, "volume_db": loop["volume_db"], "pitch": loop["pitch"], "from": 0.0,
 		},
 		entry["stream"],
 		_range(category),
 	)
 	voice["until"] = INF  # It plays until it is stopped.
-	voice["loop"] = key
+	voice["owner"] = key
 	loop["voice"] = voice
 	_loops[key] = loop
 
@@ -713,11 +748,7 @@ func _end_loop(key: String) -> void:
 	if loop.is_empty():
 		return
 	_loops.erase(key)
-	var voice: Dictionary = loop["voice"]
-	if voice.get("loop") == key:
-		(voice["player"] as AudioStreamPlayer2D).stop()
-		voice["until"] = 0.0
-		voice["loop"] = ""
+	_cut(loop["voice"], key)
 
 
 ## Every frame each loop follows its vehicle: its position, and its pitch and level glide toward
@@ -732,7 +763,7 @@ func _follow_loops(delta: float) -> void:
 		var voice: Dictionary = loop["voice"]
 		var vehicle: Variant = loop["vehicle"]
 		var aim := _loop_aim(loop) if is_instance_valid(vehicle) else {}
-		if aim.is_empty() or voice.get("loop") != key:
+		if aim.is_empty() or voice.get("owner") != key:
 			_end_loop(key)
 			continue
 		loop["pitch"] = lerpf(loop["pitch"], aim["pitch"], glide)

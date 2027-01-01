@@ -1,7 +1,6 @@
 10. **Any domain ↔ General (EventBus)** — a notification bus (General autoload). Emitters and listeners never reference each
     other.
-    - `EventBus.post(topic: StringName, data: Dictionary)` broadcasts; `signal posted(topic, data)` is what listeners connect to,
-      filtering by `topic`.
+    - `EventBus.post(topic: StringName, data: Dictionary)` broadcasts; listeners connect to `signal posted(topic, data)` and filter by `topic`.
 
     Topics (a payload key listed is a promise; "tests" = read only by tests):
     - `&"hit"`: the Projectile System posts one per damaging hit, the Character one per landed punch: `{ position, victim, direction,
@@ -27,8 +26,8 @@
       `running` / `crouched`).
     - `&"reload"`: `Character` posts one at the start (`stage = &"start"`) and one at the finish (`&"done"`, never after a cancelled
       reload): `{ position (weapon hand), gun, stage, power, character (tests) }`.
-    - `&"sound"`: Audio's `Sound` posts one per sound it accepts: `{ kind, profile, variant, position, volume_db, pitch }`; what tests
-      assert on.
+    - `&"sound"`: `Sound` posts one per sound it takes: `{ kind, profile, variant, position, volume_db, pitch, from (s into the
+      clip) }`; tests read it.
     - `&"vehicle"`, `&"engine"`, `&"skid"` (Vehicles). `&"vehicle"`: `{ position, kind (&"car" / &"van"), stage }`, stage `ignition`
       (a driver sat down), `door_open` / `slide_open` (at the handle), `door_close` / `slide_close`, `crash` (a new impact above
       `VehicleCollisionConfig.crash_min_speed` on anything but a character, + `speed` and `material` = the struck
@@ -64,10 +63,11 @@
     - `&"order"`: a squad (`ai/team/squad.gd`, interface 21) posts one per order its leader gives: `{ id, leader, faction, to (recipient
       characters), kind (defend_room / stack / go / ambush / cancel), frame (the `GameClock` issue frame) }` plus kind-specific
       keys (`room`, `opening`, `into`, `stack_at`, `split`, `mode`, `bang`, `wait_go`, `beyond`, `auto`, `pos`). Read-only,
-      written by `SquadOrder`'s codec (21); the key set and the
-      resolution rules are `docs/leadership.md` LD5, LD9, LD13, LD14, LD24 (`join`). Range is unlimited: each AI controller in
+      written by `SquadOrder`'s codec (21); keys and
+      resolution: `docs/leadership.md` LD5, LD9, LD13, LD14, LD24 (`join`). Range is unlimited: each AI controller in
       `to` of the same faction takes it and holds it until done, cancelled or replaced (never on a timer). A squad also
       posts its own (rally joins, `go`, `cancel`, ambush: 21).
     - `&"leader"`: a squad posts it when its leader dies and the next in line leads: `{ faction, leader, previous }` (`leader` null when
       nobody is left). Tests read it only.
+    - `&"checkpoint"`: interface 31.
     - `&"death"`: `CharacterHealth._die` posts `{ character, position }` (fading overhangs listen).

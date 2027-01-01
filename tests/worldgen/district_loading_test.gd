@@ -67,6 +67,8 @@ func configure(s: TestSetup) -> void:
 	# Registered so the switches are restored however the test ends.
 	s.set_static(WorldGenCurbConfig, &"enabled", true)
 	s.switch(&"worldgen.loading", true)
+	# The loading-off layout is compared with the one recorded before checkpoints: a closed ring.
+	s.switch(&"worldgen.checkpoints", false)
 	s.set_static(
 		WorldGenStreetConfig,
 		&"streetlight_door_strip_reach",

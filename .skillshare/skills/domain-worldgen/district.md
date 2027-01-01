@@ -1,13 +1,13 @@
 # The downtown district (`scenes/worldgen/`, interface 1)
 
-`WorldGen.generate_district(seed, force_plan, front_entrance_world, parent)` builds the world a match is fought in: a 3 x 3 grid of
-blocks (a **tower** each; **parking lots**: `lots.md`), asphalt streets and sidewalks round them, and a ring of 16 roofless **shells**. The centre tower
+`WorldGen.generate_district(seed, force_plan, front_entrance_world, parent)` builds a match's world: a 3 x 3 grid of
+blocks (a **tower** each; **parking lots**: `lots.md`), asphalt streets and sidewalks round them, and a ring of 16 roofless **shells** (`checkpoints.md`). The centre tower
 (block 4) is the **house**. No roofs, no upper floors. The root `District` (a `Node2D` at the origin: every
 position is world space) carries the metas `WorldGen` and `DistrictReads` read (interface 1).
 
 | File | Role |
 |---|---|
-| `district_layout.gd` (`DistrictLayout.compute(seed, force_plan)`) | Pure data from a seed, before any node: per block its plan, turn, footprint and tower corner; the lots; marked street tiles (`lots.md`); `landings` (each crossing and its end sidewalks); 16 shell rects; street `extent`; `roads` built widths and `curbs`. |
+| `district_layout.gd` (`DistrictLayout.compute(seed, force_plan)`) | Pure data from a seed, before any node: per block its plan, turn, footprint and tower corner; the lots; street tiles (`lots.md`); `landings` (crossings and their end sidewalks); 16 shell rects; street `extent`; `roads` built widths and `curbs`. |
 | `district_spawner.gd` (`DistrictSpawner`) | Builds it: streets, a tower per block, lamps, clutter, the shells. Shifts the layout so the house's front door lands on the entrance. |
 | `district_curbs.gd`, `district_loading.gd`, `world_gen_curb_config.gd` | Curbs: `curbs.md`; zones: `loading.md`. |
 | `district_keepouts.gd` (`DistrictKeepouts`) | What street furniture keeps clear of (doorway zones, landings, lots, curb bays, tower bodies, lamp posts) and `clear(rect)`, the one rule for lamps and clutter. |

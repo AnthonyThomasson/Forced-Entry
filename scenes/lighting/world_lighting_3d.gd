@@ -235,14 +235,19 @@ func _sky(world: Node2D) -> void:
 
 ## Where the sun reaches: the street's floors (an Objects `Floor`'s `is_street()`), less every
 ## house floor drawn over them (a tower stands on street floors; its rooms are lit from within) and
-## the walls round it. A house or an arena has no street: the sun reaches nothing there, as the 2D
-## sky is on the street only. Returns `[streets, houses]`, the rects painted.
+## the walls round it, and less what a piece says it roofs over (`get_sky_covers()`, group
+## `sky_covers`). A house or an arena has no street: the sun reaches nothing there, as the 2D sky is
+## on the street only. Returns `[streets, houses]`, the rects painted.
 func _sky_mask(world: Node2D) -> Array:
 	var streets: Array[Rect2] = []
 	var houses: Array[Rect2] = []
 	for ground: Node2D in world.get_tree().get_nodes_in_group(&"floors"):
 		if world.is_ancestor_of(ground):
 			_sort_floor(ground, streets, houses)
+	for cover: Node2D in world.get_tree().get_nodes_in_group(&"sky_covers"):
+		if world.is_ancestor_of(cover):
+			for rect: Rect2 in cover.call(&"get_sky_covers"):
+				houses.append(cover.global_transform * rect)
 	var bounds := _bounds(streets)
 	var cell := _cell(bounds)
 	var image := _blank(bounds, cell, Image.FORMAT_L8)
@@ -349,6 +354,20 @@ func _piece_light(piece: Node2D, index: int, spec: Dictionary) -> void:
 	var seed_value := hash([_seed, Vector2i(piece.global_position.round()), index])
 	_rhythm(lit, spec.get("rhythm", []), seed_value)
 	_lit.append(lit)
+	# a piece whose light changes colour says so: heard once, for all its lights
+	if piece.has_signal(&"lights_changed"):
+		var heed := _recolour.bind(piece)
+		if not piece.is_connected(&"lights_changed", heed):
+			piece.connect(&"lights_changed", heed)
+
+
+## Give each light of `piece` the colour it now declares for it.
+func _recolour(piece: Node2D) -> void:
+	var specs: Array = piece.call(&"get_lights")
+	for lit in _lit:
+		if is_instance_valid(lit.piece) and lit.piece == piece and is_instance_valid(lit.light):
+			var index: int = lit.light.get_meta(&"index")
+			lit.light.light_color = specs[index].get("colour", Color.WHITE)
 
 
 ## A ceiling fixture at the centre of `room` (`{ key, rect }`): an overhead light spanning the room,

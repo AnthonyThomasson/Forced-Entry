@@ -7,7 +7,7 @@
 	 (`docs/doors.md` DR2 to DR4).
    - `WorldGen.generate_district(seed, force_plan, front_entrance_world, parent) -> Node2D` — a downtown district: a 3 x 3 grid of blocks, a **tower** in each, some with a **parking lot**,
 	 streets, and a ring of 16 roofless **shells**. The centre tower is the **house**: `force_plan` (any house or tower plan, else a
-	 tower plan by the seed), its front door on `front_entrance_world`. One seed reproduces the whole district. The root (a `Node2D`
+	 tower plan by the seed), its front door on `front_entrance_world`. One seed reproduces it. The root (a `Node2D`
 	 `District` at the origin, so every position is world space) carries the metas the reads below use. `MatchBuilder.stage` generates one when the spec names no `house`.
    - District reads: `WorldGen.house_of(district) -> Node2D` (the house node, on which `get_rooms`, `get_openings`, `get_doors` and
 	 `get_lobbies` read as for a lone house; null for no district), `district_rooms(district) -> Array` (every tower's rooms in world
@@ -15,19 +15,19 @@
 	 Rect2` (the street pieces' rect out to where the shells begin: what the nav bake must cover). Other reads: `DistrictReads`
 	 (`get_towers(district)`: `{ block, plan, turn, node, rect, front, wall, shadow, podium, awning, sign }` per tower, block 4 the house;
 	 `get_shells(district)`: `{ rect, node, holder }`; `get_district_street(district)`: `{ kind, role, rect, node, block }` per street
-	 floor, `kind` `street` (asphalt), `sidewalk` or `lot`) and `WorldGen.get_streetlights` / `get_clutter` on the district root (sidewalk
-	 lamps and clutter).
+	 floor, `kind` `street` (asphalt), `sidewalk` or `lot`) and `WorldGen.get_streetlights` / `get_clutter` on the root.
    - Parking reads: `DistrictReads.get_bays` (lots', curbs', zones') / `get_lots` / `get_lot_lamps` (the lit lots' posts, apart from `streetlights`), a record each, in world
 	 space, empty for no district or with the feature off. Their records (angles, corners, slants): `domain-worldgen` (`lots.md`, `curbs.md`).
-   - `DistrictWalkways.of(district) -> Dictionary` — a district's walkway graph (a copy):
+   - Checkpoint reads: `DistrictReads.get_checkpoints(district)`, `get_checkpoint_ground(district)` (interface 31).
+   - `DistrictWalkways.of(district) -> Dictionary`: the walkway graph (a copy):
 	 `{ nodes, neighbours, blocks }`, `nodes` a `PackedVector2Array` of world-space waypoints, `neighbours` an `Array` parallel to it
 	 of `PackedInt32Array`s, the nodes a straight walk away (listed from both ends), `blocks` each node's block. Corner nodes mid-sidewalk round every block,
 	 edges along the sidewalks and over each inner-road crossing (not the outer ring roads); none enters a tower, the
-	 house included, or leaves the sidewalk outside a crossing. Clutter is not routed round. Empty for no district.
+	 house included, or leaves the sidewalk outside a crossing. Ignores clutter. Empty for no district.
 	 `DistrictWalkways.nearest(graph, point) -> int` — its node nearest `point` in a straight line, -1 for none.
    - `CivilianGround.of(site, holes, margin) -> CivilianGround` — what the civilians of `site` (district root, lone house, hand-built
 	 layout or null) walk and flee over, in world space, only read after: `nodes`, `neighbours`, `blocks` (the walkway graph),
-	 `buildings`, `lots`, `solids`, `rooms`, `house`, `bounds` (`civilian_ground.gd`). The caller passes
+	 `buildings`, `lots`, `solids`, `rooms`, `house`, `bounds` (`civilian_ground.gd`). Callers pass
 	 `NavBuilder.furniture_holes(site)` and `NavBuilder.OBSTACLE_MARGIN`.
    - `WorldGen.get_rooms(house) -> Array` — `{ key, type, rect }` dicts (world-space `rect`), from the house's `rooms` metadata.
    - `WorldGen.get_openings(house) -> Array` — `{ pos, width, front, exit, rooms, outward, door }` dicts, from its `openings` metadata:
@@ -37,11 +37,11 @@
 	 (interface 24, a child of the house's `Doors` node), `opening` that doorway's `get_openings` entry. Every front and exit doorway has
 	 one, an interior doorway by its more private room's type (`DoorRules`), as its plan forces or forbids. Empty for a hand-laid layout
 	 or with `worldgen.doors` off.
-   - `WorldGen.get_lobbies(house) -> Array` — `{ room, rect, node, text }` per elevator lobby (a test read): `room` its key, `rect` its
+   - `WorldGen.get_lobbies(house) -> Array` — `{ room, rect, node, text }` per elevator lobby (test read): `room` its key, `rect` its
 	 world rect, `node` the floor stencil laid in it, `text` what it says ("WIP ELEVATOR LOBBY"). A tower has exactly one, empty of pieces
 	 and clutter; a house plan has none.
-   - `WorldGen.bounds(rooms) -> Rect2` — the bounding box of room dicts (zero `Rect2` for none).
-   - Run-down dressing, read from the `wear`, `clutter`, `street` and `streetlights` metadata (empty for a hand-laid layout; of these four, the
+   - `WorldGen.bounds(rooms) -> Rect2` — the bounding box of room dicts (else zero).
+   - Run-down dressing, from the `wear`, `clutter`, `street` and `streetlights` metadata (empty for a hand-laid layout; of these four, the
 	 match calls `get_street`, for a lone house's civilians): `WorldGen.get_wear(house)` — `{ room, pos, layer }` per wear cluster (`layer` the CanvasItem drawing that
 	 room's wear, one per room); `WorldGen.get_clutter(house)` — `{ room, key, node }` per walk-over clutter piece (non-solid, never
 	 carved into the nav map); `WorldGen.get_street(house)` — `{ kind, rect, node }` per piece of the street ring (`kind` `street` /
@@ -51,12 +51,12 @@
 	 in the strip straight out of one, is dropped). The small items (`docs/stacked-items.md` SI9): `RoomItems.placed_in(house)` — `{ room,
 	 key, node, on }` per item (`on` the piece it rests on, null for a floor stack's bottom), read from the `items` metadata; off with
 	 `WorldGenItemConfig.enabled` (the test switch `worldgen.items`). `RoomItems.carry(base, definition, parent, room) -> Array` (SI13, SI14): sets the items a piece's `carries` rows name on it (`PieceCarries`; schema: `domain-objects` (`carries.md`)), `{ room, key, node, on, carried }` each; Testing calls it on a bare piece.
-   - Read-only catalogue lookups (Testing places single pieces with them): `WorldGen.object_definition(key)` (for
+   - Read-only catalogue lookups (for Testing): `WorldGen.object_definition(key)` (for
 	 `ObjectFactory.spawn`), `WorldGen.floor_definition(key)` (for `FloorFactory.spawn`), `WorldGen.door_definition(material, style)` (for `DoorFactory.spawn`),
 	 `WorldGen.wall_style()` (the house wall `style` for `BuildingWalls`).
    - `WorldGen.annotate_layout(root, rooms, doors = [])` — for Testing's hand-built arenas: stores the same `rooms` / `openings`
 	 metadata a generated house carries (a doorway declaring a `door` reports `door` true; a door on one room's wall only is the front entrance), so `get_rooms`, `get_openings` and
-	 `NavBuilder` read them unchanged. No other caller writes those keys.
+	 `NavBuilder` read them unchanged. Only it writes them.
 
    `MatchBuilder` (23) generates a district (else stages the spec's house), builds the nav map over every tower and street (9) and
    places everyone through these reads (`domain-main` (`placement.md`)): NPCs by the house's rooms and openings only (a neighbour

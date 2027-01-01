@@ -79,9 +79,12 @@ const BUILDERS := {
 
 
 ## Add the pieces' kind and builders to `registry` (`MeshCarrier.registry`), each builder under the
-## finer key of its art id, and the building's structure (walls, doors, floors: `StructureMeshes`).
+## finer key of its art id, the building's structure (walls, doors, floors: `StructureMeshes`) and
+## the checkpoints' hardware (`CheckpointMeshes`) and far end (`CheckpointTunnelMeshes`).
 static func register(registry: MeshRegistry) -> void:
 	StructureMeshes.register(registry)
+	CheckpointMeshes.register(registry)
+	CheckpointTunnelMeshes.register(registry)
 	registry.add(_furniture())
 	for art: String in BUILDERS:
 		var builder := Callable(BUILDERS[art], &"build")
@@ -94,6 +97,8 @@ static func register(registry: MeshRegistry) -> void:
 ## Tell `registry` what Objects' bodies are (pieces, walls, doors, floors), with no builder.
 static func register_kinds(registry: MeshRegistry) -> void:
 	StructureMeshes.register_kinds(registry)
+	CheckpointMeshes.register_kinds(registry)
+	CheckpointTunnelMeshes.register_kinds(registry)
 	registry.add(_furniture())
 
 

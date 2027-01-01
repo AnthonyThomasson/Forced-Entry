@@ -255,10 +255,12 @@ maps after a re-bake), `navigation/resting_vehicles_are_not_read_again` (the lis
 follows a teleport, a shove, a drive-off, one added, one freed and one carried elsewhere out of the tree).
 
 **V11. At rest it simulates nothing.** A vehicle asleep, its engine off and no door moving, does no per-frame simulation work.
-Boarding, a hit, a blast, a shove or a contact wakes it, and it rests again once all is still. A vehicle on camera is still
-mirrored into the 3D view every frame (`MeshCarrier`), but its rig (`VehicleMeshRig`) looks at its doors and wheel roll only
-while it works and once more as it comes to rest (`Vehicle.rested`), so what changed while it was out of view shows on its
-return. Steering, the lamps and the dents are one compare each, made every frame.
+Boarding, a hit, a blast, a shove or a contact wakes it, and it rests again once all is still. A new 3D body (the vehicle
+moved under another node) does not wake it: a checkpoint's line holds over that body from its first step
+(`docs/checkpoints.md` CP18). A vehicle on camera is still mirrored into the 3D view every frame (`MeshCarrier`), but its
+rig (`VehicleMeshRig`) looks at its doors and wheel roll only while it works and once more as it comes to rest
+(`Vehicle.rested`), so what changed while it was out of view shows on its return. Steering, the lamps and the dents are one
+compare each, made every frame.
 Tests: `vehicle/parked_vehicle_idles`, `vehicle/resting_vehicle_mesh` (every change to a resting vehicle reaches its mesh).
 
 **V12. Taking one.** Any vehicle with an empty driver's seat can be taken and driven by the player, wherever it stands. With

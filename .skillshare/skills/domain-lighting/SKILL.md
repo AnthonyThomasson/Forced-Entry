@@ -22,7 +22,7 @@ A street floor says `is_street()`.
 
 1. **Dusk.** `ToonLight.set_ambient(LightingConfig.ambient_color)` (the toon shaders add it to every pixel), one `DirectionalLight3D`
    (`sky_color`, `sky_energy`, from `sky_from` at `Lighting3DConfig.sun_elevation`, 76: short shadows, hard) and the sky mask: an `Image` of the
-   street floors (white) less every house floor and its walls (black), so the sun lights the street and never a room.
+   street floors (white) less every house floor and its walls and every roofed footprint (`get_sky_covers()`) (black), so the sun lights the street and never a room or a tunnel's roof.
 2. **Lights.** An `OmniLight3D` per declared light and per room fixture (a room no `room_light` stands in): `_omni(colour, energy,
    pool, kind, room_code)`, `pool` the radius and the height (a declaration's `lift`, else its `kind`'s: `overhead` / `low` / `street`, `Lighting3DConfig`; a fixture's `LightingFixtureConfig.shadow_height_for` (400 to 600), so its shadow is short while the bulb hangs at the ceiling), `kind` giving the slope of the pool, `omni_range` the distance to the pool's rim (`radius * range_scale`), `omni_attenuation` 0. `light_specular`
    carries `slope`, the room and street flag, and the light's height over its rim and height class (`ToonLight.specular`; a pool is the same size at any height) to the toon light, which clips a pool to its room (the room map, `ToonLight.set_rooms`).

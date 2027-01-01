@@ -20,6 +20,7 @@ VehicleBody._integrate_forces (3D) ─▶ drive.step (VehicleDrive), contacts.re
 | `vehicle.gd` | Root `Node2D`, the plan handle (no `class_name`; group `vehicles`) of the 3D body that leads it: set-up, the old rigid reads and writes answered by it (`linear_velocity`, `angular_velocity`, `sleeping`), pushable (`get_mass`; a no-op `apply_impulse`), the drivable contract (interface 19), the hittable contract, its parts (`cabin`, `drive`, `contacts`, `row`), `still_for()` by `vehicle_rest.gd`; idle at rest (`at-rest.md`). `vehicle_events.gd` posts every `vehicle` event. |
 | `vehicle_body.gd` (`VehicleBody`) | The vehicle's truth: a `LedBody` (29) locked upright in the twin space (`TwinSpace.leader_of`), the drive stepped in its `_integrate_forces` in plan space, `push` / `plan_velocity` as a piece's; its own `wake`. |
 | `vehicle_cabin.gd` (`VehicleCabin`) | Doors, seats and whose ride is whose (`take_seat` starts a ride, `release` ends it). |
+| `vehicle_passage.gd` (`VehiclePassage`) | Whether a checkpoint's unseen line stops it, and whether a fighter may board (interface 31). |
 | `vehicle_drive.gd` | The bicycle model, stepped in `_integrate_forces`; the drive `intent`, engine, skids. `tyre_solve.gd` (`TyreSolve`) is one step's sideways solve. |
 | `vehicle_contacts.gd` (`VehicleContacts`) | Contacts and harm (V6): `read`/`remember` around the drive's step, `apply` in `_physics_process`. |
 | `vehicle_door.gd` | One door: eased open amount, pose, stand and entry points, `is_clear`. |
@@ -52,12 +53,7 @@ VehicleBody._integrate_forces (3D) ─▶ drive.step (VehicleDrive), contacts.re
 
 ## Contacts and harm (V6)
 
-- **What is touched is found by a shape query**, never by Jolt's contact events (nondeterministic): `read` (in `_physics_process`, before the step) queries the vehicle's outline shape in the twin space with a margin, page by page (a floor slab or wall segment takes a hit too), the bodies nearest first, and takes each body's strongest contact with `get_rest_info`. **The closing speed comes from the step's start velocities** (`_last_velocity`, `_last_spin`, kept by `remember` after the drive's step). The other body's velocity is a character's `movement.velocity`, a led body's `plan_velocity`; a free piece first met is taken to have lain at rest (the step that met it has carried it along).
-- **The vehicle does not collide with a character in 3D** (its mask lacks `TWIN_CHARACTER`): it is never stopped dead by one. `_pile` finds, by 3D queries in the twin space, what stands in front (living characters and free pushable pieces, `pile_depth` members, the rest `blocked`), and `_strike_pile` meets vehicle and pile as two bodies: **blocked** (a wall behind: the wall stops the vehicle) posts `crash`; **free** applies the impulse `J` to the vehicle's velocity, shoves each character on and queues a blow per character not already in a pile for `rehit_time`. One run-in is one blow. A pile is struck only with a living character in it.
-- **Furniture** is a free 3D body (`PieceBody`): the engine solves it against the vehicle (two dynamic bodies), and `_strike_piece` adds the bumper's blow on a piece first met above `crash_min_speed`: `strike_share` of the closing speed times its mass, through `Knockback.push` at `VehicleCollisionConfig.strike_height` (sill plus half the bumper), so a tall thin piece goes over and a low heavy one slides. The blow is added momentum (V6); only roll and pitch are locked.
-- `apply()` runs in `_physics_process`, outside the flush where a death may change bodies. `process_physics_priority` −1 moves the vehicle before the characters, so a shoved character moves off in the same frame.
-- **A corpse still blocks rigid bodies** (on no layer, but its mask collides), hence a collision exception once a struck character is dead.
-- Anything but a character that is struck faster than `crash_min_speed` posts `crash` at once.
+What a vehicle touches, strikes and is stopped by: `contacts.md`.
 
 ## Hittable (interface 3) and events (interface 10)
 

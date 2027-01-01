@@ -67,7 +67,7 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##            in the district without lots, so a lot reseeds no other floor (`_plain_keys`).
 ##   landings: the rects no lamp or clutter may stand in: each crossing and the sidewalk at both
 ##            ends of it.
-##   shells:  the rect of each of the 16 shells.
+##   shells:  the rect of each of the 16 shells, those beside a checkpoint narrowed and deepened.
 ##   extent:  the rect of the streets (the shells stand past it).
 ##   roads:   `{ across, down }`, the BUILT width of each of the eight roads: the four along y left
 ##            to right, the four along x top to bottom. `WorldGenDistrictConfig`'s, or for a road
@@ -80,6 +80,10 @@ const DECOR_FACINGS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
 ##            each, the sidewalk past it (its keepout); `bay_sides` one `{ road, toward, free,
 ##            variants }` per parked side: the lengths of its free stretches and the variant of
 ##            each bay on it.
+##   checkpoints: the security checkpoints' records; `checkpoint_floors` the street pieces that run
+##            out of the district at each (each with its `place`; no part of `streets`) and
+##            `checkpoint_backs` the rect of the building closing each tunnel
+##            (`DistrictCheckpoints.plan`).
 ##   zones:   the loading zone of each block without a lot (`DistrictLoading.place`), a curb bay's
 ##            record with `variant` and `kind` `loading`; `zone_bands` the door band of each.
 static func compute(district_seed: int, force_plan: String) -> Dictionary:
@@ -99,10 +103,14 @@ static func compute(district_seed: int, force_plan: String) -> Dictionary:
 	var across: Dictionary = grid["across"]
 	var down: Dictionary = grid["down"]
 	var parking := DistrictCurbs.plan(district_seed, grid, blocks, loading["zones"])
-	var pieces := _streets(across, down, grid["lots"], parking["runs"])
-	var tiles := _tiles(pieces, blocks, district_seed, _plain_keys(district_seed, blocks))
+	var tiles := _tiles(
+		_streets(across, down, grid["lots"], parking["runs"]),
+		blocks,
+		district_seed,
+		_plain_keys(district_seed, blocks),
+	)
 	DistrictLoading.paint(loading, tiles)
-	return {
+	var closed := {
 		"blocks": blocks,
 		"lots": grid["lots"],
 		"streets": tiles,
@@ -117,6 +125,25 @@ static func compute(district_seed: int, force_plan: String) -> Dictionary:
 		"zones": loading["zones"],
 		"zone_bands": loading["bands"],
 	}
+	return _opened(closed, district_seed, grid, blocks)
+
+
+## `layout`, its ring closed, with the security checkpoints of `district_seed` over `grid` and
+## `blocks`: their keys added, their crossings' landings and the shells beside them made room for.
+static func _opened(
+	layout: Dictionary,
+	district_seed: int,
+	grid: Dictionary,
+	blocks: Array,
+) -> Dictionary:
+	var checkpoints := DistrictCheckpoints.plan(district_seed, grid, blocks)
+	var records: Array = checkpoints["records"]
+	layout["landings"].append_array(_landings(checkpoints["floors"]))
+	layout["shells"] = DistrictCheckpoints.open_ring(layout["shells"], records, layout["extent"])
+	layout["checkpoints"] = records
+	layout["checkpoint_floors"] = checkpoints["floors"]
+	layout["checkpoint_backs"] = checkpoints["backs"]
+	return layout
 
 
 ## The grid the roads of `curbs` leave the `blocks`, each placed in it: `{ across, down, lots }`,

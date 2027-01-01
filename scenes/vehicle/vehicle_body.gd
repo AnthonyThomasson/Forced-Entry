@@ -30,6 +30,7 @@ func _init(of: Node2D = null) -> void:
 		PhysicsLayers.TWIN_WORLD
 		| PhysicsLayers.TWIN_VEHICLE
 		| PhysicsLayers.TWIN_GROUND
+		| PhysicsLayers.TWIN_BARRIER
 	)
 	axis_lock_angular_x = true
 	axis_lock_angular_z = true
@@ -67,10 +68,12 @@ func vehicle() -> Node2D:
 ## Called by the twin space as it takes the vehicle over: the 2D body is the footprint (a
 ## body only the twin space moves). A parked vehicle is asleep: it costs Jolt nothing. One whose
 ## engine already runs (it was started before this body was built) keeps what the 2D vehicle was
-## told: it may not sleep and it is awake.
+## told: it may not sleep and it is awake. A new body is given a checkpoint line's answer here,
+## before its first step (`VehiclePassage.refresh`): a vehicle at rest does not work over it.
 func take_over(footprint: Node2D) -> void:
 	can_sleep = bool(footprint.get("can_sleep"))
 	sleeping = can_sleep and not _vehicle.drive.running
+	_vehicle.passage.refresh()
 
 
 ## The drive's step, in plan space, then what it ended the step at, for the contacts of the next

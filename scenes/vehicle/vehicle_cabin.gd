@@ -65,6 +65,7 @@ func take_seat(character: Node2D, by: VehicleDoor) -> RefCounted:
 	var ride := VehicleBoarding.new(vehicle, character, by)
 	_rides[character] = ride
 	vehicle.set_physics_process(true)
+	vehicle.passage.refresh()
 	return ride
 
 
@@ -81,6 +82,11 @@ func door_list() -> Array[VehicleDoor]:
 ## Where seat `id` is (local).
 func seat_point(id: StringName) -> Vector2:
 	return vehicle.row["seats"][id]
+
+
+## Whether no one is boarding it, seated in it or getting out of it.
+func is_empty() -> bool:
+	return _rides.is_empty()
 
 
 ## Who holds seat `id` (null when empty or freed).
@@ -106,6 +112,7 @@ func change_seat(character: Node2D, id: StringName) -> void:
 			_seats[s] = null
 	_seats[id] = character
 	_reserved.erase(id)
+	vehicle.passage.refresh()
 
 
 ## `character` gives up its seat and its ride (out, given up, or dead). A driver leaving cuts the
@@ -120,6 +127,7 @@ func release(character: Node2D) -> void:
 		if _reserved[s] == character:
 			_reserved.erase(s)
 	_rides.erase(character)
+	vehicle.passage.refresh()
 
 
 ## Open `which` (posting the handle's click the moment a shut door starts to open).

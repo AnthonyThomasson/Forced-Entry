@@ -91,6 +91,8 @@ func configure(s: TestSetup) -> void:
 	# Nor had it parking lots (#295), which grow the district and move its towers.
 	s.switch(&"worldgen.lots", false)
 	s.switch(&"worldgen.curbs", false)
+	# Nor security checkpoints: their tunnels' ends and deeper shells are walls the record has not.
+	s.switch(&"worldgen.checkpoints", false)
 
 
 func run(t: TestContext) -> void:

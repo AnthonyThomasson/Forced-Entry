@@ -190,8 +190,9 @@ inside the bay and not across into the driving lane, and boards by its kerb-side
 Tests: `vehicle/curb_bay_fit` (in a district built for seed 135, whose bays give each of its cases).
 
 **P22. Walkers and budget.** The district with parking stays within the perf budget and its civilians cross as before.
-The civilians-stress window's p95 budget is 21.5 ms (the standard's 20.0 plus 1.5: with curbs on the window covers the
-opening's fight frames, contact at 6.9 s against 24.3 s off; straight lots, P23); its avg and max keep the standard. The district
+For curbs, #297 raised the civilians-stress window's p95 budget from the standard's 20.0 ms to 21.5: with curbs on the window
+covered the opening's fight frames (contact then at 6.9 s against 24.3 s off; straight lots, P23). #344 raised that guard's
+budgets again, to average 18.0 ms and p95 23.5 (`docs/checkpoints.md` CP24); its max keeps the standard. The district
 alone and the same fight over 1200 frames cost the same with curbs on and off (#297's runs, `domain-testing` (`perf-district.md`)).
 Tests: the district perf tests (`tools/run_tests.sh --domain=perf`), the civilian tests (`ai/civilian/`).
 

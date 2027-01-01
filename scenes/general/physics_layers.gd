@@ -22,6 +22,13 @@ const TWIN_GROUND := 16
 ## a line (a round, a sight, a lob, a sweep: `TWIN_ALL`) and what lands on it (a grenade, a casing,
 ## debris, a dropped item, a ragdoll: `TWIN_SURFACES`) meet it where it lies, at its lying height.
 const TWIN_WALKOVER := 32
+## `TWIN_UNSEEN`: a checkpoint's unseen line, in no line or surface mask (rounds, sight, lobs, bakes
+## and casings pass it): only the walk of a fighter and a vehicle that may not pass add it to their
+## own mask (`Passage`).
+const TWIN_UNSEEN := 64
+## `TWIN_BARRIER`: what holds a vehicle at a shut barrier arm, whose boom alone would be ridden
+## over: only a vehicle's body masks it, so no round or sight meets anything below the boom.
+const TWIN_BARRIER := 128
 ## What a line asks for: every body in the twin space but the roof and the ground.
 const TWIN_ALL := TWIN_WORLD | TWIN_VEHICLE | TWIN_CHARACTER | TWIN_WALKOVER
 ## What stops a walker or a vehicle: the bodies of `TWIN_ALL` that are no walk-over.

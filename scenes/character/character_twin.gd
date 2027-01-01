@@ -10,11 +10,12 @@ extends WalkerBody
 ##
 ## **It is the truth of where the character stands.** The character's walk (`CharacterMovement`)
 ## moves this body (`walk`: `move_and_slide` in 3D against the walls, furniture, doors, vehicles
-## and the other characters of the twin space) and writes the 2D body from it, so the 2D body (a
-## plain `Node2D` plan handle, the footprint) stands where this one does and everything that still
-## reads 2D (the nav, the interaction finding, the AI's 2D queries, the renderer) goes on reading
-## it. A 2D body that a script, a door's swing or a ride has moved (its transform is no longer the
-## one this wrote) puts this body there instead (`follow`, `adopt`).
+## and the other characters of the twin space; a fighter's against a checkpoint's unseen line too)
+## and writes the 2D body from it, so the 2D body (a plain `Node2D` plan handle, the footprint)
+## stands where this one does and everything that still reads 2D (the nav, the interaction finding,
+## the AI's 2D queries, the renderer) goes on reading it. A 2D body that a script, a door's swing or
+## a ride has moved (its transform is no longer the one this wrote) puts this body there instead
+## (`follow`, `adopt`).
 ##
 ## **The floor.** The body is locked upright and on the floor (the plan is its only motion: `y` is
 ## held at 0, its mode is floating so no tipped piece or ledge is a step to climb: a piece is an
@@ -104,7 +105,8 @@ static func build(node: Node2D) -> Node3D:
 	twin.wall_min_slide_angle = HEAD_ON
 	twin.safe_margin = SAFE_MARGIN
 	twin.collision_layer = PhysicsLayers.TWIN_CHARACTER
-	twin.collision_mask = PhysicsLayers.TWIN_BLOCKS
+	twin._mask_walk()
+	twin._character.faction_changed.connect(twin._mask_walk)
 	twin._shape.radius = twin._character.radius * RenderConfig.unit
 	twin._holder.shape = twin._shape
 	twin.add_child(twin._holder)
@@ -389,6 +391,15 @@ func _write() -> void:
 	if plan != _character.global_position:
 		_character.global_position = plan
 	_written = _character.global_transform
+
+
+## Mask what stops the walk: every solid, and for a fighter a checkpoint's unseen line (`Passage`).
+## Worked out when the body is built and again when its faction is written, not each frame: nothing
+## else changes it (the group `characters` is joined in `_ready`, before a body is twinned, and
+## never left).
+func _mask_walk() -> void:
+	var line := PhysicsLayers.TWIN_UNSEEN if Passage.is_fighter(_character) else 0
+	collision_mask = PhysicsLayers.TWIN_BLOCKS | line
 
 
 ## The cylinder's height (px) in `posture`: the head top above the feet.

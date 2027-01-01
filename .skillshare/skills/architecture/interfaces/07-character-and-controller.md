@@ -48,8 +48,9 @@
    only its side's orders; its squad reads the leader's `global_position` / `facing`, members' `global_position` unseen (LD19
    to LD23). Grenade carriers read living civilians' `faction` and `global_position` unseen (G17).
 
-   **Signals:** `hit_landed(body, damage, hand)` (hand 0/1 punch, 2 leg kick, −1 shot), `health.died` (read `health.is_dead`; a dead body
-   falls as a ragdoll, leaves layer 1 and draws beneath the living). Observers attach by node path; public API and signals only.
+   **Signals:** `hit_landed(body, damage, hand)` (hand 0/1 punch, 2 leg kick, −1 shot), `faction_changed` (`faction` was
+   written), `health.died` (read `health.is_dead`; a dead body falls as a ragdoll, leaves layer 1 and draws beneath the living).
+   Observers attach by node path; public API and signals only.
 
    **The player's controller** (`player_controller.gd`) is the one *gameplay* file touching `Keybinds` (Interact: 24); observers read one action
    each (Main `MENU`, inspector `PAUSE`, command menu `COMMAND`, camera its pan and zoom; runner `MENU`, `PAUSE`).
