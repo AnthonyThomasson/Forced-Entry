@@ -31,7 +31,7 @@ checks that each revision still replays its own, and the delta is a statement ab
                to play the same fight (and from which frame they differ), prints the medians of avg / p95 / max and their
                deltas, and holds the avg delta to --bar as ever (p95 and max are printed, not held). Without the flag the
                strict same-fight mode is unchanged.
-  --ms         compare wall-clock milliseconds per frame on a quiet machine, as before #355, whether or not there are counts.
+  --ms         compare wall-clock milliseconds per frame on a quiet machine, whether or not there are counts.
   --rounds=N   rounds of BASE then TIP (default 2; in milliseconds 6, and 10 with --different-fights).
   --bar=P      the delta of the median avg, in percent of BASE's median avg, a TIP may not exceed (default 1; 5 with
                --different-fights and in milliseconds); the run exits 1 past it. p95 and max are printed as percent of BASE's
@@ -50,8 +50,9 @@ compared: they decide nothing. When a revision has no counts for a requested tes
 no instruction line, as every revision before #354 does), the whole run is done in milliseconds as with --ms (quiet rounds, that
 mode's rounds and bar, --rounds and --bar as given): it says which revision, test and reason when it switches and again in the
 report, and the rounds played until then give no number. A guard that failed with `the instruction counter is broken: <why>` is a
-fault, not a revision without counts: the run ends (exit 2) naming the revision, the test and the reason. In one round a
-different fight refuses first, and a broken counter on either side wins over no counts on the other. --ms ignores the counter.
+fault, not a revision without counts: the run ends (exit 2) naming the revision, the test and the reason. A broken counter is read
+before the round's fight is checked, so a round with both exits 2. In one round a different fight refuses before the fallback, and a
+broken counter on either side wins over no counts on the other. --ms ignores the counter.
 
 Each revision gets a scratch git worktree at ${TMPDIR}/forced-entry-perf-ab/<sha> (made on the first run, reused while it holds
 that sha and has no tracked file changed, else reset --hard to it keeping what git ignores, `.godot/`, so Godot's import is paid once; `git worktree prune` drops the record of one deleted by hand). The test run of each round is
@@ -307,7 +308,7 @@ def read_output(text: str, ids: list[str], rnd: Round, where: str, saved: Path, 
             pending, label, counts, reasons = {}, None, {}, {}
     for test_id in ids:
         if counting and test_id in broken:  # first: a counter that cannot be loaded ends its test before any measurement
-            raise Fail("%s: %s: the instruction counter is broken: %s (--ms compares quiet milliseconds instead; output: %s)"
+            raise Fail("%s: %s: the instruction counter is broken: %s (--ms ignores the counter and compares quiet milliseconds, if the guard still prints them; output: %s)"
                        % (where, test_id, broken[test_id], saved))
         got = rnd.stats.get(test_id)
         if got is None:

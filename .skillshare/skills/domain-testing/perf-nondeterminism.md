@@ -49,8 +49,8 @@ Compare two revisions only through it (`tools/perf_ab.py`'s header holds the fla
   not replay its own. A revision from before the fingerprint has none and the run says so.
 - **Milliseconds** (`--ms`, or when either revision has `no counts (<reason>)` or no instruction line, as before #354): the whole run,
   naming revision, test and reason, is done as `run_tests.sh --quiet`, 6 rounds, bar 5%; a round marked `loaded` is dropped and run
-  again (`--retries`, 3). One report holds one unit. The medians resist a spoiled round.
-- **A broken counter** is no fallback: exit 2, naming it (`--ms` compares anyway).
+  again (`--retries`, 3). One report compares one unit. The medians resist a spoiled round.
+- **A broken counter** is no fallback: exit 2, naming it (`--ms` ignores it, and compares where the guard still prints its ms).
 - The pass is a statement about the revisions' cost on *one* fight; the budget (`Perf.within_frames`) is still the standard
   (`perf.md`), and the bar never replaces it.
 - **`--different-fights`** (a slice that changes the fight on purpose): 2 rounds (10 in milliseconds), bar 5%; each side's rounds are

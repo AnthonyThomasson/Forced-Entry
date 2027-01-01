@@ -445,6 +445,13 @@ class PerfAbTests(unittest.TestCase):
             code, out = self.perf_ab(base, tip, "--ids=perf/match_5v5_stress")
             self.assertEqual(code, expected, out)
 
+    def test_a_bar_given_holds_while_counting(self):
+        base, tip = self.revs({"counts": [200.0]}, {"counts": [204.0]})  # +2 %: over the default 1 %
+        for bar, expected in (("3", 0), ("1.5", 1)):
+            code, out = self.perf_ab(base, tip, "--bar=" + bar, "--ids=perf/match_5v5_stress")
+            self.assertEqual(code, expected, out)
+            self.assertIn("medians of main-thread instructions/frame, bar %s%% of BASE avg" % bar, out)
+
     def test_it_prints_the_medians_of_the_counts_and_holds_only_their_average(self):
         base, tip = self.revs({"counts": [200.0, 200.0, 900.0], "counts_p95": 300.0, "counts_max": 400.0},
                               {"counts": [201.0], "counts_p95": 360.0, "counts_max": 500.0})
