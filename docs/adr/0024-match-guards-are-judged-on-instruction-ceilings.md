@@ -193,7 +193,7 @@ max 244.988.
 
 ## The ms-only tests and the whole perf domain
 
-2027-01-01, the same machine, beside other work. **No quiet run of the whole perf domain was made** with the final table:
+2027-01-01, the same machine, beside other work. **No run of the whole perf domain stayed quiet** with the final table:
 the user decided to go on without one.
 
 - `perf/nav_snap_repeat_stress`, quiet: 6.45 ms here and 6.55 on origin/main (8740af31), against 8.00.

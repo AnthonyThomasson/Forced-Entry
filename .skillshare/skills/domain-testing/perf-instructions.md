@@ -28,11 +28,12 @@ counts.
 ## Ceilings
 
 `tests/_perf/instruction_ceilings.gd`, keyed by the `PERF` line's label and metric; a difference carries what it is over
-(`vehicle fleet rolling over the idle lot`). A check with no entry FAILs naming it. A ceiling is today's ms budget times
-the guard's instructions per ms of that metric in quiet `--verbose` samples (the median of ten), rounded down to a whole
-M. The fleet over the idle lot uses the fleet's rolling average rate; join and leave use the come-and-go window's
-worst-frame rate (its `max ms/frame <n> (the window, no budget)` and max instructions lines). A ceiling moves only by
-recalibration or the user's decision. The figures behind each, when to recalibrate and the commands: ADR 0024.
+(`vehicle fleet rolling over the idle lot`). A check with no entry FAILs naming it. A ceiling is the ms budget at
+calibration times the guard's instructions per ms of that metric in quiet `--verbose` samples (the median of ten),
+rounded down to a whole M. The fleet over the idle lot uses the fleet's rolling average rate; join and leave use the
+come-and-go window's worst-frame rate (its `max ms/frame <n> (the window, no budget)` and max instructions lines). A
+ceiling moves only by recalibration or the user's decision. The figures behind each, when to recalibrate and the
+commands: ADR 0024.
 
 A ceiling is as loose as its ms budget: a guard far inside its budget can cost several times more and stay under its
 ceiling. Only a quiet run sees waiting, worker threads, cache misses and rendering.
@@ -47,7 +48,8 @@ Under `--verbose`, and traced:
 
 A figure no check judges (the join and leave window, the idle lot, the resting fleet) ends `(no budget)`, and a check with
 no entry `(no ceiling)`. `tools/perf_ab.sh` counts the instruction lines of all three endings, and reads the ms lines
-judged or not.
+judged or not. `tools/perf_ab.sh` compares one label per test, the first with a budgeted ms line. For the fleet guard
+that is the rolling figures: it reports no idle lot or resting figure and does not read the `over the idle lot` lines.
 
 - **Counted:** the main thread's, between the same two points as the frame's ms (`tests/_perf/frame_points.gd`). Not worker threads, waiting, cache misses or rendering: instructions are not milliseconds.
 - **Compare only runs with the same flags.** `--verbose` adds main-thread work (the log, the worst-frames counters), and so does recording the fight's fingerprint (`GAME_TEST_FINGERPRINT_DIR`, and every play a `perf/*_replay` test makes of a guard): compare a guard's own plays.

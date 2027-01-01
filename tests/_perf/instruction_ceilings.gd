@@ -4,8 +4,8 @@ extends RefCounted
 ## line. A figure that is a difference carries what it is over in its label. `Perf.within_frame`
 ## holds a guard to them (perf-instructions.md); a check with no entry fails.
 ##
-## A ceiling is today's ms budget times the guard's instructions per ms of that metric, rounded
-## down to a whole M, and moves only by recalibration or the user's decision. Calibrated on
+## A ceiling is the ms budget at calibration times the guard's instructions per ms of that metric,
+## rounded down to a whole M, and moves only by recalibration or the user's decision. Calibrated on
 ## 2027-01-01 at 5ec450d1 (M2 Max) from ten quiet samples a guard (ADR 0024).
 
 const MILLIONS := {
