@@ -8,18 +8,18 @@ whether it is done; `running()` says whether one is in flight; `work_units()` is
 `begin` plus `step` to the end, so it is the whole rebuild every existing cone test and `PlayerView` use.
 
 **Units.** A unit is a price in `VisionSliceConfig` (`cost_cast` and `cost_probe` 1, `cost_shape`
-95 a corners query, `cost_hits` 35 a chunk of `hit_chunk` 32 hits): a ray cast (`SightRay.cast`), a
+60 a corners query, `cost_hits` 35 a chunk of `hit_chunk` 32 hits): a ray cast (`SightRay.cast`), a
 region shape query (`ViewShapes.queries`, re-asks included: a 3D shape query in the twin space over
 a slab (`ViewShapes.SLAB`, 2 px: the engine cannot build a thinner hull of the sector) from the
 height the plan ray runs at), a far-face probe (`far_exit`).
-**The corners are priced at their cost** (`cost_shape` 95 + `cost_hits` 35 a chunk of 32 hits, a median 3 chunks: 200 of the pinned
-225, held by `perf/cone_corner_cost` for the whole, the query and the chunks each within 2x of their own; a read measures the query
-at 54 to 61 units and the chunks at about 150, 50 each: `ViewShapes.fold_corners` merges a shape's kept cells in one step and
+**The corners are priced near their cost** (`cost_shape` 60 + `cost_hits` 35 a chunk of 32 hits, a median 3 chunks: 165, within 15 %
+of the pinned 150, the user's, held by `perf/cone_corner_cost` with the whole, the query and the chunks each within 2x of their own;
+a quiet read measures the query at 47 to 52 units and the chunks at 128 to 131, about 43 each: `ViewShapes.fold_corners` merges a shape's kept cells in one step and
 `TwinShapes.footprint_of` builds a shape's polygon in one product). `cost_hits` 35 is what `vision/view_on_npc`'s 4-frame bound holds
-at (37 and 40 give 5 frames, 55 gives 6: that price makes a crowded region, about 7 chunks, a tick longer). The query
+at (36 to 40 give 5 frames, 55 gives 6: that price makes a crowded region, about 7 chunks, a tick longer). The query
 (stage `CORNERS`) and then its polygons and the dedupe (stage `HITS`, a chunk a piece of work, so a slice may end between them) are
 both counted, so `begin` and the first step do the corners and then the first rays up to the slice (`vision/cone_corners_priced`); a
-region asked again is priced for each ask and can fill the slice with them, and then no ray is cast. A job is ceil((corners + rays) / slice) ticks, and its cone is at most 2 (ticks - 1) frames old: 2 ticks is up to 2, 3 ticks 4, the longest district job in the grid (5 ticks) 8
+region asked again is priced for each ask and can fill the slice with them, and then no ray is cast. A job is ceil((corners + rays) / slice) ticks, and its cone is at most 2 (ticks - 1) frames old: 2 ticks is up to 2, 3 ticks 4, the longest district job in the grid (5 ticks) 8; the median district job is 3 ticks, 34 to 37 % over 3
 (`vision/pose_lag_bounds` holds a job to 6 ticks, 10 frames), and a test that cuts `slice_units` cuts `cost_shape` to it. `vision/cone_slice_units` holds `work_units()` to casts, queries and probes counted by subclasses, at every step size and at
 other prices (which change the count, never the polygon).
 

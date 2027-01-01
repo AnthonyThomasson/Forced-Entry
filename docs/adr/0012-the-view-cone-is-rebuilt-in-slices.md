@@ -7,6 +7,11 @@ region shape query or a far-face probe), run `VisionSliceConfig.slice_units` (ab
 cone is published when the job is done. The cone the player sees is therefore the exact cone of the pose the job started from, usually up to 2
 frames old (a job of 2 ticks, the median), up to 4 (3 ticks) and at most 8 in the district grid (5 ticks; measured loaded on 2026-11-19, the corners priced at 225 units); `vision/pose_lag_bounds` holds a job to 6 ticks, 10 frames. Before the corners were priced for the twin space (2026-11-12) it was 2 to 4, up to 6 and at most 10. This record says why that latency is accepted and what was not done.
 
+**Addendum, 2027-01-01 (#371).** The corners' prices are `cost_shape` 60 and `cost_hits` 35 a chunk (165 for a median read),
+pinned at the user's 150 (2027-01-01) within 15 % by `perf/cone_corner_cost`; the figures above and below are those of their
+dates. In the district the test reads, a job is now a median 3 ticks (34 to 37 % over three, at most 5), so the cone shown is
+usually up to 4 frames old and at most 8. The measurements and why the query got cheaper: ADR 0017, 2027-01-01.
+
 ## What the pipeline does, and what it never does
 
 - A stale view starts a job from the live eye, facing and sight; each tick steps it; on completion the cone, bubble and eye are

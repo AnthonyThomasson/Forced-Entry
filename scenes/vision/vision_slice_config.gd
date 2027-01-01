@@ -8,14 +8,15 @@ class_name VisionSliceConfig
 ## What a piece of engine work costs, in units: a ray cast, a region shape query (the corners'),
 ## and a far-face probe (a point query) after a ray that met a blocker.
 static var cost_cast: int = 1
-## The corners (the region shape query, its polygons, the dedupe) are priced 225 units
-## (`perf/cone_corner_cost`, the 3D shape query of the twin space; the user's price, held by that
-## test, within its band): the query is priced `cost_shape` and its polygons and dedupe `cost_hits`
-## a chunk, below, a median 3 chunks, so 95 + 3 * 35 = 200. A read measures about 213 units (the
-## query 54 to 61, the chunks 150, 50 each). `cost_hits` is what `vision/view_on_npc`'s 4-frame
-## bound holds at: dearer, a crowded region (about 7 chunks) makes its cone a tick older. A job
-## whose query is asked again (a crowded region) is priced for each ask.
-static var cost_shape: int = 95
+## The corners (the region shape query, its polygons, the dedupe) are pinned at 150 units
+## (`perf/cone_corner_cost`, the 3D shape query of the twin space; the user's price, 2027-01-01,
+## held by that test within 15 %): the query is priced `cost_shape` and its polygons and dedupe
+## `cost_hits` a chunk, below, a median 3 chunks, so 60 + 3 * 35 = 165. A quiet read measures 174
+## to 185 units (the query 47 to 52, the chunks 128 to 131, about 43 each). `cost_hits` is what
+## `vision/view_on_npc`'s 4-frame bound holds at (36 makes its cone 5 frames old): dearer, a
+## crowded region (about 7 chunks) makes its cone a tick older. A job whose query is asked again
+## (a crowded region) is priced for each ask.
+static var cost_shape: int = 60
 static var cost_probe: int = 1
 ## The polygons and the dedupe of the corners are priced apart from the query: `hit_chunk` hits a
 ## piece of work of `cost_hits` units, so a start tick holds the query and a few chunks, not all
