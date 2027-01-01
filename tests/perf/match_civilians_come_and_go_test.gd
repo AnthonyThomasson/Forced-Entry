@@ -3,12 +3,12 @@ extends GameTest
 ## CV18): in the match of `perf/match_civilians_stress` (the 5v5 of `Perf.configure_match` with 100
 ## civilians, the parking lots straight for its reason, #328), after first contact, a civilian
 ## leaves or joins every `EVERY` frames: joins on a drawn spot and exactly where a calm one left,
-## leaves of calm, fleeing and hiding ones. The worst join frame and the worst leave frame, each
-## with the two after it, are held to two 60 fps frames (33.4 ms, `Perf.SMOOTH_MAX_MS`), judged as
-## `Perf.within_frame` says: on main-thread instructions where they are counted, on the ms in a
-## quiet run or where they are not. The plain frames between are the fight's own, which other guards
-## hold: they are reported beside, not checked. A shot posted beside a
-## walker now and then, from the start on, keeps civilians fleeing and hiding.
+## leaves of calm, fleeing and hiding ones. The worst frame among every join's own and the two
+## after it is held to two 60 fps frames (33.4 ms, `Perf.SMOOTH_MAX_MS`), and so is the worst among
+## the leaves', judged as `Perf.within_frame` says: on main-thread instructions where they are
+## counted, on the ms in a quiet run or where they are not. The plain frames between are the
+## fight's own, which other guards hold: they are reported beside, not checked. A shot posted beside
+## a walker now and then, from the start on, keeps civilians fleeing and hiding.
 ## Headless measures CPU only; `perf/civilian_join_drawn` holds the drawn frames.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")

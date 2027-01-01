@@ -19,13 +19,14 @@ decision.
 Godot 4.4.1-stable.
 
 Samples were kept **per guard**, not per whole play: a guard's part of a play counted when the guard's process was not
-marked `loaded` and every one of its own `PERF` lines read a load under 6 and `0 busy Godot`. Other work ran on the Mac, so
-after each play only the guards that still lacked ten were played again. Of 14 plays, each guard got its ten samples and
-**52 guard-samples were discarded**, all from the first four: 15 marked `loaded` (a gate that timed out), which also saw
-busy Godot and a load of 6 or over; 17 with busy Godot and a load of 6 or over; 12 with busy Godot alone; 8 with a load of
-6 or over alone. The kept samples' lines read loads of 2.1 to 5.4. Six earlier whole plays at adc483fb were thrown away
-when #374 landed. The last play ran only 7 of the 15 guards in its process: of their 23 figures, 19 were inside the range
-of the other nine samples and 4 were outside it by 0.08 % at most.
+marked `loaded` and every one of its own `PERF` lines read a load under 6 and `0 busy Godot`. It also counted only if no
+premise failed; a FAIL on ms or on a ceiling alone still counts. None was dropped for a failed premise alone this time.
+Other work ran on the Mac, so after each play only the guards that still lacked ten were played again. Of 14 plays, each
+guard got its ten samples and **52 guard-samples were discarded**, all from the first four: 15 marked `loaded` (a gate
+that timed out), which also saw busy Godot and a load of 6 or over; 17 with busy Godot and a load of 6 or over; 12 with
+busy Godot alone; 8 with a load of 6 or over alone. The kept samples' lines read loads of 2.1 to 5.4. Six earlier whole
+plays at adc483fb were thrown away when #374 landed. The last play ran only 7 of the 15 guards in its process: of their
+23 figures, 19 were inside the range of the other nine samples and 4 were outside it by 0.08 % at most.
 
 No ms figure in a kept sample was over its budget. One discarded sample (1 to 5 busy Godot) read 33.95 ms against 33.40 on
 the viewed NPC guard's worst frame; its ten quiet samples read 21.86 to 24.45.
@@ -111,7 +112,8 @@ rate; their ms and counts are the worst join and leave frame's.
 when a physics change moves its instruction counts. A slower game is no reason: do not loosen a ceiling to fit it.
 
 At one clean commit, play the command below until every guard has ten samples by the rule under **Calibration**,
-dropping from `--id` the guards that have theirs:
+dropping from `--id` the guards that have theirs. A sample counts only if no premise failed; a FAIL on ms or on a ceiling
+alone still counts (none was dropped for a failed premise alone in the calibration above):
 
 ```
 tools/run_tests.sh --quiet=30 --verbose --no-lint --id=perf/match_5v5_stress,perf/match_10v10_stress,perf/match_10v10_opening,perf/grenade_match_stress,perf/match_civilians_stress,perf/match_npc_vision,perf/vehicle_fleet_stress,perf/ambush_order_stress,perf/npc_crowd_stress,perf/automatic_fire_stress,perf/hit_overload_stress,perf/crowd_deaths_stress,perf/furniture_pile_stress,perf/grenade_burst_stress,perf/match_civilians_come_and_go
@@ -186,7 +188,7 @@ order, 10v10 opening and the civilian match in all ten, the viewed NPC guard in 
 Never committed: at da8bd6ca, `perf/match_5v5_stress` with an empty loop of 1,000,000 iterations in every measured frame
 (a callable handed to `Perf.frame_stats`), not a quiet run, 5 busy Godot. It FAILed on instructions: avg **177.700 M**
 over 165, p95 **217.616 M** over 211 (max 348.968 M of 422), its ms printed `not judged` (avg 14.95, p95 19.86, max 28.28,
-all inside budget). With the loop removed it PASSed, minutes later under the same other work: avg 73.761 M, p95 114.309,
+all inside budget). With the loop removed it PASSed, straight after under the same other work: avg 73.761 M, p95 114.309,
 max 244.988.
 
 ## The ms-only tests and the whole perf domain
