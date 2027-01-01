@@ -124,16 +124,19 @@ A world pinned to a layout the curbs would change runs with it off.
 Tests: `worldgen/district_curbs` (the same choices twice, all four options in about their weights, outer roads, the pre-#297 layout
 digests with curbs off, no other draw shifted, a road tile's mark key and glyphs as with curbs off).
 
-**P14. Driving width.** Every road of a district, inner or outer, parked or not, has a driving width of 340 px, two lanes of
-170: each takes a car (110) or a van (125) with a margin, so traffic passes both ways. A road without parking has its config
-width (`WorldGenDistrictConfig.road_widths_across` / `_down`, 340 by default); one with parking is built `driving_width` (340)
-across plus a parking `lane` (145) for each parked side. A lone house's street ring is no district road and keeps its own width
-(`WorldGenStreetConfig`). The layout reports each built width in `roads`, and every block, tower, lot and shell past a widened
-road moves by what it grew. The road tile is the driving lanes alone: its centre dash, lane glyphs and `StreetMarks.lane_width`
-are the driving lanes', it is never cut across, and mark keys and glyph numbers come from the plain layout, so they do not move.
-Prewarm paints every size the options can make.
+**P14. Driving width.** Every road of a district, inner or outer, parked or not, has a driving width of 340 px, two lanes of 170:
+each takes a car (110) or a van (125) with a margin, so traffic passes both ways. The roads leave a car and a van room, at low
+speed (about 100 px/s), to make every left and right turn at every junction of the district, setting out in their own right-hand
+lane and ending on the exit arm, touching no sidewalk or kerb extension and nothing solid, with the opposite lane's room theirs to
+use. A road without parking has its config width (`WorldGenDistrictConfig.road_widths_across` / `_down`, 340 by default); one with
+parking is built `driving_width` (340) across plus a parking `lane` (145) for each parked side. A lone house's street ring is no
+district road and keeps its own width (`WorldGenStreetConfig`). The layout reports each built width in `roads`, and every block,
+tower, lot and shell past a widened road moves by what it grew. The road tile is the driving lanes alone: its centre dash, lane
+glyphs and `StreetMarks.lane_width` are the driving lanes', it is never cut across, and mark keys and glyph numbers come from the
+plain layout, so they do not move. Prewarm paints every size the options can make.
 Tests: `worldgen/district_curbs` (widths, growth, dash and glyphs in the driving lanes, pre-warmed sizes), `worldgen/district_road_width`,
-`worldgen/district_wide_glyphs`, `art/prewarm_paints_shared_textures`.
+`worldgen/district_wide_glyphs`, `art/prewarm_paints_shared_textures`, `vehicle/junction_turns` (one turn of each shape; until
+#360 it drives a stand-in hull, as shipped vehicles still stop at the seams between street floors).
 
 **P15. The parked side's floors, crossings, landings.** A **parking lane** is asphalt (`curb_lane`) beside the road tile with a
 gutter on its sidewalk side; a **kerb extension** (`cut_in`) is raised sidewalk (`kerb`) with a curb on its road side and at each

@@ -3,7 +3,7 @@ extends RefCounted
 ## `const Curbs := preload("res://tests/_worldgen/curb_probe.gd")`. The numbers are the spec's own.
 
 ## A road with parking has driving lanes this wide together (px), each parked side adds a lane this
-## wide, and a road without keeps this width: the same, two 170 px lanes (#343; was 300 and 200).
+## wide, and a road without keeps this width: the same, two 170 px lanes.
 const DRIVING := 340.0
 const LANE := 145.0
 const PLAIN := 340.0
