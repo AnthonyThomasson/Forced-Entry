@@ -36,7 +36,7 @@ static func _solid(solid: CheckpointSolid) -> Node3D:
 	for shape in solid.twin_shapes():
 		body.add_child(shape)
 	if solid.kind == CheckpointSolid.BARRIER:
-		body.set_meta(TwinSpace.WALLED_META, true)  # a run's wall covers it, its own or not
+		body.add_to_group(TwinSpace.WALLED)  # a run's wall covers it, its own or not
 	var stopper := solid.stopper_shape()
 	if stopper != null:
 		var wall := StaticBody3D.new()

@@ -98,9 +98,12 @@ const PIECES := &"pieces"
 const WALLS := &"walls"
 ## The meta a twin carries: the 2D body it stands for.
 const OWNER_META := &"twin_owner"
-## The meta of a twin a vehicle meets through a wall on `PhysicsLayers.TWIN_BARRIER` alone, which
-## covers it: a vehicle's contacts pass the twin itself by.
-const WALLED_META := &"twin_walled"
+## The group of the twins a vehicle meets through a wall on `PhysicsLayers.TWIN_BARRIER` alone,
+## which covers them: this space excepts each from colliding with any vehicle's body, and a
+## vehicle's contacts pass it by.
+const WALLED := &"walled_twins"
+## The group of the vehicles' bodies this space has built.
+const VEHICLE_TWINS := &"vehicle_twins"
 ## The meta a 2D body carries while it has a twin: the twin (`twin_for`).
 const TWIN_META := &"twin"
 
@@ -479,12 +482,31 @@ func _twin(node: Node2D) -> void:
 	made.transform = PlanSpace.lift_transform(xf)
 	add_child(made)
 	made.force_update_transform()
+	_part_from_walls(made)
 	var row := _new_row(node, made)
 	_rows[id] = row
 	count += 1
 	node.tree_exiting.connect(_on_exiting.bind(node), CONNECT_ONE_SHOT)
 	_hand_over(row, node, made)
 	twinned.emit(node, made)
+
+
+## Except the new twin `made` from colliding across `WALLED`: a walled twin from every vehicle's
+## body, a vehicle's body from every walled twin, whichever of the two is built first.
+func _part_from_walls(made: Node3D) -> void:
+	var body := made as PhysicsBody3D
+	if body == null:
+		return
+	var others := &""
+	if body.is_in_group(WALLED):
+		others = VEHICLE_TWINS
+	elif body.collision_layer == PhysicsLayers.TWIN_VEHICLE:
+		body.add_to_group(VEHICLE_TWINS)
+		others = WALLED
+	else:
+		return
+	for other: Node in get_tree().get_nodes_in_group(others):
+		body.add_collision_exception_with(other)
 
 
 ## Hand `node` to its twin `made`, by the twin's kind, and put its `row` where it is followed from:

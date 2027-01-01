@@ -296,9 +296,9 @@ what lies on them (below); where no floor slab is, the twin space's ground plane
 A wall, a piece, a standing or leaning door, another vehicle or a living character under a wheel is not ground.
 - **A checkpoint's barriers are walls to a vehicle.** A jersey barrier's foot tops out **10 px** up, just over the underside, and a
   vehicle would ride up it: to vehicles alone a straight run of barriers stands as one unbroken wall on their feet and the joints
-  between, **0.5 px** proud of their faces (`PhysicsLayers.TWIN_BARRIER`). Car and van crashed into one or driven along and into it
-  rise at most 9 px, rest on all four wheels and drive off; sliding along a run they go as along one long barrier, no joint
-  catching them. Rounds, sight, walkers and the nav map meet each barrier as drawn.
+  between (`PhysicsLayers.TWIN_BARRIER`), in place of the barriers themselves. Car and van crashed into one or driven along and
+  into it rise at most 9 px, rest on all four wheels and drive off; sliding along a run they go as along one long barrier, no
+  joint catching them. Rounds, sight, walkers and the nav map meet each barrier as drawn.
 - **A dead body is ground** for a wheel, its thickness there added to the floor or kerb under it, at most **6 px** (`bump_cap`), its
   sides eased over the wheel's radius so the wheel rolls up and off it. Only what is down on the floor counts, so a body still falling
   counts as it comes down. A death, or a body thrown or moved, is known to a vehicle at work within about **0.2 s** (`walk_share`), and

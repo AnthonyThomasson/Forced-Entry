@@ -21,16 +21,14 @@ const UNBROKEN: Array = [[184.0, 188.0]]
 ## then from 2 px off.
 const DRIFTS := [[0.0, 0.0], [2.0, 0.5], [2.0, 1.5], [2.0, 3.0]]
 ## How far (px) the nose starts short of the run. Where it is at each physics step (21 px apart for
-## a car at top speed) decides what of a joint it would meet, so two starts.
-const STARTS := [12.0, 130.0]
+## a car at top speed) decides what of a joint it would meet, so several starts.
+const STARTS := [12.0, 71.0, 85.0, 99.0, 130.0]
 ## The drive is read as the nose comes here (own y): past the run's far end, short of the arm's
 ## line and its motor post.
 const READ_AT := -270.0
-## How far the built run's outcome may be from the unbroken barrier's: sideways (px, plus a share
-## of that one's throw: a hit on the run's end at top speed lands a few px apart), heading (deg) and
-## sideways speed (px/s).
+## How far the built run's outcome may be from the unbroken barrier's: sideways (px), heading
+## (deg) and sideways speed (px/s).
 const THROW := 4.0
-const SHARE := 0.08
 const YAW := 2.0
 const SPEED := 40.0
 ## A crash into the side of the run is aimed at the middle barrier (own y) at this slant (deg) and
@@ -50,7 +48,7 @@ func describe() -> Dictionary:
 		"description": "A car and a van at top speed, flush along or drifting into a built run "
 			+ "of jersey barriers, end up as against one unbroken barrier; a crash is one.",
 		"tags": ["checkpoint", "vehicle", "barrier", "3d", "crash", "seam"],
-		"timeout": 200.0,
+		"timeout": 600.0,
 	}
 
 
@@ -82,7 +80,7 @@ func run(t: TestContext) -> void:
 			"%s: %d crashes, against one unbroken barrier %d" % [what, a["crashes"], b["crashes"]],
 		)
 		t.check(
-			absf(a["thrown"] - b["thrown"]) <= THROW + SHARE * absf(b["thrown"])
+			absf(a["thrown"] - b["thrown"]) <= THROW
 				and absf(angle_difference(a["yaw"], b["yaw"])) <= deg_to_rad(YAW)
 				and absf(a["aside"] - b["aside"]) <= SPEED,
 			"%s: %s, against one unbroken barrier %s" % [what, _say(a), _say(b)],
@@ -149,7 +147,7 @@ func _drive(t: TestContext, kind: StringName, start: float, way: Array) -> Dicti
 		"thrown": own.origin.x - from.x,
 		"yaw": angle_difference(-PI * 0.5, own.get_rotation()),
 		"aside": velocity.x,
-		"met": least <= FACE + 1.5,
+		"met": least <= FACE + 0.5,
 		"crashes": _crash_events(t).size() - before,
 	}
 

@@ -35,10 +35,6 @@ const SEE_THROUGH: Array[StringName] = [REST_POST, GATE_POST, FENCE]
 ## deeper than a vehicle drives into it in one physics step (21 px at a car's top speed), so that it
 ## is pushed back and never up. A barrier's foot alone, just over a raised hull, is a ramp.
 const STOPPER_TOP := 46.0
-## How far (px) the wall stands proud of the road and back faces of the barriers' feet. A hull
-## sliding along it rests inside its face by the solver's slop (0.3 px), and would still catch the
-## end of a foot across a joint were the feet flush with that face.
-const STOPPER_PROUD := 0.5
 
 ## Which of the kinds it is.
 var kind: StringName
@@ -145,7 +141,6 @@ func stopper_shape() -> CollisionShape3D:
 		var half := barrier.size * 0.5
 		var placed := transform.affine_inverse() * barrier.transform
 		foot = foot.merge(placed * Rect2(-half, barrier.size))
-	foot = foot.grow_individual(0.0, STOPPER_PROUD, 0.0, STOPPER_PROUD)
 	return TwinShapes.box(foot, Transform2D.IDENTITY, 0.0, STOPPER_TOP)
 
 

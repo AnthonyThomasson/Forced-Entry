@@ -124,8 +124,8 @@ func _strongest_contacts(lead: VehicleBody, touching: Dictionary) -> Array:
 ## floor slab or a wall segment cannot crowd a body out: `{ bodies, rids }`, the bodies of the
 ## sim met (instance id -> body: a plan handle that is not the vehicle and shares no space with
 ## it) and each hit's owner (collider rid -> its instance id, or 0 for anything else). A twin its
-## wall covers (`TwinSpace.WALLED_META`) counts for nothing: its faces inside that wall would read
-## as met across a joint.
+## wall covers (`TwinSpace.WALLED`) counts for nothing: its faces inside that wall would read as
+## met across a joint.
 func _hits(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3D,
 		lead: VehicleBody) -> Dictionary:
 	var bodies := {}
@@ -139,7 +139,7 @@ func _hits(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3
 			var body := TwinSpace.owner_of(collider)
 			var counted := (
 				body != null
-				and not collider.has_meta(TwinSpace.WALLED_META)
+				and not (collider as Node).is_in_group(TwinSpace.WALLED)
 				and body.is_in_group(TwinSpace.BODIES)
 				and body != vehicle
 				and not shares_space_with(body)

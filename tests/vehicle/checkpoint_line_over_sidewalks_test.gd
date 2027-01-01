@@ -37,7 +37,6 @@ const BLOCKED := {
 	"4 van by the right wall": "Walls",
 	"6 car by the left wall": "Walls", "6 car on the left edge": "city_barrier",
 	"6 car by the right wall": "Walls", "6 car slantwise 35 to the left": "city_barrier",
-	"6 car slantwise 62 to the left": "city_barrier",
 	"6 van by the left wall": "Walls", "6 van on the left edge": "city_barrier",
 	"6 van by the right wall": "Walls", "6 van slantwise 35 to the left": "city_barrier",
 }
