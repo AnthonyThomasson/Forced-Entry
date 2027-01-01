@@ -176,7 +176,10 @@ Anthony's decision on #344: `perf/match_civilians_stress`, average 16.7 to 18.0 
 on, its seed plays another fight (first contact at 8.3 s against 7.2), at about 163 M main-thread instructions a frame
 against 139 M without them; over 5 `--quiet` plays a side after #345, medians of 16.90 ms avg and 22.46 p95 against 15.28
 and 20.65. Measured before #345: checkpoints add about 2% over 14 fights, within chance, and about half of this fight's
-extra cost is unexplained.
+extra cost is unexplained. Every number above was taken on the roads of before #343 (200 / 300 px). At 340 px, 6 `--quiet`
+plays of `perf/match_civilians_stress` with checkpoints read 14.65 to 15.16 ms avg and 20.01 to 21.17 p95, contact at
+8.2 s, about 153 M instructions a frame (not measured without checkpoints), and `perf/match_npc_vision` passed its one play
+(p95 18.64 ms).
 Tests: `perf/ambush_order_stress`, `perf/bake_and_path_stress`, `perf/cone_corner_cost`, `perf/frame_report_nav_counters`,
 `perf/generate_houses_stress`, `perf/grenade_match_stress`, `perf/match_10v10_opening`, `perf/match_10v10_stress`,
 `perf/match_5v5_stress`, `perf/match_civilians_come_and_go`, `perf/match_civilians_stress`, `perf/match_npc_vision`,

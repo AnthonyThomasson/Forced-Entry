@@ -34,7 +34,9 @@ invaders starting in the street), so these gates moved. Each was signed off by t
   in it,
   checkpoints add about 2% over 14 fights (within chance), and about half of this fight's extra cost is unexplained. The decision was
   taken on 5 interleaved runs a side at load about 6 to 11, one a side marked `loaded` (17.42 avg / 22.71 p95 against 15.29 / 20.58).
-  18.0 ms a frame is under 60 frames a second.
+  18.0 ms a frame is under 60 frames a second. Every number in this entry was taken on the roads of before #343 (200 / 300 px).
+  At 340 px (#343), 6 `--quiet` plays with checkpoints, none `loaded`: avg 14.65 to 15.16, p95 20.01 to 21.17, max 24.47 to 25.64;
+  contact at 8.2 s, about 153 M main-thread instructions a frame. Not measured without checkpoints at 340 px.
 - `perf/match_civilians_stress` runs with straight lots (`worldgen.lot_angles` off, #296; every number above is of straight lots): with
   angled lots and curbs together two of its defenders freeze on the way to their ambush post and no shot is fired (#328), so no guard
   measures 100 civilians in an angled district. `perf/grenade_match_stress` runs with both; its header has its bake figures.

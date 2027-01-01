@@ -18,9 +18,9 @@ extends GameTest
 ## are measured to the same standard as the 5v5 match: the average frame fits in one 60 fps frame,
 ## with no spike over two. It logs when contact came, how many knew a hostile as the window opened,
 ## the shots in the window and how many members were following at the end. Headless measures CPU
-## only; rendering is not in these numbers. Its max (and p95) miss the standard on a quiet machine:
-## an invader's decision that weighs its grenades (the throw spots and the escape from the burst, in
-## its decision snapshot) spikes in one frame (#98).
+## only; rendering is not in these numbers. Its max (and p95) have missed the standard on a quiet
+## machine: an invader's decision that weighs its grenades (the throw spots and the escape from the
+## burst, in its decision snapshot) spikes in one frame (#98).
 ## Baseline in the district on a loaded machine (load 4 to 7, three or more other Godot: no run was
 ## quiet enough to judge): avg 20 to 25 ms, p95 36 to 61, max 53 to 130; the house alone on that
 ## machine and load: avg 20.0, p95 35.2, max 61.3, so it misses the standard there too.
@@ -39,6 +39,10 @@ extends GameTest
 ## one fight per seed, seed 23 now (`perf_probe.gd`), contact at 6.0 s every
 ## run; two runs alone at #194 (load 4 to 6, not `--quiet`): avg 12.26 and 13.20, p95
 ## 18.12 and 19.62, max 30.29 and 28.56 ms.
+## #343, district roads 340 px: seed 23 plays another fight again (contact at 6.0 s, 109 decisions
+## asked, 12 following at the end). 3 `--quiet` plays on 2027-01-01, none `loaded`: avg 9.84 to
+## 10.01, p95 14.34 to 14.94, max 18.89 to 19.29 ms; about 96 M main-thread instructions a frame,
+## the most in one frame 214 to 225 M.
 
 const Follow := preload("res://tests/_ai/follow_probe.gd")
 const Perf := preload("res://tests/_perf/perf_probe.gd")
