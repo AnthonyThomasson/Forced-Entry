@@ -296,8 +296,8 @@ what lies on them (below); where no floor slab is, the twin space's ground plane
 A wall, a piece, a standing or leaning door, another vehicle or a living character under a wheel is not ground.
 - **A dead body is ground** for a wheel, its thickness there added to the floor or kerb under it, at most **6 px** (`bump_cap`), its
   sides eased over the wheel's radius so the wheel rolls up and off it. Only what is down on the floor counts, so a body still falling
-  counts as it comes down. A death, or a body thrown or moved, is known to a vehicle at work within about **0.2 s** (`walk_share`), at
-  once to one that has just woken. The body stays exactly where it lies: it is not pushed, dragged or woken.
+  counts as it comes down. A death, or a body thrown or moved, is known to a vehicle at work within about **0.2 s** (`walk_share`), and
+  at once when no vehicle was at work. The body stays exactly where it lies: it is not pushed, dragged or woken.
 - **A fallen door's leaf** lying flat raises a wheel over the floor under it by how high it stands there, at most **6 px**: propped on
   a kerb it stands higher than it is thick. Where a leaf and a dead body both lie, the leaf counts. A flat item on the same layer is
   passed over with no bump.

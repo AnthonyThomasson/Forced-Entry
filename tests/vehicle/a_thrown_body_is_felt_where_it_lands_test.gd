@@ -8,9 +8,10 @@ const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
 const Street := preload("res://tests/_vehicle/vehicle_street_probe.gd")
 const Bumps := preload("res://tests/_vehicle/vehicle_bump_probe.gd")
 const LAID := Vector2(900, 500)
-## The blast's throw (px/s), and the least it must carry the body (px).
-const THROW := Vector2(450, 0)
-const CARRIED := 80.0
+## The blast's throw (px/s), and the least it must carry the body (px): more than `bump_reach`
+## (100 px), so that a wheel there is too far from the old place to feel anything by it.
+const THROW := Vector2(700, 0)
+const CARRIED := 110.0
 ## The front right wheel's place in `suspension.ground`, and the arena floor's height (px).
 const FRONT_RIGHT := 1
 const FLOOR := 0.1

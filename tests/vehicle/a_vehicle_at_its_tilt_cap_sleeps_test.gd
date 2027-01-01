@@ -1,33 +1,40 @@
 extends GameTest
 ## V13 (#360): a car or van with one wheel on the pavement and on a dead body or a fallen door there
 ## (9 px over its other wheels, on the road) asks to lean further than its tilt cap lets it. Held at
-## the cap it still comes to rest: asleep within a few seconds of being woken there or of rolling
-## to a stop there, not moving, idle, its outline read once and no nav re-bake after.
+## the cap it still comes to rest, whichever way it heads and whichever wheel is up: asleep within a
+## few seconds of being woken there or of rolling to a stop there, not moving, idle, its outline
+## read once and no nav re-bake after. The body gone from under the wheel, woken, it leans only as
+## the kerb asks and sleeps again.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
 const Street := preload("res://tests/_vehicle/vehicle_street_probe.gd")
 const Bumps := preload("res://tests/_vehicle/vehicle_bump_probe.gd")
-const FLOOR := Rect2(6000, 6000, 2700, 1800)
+const FLOOR := Rect2(6000, 6000, 2700, 2700)
 const CELL := Vector2(900, 900)
 ## Where each vehicle's middle is to rest, in its cell.
 const SPOT := Vector2(450, 450)
-## Each case: kind, what lies under its front right wheel, whether it rolls there (else it is set
-## there and woken).
+## Each case: kind, what lies under its raised wheel, whether it rolls there (else it is set there
+## and woken), its heading (rad; 0 for one that rolls) and that wheel's place in `suspension.ground`
+## (front left and right, rear left and right).
 const CASES := [
-	[&"car", "body", false],
-	[&"van", "body", false],
-	[&"car", "door", false],
-	[&"van", "door", false],
-	[&"car", "body", true],
-	[&"van", "door", true],
+	[&"car", "body", false, 0.0, 1],
+	[&"van", "body", false, 0.0, 1],
+	[&"car", "door", false, 0.0, 1],
+	[&"van", "door", false, 0.0, 1],
+	[&"car", "body", true, 0.0, 1],
+	[&"van", "door", true, 0.0, 1],
+	[&"car", "body", false, 2.4, 2],
+	[&"van", "body", false, -2.2, 0],
 ]
-## The front right wheel's place in `suspension.ground`.
-const FRONT_RIGHT := 1
+## The case whose body is then taken away.
+const CLEARED := 0
 ## How far (px) a rolling vehicle starts short of its spot.
 const ROLL := 100.0
 ## The raised wheel stands this much (px) over the others at least: the kerb and the thing's 6 px.
 const RAISED := 8.8
+## The kerb alone (px).
+const KERB := 3.0
 ## How long (s) they are given to come to rest, and then watched.
 const SETTLE := 6.0
 const WATCH := 4.0
@@ -37,7 +44,8 @@ func describe() -> Dictionary:
 	return {
 		"name": "A vehicle held at its tilt cap sleeps",
 		"description": "Cars and vans with one wheel up a kerb and on a dead body or a fallen door "
-			+ "lean as far as they may, sleep there and cause no further nav re-bake.",
+			+ "lean as far as they may, sleep there and cause no further nav re-bake; one levels "
+			+ "once the body is gone.",
 		"tags": ["vehicle", "car", "van", "3d", "kerb", "suspension", "body", "door", "sleep",
 				"rebake"],
 		"timeout": 60.0,
@@ -62,12 +70,13 @@ func run(t: TestContext) -> void:
 	for i in CASES.size():
 		var v := _vehicle(t, i)
 		var short := Vector2(ROLL if CASES[i][2] else 0.0, 0.0)
-		await VehicleRide.move_vehicle(t, v, _origin(i) + SPOT - short, 0.0)
+		await VehicleRide.move_vehicle(t, v, _origin(i) + SPOT - short, CASES[i][3])
 		v.set("sleeping", false)
 		if CASES[i][2]:
 			v.set("linear_velocity", Vector2(sqrt(2.0 * Street.ROLLING * ROLL), 0.0))
 	await t.seconds(SETTLE)
 	await _left_alone(t)
+	await _body_goes(t, CLEARED)
 
 
 func _id(i: int) -> StringName:
@@ -86,10 +95,9 @@ func _origin(i: int) -> Vector2:
 	return FLOOR.position + CELL * Vector2(i % 3, int(i / 3.0))
 
 
-## Where the front right wheel of case `i` comes to stand.
+## Where the raised wheel of case `i` comes to stand.
 func _wheel(i: int) -> Vector2:
-	var axles: Vector2 = Street.AXLES[CASES[i][0]]
-	return _origin(i) + SPOT + Vector2(axles.x, Street.HALF_TRACK[CASES[i][0]])
+	return _origin(i) + SPOT + Street.wheels(CASES[i][0], CASES[i][3])[CASES[i][4]]
 
 
 func _what(i: int) -> String:
@@ -97,16 +105,22 @@ func _what(i: int) -> String:
 	return "the %s %s a %s" % [CASES[i][0], how, CASES[i][1]]
 
 
-## Each cell: the pavement under the front right wheel alone, the road everywhere else.
+## Each cell: the pavement under the raised wheel alone, from beside it to the corner the wheel
+## points to, the road everywhere else.
 func _lay_street(t: TestContext) -> void:
 	for i in CASES.size():
-		var cell := Rect2(_origin(i), CELL)
-		var from := _wheel(i) - Vector2(60, 50)
-		Street.lay(t, Rect2(from, cell.end - from), "sidewalk", "Walk%d" % i)
-		Street.lay(t, Rect2(cell.position, Vector2(from.x - cell.position.x, CELL.y)), "asphalt",
-				"Road%d" % i)
-		Street.lay(t, Rect2(from.x, cell.position.y, cell.end.x - from.x, from.y - cell.position.y),
-				"asphalt", "Side%d" % i)
+		var out := (_wheel(i) - _origin(i) - SPOT).sign()
+		var from := _wheel(i) - out * Vector2(60, 50)
+		var far := _origin(i) + CELL * (out + Vector2.ONE) / 2.0
+		var near := _origin(i) * 2.0 + CELL - far
+		Street.lay(t, _between(from, far), "sidewalk", "Walk%d" % i)
+		Street.lay(t, _between(near, Vector2(from.x, far.y)), "asphalt", "Road%d" % i)
+		Street.lay(t, _between(Vector2(from.x, near.y), Vector2(far.x, from.y)), "asphalt",
+				"Side%d" % i)
+
+
+func _between(a: Vector2, b: Vector2) -> Rect2:
+	return Rect2(a, Vector2.ZERO).expand(b)
 
 
 ## A dead body, or a door knocked down flat, where each raised wheel is to stand.
@@ -131,9 +145,9 @@ func _lay_things(t: TestContext) -> bool:
 
 ## It asks to lean further than it does, and leans as far as its suspension lets it that way.
 func _held_at_its_cap(t: TestContext, i: int) -> bool:
-	var felt := Bumps.felt(_vehicle(t, i))
-	var raised: float = felt[FRONT_RIGHT] - Street.ROAD
-	var others: float = maxf(felt[0], maxf(felt[2], felt[3])) - Street.ROAD
+	var felt := Array(Bumps.felt(_vehicle(t, i)))
+	var raised: float = float(felt.pop_at(CASES[i][4])) - Street.ROAD
+	var others: float = float(felt.max()) - Street.ROAD
 	if not t.require(raised >= RAISED and absf(others) < 0.1,
 			"premise: %s has one wheel %.2f px up" % [_what(i), raised]):
 		return false
@@ -159,6 +173,27 @@ func _cap_that_way(v: Node) -> float:
 	# the way its top tips, in its own frame
 	var tipped := basis.inverse() * Vector3(up.x, 0.0, up.z)
 	return Street.suspension(v).cap_toward(Vector2(tipped.x, tipped.z).normalized())
+
+
+## The body under case `i`'s wheel gone and the vehicle woken, it leans as its wheel's kerb alone
+## asks, and sleeps.
+func _body_goes(t: TestContext, i: int) -> void:
+	var v := _vehicle(t, i)
+	var held := Street.tilt(v)
+	t.actor(_dead(i)).queue_free()
+	await t.frames(2)
+	v.set("sleeping", false)
+	await t.seconds(SETTLE)
+	var raised: float = float(Bumps.felt(v)[CASES[i][4]]) - Street.ROAD
+	if not t.require(absf(raised - KERB) < 0.1,
+			"premise: only the kerb is under the wheel (%.2f px)" % raised):
+		return
+	var lean := Street.tilt(v)
+	var asked := _asked(CASES[i][0], KERB)
+	t.check(held - lean > deg_to_rad(0.5) and absf(lean - asked) < deg_to_rad(0.3),
+			"the body gone, it levels to the kerb's lean (%.2f deg from %.2f)"
+				% [rad_to_deg(lean), rad_to_deg(held)])
+	t.check(Street.asleep(v), "and sleeps again")
 
 
 func _left_alone(t: TestContext) -> void:
