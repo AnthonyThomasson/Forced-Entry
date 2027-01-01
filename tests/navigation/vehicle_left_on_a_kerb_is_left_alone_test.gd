@@ -104,7 +104,7 @@ func _listed(t: TestContext, at: Vector2) -> bool:
 
 
 ## Ask for the stopped vehicles every frame from here, as whoever paths round them does:
-## `{ version, since, of, rises: { case: how often the version rose while it was counted } }`.
+## `{ version, of, rises: { case: how often the version rose while it was counted } }`.
 func _watch_version(t: TestContext) -> Dictionary:
 	var nav: NavWorld = t.world.match_handle.nav
 	var told := { "version": nav.stopped_vehicles()["version"], "of": -1, "rises": {} }

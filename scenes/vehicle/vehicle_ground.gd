@@ -15,8 +15,8 @@ extends RefCounted
 ##
 ## **A dead body** adds its thickness to the floor under it too (the Character's
 ## `anatomy.lie_height`, interface 19), capped the same; a leaf there wins over it. It is read,
-## never moved. The dead are found once a physics frame for every vehicle (`_dead`), and each
-## keeps those near it (`look_round`).
+## never moved. The dead are found for all vehicles at once, a share of the characters each physics
+## frame (`_dead`), and each vehicle keeps those near it (`look_round`).
 
 ## Every dead character by its instance id, each `[character, the middle of where it lies]`: one
 ## walk of the group for all the vehicles (`_dead`). The physics frame of the last walk, and which

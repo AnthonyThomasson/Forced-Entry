@@ -52,6 +52,7 @@ func _district(t: TestContext, match_seed: int) -> void:
 	var vehicles := handle.vehicles()
 	var what := "seed %d, %d vehicles" % [match_seed, vehicles.size()]
 	if not t.require(vehicles.size() > 20, "premise: %s" % what):
+		t.world.get_tree().physics_frame.disconnect(count)
 		return
 	var nav := handle.nav
 	await t.seconds(START_UP)
