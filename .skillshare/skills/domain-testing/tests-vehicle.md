@@ -33,9 +33,6 @@ Helpers in `tests/_vehicle/` (not tests; everything goes through the drivable co
   `turn_driver_probe.gd` plans a line through a turn and holds the keys that follow it (`plan`, `steer`, `start`; it may use
   the opposite lane); `turn_fleet_probe.gd` drives many such turns, several at once, and keeps what each came near (`declare`,
   `board`, `job`, `drive`). `vehicle/junction_turns` uses them (#343).
-- `hull_stand_in_probe.gd` (`const HullStandIn`): **a stand-in until #360**, not game behaviour: a shipped vehicle stops at the
-  seams between street floor slabs, so a test that drives a district swaps its own vehicles' hulls (`apply`, after boarding).
-  Valid only at low speed (about 100 px/s); #360 removes it.
 
 `board_animation_is_continuous` checks the door's and the fold's measured ease against `DOOR_OPEN_TIME` and `FOLD_TIME`,
 within 0.4× to 2×.
