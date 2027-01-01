@@ -415,27 +415,16 @@ func _inside(point: Vector2) -> bool:
 
 ## Whether the straight walk from `a` to `b` goes into a building.
 func _enters(a: Vector2, b: Vector2) -> bool:
-	var steps := maxi(ceili(a.distance_to(b) / SAMPLE), 1)
-	for k in steps + 1:
-		if _inside(a.lerp(b, float(k) / steps)):
-			return true
-	return false
+	return _ground.buildings.any(
+		func(rect: Rect2) -> bool: return Lane.sampled_in(a, b, rect, SAMPLE))
 
 
-## Whether the straight walk from `a` to `b` goes across a parking lot's floor: on one it starts
-## on, only after it has left it.
+## Whether the straight walk from `a` to `b` goes across a parking lot's floor. One it starts on
+## is no bar: a straight walk leaves it once and never comes back.
 func _crosses_lot(a: Vector2, b: Vector2) -> bool:
-	var lots := _ground.lots
-	var leaving := lots.filter(func(rect: Rect2) -> bool: return rect.has_point(a))
-	var steps := maxi(ceili(a.distance_to(b) / SAMPLE), 1)
-	for k in steps + 1:
-		var point := a.lerp(b, float(k) / steps)
-		for rect: Rect2 in lots:
-			if not rect.has_point(point):
-				leaving.erase(rect)
-			elif not leaving.has(rect):
-				return true
-	return false
+	return _ground.lots.any(
+		func(rect: Rect2) -> bool:
+			return not rect.has_point(a) and Lane.sampled_in(a, b, rect, SAMPLE))
 
 
 ## Pass every point of the way reached or gone by; true at its end.

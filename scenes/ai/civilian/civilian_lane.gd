@@ -171,11 +171,20 @@ static func walls(
 ) -> Array[PackedVector2Array]:
 	var out: Array[PackedVector2Array] = []
 	for outline: PackedVector2Array in outlines:
-		var kept := grown(outline, margin)
-		if not _holds(kept, ends):
-			out.append(kept)
-		elif not _holds(outline, ends):
-			out.append(outline)
+		_wall(out, ends, grown(outline, margin), outline)
+	return out
+
+
+## `walls` of the rects `rects`, grown by `Rect2.grow` as where a way ends is tested, not by the
+## offset of an outline, which rounds: the two must agree on whether an end is held.
+static func rect_walls(
+	ends: PackedVector2Array,
+	rects: Array,
+	margin: float,
+) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for rect: Rect2 in rects:
+		_wall(out, ends, corners(rect.grow(margin)), corners(rect))
 	return out
 
 
@@ -196,11 +205,50 @@ static func meets(path: PackedVector2Array, outline: PackedVector2Array) -> bool
 
 
 ## Whether `outline` holds any of `points`.
-static func _holds(outline: PackedVector2Array, points: PackedVector2Array) -> bool:
+static func holds_any(outline: PackedVector2Array, points: PackedVector2Array) -> bool:
 	for point in points:
 		if Geometry2D.is_point_in_polygon(point, outline):
 			return true
 	return false
+
+
+## Whether `rect` holds one of the points of the leg from `a` to `b`: its ends and points between
+## them no more than `step` px apart. Only those by where the leg is over the rect are looked at.
+static func sampled_in(a: Vector2, b: Vector2, rect: Rect2, step: float) -> bool:
+	# The shares of the leg between which it is over the rect, grown for the rounding below.
+	var over := rect.grow(1.0)
+	var by := b - a
+	var first := 0.0
+	var last := 1.0
+	for axis in 2:
+		if by[axis] == 0.0:
+			if a[axis] < over.position[axis] or a[axis] > over.end[axis]:
+				return false
+			continue
+		var one := (over.position[axis] - a[axis]) / by[axis]
+		var other := (over.end[axis] - a[axis]) / by[axis]
+		first = maxf(first, minf(one, other))
+		last = minf(last, maxf(one, other))
+	if first > last:
+		return false
+	var steps := maxi(ceili(a.distance_to(b) / step), 1)
+	for k in range(floori(first * steps), ceili(last * steps) + 1):
+		if rect.has_point(a.lerp(b, float(k) / steps)):
+			return true
+	return false
+
+
+## Add to `out` what a walk with its ends at `ends` may not cross of `bare`, kept off as `kept`.
+static func _wall(
+	out: Array[PackedVector2Array],
+	ends: PackedVector2Array,
+	kept: PackedVector2Array,
+	bare: PackedVector2Array,
+) -> void:
+	if not holds_any(kept, ends):
+		out.append(kept)
+	elif not holds_any(bare, ends):
+		out.append(bare)
 
 
 ## Whether the segment from `a` to `b` enters `outline`.

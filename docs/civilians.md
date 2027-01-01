@@ -34,8 +34,9 @@ civilian walks round them within `stray` px of the line, the body free to overha
 holds its pace beside a tower. On its way back to the walkway (CV5) it goes straight unless something stands on the
 way: a stopped vehicle, which it goes round as CV19 says, or something solid. It takes the shortest way round that enters
 nothing solid, no vehicle, no tower and no parking lot it keeps off, if that is no more than 200 px longer than the way
-without the solid things (the straight one, or the one round the vehicles alone); with no such way, or once more than 12
-solid things have stood on the ways it tried, it takes that way all the same. It heads for the nearest point of the
+without the solid things (the straight one, or the one round the vehicles alone); with no such way, or once the ways it
+tried have met more than 12 things (a piece or a lot is one, a tower up to two: its wall and its rooms), it takes that
+way all the same. It heads for the nearest point of the
 sidewalk edge, or with something on that, the nearest one along it that nothing stands on and that the straight walk
 reaches through no tower and across no lot it keeps off (with no such point along the edge, the nearest one no vehicle
 stands on). A bend round another (CV4) on that way goes into no piece or vehicle by it and onto no such lot, a tower's
@@ -49,6 +50,8 @@ Tests: `ai/civilian/civilian_walks_round_clutter`, `ai/civilian/civilian_keeps_t
 `ai/civilian/civilian_picks_its_next_edge`, `ai/civilian/civilian_picks_its_way_back`,
 `ai/civilian/civilian_walks_back_round_a_bin`, `ai/civilian/civilian_walks_back_between_two_bins`,
 `ai/civilian/civilian_walks_back_round_a_bin_off_lots`, `ai/civilian/civilian_passes_one_standing_by_a_bin`,
+`ai/civilian/civilian_walks_back_round_cars_and_a_bin`, `ai/civilian/civilian_bends_round_another_off_a_lot`,
+`ai/civilian/civilian_bends_round_another_across_a_lot`, `ai/civilian/civilian_detour_suite`,
 `ai/civilian/civilian_lane_suite`, `ai/civilian/civilian_lanes_suite` (a lane weighs only the vehicles near its edge).
 
 **CV4. Round people.** NPCs shove past civilians and do not mind them, so a civilian minds everyone. It bends round a
@@ -132,7 +135,7 @@ takes the house: it bends round it or stops short, and does not shove it.
 Tests: `ai/civilian/civilian_steps_round_a_car`, `ai/civilian/civilian_walks_on_when_the_car_leaves`,
 `ai/civilian/civilian_turns_back_before_a_sealed_car`, `ai/civilian/civilian_walks_round_a_slanted_van`,
 `ai/civilian/civilian_keeps_its_way_past_a_slanted_van`, `ai/civilian/civilian_stops_short_of_a_car_fleeing`,
-`ai/civilian/civilian_lane_suite`, `ai/civilian/civilian_lanes_suite` (a lane weighs only the vehicles near its edge).
+`ai/civilian/civilian_walks_back_round_cars_and_a_bin`, `ai/civilian/civilian_lane_suite`, `ai/civilian/civilian_lanes_suite` (a lane weighs only the vehicles near its edge).
 
 ## Flight
 

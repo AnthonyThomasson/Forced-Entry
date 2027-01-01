@@ -11,9 +11,12 @@ extends RefCounted
 const Lane := preload("res://scenes/ai/civilian/civilian_lane.gd")
 ## A way round something solid is taken only when it is no more than this much (px) longer.
 const LONGER := 200.0
-## It gives a way round up once it has met more solid things than this.
+## It gives a way round up once the ways it tried have met more rects than this: a solid piece or a
+## lot is one, a tower up to two (its wall in the solids, its rooms in the buildings).
 const MOST := 12
-## A corner it goes round by stands this far (px) past what it keeps off the thing.
+## A corner it goes round by stands this far (px) past what it keeps off the thing: one on the
+## outline, or a hundredth of a px off it, counts as inside it (`Geometry2D.is_point_in_polygon`),
+## which would shut every leg from it. One distance for vehicles and solid things.
 const PAST := 2.0
 ## A point of an edge to make for is looked for in steps this long (px).
 const STEP := 8.0
@@ -55,16 +58,17 @@ func end_on(a: Vector2, b: Vector2, on: Vector2) -> Vector2:
 	var keep := Lane.CLEAR + Lane.ROUND_SPARE + PAST
 	var cars := _near(a, b).map(
 		func(car: PackedVector2Array) -> PackedVector2Array: return Lane.grown(car, keep))
+	# Only a piece by the edge can be on a point of it.
+	var by := Rect2(a, Vector2.ZERO).expand(b).grow(Lane.CLEAR + 1.0)
+	var solids := _ground.solids.filter(func(rect: Rect2) -> bool: return rect.intersects(by))
 	var free := Vector2.INF
-	for k in ceili(a.distance_to(b) / STEP) + 1:
-		for end: Vector2 in [a, b]:
-			var at := on.move_toward(end, k * STEP)
-			if _on_one(at, cars):
-				continue
-			if _stands_clear(at):
-				return at
-			if free == Vector2.INF:
-				free = at
+	for at in _along(a, b, on):
+		if _on_one(at, cars):
+			continue
+		if _stands_clear(at, solids):
+			return at
+		if free == Vector2.INF:
+			free = at
 	return free
 
 
@@ -135,7 +139,7 @@ func _round_solids(
 func _kept_off(rects: Array, to: Vector2, longest: float) -> Array[PackedVector2Array]:
 	var reach := Rect2(_from, Vector2.ZERO).expand(to).grow(longest * 0.5)
 	var near := rects.filter(func(rect: Rect2) -> bool: return rect.intersects(reach))
-	return Lane.walls([_from, to], near.map(Lane.corners), Lane.CLEAR)
+	return Lane.rect_walls([_from, to], near, Lane.CLEAR)
 
 
 ## Whether `point` is inside one of the vehicles' kept outlines `cars`.
@@ -145,10 +149,23 @@ func _on_one(point: Vector2, cars: Array) -> bool:
 			return Geometry2D.is_point_in_polygon(point, car))
 
 
-## Whether nothing solid is on `point` and the straight walk there goes where it may.
-func _stands_clear(point: Vector2) -> bool:
-	return (not _ground.solids.any(
-			func(rect: Rect2) -> bool: return rect.grow(Lane.CLEAR).has_point(point))
+## The points of the edge from `a` to `b` to try, nearest `on` first: `on`, then every `STEP` px
+## from it each way and the end itself, none twice.
+static func _along(a: Vector2, b: Vector2, on: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array([on])
+	for k in range(1, ceili(a.distance_to(b) / STEP) + 1):
+		for end: Vector2 in [a, b]:
+			if on.distance_to(end) > (k - 1) * STEP:
+				out.append(on.move_toward(end, k * STEP))
+	return out
+
+
+## Whether none of `solids` is on `point` and the straight walk there goes where it may.
+func _stands_clear(point: Vector2, solids: Array) -> bool:
+	var at := PackedVector2Array([point])
+	return (not solids.any(
+			func(rect: Rect2) -> bool:
+				return Lane.holds_any(Lane.corners(rect.grow(Lane.CLEAR)), at))
 			and _allows.call(_from, point))
 
 

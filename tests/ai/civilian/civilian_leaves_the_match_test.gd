@@ -3,6 +3,8 @@ extends GameTest
 ## searching for a spot, running, hidden, walking out of a tower, or dead. It is off the crowd's
 ## list at once, its spot and its search are let go, and its node, twin and spawn order go; another
 ## can then take the spot. Leaving again, or a character that is not the crowd's, does nothing.
+## Re-pinned for #343: the road south of the house's block is 340 px, not 200, so `SOUTH` and
+## `SOUTH_GUNMAN` lie 140 px further south.
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
