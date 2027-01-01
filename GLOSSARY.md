@@ -152,9 +152,9 @@ role `kerb`.
 _Avoid_: bulb-out (a crossing's, out of scope), curb extension
 
 **Driving width**:
-The width of a road's two driving lanes together: 300 px on a road with parking (each lane a van with a margin), the config width
-otherwise. A parked road is built wider by a parking lane per parked side; the road tile, its centre dash and its glyphs are the
-driving width alone.
+The width of a road's two driving lanes together: 340 px on every road of a district, parked or not, so each lane is 170 px (a
+van with a margin). A parked road is built wider by a parking lane per parked side; the road tile, its centre dash and its glyphs
+are the driving width alone.
 _Avoid_: road width (the built width, with the parking lanes)
 
 **Door band**:

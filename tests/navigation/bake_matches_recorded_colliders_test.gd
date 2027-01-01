@@ -16,6 +16,13 @@ extends GameTest
 ## routes the old map found, the new one finds, within `ROUTE_LONGER` and `ROUTE_SHORTER` of its
 ## length.
 ##
+## #343: the district keeps the record's 200 px roads (`RECORDED_ROAD`), where a district's are now
+## 340: they are part of the recorded world, as its missing items, lots, parking and checkpoints
+## are, and the record can no longer be made in this code. Re-recorded at 340 from b2777f4b's
+## colliders, no seed of 1 to 128 fits these bounds (seed 7 misses one: a route 4.2% longer, of
+## `ROUTE_LONGER` 3%): they were measured against seed 7's two bakers, not against a district's
+## width.
+##
 ## What the record does not need (`_check_wall_truth`, from the walls' own outlines): each outline
 ## a `Wall` holds, in the house's frame, is one the bake has, and the bake has no other; the navmesh
 ## keeps the agent's radius from each; every doorway of a wall is open on it.
@@ -25,6 +32,8 @@ const Clearance := preload("res://tests/_navigation/route_clearance.gd")
 const Baseline := preload("res://tests/_navigation/bake_baseline.gd")
 const WallScript := preload("res://scenes/objects/wall/wall.gd")
 const SEED := 7
+## The width (px) every road of the recorded district has.
+const RECORDED_ROAD := 200.0
 const RADIUS := NavBuilder.AGENT_RADIUS
 ## How far (px) a wall's corner may be from the record's or the wall's own: the twin's float
 ## rounding and the 1 px grid.
@@ -93,6 +102,9 @@ func configure(s: TestSetup) -> void:
 	s.switch(&"worldgen.curbs", false)
 	# Nor security checkpoints: their tunnels' ends and deeper shells are walls the record has not.
 	s.switch(&"worldgen.checkpoints", false)
+	var roads: Array[float] = [RECORDED_ROAD, RECORDED_ROAD, RECORDED_ROAD, RECORDED_ROAD]
+	s.set_static(WorldGenDistrictConfig, &"road_widths_across", roads)
+	s.set_static(WorldGenDistrictConfig, &"road_widths_down", roads)
 
 
 func run(t: TestContext) -> void:

@@ -2,12 +2,14 @@ extends GameTest
 ## #270, docs/civilians.md CV12: after a quiet spell with no shooting heard, a hidden civilian
 ## stands up and goes back to walking: out of the tower it hid in, then on sidewalks and crossings
 ## only, never running.
+## Re-pinned for #343: the road south of the house's block is 340 px, not 200, so block 7 and
+## both places lie 140 px further south.
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 const BLOCK := 7
-const START := Vector2(-86, 900)
-const GUNMAN := Vector2(-86, 1090)
+const START := Vector2(-86, 1040)
+const GUNMAN := Vector2(-86, 1230)
 ## The quiet spell here (s), in place of the default 30.
 const QUIET := 6.0
 

@@ -114,22 +114,29 @@ grow a block, `ai/civilian/civilian_match_start_seed_77` and `_seed_9`), the dis
 ## Curbside parking
 
 **P13. A choice per road.** Each of the eight roads draws one option from a stream of its own (`[seed, "curb", axis, k]`), so no
-other draw shifts and a seed reproduces every choice: **none** (the road as it was), **one** (a parking lane on one side),
+other draw shifts and a seed reproduces every choice: **none** (the road with no parked side), **one** (a parking lane on one side),
 **both** or **cut-in** (a kerb extension on one side with bays notched into it), by `WorldGenCurbConfig.weights` (none 0.35,
 one 0.3, both 0.15, cut-in 0.2). An outer road (the first and last of its axis) has a sidewalk on its block's side only: it
 never draws both and parks on that side. A sweep of seeds draws all four options. `WorldGenCurbConfig.enabled` (test switch
-`worldgen.curbs`) turns it off: a district is then built exactly as before (the layout of every pinned seed digests as it did).
+`worldgen.curbs`) turns it off: a district then has no parked side and every road its config width (P14; each pinned seed's
+layout digests as recorded).
 A world pinned to a layout the curbs would change runs with it off.
 Tests: `worldgen/district_curbs` (the same choices twice, all four options in about their weights, outer roads, the pre-#297 layout
 digests with curbs off, no other draw shifted, a road tile's mark key and glyphs as with curbs off).
 
-**P14. Driving width.** A road with parking is built `driving_width` (300) across plus a parking `lane` (145) for each parked side;
-each driving lane (150) takes a van (125) with a margin. A road without parking keeps its config width. The layout reports each
-built width in `roads`, and every block, tower, lot and shell past a widened road moves by what it grew. The road tile is the
-driving lanes alone: its centre dash, lane glyphs and `StreetMarks.lane_width` are the driving lanes', it is never cut across,
-and mark keys and glyph numbers come from the plain layout, so they do not move. Prewarm paints every size the options can make.
+**P14. Driving width.** Every road of a district, inner or outer, parked or not, has a driving width of 340 px, two lanes of 170:
+each takes a car (110) or a van (125) with a margin, so traffic passes both ways. The roads leave a car and a van room, at low
+speed (about 100 px/s), to make every left and right turn at every junction of the district, setting out in their own right-hand
+lane and ending on the exit arm, touching no sidewalk or kerb extension and nothing solid, with the opposite lane's room theirs to
+use. A road without parking has its config width (`WorldGenDistrictConfig.road_widths_across` / `_down`, 340 by default); one with
+parking is built `driving_width` (340) across plus a parking `lane` (145) for each parked side. A lone house's street ring is no
+district road and keeps its own width (`WorldGenStreetConfig`). The layout reports each built width in `roads`, and every block,
+tower, lot and shell past a widened road moves by what it grew. The road tile is the driving lanes alone: its centre dash, lane
+glyphs and `StreetMarks.lane_width` are the driving lanes', it is never cut across, and mark keys and glyph numbers come from the
+plain layout, so they do not move. Prewarm paints every size the options can make.
 Tests: `worldgen/district_curbs` (widths, growth, dash and glyphs in the driving lanes, pre-warmed sizes), `worldgen/district_road_width`,
-`worldgen/district_wide_glyphs`, `art/prewarm_paints_shared_textures`.
+`worldgen/district_wide_glyphs`, `art/prewarm_paints_shared_textures`, `vehicle/junction_turns` (one turn of each shape; until
+#360 it drives a stand-in hull, as shipped vehicles still stop at the seams between street floors).
 
 **P15. The parked side's floors, crossings, landings.** A **parking lane** is asphalt (`curb_lane`) beside the road tile with a
 gutter on its sidewalk side; a **kerb extension** (`cut_in`) is raised sidewalk (`kerb`) with a curb on its road side and at each
@@ -202,8 +209,7 @@ Tests: the district perf tests (`tools/run_tests.sh --domain=perf`), the civilia
 `WorldGenLotConfig.angle_weights`: **straight** (90 degrees to the aisle, nose-in) 2, **45** 1, **60** 1. It shifts no other draw, so a
 straight lot is exactly as P2 to P8 describe, and positions a, b and c may each be angled. A seed reproduces the layout. Test switch
 `worldgen.lot_angles` (`WorldGenLotConfig.angles`) forces every lot straight, for a test whose seeded world must stay as it was:
-`navigation/bands_weld_the_floor_seed_23` (with its angled lots a seam crossing's detour passes the sweep's slack, a bake
-problem; #323 tracks the weld), `perf/match_civilians_stress` (with angled lots and curbside parking together two
+`perf/match_civilians_stress` (with angled lots and curbside parking together two
 of its defenders freeze on the way to their ambush post and no shot opens the window, #328; no guard measures 100 civilians in an
 angled district), and `civilian_with_no_way_out_leaves_routes_to_others`, `civilian_flees_a_shot_walking_out` and
 `civilian_walks_again_after_quiet` (the shared `Walk.SEED` world, with curbs off too).

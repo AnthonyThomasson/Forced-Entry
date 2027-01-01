@@ -27,7 +27,7 @@
       `booth_fence`, `gate_fence`; `kind`, `size`): barriers and fence close the other sidewalk, both road edges and the gaps beside
       the arms and gate. Each is hittable (3), stops every round and takes nothing; chain-link and the posts but the motor posts
       are seen through, as the gate's mesh is. None is a door, interactable or pushable, and none is carved into the nav map. All
-      stand on `TWIN_WORLD` but the rest post between the lanes, on `TWIN_WALKOVER` (a plain road's lane is narrower than a car).
+      stand on `TWIN_WORLD` but the rest post between the lanes, on `TWIN_WALKOVER`, so no car snags on it.
     - **What shows it** (27, 20). `CheckpointMeshes.register` (through `ObjectMeshes.register`) claims the parts, the still pieces
       and the line (no mesh); a part's mesh is carried on its twin, so it follows the pose, and pieces alike share a mesh. The booth
       and each motor post give a light (`get_lights`); a motor post's is its arm's lamp, red until the arm is up, then green

@@ -3,6 +3,8 @@ extends GameTest
 ## searching for a spot, running, hidden, walking out of a tower, or dead. It is off the crowd's
 ## list at once, its spot and its search are let go, and its node, twin and spawn order go; another
 ## can then take the spot. Leaving again, or a character that is not the crowd's, does nothing.
+## Re-pinned for #343: the road south of the house's block is 340 px, not 200, so `SOUTH` and
+## `SOUTH_GUNMAN` lie 140 px further south.
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
@@ -14,8 +16,8 @@ const NORTH := Vector2(-200, -800)
 const NORTH_GUNMAN := Vector2(250, -800)
 ## Before a tower's front door and the gunman across the road, as
 ## `civilian_flees_a_shot_walking_out`: the spot taken is inside.
-const SOUTH := Vector2(-86, 900)
-const SOUTH_GUNMAN := Vector2(-86, 1090)
+const SOUTH := Vector2(-86, 1040)
+const SOUTH_GUNMAN := Vector2(-86, 1230)
 ## Out of earshot of both.
 const AWAY := Vector2(9000, 9000)
 ## How far off (px) a spot is looked for: short of any tower's room from `NORTH`.
@@ -90,6 +92,10 @@ func _leaves_hidden_and_the_spot_is_free(t: TestContext) -> void:
 
 ## One whose search is still waiting for its turn (no units are served).
 func _leaves_searching(t: TestContext) -> void:
+	# A failed premise ends the test but not this coroutine: an override made after that is made
+	# with the ledger disarmed, and stays for every later test of the process.
+	if t.is_finished:
+		return
 	var twins: int = t.world.match_handle.twins.bodies().size()
 	var units := CivilianFlightTuning.units_per_frame
 	StaticLedger.override(CivilianFlightTuning, &"units_per_frame", 0)
@@ -133,6 +139,8 @@ func _leaves_walking_out(t: TestContext) -> void:
 
 ## One shot dead: it stays, listed, until it leaves; its blood stays.
 func _leaves_dead(t: TestContext) -> void:
+	if t.is_finished:
+		return
 	var twins: int = t.world.match_handle.twins.bodies().size()
 	# It stands where it is while its search waits.
 	var units := CivilianFlightTuning.units_per_frame

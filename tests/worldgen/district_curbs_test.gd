@@ -17,6 +17,9 @@ extends GameTest
 ## floors (`DistrictReads`). The draws and widths are held without loading zones, which park sides
 ## and grow blocks of their own (`worldgen/district_loading`); the floors, crossings, landings,
 ## mouths and the built districts are held with them too.
+## Re-pinned for #343: every road drives 340 px wide (was 200 without parking, 300 with it), so the
+## digests are re-recorded (at the old widths all ten old ones still match) and a parked road's tile
+## is told by the parked side beside it, no longer by being wider than a plain one.
 
 const District := preload("res://tests/_worldgen/district_probe.gd")
 const Curbs := preload("res://tests/_worldgen/curb_probe.gd")
@@ -47,25 +50,26 @@ const BLOCK_SIDE := {
 }
 ## The digest (`layout_digest.gd`) of each seed's whole layout as a district without curbside
 ## parking in its code builds it, angled lots and all (recorded from `e7a47457`, #296 before #297
-## was merged into it): with curbs off every one is built again.
+## was merged into it, and again for #343 with 340 px roads): with curbs off every one is built
+## again.
 const BEFORE := {
-	1: 3_678_809_628,
-	2: 2_243_478_580,
-	3: 1_068_872_065,
-	4: 1_406_772_930,
-	5: 3_443_470_838,
-	7: 1_509_438_640,
-	8: 1_066_130_777,
-	11: 764_914_733,
-	16: 2_947_610_207,
-	33: 3_108_148_045,
+	1: 1_771_226_745,
+	2: 3_172_782_096,
+	3: 1_343_533_840,
+	4: 1_441_392_416,
+	5: 3_219_418_450,
+	7: 1_536_768_823,
+	8: 676_244_683,
+	11: 4_052_898_649,
+	16: 1_977_973_612,
+	33: 4_102_613_508,
 }
 ## A mark key from this up is a counter's: the floor has no place in the plain district.
 const ADDED_MARKS := 1_000_000
 ## The longest a parked side's floor is (px): it is one lane wide, so a block's side is one floor.
 const LANE_TILE_MAX := 720.0
 ## The junctions of a district: four roads each way cross in sixteen, each one floor however wide
-## its roads were built (the widest, 590 across, is under the longest a floor may be here).
+## its roads were built (the widest, 630 across, is under the longest a floor may be here).
 const JUNCTIONS := 16
 ## A lane dash lies this near (px) its road tile's middle line.
 const MIDDLE := 6.0
@@ -547,7 +551,7 @@ func _check_off(t: TestContext) -> void:
 		var layout := _without_curbs(district_seed)
 		for axis: String in ["across", "down"]:
 			t.check(
-				layout["roads"][axis] == [200.0, 200.0, 200.0, 200.0],
+				layout["roads"][axis] == [340.0, 340.0, 340.0, 340.0],
 				"seed %d: curbs off, %s roads are %s" % [
 					district_seed,
 					axis,
@@ -597,7 +601,9 @@ func _check_mouth(t: TestContext, district_seed: int, lot: Dictionary, streets: 
 ## every crossing and glyph laid is a size the pre-warm paints.
 func _check_marks(t: TestContext, label: String, district: Node2D) -> void:
 	var tally := { "dashes": 0, "crossings": 0, "kerb": 0, "cold": {} }
-	for piece: Dictionary in DistrictReads.get_district_street(district):
+	var pieces := DistrictReads.get_district_street(district)
+	var sides := Curbs.of_role(pieces, "curb_lane") + Curbs.of_role(pieces, "kerb")
+	for piece: Dictionary in pieces:
 		var layer: Node = piece["node"].get_node_or_null("StreetMarks")
 		if layer == null or not piece["role"] in ["road", "curb_lane", "kerb"]:
 			continue
@@ -606,16 +612,22 @@ func _check_marks(t: TestContext, label: String, district: Node2D) -> void:
 			tally["kerb"] += _check_lane(t, at, piece["node"], layer)
 		elif piece["role"] == "curb_lane":
 			tally["crossings"] += _check_lane(t, at, piece["node"], layer)
-		elif Curbs.across_size(
-			piece["node"].size,
-			piece["node"].marks["along_x"],
-		) > Curbs.PLAIN + 1.0:
+		elif _is_parked(piece, sides):
 			tally["dashes"] += _check_driving(t, at, piece["node"], layer)
 		_note_cold(piece["node"], layer, tally["cold"])
 	t.check(tally["dashes"] > 0, "%s: no lane dashes on a parked road" % label)
 	t.check(tally["crossings"] > 0, "%s: no crossing over a parking lane" % label)
 	t.check(tally["kerb"] > 0, "%s: no zebra over a kerb extension" % label)
 	t.check(tally["cold"].is_empty(), "%s: painted cold: %s" % [label, tally["cold"].keys()])
+
+
+## Whether the road tile `road` has one of the parked-side floors `sides` beside it.
+func _is_parked(road: Dictionary, sides: Array) -> bool:
+	var along_x: bool = road["node"].marks["along_x"]
+	return sides.any(
+		func(side: Dictionary) -> bool:
+			return Curbs.beside(side["rect"], road["rect"], along_x) != Vector2.ZERO,
+	)
 
 
 ## The parking-lane or kerb-extension floor `node` (marks `layer`) has no centre line or glyph and

@@ -1,10 +1,12 @@
 extends GameTest
 ## #270, docs/civilians.md CV9: with no spot whose way keeps off the shooter, a civilian runs
 ## straight away from where the shot came from, never toward it, and crouches there.
+## Re-pinned for #343: the road west of the house's block is 340 px, not 200, so START, on the
+## sidewalk past it, lies 140 px further west.
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
-const START := Vector2(-673, 40)
+const START := Vector2(-813, 40)
 const GUNMAN := Vector2(-360, -12)
 
 

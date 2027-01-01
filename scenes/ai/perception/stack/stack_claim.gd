@@ -73,9 +73,14 @@ const DEFAULTS := {
 ## default): every field, typed, nothing else. The callout's header (speaker, faction, position,
 ## ...) is the producer's.
 static func encode(fields: Dictionary) -> Dictionary:
-	var out := {}
-	for key in DEFAULTS:
-		out[key] = _typed(key, fields.get(key, DEFAULTS[key]))
+	# The defaults, then what `fields` says over them. A radioed call's fields are typed already
+	# (the producer encoded them), and every listener decodes every call: only a value of another
+	# type is converted.
+	var out := DEFAULTS.duplicate()
+	for key in fields:
+		if out.has(key):
+			var value: Variant = fields[key]
+			out[key] = value if typeof(value) == typeof(out[key]) else _typed(key, value)
 	return out
 
 

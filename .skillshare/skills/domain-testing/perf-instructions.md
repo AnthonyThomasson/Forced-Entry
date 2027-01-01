@@ -26,7 +26,7 @@ Tests: `perf/frame_instructions` (what is counted), `InstructionCounterTests` in
 
 ## Spread over five plays
 
-The target: on each match guard, five plays, some under load, spread (max minus min of the per-frame average) under 0.5%. Measured 2026-12-30 at fd69d8ce, Apple M2 Max (macOS 26.5), Godot 4.4.1-stable; a play is one `tools/run_tests.sh --verbose` run of the six.
+The target: on each match guard, five plays, some under load, spread (max minus min of the per-frame average) under 0.5%. Measured 2026-12-30 at fd69d8ce, Apple M2 Max (macOS 26.5), Godot 4.4.1-stable; a play is one `tools/run_tests.sh --verbose` run of the six. The roads were then 200 / 300 px (before #343).
 
 | `perf/` guard | Avg, plays 1 to 5 (M instructions/frame) | Spread | 1-min load, plays 1 to 5 |
 |---|---|---|---|
@@ -38,7 +38,9 @@ The target: on each match guard, five plays, some under load, spread (max minus 
 | `match_npc_vision` | 140.012, 140.252, 140.031, 140.335, 140.215 | 0.23% | 9, 26, 6, 7, 18 |
 
 The `match_civilians_stress` row is of its fight before checkpoints. With them on (#344) the guard plays another fight: five
-`--quiet --verbose` plays on 2026-12-31, after #345, read 163.116, 162.939, 163.003, 163.154, 163.028 (spread 0.13%, loads 5 to 6).
+`--quiet --verbose` plays on 2026-12-31, after #345, read 163.116, 162.939, 163.003, 163.154, 163.028 (spread 0.13%, loads 5 to 6), on roads of 200 / 300 px. At 340 px (#343),
+`--quiet` plays on 2027-01-01 read `match_civilians_stress` 153.09 to 153.30 M (6 plays) and `match_10v10_stress` 95.98 to
+96.18 M (3 plays).
 
 `grenade_match_stress` is an accepted exception to the 0.5% target (#354, 2026-12-31): the target stands for the others, and a difference under about 1% on this guard can be noise (21 unseeded plays spread 0.84%). Its effects draw from the unseeded global `randf` (blood, scorch marks, the grenade's spoon, dropped items), which moves single frames by several M; seeding it removes the large swings, but is not shown to bring the average under the target.
 

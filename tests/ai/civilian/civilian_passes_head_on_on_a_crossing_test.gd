@@ -4,9 +4,9 @@ extends GameTest
 
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
 const CROSSINGS := 6
-## The seconds each crossing may take. Measured over the six: 3.4 to 3.7 s over a plain road (280 px
-## of walk, sidewalk to sidewalk) and 6.9 to 9.1 s over a road with parking (525 to 670 px, its
-## lane or kerb extension and the sidewalk beyond); 12 s leaves a third over the longest.
+## The seconds each crossing may take. Measured over the six: 5.4 to 5.6 s over a plain road (420 px
+## of walk, sidewalk to sidewalk) and 7.4 to 9.7 s over a road with parking (565 to 710 px, its
+## lane or kerb extension and the sidewalk beyond); 12 s leaves about a quarter over the longest.
 const CROSS_TIME := 12.0
 
 

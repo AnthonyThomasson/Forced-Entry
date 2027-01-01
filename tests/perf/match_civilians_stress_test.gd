@@ -27,7 +27,10 @@ extends GameTest
 ## against 7.2 before them), at about 163 M main-thread instructions a frame against 139 M. In 5
 ## `--quiet` plays a side after #345 the medians were 16.90 ms avg and 22.46 p95, against 15.28 and
 ## 20.65 without checkpoints. What is and is not known of why: `domain-testing`
-## (`perf-district.md`).
+## (`perf-district.md`). The figures of this paragraph were taken on the roads of before #343 (200 /
+## 300 px). At 340 px, 6 `--quiet` plays with checkpoints: avg 14.65 to 15.16 ms, p95 20.01 to
+## 21.17, worst frame 24.47 to 25.64; contact at 8.2 s, about 153 M instructions a frame; not
+## measured without checkpoints.
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const PER_SIDE := 5

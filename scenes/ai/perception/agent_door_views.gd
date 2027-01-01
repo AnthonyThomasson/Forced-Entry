@@ -31,6 +31,8 @@ var doorways: Doorways = Doorways.new():
 		if value != doorways:
 			doorways = value
 			_avoided_for = []
+			_entered_of = []
+			_entered = {}
 ## A walk round the views is taken when no longer than this many times the plain route...
 var door_avoid_ratio: float = 2.0
 ## ... plus this many px.
@@ -54,6 +56,10 @@ var _avoided_set := {}
 var _walked := {}
 ## Number of live snapshot-build tokens; zero means no walked route is remembered.
 var _decision_depth := 0
+## The walk `_entered_rooms` last read and the rooms it goes into: one walk is weighed more than
+## once (`_crossed_views`, `_goes_in`). Forgotten when other doorways are handed in.
+var _entered_of: Array = []
+var _entered := {}
 ## How many walks this module has computed; a memo hit does not increase it.
 var walk_queries := 0
 
@@ -131,18 +137,25 @@ func _step_threshold(
 ## The px from `a` to where the step `a` -> `b` crosses the wall plane of doorway `o` from outside
 ## room `into` to its far side within the doorway's width, or INF when it does not.
 func _crossing(o: Dictionary, into: String, a: Vector2, b: Vector2) -> float:
+	var pos: Vector2 = o["pos"]
+	var reach := float(o.get("width", 80.0)) * 0.5 + THRESHOLD_SLACK
+	# A crossing is within `reach` of the doorway's middle: a step whose box misses the square that
+	# far round it (a px over, for the rounding of the crossing point) crosses nothing. Most steps
+	# of a walk miss most doorways, so this is asked before any of the room's geometry.
+	var near := reach + 1.0
+	if (maxf(a.x, b.x) < pos.x - near or minf(a.x, b.x) > pos.x + near
+			or maxf(a.y, b.y) < pos.y - near or minf(a.y, b.y) > pos.y + near):
+		return INF
 	var room := doorways.room_rect(into)
 	if room.size == Vector2.ZERO:
 		return INF
-	var pos: Vector2 = o["pos"]
 	var inward := HouseRooms.normal_into(room, pos)
 	var sa := (a - pos).dot(inward)
 	var sb := (b - pos).dot(inward)
 	if sa >= 0.0 or sb < 0.0:
 		return INF  # Not a step from outside the wall plane to its far side.
 	var q := a + (b - a) * (-sa / (sb - sa))
-	if (absf((q - pos).dot(inward.orthogonal()))
-			> float(o.get("width", 80.0)) * 0.5 + THRESHOLD_SLACK):
+	if absf((q - pos).dot(inward.orthogonal())) > reach:
 		return INF
 	return a.distance_to(q)
 
@@ -496,8 +509,11 @@ func _in_doorway_of(p: Vector2, key: String) -> bool:
 	return _outside_of(p, key) != p
 
 
-## The keys of the rooms the walk `pts` goes into, by any of their doorways.
+## The keys of the rooms the walk `pts` goes into, by any of their doorways. The same answer is
+## handed to each ask of one walk: read it, never change it.
 func _entered_rooms(pts: Array) -> Dictionary:
+	if pts == _entered_of:
+		return _entered
 	var entered := {}
 	for o in doorways.openings():
 		for k in o.get("rooms", []):
@@ -506,6 +522,8 @@ func _entered_rooms(pts: Array) -> Dictionary:
 				continue
 			if _enters_room(pts, o, key):
 				entered[key] = true
+	_entered_of = pts.duplicate()
+	_entered = entered
 	return entered
 
 

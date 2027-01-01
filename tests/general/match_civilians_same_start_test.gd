@@ -4,6 +4,10 @@ extends GameTest
 ## civilian starts, the look it wears, its pace (drawn from its walk seed) and its spawn order, and
 ## where the world's random stream stands once the match is built. The literals were read off that
 ## code; a change to any draw of the starting crowd changes them.
+## Re-pinned for #343: every district road is 340 px (was 200, or 300 with parking), so the
+## blocks, and with them the walkways and start spots, move, and seed 23 draws another crowd.
+## Re-recorded only after the old district rows matched with the widths overridden to 200 and 300;
+## the streams and the lone house are unchanged.
 
 const MainProbe := preload("res://tests/_main/main_probe.gd")
 ## The district seeds, each with the match's default count of civilians.
@@ -20,31 +24,31 @@ const RECORDED := {
 	"district 7": {
 		"count": 100,
 		"first": [
-			"Civilian 1372.1,-97.1 borg 1086233383 0.677643 2",
-			"Civilian 2 1480.6,2024.1 merc 3472649447 0.541568 3",
-			"Civilian 3 1300.3,-461.3 borg 1513021165 0.634732 4",
+			"Civilian 1412.1,-97.1 borg 1086233383 0.677643 2",
+			"Civilian 2 1520.6,2064.1 merc 3472649447 0.541568 3",
+			"Civilian 3 1340.3,-461.3 borg 1513021165 0.634732 4",
 		],
-		"all": "a9117fd6c7302329b3915e553f9d0da76fc2d770aed78dc9611a787a4bb659bd",
+		"all": "68ceb2b086fd4062fc64a5ca524c65bcfd127f7292e10647ab395548f8a9fb33",
 		"stream": -5_470_852_028_710_175_730,
 	},
 	"district 23": {
 		"count": 100,
 		"first": [
-			"Civilian 614.8,-3348.4 borg 2103957077 0.440334 2",
-			"Civilian 2 -1744.2,20.0 merc 3031477559 0.538758 3",
-			"Civilian 3 312.5,-829.2 borg 948935616 0.478807 4",
+			"Civilian 614.8,-3388.4 borg 3277202753 0.558108 2",
+			"Civilian 2 -2082.4,20.0 borg 462781272 0.675777 3",
+			"Civilian 3 312.5,-829.2 merc 2272740150 0.650872 4",
 		],
-		"all": "f8a621dea813d3da858fa9d166d0b983b57cc4d194c74ec3e16835e6cfe6b8c1",
+		"all": "c1e17fc3f6af86710d2867d708a2f78b0dd171c0413c8c41428bdb17fde73449",
 		"stream": -7_002_480_812_876_679_714,
 	},
 	"district 100": {
 		"count": 100,
 		"first": [
-			"Civilian -992.3,-190.4 borg 2585851137 0.586283 2",
-			"Civilian 2 1753.8,-1608.6 borg 3065127868 0.656128 3",
-			"Civilian 3 -1407.0,-263.2 merc 59937853 0.479610 4",
+			"Civilian -1032.3,-190.4 borg 2585851137 0.586283 2",
+			"Civilian 2 1793.8,-1648.6 borg 3065127868 0.656128 3",
+			"Civilian 3 -1447.0,-263.2 merc 59937853 0.479610 4",
 		],
-		"all": "957f945c399659856dcd8957a09d804d82b012cd9b2f300012e1a45e6eafa19e",
+		"all": "e5e6facde22b236508cf4d33c17f2a702b5b370d26525563341c67a24b0faee0",
 		"stream": -8_459_382_380_442_622_139,
 	},
 	"lone house 7": {

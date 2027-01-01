@@ -62,3 +62,27 @@ func test_a_vehicle_over_the_end_leaves_one_beside_it_no_further_to_go() -> void
 			assert_float(point.distance_to(here)).override_failure_message(
 				"from x %.0f it walks on into the vehicle, to %s" % [x, point],
 			).is_less(1.0)
+
+
+## A leg sampled is a rect's by the same answer as looking at every one of its points.
+func test_a_leg_is_in_a_rect_when_one_of_its_points_is() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 343
+	var hits := 0
+	for trial in 4000:
+		# Whole steps of 8 px, every other trial, so that points land on the rect's edges.
+		var snap := 8.0 if trial % 2 == 0 else 0.001
+		var at := func() -> float: return snappedf(rng.randf_range(-200, 200), snap)
+		var a := Vector2(at.call(), at.call())
+		var b := Vector2(at.call(), a.y if trial % 5 == 0 else at.call())
+		var rect := Rect2(at.call(), at.call(), absf(at.call()), absf(at.call()))
+		var steps := maxi(ceili(a.distance_to(b) / 8.0), 1)
+		var plain := false
+		for k in steps + 1:
+			plain = plain or rect.has_point(a.lerp(b, float(k) / steps))
+		hits += int(plain)
+		assert_bool(Lane.sampled_in(a, b, rect, 8.0)).override_failure_message(
+			"%s to %s, %s" % [a, b, rect],
+		).is_equal(plain)
+	# Both answers are had often.
+	assert_int(hits).is_between(400, 3600)

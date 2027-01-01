@@ -6,7 +6,6 @@ extends RefCounted
 ## (`CivilianTuning.vehicle_out`).
 
 const Lane := preload("res://scenes/ai/civilian/civilian_lane.gd")
-const Detour := preload("res://scenes/ai/civilian/civilian_detour.gd")
 ## Two readings of a vehicle's box this near (px) are the same one, standing.
 const SAME := 1.0
 
@@ -65,7 +64,7 @@ func affects(path: PackedVector2Array) -> bool:
 	var reach := Lane.CLEAR + Lane.ROUND_SPARE + 1.0
 	return changed.any(
 		func(car: Rect2) -> bool:
-			return Detour.meets(path, Detour.corners(car.grow(reach))),
+			return Lane.meets(path, Lane.corners(car.grow(reach))),
 	)
 
 
@@ -77,7 +76,7 @@ func walk(a: int, b: int, here: Vector2, over := CivilianTuning.stray) -> Packed
 	left.append_array(out)
 	barred = walked.sealed and cars.any(
 		func(car: PackedVector2Array) -> bool:
-			return Detour.meets(left, Lane.grown(car, Lane.CLEAR)),
+			return Lane.meets(left, Lane.grown(car, Lane.CLEAR)),
 	)
 	rounding = _widened or (rounding and not walked.holds(here))
 	return out
@@ -114,10 +113,13 @@ func way(
 ## Whether a stopped vehicle stands against the step from `from` to `to`.
 func bars(from: Vector2, to: Vector2) -> bool:
 	# Asked each frame of a runner: only a vehicle whose box is within reach is worth a look.
-	var reach := Rect2(from, Vector2.ZERO).expand(to).grow(Lane.CLEAR + Lane.ROUND_SPARE)
+	var keep := Lane.CLEAR + Lane.ROUND_SPARE
+	var reach := Rect2(from, Vector2.ZERO).expand(to).grow(keep)
 	var near := cars.filter(
 		func(car: PackedVector2Array) -> bool: return reach.intersects(_stood[car]))
-	return not near.is_empty() and Detour.blocked(from, to, near)
+	return Lane.walls([from], near, keep).any(
+		func(wall: PackedVector2Array) -> bool: return Lane.crosses(from, to, wall),
+	)
 
 
 ## Whether something does not shut `edge` off from `here` at least one way.
@@ -135,17 +137,6 @@ func passable(a: int, b: int) -> bool:
 	var lane := Lane.new()
 	way(lane, a, b, ground.nodes[a])
 	return not lane.sealed
-
-
-## The way back from `here` to the sidewalk edge of `edge` (`{ edge, on }`): to `on`, or the
-## nearest point of the edge no vehicle stands on, round the vehicles by legs `allows` passes
-## (`civilian_detour.gd`). Empty when there is none.
-func back(here: Vector2, edge: Dictionary, allows: Callable) -> PackedVector2Array:
-	var ends: Vector2i = edge["edge"]
-	var on := Detour.clear_point(ground.nodes[ends.x], ground.nodes[ends.y], edge["on"], cars)
-	if on == Vector2.INF:
-		return PackedVector2Array()
-	return Detour.way(here, on, cars, allows)
 
 
 ## Keep `lane` clear of the stopped vehicles, each with `spare` kept off it, weighing only those

@@ -2,13 +2,16 @@ extends GameTest
 ## #270, docs/civilians.md CV11: a civilian running from shooting that is then shot at from
 ## another side, by one who can see it, starts a flight from there. A second shot early in the
 ## flight, before it may be turned, is not lost: it turns once it may, and ends out of that sight.
+## Re-pinned for #343: the road west of the house's block is 340 px, not 200, so START and SECOND,
+## on the block past it, lie 140 px further west, and at y 30, was 40: on the old line the run west
+## bumps a loose street bin, which the civilian then picks as cover and shoves aside coming back.
 
 const Flight := preload("res://tests/_ai/civilian_flight_probe.gd")
 const Walk := preload("res://tests/_ai/civilian_walk_probe.gd")
-const START := Vector2(-673, 40)
+const START := Vector2(-813, 30)
 ## East of the civilian, and well ahead of its way west.
 const FIRST := Vector2(-360, -12)
-const SECOND := Vector2(-1160, 40)
+const SECOND := Vector2(-1300, 30)
 ## The second fires once the civilian is running (px west of its start).
 const GONE := 40.0
 ## A flight is not turned before it has had this long (s, the default).

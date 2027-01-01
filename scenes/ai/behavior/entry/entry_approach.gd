@@ -328,7 +328,10 @@ func walk_time() -> float:
 	var length := 0.0
 	var at: Vector2 = world.character.global_position
 	for p in waypoints + [state.member.point]:
-		length += float(world.perception.views.walk_route(p, entering, at)["len"])
+		# The crossing's depth is often the slot's own, which lays one point twice: a walk from a
+		# point to itself is 0 px, and asking for it costs as much as any short walk.
+		if p != at:
+			length += float(world.perception.views.walk_route(p, entering, at)["len"])
 		at = p
 	return length / speed
 

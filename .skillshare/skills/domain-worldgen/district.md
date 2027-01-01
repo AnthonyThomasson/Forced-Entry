@@ -51,7 +51,7 @@ building it. `WorldGen.generate` never turns, so a lone house keeps its south fr
   streets) and `[seed, "tower", block]` the tower's own build seed. Each column is as wide as the most a block in it needs for its
   tower and lot, each row as deep; a tower stands against the edge of its block its front faces, so its front wall sits on that sidewalk.
   Sidewalks are `sidewalk` deep round each block (those wholly under a tower are left out).
-- **Road widths:** one per road (`road_widths_across` / `_down`, all 200), more with parking (`curbs.md`). Wider than `tile_max`, it is cut
+- **Road widths:** one per road (`road_widths_across` / `_down`, all 340), more with parking (`curbs.md`). Wider than `tile_max`, it is cut
   across. A road tile's direction is `along_x` (in `marks`), never its shape.
 - Every street floor goes through `FloorFactory` from `GeneralCatalog.STREET` as a lone house's ring does (no sound surface, street
   light layer), cut to `tile_max` on a side within the lighting budget. Each road tile ending at a junction carries that

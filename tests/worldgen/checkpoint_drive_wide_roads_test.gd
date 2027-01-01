@@ -1,7 +1,9 @@
 extends GameTest
-## Security checkpoints (#344), the ways through a built one by vehicle on roads of 340 px, every
-## road's driving width to come (#343): a car and a van (125 wide) drive each driving lane, in and
-## out, at all eight places. On the roads as they are: `checkpoint_drive_through`.
+## Security checkpoints (#344), the ways through a built one by vehicle on the district's roads,
+## which drive 340 px wide (#343): a car and a van (125 wide) drive each driving lane, in and out,
+## at all eight places. On narrower roads: `checkpoint_drive_through`.
+## Re-pinned for #343: it set the 340 px widths itself, which are now the config's own, so it reads
+## them and holds every checkpoint to 340.
 
 const Ways := preload("res://tests/_worldgen/checkpoint_ways.gd")
 const Checkpoints := preload("res://tests/_worldgen/checkpoint_probe.gd")
@@ -25,14 +27,10 @@ func configure(s: TestSetup) -> void:
 func run(t: TestContext) -> void:
 	if not await Ways.board(t):
 		return
-	var across: Array[float] = [Ways.WIDE, Ways.WIDE, Ways.WIDE, Ways.WIDE]
-	StaticLedger.override(WorldGenDistrictConfig, &"road_widths_across", across)
-	StaticLedger.override(WorldGenDistrictConfig, &"road_widths_down", across)
-	StaticLedger.override(WorldGenCurbConfig, &"driving_width", Ways.WIDE)
 	await _wide_roads(t)
 
 
-## All eight places with every road's driving width `WIDE`: a car and a van.
+## All eight places, every road's driving width `WIDE`: a car and a van.
 func _wide_roads(t: TestContext) -> void:
 	var district := await Ways.generate(t)
 	var built := Ways.standing(district)

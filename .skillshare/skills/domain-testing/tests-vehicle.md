@@ -22,6 +22,14 @@ Helpers in `tests/_vehicle/` (not tests; everything goes through the drivable co
   (where a vehicle parks), `nose_in` (its turn along the painted angle) and the vehicle's reach past the bay's lines,
   `slanted_overshoot` (the sides and back), `past_mouth` and `back_overshoot`; `vehicle/bay_fit` and `vehicle/bay_doors_open`
   use it (`docs/parking.md` P5, P6, P24).
+- `junction_probe.gd` (`const Junctions`): a district's junction turns read from its streets and layout (`read`, `turns`,
+  `shape_of`) and how near a car's or van's full rectangle comes to the sidewalks and kerb extensions (`body`, `clearance`);
+  `turn_driver_probe.gd` plans a line through a turn and holds the keys that follow it (`plan`, `steer`, `start`; it may use
+  the opposite lane); `turn_fleet_probe.gd` drives many such turns, several at once, and keeps what each came near (`declare`,
+  `board`, `job`, `drive`). `vehicle/junction_turns` uses them (#343).
+- `hull_stand_in_probe.gd` (`const HullStandIn`): **a stand-in until #360**, not game behaviour: a shipped vehicle stops at the
+  seams between street floor slabs, so a test that drives a district swaps its own vehicles' hulls (`apply`, after boarding).
+  Valid only at low speed (about 100 px/s); #360 removes it.
 
 `board_animation_is_continuous` checks the door's and the fold's measured ease against `DOOR_OPEN_TIME` and `FOLD_TIME`,
 within 0.4× to 2×.
