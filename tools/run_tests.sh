@@ -20,7 +20,7 @@
 #                                         --id=a --id=b is --id=a,b
 #   tools/run_tests.sh --skip-domain=perf leave out the tests of exactly that domain (comma list allowed); wins over
 #                                         every other selection, --changed's included. The pre-commit hook skips perf:
-#                                         its ms budgets fail on a loaded machine, so they are a separate run.
+#                                         its ms-only budgets fail on a loaded machine, so it is a separate run.
 #   tools/run_tests.sh --failed           only the tests that FAILED / TIMED OUT in the previous run
 #                                         of this checkout (its report is kept in $TMPDIR); none: it says so
 #                                         ("nothing to rerun") and exits 0; a report it cannot read: exit 2

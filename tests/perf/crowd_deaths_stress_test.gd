@@ -3,6 +3,8 @@ extends GameTest
 ## that can happen to the frame time of a match. Their ragdolls fall and settle (the 3D solver with
 ## wall sweeps), blood sprays and bleeds out. Frame cost stays within the smooth-match standard,
 ## every body comes to rest, and the world is not left with runaway objects.
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const COLUMNS := 5

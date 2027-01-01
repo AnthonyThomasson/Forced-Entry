@@ -10,6 +10,8 @@ extends GameTest
 ## as the stutter at a fight's start. This window is about 0.5 to 5.5 s. The frames are held to the
 ## same standard, with no looser tail: `Perf.within_frames` (avg 16.7, p95 20, max 33.4 ms). On a
 ## red run `--verbose` names the worst frames and what ran in each (`perf-opening.md`).
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 ## The premises: the window opens at the first contact (at most `MOST_SHOTS_BEFORE` shots before
 ## it) and holds a shot and decisions asked.
 

@@ -5,33 +5,28 @@ extends RefCounted
 ## holds a guard to them (perf-instructions.md); a check with no entry fails.
 ##
 ## A ceiling is today's ms budget times the guard's instructions per ms of that metric, rounded
-## down to a whole M, and moves only by recalibration or the user's decision.
-##
-## PROVISIONAL: the values below are placeholders to be replaced from ten `--quiet` plays. They
-## come from three quiet pilot plays (c4f6273c, M2 Max, 2027-01-01). `idle crowd` and
-## `furniture pile resting`, whose instructions the pilot did not print, come from three plays on
-## a loaded machine. The fleet's two figures over the idle lot use its rolling average rate, the
-## joins and leaves the come-and-go window's worst-frame rate.
+## down to a whole M, and moves only by recalibration or the user's decision. Calibrated on
+## 2027-01-01 at 5ec450d1 (M2 Max) from ten quiet samples a guard (ADR 0024).
 
 const MILLIONS := {
-	"5v5 match": { "avg": 168, "p95": 207, "max": 425 },
-	"10v10 match": { "avg": 165, "p95": 217, "max": 393 },
-	"10v10 opening": { "avg": 163, "p95": 185, "max": 432 },
-	"grenades in a 5v5 match": { "avg": 167, "p95": 242, "max": 348 },
-	"civilian match": { "avg": 194, "p95": 244, "max": 350 },
-	"10v10 match, viewed NPC": { "avg": 192, "p95": 266, "max": 392 },
-	"come and go join": { "max": 387 },
-	"come and go leave": { "max": 387 },
-	"vehicle fleet rolling": { "avg": 194, "p95": 223, "max": 324 },
-	"vehicle fleet rolling over the idle lot": { "avg": 46 },
-	"vehicle fleet resting over the idle lot": { "avg": 46 },
-	"ambush order": { "avg": 169, "p95": 204, "max": 506 },
-	"npc crowd": { "avg": 188, "p95": 253, "max": 383 },
-	"gunfire": { "avg": 196, "p95": 237, "max": 344 },
-	"hit overload": { "avg": 191, "p95": 212, "max": 323 },
-	"idle crowd": { "avg": 148 },
-	"crowd fall": { "avg": 263, "p95": 316, "max": 633 },
-	"furniture pile moving": { "avg": 155, "p95": 269, "max": 436 },
-	"furniture pile resting": { "avg": 46 },
-	"frag and stun burst": { "avg": 204, "p95": 241, "max": 361 },
+	"5v5 match": { "avg": 165, "p95": 211, "max": 422 },
+	"10v10 match": { "avg": 160, "p95": 216, "max": 381 },
+	"10v10 opening": { "avg": 157, "p95": 178, "max": 409 },
+	"grenades in a 5v5 match": { "avg": 162, "p95": 246, "max": 344 },
+	"civilian match": { "avg": 185, "p95": 232, "max": 328 },
+	"10v10 match, viewed NPC": { "avg": 184, "p95": 259, "max": 376 },
+	"come and go join": { "max": 376 },
+	"come and go leave": { "max": 376 },
+	"vehicle fleet rolling": { "avg": 186, "p95": 213, "max": 333 },
+	"vehicle fleet rolling over the idle lot": { "avg": 44 },
+	"vehicle fleet resting over the idle lot": { "avg": 44 },
+	"ambush order": { "avg": 162, "p95": 194, "max": 498 },
+	"npc crowd": { "avg": 181, "p95": 246, "max": 405 },
+	"gunfire": { "avg": 182, "p95": 212, "max": 342 },
+	"hit overload": { "avg": 179, "p95": 185, "max": 299 },
+	"idle crowd": { "avg": 165 },
+	"crowd fall": { "avg": 255, "p95": 312, "max": 645 },
+	"furniture pile moving": { "avg": 150, "p95": 247, "max": 375 },
+	"furniture pile resting": { "avg": 42 },
+	"frag and stun burst": { "avg": 196, "p95": 211, "max": 340 },
 }

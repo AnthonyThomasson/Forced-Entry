@@ -13,6 +13,8 @@ extends GameTest
 ## paragraph below) and no frame takes over 33.4 ms. Headless measures CPU only (the cone's physics
 ## queries and its polygons, the painters' work);
 ## the GPU cost is measured by hand, windowed (`docs/lighting.md`, "Measured cost").
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 ## Known red on the district. 2026-11-02: avg 25.0, p95 48.7, max 70.1 ms against 16.7, 20 and 33.4.
 ## It was red with `perf/match_10v10_stress` on a house (#98). 2026-11-07, #192, two runs (not
 ## `--quiet`: the gate was bypassed, `perf-district.md`; load 3.2 to 5.6, six other Godot processes

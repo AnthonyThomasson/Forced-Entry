@@ -2,6 +2,8 @@ extends GameTest
 ## Performance guard: a room packed with furniture is shoved all at once. Many rigid bodies collide,
 ## then settle and sleep; frame cost while they move and once they rest stays within budget, and no
 ## nodes are created or leaked. (Nav re-baking is covered by perf/bake_and_path_stress.)
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 
 const Piece := preload("res://tests/_objects/piece_probe.gd")
 const Perf := preload("res://tests/_perf/perf_probe.gd")

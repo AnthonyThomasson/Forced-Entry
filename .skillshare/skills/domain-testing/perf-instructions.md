@@ -10,7 +10,8 @@ passes or fails on them, and `tools/perf_ab.sh` compares two revisions by them (
   are judged against its ceiling. The ms are printed `(budget <n>, not judged)` and traced, and cannot fail the guard. A
   `--quiet` run whose gate gave up is this case; its results keep the `loaded` mark.
 - **Counts, a quiet run** (`--quiet`, the gate got a quiet machine: the wrapper sets `FE_PERF_QUIET=1` for that process
-  alone): both are judged, and either fails the guard.
+  alone): both are judged, and either fails the guard. The gate looks only before the process starts, so a run the machine
+  fills up during still judges ms (ADR 0024).
 - **No counts** (below): the ms are judged in every run.
 - **Broken counter** (below): the guard FAILs naming it.
 
@@ -28,10 +29,13 @@ counts.
 
 `tests/_perf/instruction_ceilings.gd`, keyed by the `PERF` line's label and metric; a difference carries what it is over
 (`vehicle fleet rolling over the idle lot`). A check with no entry FAILs naming it. A ceiling is today's ms budget times
-the guard's instructions per ms of that metric in quiet `--verbose` plays (their median), rounded down to a whole M. The
-fleet over the idle lot uses the fleet's rolling average rate; join and leave use the come-and-go window's worst-frame
-rate (its `max ms/frame <n> (the window, no budget)` and max instructions lines). A ceiling moves only by recalibration
-or the user's decision. The values are provisional (the file's header).
+the guard's instructions per ms of that metric in quiet `--verbose` samples (the median of ten), rounded down to a whole
+M. The fleet over the idle lot uses the fleet's rolling average rate; join and leave use the come-and-go window's
+worst-frame rate (its `max ms/frame <n> (the window, no budget)` and max instructions lines). A ceiling moves only by
+recalibration or the user's decision. The figures behind each, when to recalibrate and the commands: ADR 0024.
+
+A ceiling is as loose as its ms budget: a guard far inside its budget can cost several times more and stay under its
+ceiling. Only a quiet run sees waiting, worker threads, cache misses and rendering.
 
 ## The lines
 
@@ -61,4 +65,5 @@ Tests: `perf/frame_instructions` (what is counted), `InstructionCounterTests` in
 
 ## Measured
 
-The spread over five plays (target under 0.5%) and the A/B under load: `perf-instructions-measured.md`.
+The spread over five plays (target under 0.5%) and the A/B under load: `perf-instructions-measured.md`. The ceilings' samples,
+the ten loaded plays and the planted loop: ADR 0024.

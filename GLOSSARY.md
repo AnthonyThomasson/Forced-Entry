@@ -422,6 +422,11 @@ each frame. In a run it is working (a frame-loop guard passes or fails on the co
 quiet run), broken (the guard fails) or gives no counts (the guard judges the milliseconds).
 _Avoid_: profiler
 
+**Instruction ceiling**:
+The most main-thread instructions a frame of a perf guard may retire, one per figure (average, 95th percentile, worst
+frame): the figure's millisecond budget at the guard's own instructions per millisecond, measured in quiet runs (ADR 0024).
+_Avoid_: instruction budget
+
 ### Runtime coverage
 
 **Run source**:

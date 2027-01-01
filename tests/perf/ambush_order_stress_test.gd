@@ -9,6 +9,8 @@ extends GameTest
 ## grenade, `EntryPosts`), one decision a frame (`DecisionBudget`). Every frame of the window holds
 ## the smooth-match standard (`Perf.within_frames`), the worst one the frame the ranking lands in.
 ## Scripted Von; nobody fights. Headless measures CPU only.
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 ## Baseline in the district on a quiet machine (load 3, no other Godot, three runs): avg 1.6 ms, p95
 ## 1.9 to 2.3, max 22 to 23 (a lone house: avg 1.6, max 20). Passes in every run.
 

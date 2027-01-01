@@ -18,6 +18,8 @@ extends GameTest
 ## of the load. The camera frames the fighters as Main's spectator view does, on a player's screen,
 ## so every body a player would see is drawn. Headless measures the CPU only (the drawing calls
 ## included, not the GPU); `tools/run_tests.sh --windowed` measures the render too.
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 ## The thrower, a puppet that does not die, waits far off again once its last grenade has left its
 ## hand (its sixth `throw` event), so no later burst finds a body beside it that takes its
 ## fragments and never falls. All six of its grenades are to go off near the fight (a premise).

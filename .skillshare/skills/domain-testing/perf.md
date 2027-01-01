@@ -8,7 +8,7 @@ re-bake, world-gen of houses and of a district, the sound library's cold render)
 guard times a whole planning and ring bake (150 ms), `rebake_now`'s main-thread part (60 ms) and a `steering_only` one (10 ms).
 
 - **Run:** `tools/run_tests.sh --domain=perf --quiet --summary` (add `--verbose` for the `PERF` lines). The pre-commit hook
-  leaves the domain out (`--skip-domain=perf`): its ms budgets fail on a busy machine, so run it on its own before
+  leaves the domain out (`--skip-domain=perf`): its ms-only tests fail on a busy machine, so run it on its own before
   a push that touches a per-frame path. The default run holds it back from the shards and runs it alone last;
   `--changed` adds it when a scene they exercise changes (`affected()` in `tools/run_tests.sh`) or `tests/_perf/` changes.
 - **A run that was not `--quiet` says so.** What the gate waits for: `runner-flags.md`. If you run ungated (`uptime` under 6, none of your Godot busy), quote the
@@ -56,7 +56,7 @@ Update the "before" numbers in a test's comment only when its load changes.
 - **What the player's view costs is held as a difference** (`perf/match_npc_vision_relative`: one 10v10 in one process, blocks of frames
   with the view on and off, interleaved, since two plays of a match differ by far more than the view costs): `perf-vision-cost.md`.
   State since #195: `perf/match_10v10_stress`, `match_10v10_opening` and `match_5v5_stress` pass; `grenade_match_stress` passes at its
-  p95 of 25 and worst frame of 37 (budgets moved, above); `match_npc_vision` is red pending #223. None is skipped or tagged. History: ADR 0017; gates the district moved: `perf-district.md`.
+  p95 of 25 and worst frame of 37 (budgets moved, above); `match_npc_vision`, red pending #223, passed ADR 0024's ten quiet samples. None is skipped or tagged. History: ADR 0017; gates the district moved: `perf-district.md`.
   What one NPC costs a frame (measured, #195): `perf-npc-cost.md`. A match's opening (`perf/match_10v10_opening`, from the first
   sighting or shot) and the worst-frames report `--verbose` prints for every frame guard: `perf-opening.md`.
 - **A wall-clock budget belongs here and nowhere else:** the lint rule `timing_in_perf` fails a `Time.get_ticks_usec()`

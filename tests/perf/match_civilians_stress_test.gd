@@ -10,6 +10,8 @@ extends GameTest
 ## walking in every frame and some running in the window are checked. The fight fingerprint records
 ## the civilians after the combatants.
 ## Headless measures CPU only; rendering is not in these numbers.
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 ## The district's parking lots are straight (`worldgen.lot_angles` off, `docs/parking.md` P23).
 ## With angled lots and curbside parking together two of this match's defenders freeze on the way
 ## to their ambush post (ORDER ambush the doorway from the bedroom, #328), the rest end up waiting

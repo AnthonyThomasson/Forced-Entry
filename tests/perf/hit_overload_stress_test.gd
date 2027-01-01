@@ -2,6 +2,8 @@ extends GameTest
 ## Performance guard: hundreds of hits land on one chair and one character. Debris and blood each
 ## have a cap (the Despawner, the per-body splatter cap); the caps hold and frame cost stays within
 ## budget while the hits land.
+## Where main-thread instructions are counted the frames are judged on them, and on the ms
+## only in a quiet run (`perf-instructions.md`).
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const HITS_PER_FRAME := 4
