@@ -31,6 +31,10 @@ const FENCE := &"fence"
 const STOPS_ALL := 1.0e9
 ## The kinds sight looks through.
 const SEE_THROUGH: Array[StringName] = [REST_POST, GATE_POST, FENCE]
+## How high (px) the wall that holds vehicles off a barrier stands: over a car's belt, and far
+## deeper than a vehicle drives into it in one physics step (21 px at a car's top speed), so that it
+## is pushed back and never up. A barrier's foot alone, just over a raised hull, is a ramp.
+const STOPPER_TOP := 46.0
 
 ## Which of the kinds it is.
 var kind: StringName
@@ -116,6 +120,12 @@ func twin_shapes() -> Array[CollisionShape3D]:
 		BOOTH:
 			return [_box(size, 0.0, CheckpointMeshConfig.roof_top)]
 	return [_box(size, 0.0, CheckpointHardwareConfig.fence_height)]
+
+
+## The shape, in the frame of this node, of what holds vehicles alone (`TWIN_BARRIER`): a
+## barrier's foot carried up to `STOPPER_TOP`. Null for every other kind.
+func stopper_shape() -> CollisionShape3D:
+	return _box(size, 0.0, STOPPER_TOP) if kind == BARRIER else null
 
 
 ## A steady light of `colour` at `at`, `row` its `[energy, radius, height]`.

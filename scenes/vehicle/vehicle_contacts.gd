@@ -96,8 +96,10 @@ func remember(state: PhysicsDirectBodyState3D) -> void:
 func _strongest_contacts(lead: VehicleBody, touching: Dictionary) -> Array:
 	var space := lead.get_world_3d().direct_space_state
 	var query := PhysicsShapeQueryParameters3D.new()
+	# the barrier layer too: a jersey barrier's stopper holds a hull short of the barrier's shape
 	query.collision_mask = (
 		PhysicsLayers.TWIN_WORLD | PhysicsLayers.TWIN_CHARACTER | PhysicsLayers.TWIN_VEHICLE
+		| PhysicsLayers.TWIN_BARRIER
 	)
 	query.margin = TOUCH_MARGIN
 	var hull := lead.get_child(0) as CollisionShape3D  # its whole outline, from the underside up

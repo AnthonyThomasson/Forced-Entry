@@ -40,8 +40,10 @@
       lines are the group `Passage.LINES`, each answering `slab()` and `beyond()` (world polygons): `Passage.on_or_past(tree, polygon)`,
       `Passage.astride(tree, polygon)`, `Passage.bars_point(tree, point, radius)`.
     - **In the twin space** (29; `ObjectTwins.register` adds `CheckpointTwins`). A part's body is a `CheckpointPartBody` on `TWIN_WORLD`,
-      driven by the part. A shut arm also has a still wall on `PhysicsLayers.TWIN_BARRIER` (128), masked by every vehicle and no query:
-      a car would ride over the boom alone. The line is a still wall on `PhysicsLayers.TWIN_UNSEEN` (64), in no line or surface mask:
+      driven by the part. A shut arm also has a still wall on `PhysicsLayers.TWIN_BARRIER` (128), masked by every vehicle's body:
+      a car would ride over the boom alone. So has every jersey barrier (`CheckpointSolid.stopper_shape`, its foot's outline to 46 px):
+      its foot, just over a raised hull, is a ramp. A barrier's names the barrier as its `TwinSpace.OWNER_META` and `VehicleContacts` asks
+      the layer too, so a crash into it counts; an arm's has no owner (the boom is what is met). The line is a still wall on `PhysicsLayers.TWIN_UNSEEN` (64), in no line or surface mask:
       only a fighter's walk (Character) and a barred vehicle (Vehicles) add it to their mask.
     - **Vehicles' side** (19; the vehicle's `passage`, `VehiclePassage`). The line is solid to a vehicle `vehicle_may_pass` refuses, an
       empty one too; it asks whenever a seat changes hands, as a 3D body is built, and each frame the vehicle works (none at rest,

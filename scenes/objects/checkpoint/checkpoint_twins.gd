@@ -35,6 +35,14 @@ static func _solid(solid: CheckpointSolid) -> Node3D:
 	body.collision_mask = 0
 	for shape in solid.twin_shapes():
 		body.add_child(shape)
+	var stopper := solid.stopper_shape()
+	if stopper != null:
+		var wall := StaticBody3D.new()
+		wall.collision_layer = PhysicsLayers.TWIN_BARRIER
+		wall.collision_mask = 0
+		wall.set_meta(TwinSpace.OWNER_META, solid)  # a vehicle it stops has met the barrier
+		wall.add_child(stopper)
+		body.add_child(wall)
 	return body
 
 
