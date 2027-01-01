@@ -20,7 +20,7 @@
 #                                         --id=a --id=b is --id=a,b
 #   tools/run_tests.sh --skip-domain=perf leave out the tests of exactly that domain (comma list allowed); wins over
 #                                         every other selection, --changed's included. The pre-commit hook skips perf:
-#                                         its frame-time budgets fail on a loaded machine, so they are a separate run.
+#                                         its ms budgets fail on a loaded machine, so they are a separate run.
 #   tools/run_tests.sh --failed           only the tests that FAILED / TIMED OUT in the previous run
 #                                         of this checkout (its report is kept in $TMPDIR); none: it says so
 #                                         ("nothing to rerun") and exits 0; a report it cannot read: exit 2
@@ -123,12 +123,12 @@
 #                   busy_sample_s seconds; an idle editor and the godot-mcp servers are not) and the 1-minute load is under
 #                   max_load in tools/perf_quiet.conf (6, this box's idle baseline), printing both each minute. After MINUTES
 #                   (timeout_min, 30) it runs anyway and marks that process's results `loaded` (on their verdict lines
-#                   and as "loaded": true in report.json); judge only a perf result that is not. A gate that fails
-#                   otherwise (an unreadable conf) exits 2 before any test runs. Every PERF line (shown with --verbose)
-#                   ends with `(load <x>, <n> busy Godot)`, as it passes. A process that holds perf tests and whose gate got a
-#                   quiet machine is told so (FE_PERF_QUIET=1): its frame guards judge milliseconds beside the instruction
-#                   counts. No other process has the variable: without --quiet, after a gate that gave up, and whatever
-#                   the caller's environment holds (perf-instructions.md).
+#                   and as "loaded": true in report.json); their ms say nothing, an instruction ceiling they fail is
+#                   real. A gate that fails otherwise (an unreadable conf) exits 2 before any test runs. Every PERF line
+#                   (shown with --verbose) ends with `(load <x>, <n> busy Godot)`, as it passes. A process that holds perf
+#                   tests and whose gate got a quiet machine is told so (FE_PERF_QUIET=1): its frame guards judge
+#                   milliseconds beside the instruction counts. No other process has the variable: without --quiet, after a
+#                   gate that gave up, and whatever the caller's environment holds (perf-instructions.md).
 # Other
 #   --repeat=5      run each test 5 times, a native suite's cases too (it runs again in 4 more processes); names
 #                   FLAKY / FAILING tests. With a --shard given by hand a native suite runs once ("NOTE native suites
@@ -141,7 +141,8 @@
 #                   finding fails the run before a single test starts. Not run for --list or --self-test, nor when
 #                   the sources are unchanged since the last clean lint (fingerprint kept in $TMPDIR; the lint of
 #                   --changed --staged never records one).
-# Instruction counter (tools/frame_counter/, a Mac only): a perf guard also reports main-thread instructions per frame.
+# Instruction counter (tools/frame_counter/, a Mac only): a perf frame guard is judged on main-thread instructions per
+# frame (perf-instructions.md).
 #   Before a headless process that holds perf tests starts (the lone run, the perf phase, a --repeat rerun of a native
 #   perf suite, an own-process run, a --base run), the wrapper builds the counter (tools/frame_counter/build.sh: a no-op
 #   when current) and hands the process its extension. A failed build is said on stderr, and the perf guards of that

@@ -17,6 +17,11 @@ Three layers, because the gate has three parts:
      the run must FAIL in batch and in the in-game runner (`-- --play`), headless and (with --headed) windowed.
 Layer 3 is skipped when no Godot binary is found.
 
+InstructionCounterTests checks, on the real engine, a perf frame guard's main-thread instructions: the lines, no counts
+and broken counters through tests/_harness/instructions_probe_test.gd, and the verdicts through
+tests/_harness/instruction_ceilings_probe_test.gd (each figure against its own ceiling, the milliseconds judged only
+without counts or in a quiet run, a missing ceiling, a failed premise, a join's own frames).
+
 The run goes through gdUnit4 underneath (issue #70): GdUnitCommandLineTests checks, around a fake Godot, how
 run_tests.sh starts gdUnit's command-line tool (headless, `--fixed-fps 60`, a log of its own per process), and
 GdUnitEngineTests checks, on the real engine through the harness probes in tests/_harness/, that the verdicts, lines,
@@ -2743,12 +2748,15 @@ class InstructionCounterTests(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
     def test_a_count_over_its_ceiling_fails_naming_the_value_and_the_ceiling(self):
+        # the probe's made-up counts: avg 10, p95 20, max 30 and 40 over the idle lot, each against a ceiling of its own
         run = self.judged("over")
         self.assert_failed(
             run,
-            r"ceiling probe max main-thread instructions/frame: \d+\.\d{3} M is over its ceiling of 0 M",
-            r"ceiling probe avg main-thread instructions/frame over the idle lot: \d+\.\d{3} M is over its ceiling of 0 M")
-        self.assertRegex(run.out, r"(?m)^PERF ceiling probe max main-thread instructions/frame \d+\.\d{3} M \(ceiling 0 M\)")
+            r"ceiling probe p95 main-thread instructions/frame: 20\.000 M is over its ceiling of 15 M$",
+            r"ceiling probe max main-thread instructions/frame: 30\.000 M is over its ceiling of 25 M$",
+            r"ceiling probe avg main-thread instructions/frame over the idle lot: 40\.000 M is over its ceiling of 35 M$")
+        self.assertIn("PERF ceiling probe avg main-thread instructions/frame 10.000 M (ceiling 15 M)", run.out)
+        self.assertIn("PERF ceiling probe max main-thread instructions/frame 30.000 M (ceiling 25 M)", run.out)
 
     @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
     def test_with_counts_slow_milliseconds_are_printed_and_not_judged(self):
@@ -2763,7 +2771,7 @@ class InstructionCounterTests(unittest.TestCase):
         run = self.judged("slow", quiet=True)
         self.assert_failed(run, *self.SLOW)
         self.assertIn("PERF ceiling probe avg ms/frame 100.00 (budget 16.70)", run.out)
-        self.assertRegex(run.out, r"(?m)^PERF ceiling probe avg main-thread instructions/frame \d+\.\d{3} M \(ceiling 1000000 M\)")
+        self.assertIn("PERF ceiling probe avg main-thread instructions/frame 10.000 M (ceiling 15 M)", run.out)
 
     def test_with_no_counts_the_milliseconds_are_judged(self):
         run = self.judged("slow", counts=False)
@@ -2783,9 +2791,12 @@ class InstructionCounterTests(unittest.TestCase):
             r"no instruction ceiling is recorded for ceiling probe over the idle lot avg ")
 
     @unittest.skipUnless(sys.platform == "darwin", "the counter is built and loaded on macOS only")
-    def test_a_joins_worst_frame_is_held_to_its_ceiling(self):
+    def test_a_join_is_held_to_its_ceiling_on_its_own_frames_and_the_two_after(self):
+        # the join's frames count 11, 12 and 13 M, the leave's 23, 22 and 21, the window's largest (30) is neither's
         run = self.judged("churn")
-        self.assert_failed(run, r"ceiling probe join max main-thread instructions/frame: \d+\.\d{3} M is over its ceiling of 0 M")
+        self.assert_failed(run, r"ceiling probe join max main-thread instructions/frame: 13\.000 M is over its ceiling "
+                                r"of 12 M \(the most in join probe at frame 0, \+2\)$")
+        self.assertIn("PERF ceiling probe leave max main-thread instructions/frame 23.000 M (ceiling 24 M)", run.out)
         for kind in ("join", "leave"):
             self.assertIn(f"PERF ceiling probe {kind} max ms/frame 100.00 (budget 33.40, not judged)", run.out)
         self.assert_failed(self.judged("churn", counts=False),

@@ -19,9 +19,10 @@ Premises and counts (contact made, the viewed invader alive, node growth, decisi
 `Perf.within_frame` is the one place that decides; `within_frames`, the civilians, fleet, crowd deaths and furniture pile
 guards and `churn_probe.gd` go through it. Judged so: the six match guards (5v5, 10v10, 10v10 opening, grenade,
 civilians, viewed NPC), civilians come-and-go, vehicle fleet, ambush order, NPC crowd, automatic fire, hit overload,
-crowd deaths, furniture pile, grenade burst. One-shot, worker-thread, windowed (`render_3d_post_cost`,
-`civilian_join_drawn`) and cost-comparison tests (`match_npc_vision_relative`, `parked_vehicles_cost`,
-`nav_rebake_lands_in_a_match`) keep `Perf.within`: ms in every run.
+crowd deaths, furniture pile, grenade burst. One-shot, worker-thread and cost-comparison tests (`match_npc_vision_relative`,
+`parked_vehicles_cost`, `nav_rebake_lands_in_a_match`) keep `Perf.within`: ms in every run. The windowed
+`render_3d_post_cost` and `civilian_join_drawn` go through `within_frame` and stay on ms because a windowed run has no
+counts.
 
 ## Ceilings
 

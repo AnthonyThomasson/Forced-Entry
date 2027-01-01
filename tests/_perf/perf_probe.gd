@@ -405,8 +405,8 @@ static func within_frames(
 ## counter's instructions, those, and the ms only in a run the wrapper's quiet gate let through
 ## (`QUIET_VAR`); where it does not, the ms. A premise or a count a guard checks itself is judged
 ## either way. `stats` is a `frame_stats` result, or holds the same two entries for the metric
-## (`<metric>_ms` and `instructions`), with `over` naming what a difference is over and `detail`
-## ending a failure's message.
+## (`<metric>_ms` and `instructions`), with `over` naming what a difference is over. A `detail` ends
+## a failure's message: the ms failure's in `stats`, the instruction failure's in `instructions`.
 static func within_frame(
 	t: TestContext,
 	label: String,
@@ -417,7 +417,6 @@ static func within_frame(
 	var counting := _counting(stats)
 	var ms_judged := not counting or OS.get_environment(QUIET_VAR) != ""
 	var over: String = stats.get("over", "")
-	var detail: String = stats.get("detail", "")
 	var ms: float = stats[metric + "_ms"]
 	var line := "%s %s ms/frame%s" % [label, metric, over]
 	GameLog.say("PERF %s %.2f (budget %.2f%s)" % [
@@ -425,7 +424,9 @@ static func within_frame(
 	])
 	t.trace(line, ms)
 	if ms_judged:
-		t.check(ms <= budget, "%s: %.2f is over its budget of %.2f%s" % [line, ms, budget, detail])
+		t.check(ms <= budget, "%s: %.2f is over its budget of %.2f%s" % [
+			line, ms, budget, stats.get("detail", ""),
+		])
 	if not counting:
 		return
 	var millions: float = stats["instructions"][metric] / 1e6
@@ -439,10 +440,9 @@ static func within_frame(
 			label + over, metric, "tests/_perf/instruction_ceilings.gd", millions,
 		])
 		return
-	t.check(
-		millions <= recorded[metric],
-		"%s: %.3f M is over its ceiling of %d M%s" % [line, millions, recorded[metric], detail],
-	)
+	t.check(millions <= recorded[metric], "%s: %.3f M is over its ceiling of %d M%s" % [
+		line, millions, recorded[metric], stats["instructions"].get("detail", ""),
+	])
 
 
 ## Whether `stats` holds the instructions of a working counter.

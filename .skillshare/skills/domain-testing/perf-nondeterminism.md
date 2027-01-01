@@ -51,8 +51,8 @@ Compare two revisions only through it (`tools/perf_ab.py`'s header holds the fla
   naming revision, test and reason, is done as `run_tests.sh --quiet`, 6 rounds, bar 5%; a round marked `loaded` is dropped and run
   again (`--retries`, 3). One report compares one unit. The medians resist a spoiled round.
 - **A broken counter** is no fallback: exit 2, naming it (`--ms` ignores it, and compares where the guard still prints its ms).
-- The pass is a statement about the revisions' cost on *one* fight; the budget (`Perf.within_frames`) is still the standard
-  (`perf.md`), and the bar never replaces it.
+- The pass is a statement about the revisions' cost on *one* fight; the guards' budgets and ceilings (`Perf.within_frames`) are still the
+  standard (`perf.md`), and the bar never replaces them.
 - **`--different-fights`** (a slice that changes the fight on purpose): 2 rounds (10 in milliseconds), bar 5%; each side's rounds are
   held against that side's first, not BASE's against TIP's (a miss: exit 3, `<SIDE> does not replay its own fight, from frame N`). The
   report says "different fights" and whether the sides happened to match. Judge an identical change by the default.

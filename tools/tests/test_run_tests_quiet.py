@@ -105,6 +105,16 @@ class QuietVariableTests(FakeTree):
         self.assertEqual(self.told_quiet(), [("start --domain=perf", "")])
         self.assertEqual([r.get("loaded") for r in self.last_report()], [True])
 
+    def test_a_rerun_whose_gate_gave_up_is_not_told_what_the_process_before_it_was(self):
+        self.quiet_machine()
+        # the machine is quiet until the first engine process has started
+        (self.bin / "uptime").write_text('#!/bin/sh\nload=1.00; [ -s "$FAKE_STARTS" ] && load=9.00\n'
+                                         'echo " 0:31  up 5 days, load averages: $load $load $load"\n')
+        code, out = self.run_tests("--repeat=2", "--quiet=1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count("quiet gate timed out"), 1, out)
+        self.assertEqual([told for _, told in self.told_quiet()], ["1", ""], out)
+
     def test_of_a_sharded_run_only_the_perf_process_is_told(self):
         self.quiet_machine()
         code, out = self.run_tests("--jobs=2", "--quiet=1", FE_PERF_QUIET="1")

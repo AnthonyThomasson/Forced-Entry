@@ -112,22 +112,28 @@ func _judge_kind(
 		_report_counts(label, "%s frames +%d" % [what, offset], stats, frames)
 	Perf.within_frame(t, label + " " + what, "max", {
 		"max_ms": worst,
-		"instructions": stats["instructions"].merged({ "max": _most_counted(stats, mine) }, true),
+		"instructions": stats["instructions"].merged(_most_counted(stats, mine), true),
 		"detail": " (of each %s frame and the %d after, %d are over in ms; the slowest %s; %s)"
 			% [what, AFTER, over, worst_is, beside],
 	}, Perf.SMOOTH_MAX_MS)
 
 
 ## The most instructions the main thread retired in one of the judged frames of the joins or leaves
-## `mine`, 0 where none are counted.
-static func _most_counted(stats: Dictionary, mine: Array) -> float:
+## `mine`, as `Perf.within_frame` judges them: `{ max, detail }`, `detail` naming that frame (0 and
+## "" where none are counted).
+static func _most_counted(stats: Dictionary, mine: Array) -> Dictionary:
 	var counted: Dictionary = stats["instructions"]
-	var most := 0.0
+	var most := { "max": 0.0, "detail": "" }
 	if counted["state"] != Perf.Instructions.State.WORKING:
 		return most
 	for event: Dictionary in mine:
 		for offset in AFTER + 1:
-			most = maxf(most, counted["samples"][int(event["frame"]) + offset])
+			var retired: float = counted["samples"][int(event["frame"]) + offset]
+			if retired > most["max"]:
+				most["max"] = retired
+				most["detail"] = " (the most in %s %s at frame %d, +%d)" % [
+					event["what"], event["how"], event["frame"], offset,
+				]
 	return most
 
 

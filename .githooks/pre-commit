@@ -10,7 +10,7 @@
 #     discovery; none for a file outside tools/ and .githooks/ no tool test reads), silent when they pass.
 #   - Staged game code (scenes/, tests/, project.godot): the game tests the staged files can break
 #     (`tools/run_tests.sh --changed --staged`, picked from the index). The performance tests (domain perf) are left
-#     out: their frame-time budgets fail on a loaded machine, so run them on their own (`tools/run_tests.sh
+#     out: their ms budgets fail on a loaded machine, so run them on their own (`tools/run_tests.sh
 #     --domain=perf`). tools/run_tests.sh runs the lint of what the commit holds before its first test.
 #   - Otherwise, a staged script the lint holds to its rules (a .gd outside addons/ and the coverage tool's fixtures:
 #     sandboxes/, tools/ ...), a file of the gdstyle pass (gdstyle.toml, tools/gdstyle.sh, tools/lint_gdstyle.py) or
