@@ -27,12 +27,10 @@ const AT := 20.0
 ## name of what stops it, or of what stands where its run would start when no run has room to.
 const BLOCKED := {
 	"1 car by the left wall": "city_barrier", "1 car on the left edge": "city_barrier",
-	"1 car by the right wall": "Sign", "1 car slantwise 62 to the left": "Sign",
-	"1 car slantwise 62 to the right": "city_barrier",
+	"1 car by the right wall": "Sign",
 	"1 van by the left wall": "city_barrier", "1 van on the left edge": "city_barrier",
 	"1 van on the right edge": "Sign", "1 van by the right wall": "Sign",
-	"1 van slantwise 35 to the right": "Sign", "1 van slantwise 62 to the left": "Sign",
-	"1 van slantwise 62 to the right": "city_barrier",
+	"1 van slantwise 35 to the right": "Sign",
 	"4 car by the left wall": "city_barrier", "4 car on the left edge": "city_barrier",
 	"4 car by the right wall": "Walls",
 	"4 van by the left wall": "city_barrier", "4 van on the left edge": "city_barrier",

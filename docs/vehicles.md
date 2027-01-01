@@ -295,9 +295,10 @@ acts against the body's motion relative to the floor's rise under that wheel, so
 what lies on them (below); where no floor slab is, the twin space's ground plane carries it (it reaches about 1000 px from the origin).
 A wall, a piece, a standing or leaning door, another vehicle or a living character under a wheel is not ground.
 - **A checkpoint's barriers are walls to a vehicle.** A jersey barrier's foot tops out **10 px** up, just over the underside, and a
-  vehicle would ride up it: to vehicles alone it stands as a wall on its foot's outline (`PhysicsLayers.TWIN_BARRIER`). Car and van
-  crashed into one or driven along and into it rise at most 9 px, rest on all four wheels and drive off; rounds, sight, walkers and
-  the nav map meet the barrier as drawn.
+  vehicle would ride up it: to vehicles alone a straight run of barriers stands as one unbroken wall on their feet and the joints
+  between, **0.5 px** proud of their faces (`PhysicsLayers.TWIN_BARRIER`). Car and van crashed into one or driven along and into it
+  rise at most 9 px, rest on all four wheels and drive off; sliding along a run they go as along one long barrier, no joint
+  catching them. Rounds, sight, walkers and the nav map meet each barrier as drawn.
 - **A dead body is ground** for a wheel, its thickness there added to the floor or kerb under it, at most **6 px** (`bump_cap`), its
   sides eased over the wheel's radius so the wheel rolls up and off it. Only what is down on the floor counts, so a body still falling
   counts as it comes down. A death, or a body thrown or moved, is known to a vehicle at work within about **0.2 s** (`walk_share`), and
@@ -352,7 +353,8 @@ Tests: `vehicle/drives_over_street_seams_and_kerbs` (the kerb and the seams betw
 `vehicle/crosses_a_street_before_it_settles`, `vehicle/feels_the_road_from_above` (thrown up off a road near the origin),
 `vehicle/tilts_over_a_kerb_and_settles`, `vehicle/stands_still_on_flat_street` (parked and idling: no bob, no lean, asleep when parked),
 `vehicle/bumps_over_a_body` (dead bodies and fallen doors at every speed, one side and both, and a body across the kerb),
-`vehicle/checkpoint_barriers_are_not_climbed`, `vehicle/checkpoint_wheels_read_the_floor` (a checkpoint's hardware),
+`vehicle/checkpoint_barriers_are_not_climbed`, `vehicle/drives_along_a_barrier_run`,
+`vehicle/checkpoint_wheels_read_the_floor` (a checkpoint's hardware),
 `vehicle/a_fallen_door_on_a_kerb` (a leaf propped on a kerb raises a wheel 6 px, a kerb under a leaf still jolts),
 `vehicle/a_vehicle_at_its_tilt_cap_sleeps` (one wheel up a kerb and on a body or a leaf: held at the cap, asleep, outlines not read
 again), `vehicle/a_body_under_a_vehicle` (a plate is no bump, a living character is struck not climbed, a car sleeps on a body and is not woken

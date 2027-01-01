@@ -98,6 +98,9 @@ const PIECES := &"pieces"
 const WALLS := &"walls"
 ## The meta a twin carries: the 2D body it stands for.
 const OWNER_META := &"twin_owner"
+## The meta of a twin a vehicle meets through a wall on `PhysicsLayers.TWIN_BARRIER` alone, which
+## covers it: a vehicle's contacts pass the twin itself by.
+const WALLED_META := &"twin_walled"
 ## The meta a 2D body carries while it has a twin: the twin (`twin_for`).
 const TWIN_META := &"twin"
 

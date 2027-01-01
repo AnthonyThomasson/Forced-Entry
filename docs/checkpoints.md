@@ -74,8 +74,11 @@ vehicles in their bays).
 **CP10. Indestructible.** Every solid piece, arms and gate included, stops rounds and never moves or breaks: not under shots, a
 blast or a car. The booth, barriers and portal hide what is behind them; the chain-link and the thin posts of the sign,
 column and floodlights are seen through. A vehicle meets a jersey barrier as a wall, its foot no ramp to it: it is not
-climbed (`docs/vehicles.md` V13), and a crash into one is a crash.
+climbed (`docs/vehicles.md` V13), and a crash into one is a crash. A straight run of barriers is one unbroken wall to a
+vehicle, its joints no edge: a hull sliding along it goes as it would along one long barrier, and a crash into its side or
+end is one crash.
 Tests: `vehicle/checkpoint_barriers_are_not_climbed` (car and van, crashed and driven into them),
+`vehicle/drives_along_a_barrier_run` (the joints, against one unbroken barrier; one crash),
 `vehicle/checkpoint_wheels_read_the_floor` (no wheel stands on a barrier, a boom or the rest post),
 `objects/checkpoint_hardware_is_solid` (the hardware at the arm, and the sign for the far end),
 `objects/checkpoint_fighters_cannot_interact`, `objects/checkpoint_tunnel_far_end` (the portal; sight),

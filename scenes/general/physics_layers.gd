@@ -27,8 +27,8 @@ const TWIN_WALKOVER := 32
 ## own mask (`Passage`).
 const TWIN_UNSEEN := 64
 ## `TWIN_BARRIER`: what holds a vehicle alone, where the solid itself would be ridden up: at a shut
-## barrier arm, under its boom, and at a jersey barrier, over its foot. Only a vehicle's body and
-## its contact query mask it, so no round or sight meets it.
+## barrier arm, under its boom, and along a run of jersey barriers, over their feet and joints. Only
+## a vehicle's body and its contact query mask it, so no round or sight meets it.
 const TWIN_BARRIER := 128
 ## `TWIN_SKIRT`: what closes the gap under a vehicle's raised hull (`VehicleTwins`), for what flies,
 ## falls or looks alone: a line and what lands meet it, no walker, vehicle or piece does.
