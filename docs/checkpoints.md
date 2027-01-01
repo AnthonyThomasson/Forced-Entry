@@ -100,7 +100,8 @@ Tests: `objects/checkpoint_arms_and_gate_move`.
 **CP14. Never on anyone.** An arm or the gate never closes on a living person or a vehicle. With one under it, it stays open;
 one coming under it as it closes makes it reopen. It shuts once clear. A dead body holds nothing open.
 Tests: `objects/checkpoint_never_closes_on_anyone`, `objects/checkpoint_never_closes_on_a_car_at_rest` (an empty car asleep,
-`docs/vehicles.md` V11), `objects/checkpoint_civilian_leaves_the_match` (one taken out of the
+`docs/vehicles.md` V11), `objects/checkpoint_never_closes_on_a_raised_car` (a car and a van up on a kerb, tilted on it
+or on a dead body, `docs/vehicles.md` V13), `objects/checkpoint_civilian_leaves_the_match` (one taken out of the
 match, `docs/civilians.md` CV18, holds nothing; one who joined passes).
 
 **CP15. Sound.** Each motion has its own sound, at the arm or gate, as long as the motion. A part turned round in mid-motion
@@ -127,6 +128,9 @@ stopped, or let through, from the next physics tick.
 Tests: `character/checkpoint_line_stops_fighters`, `character/checkpoint_line_faction_change`,
 `vehicle/checkpoint_line_stops_vehicles`, `vehicle/checkpoint_line_emptied_car`, `vehicle/checkpoint_line_car_at_rest`
 (at rest, V11: shoved, shoved in the tick it is given a new 3D body, or left across the line),
+`vehicle/checkpoint_line_stops_raised_vehicles` (at top speed off a kerb, over a body or a fallen door, shoved by a blast
+and hopping, V13), `vehicle/checkpoint_line_over_sidewalks` (built checkpoints: over the sidewalks, along the walls and
+slantwise past the barriers),
 `general/match_checkpoints_with_parked_vehicles` (the player in a parked car and van), `worldgen/checkpoint_built` (wall
 to wall), `worldgen/checkpoint_opening` (the city's side).
 

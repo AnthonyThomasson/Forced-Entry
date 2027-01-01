@@ -26,12 +26,31 @@ static func lay(t: TestContext, rect: Rect2, floor_key: String, floor_name: Stri
 
 ## Put a floor `depth` px below the ground over `rect`: a wheel standing over it finds no ground
 ## within its reach and hangs, where the ground round it still carries the others.
-static func dig(t: TestContext, rect: Rect2, depth: float) -> void:
+static func dig(t: TestContext, rect: Rect2, depth: float) -> StaticBody3D:
 	var floor_body := StaticBody3D.new()
 	floor_body.collision_layer = PhysicsLayers.TWIN_WORLD
 	floor_body.collision_mask = 0
 	floor_body.add_child(TwinShapes.box(rect, Transform2D.IDENTITY, -depth - 2.0, -depth))
 	t.world.twin_space().add_child(floor_body)
+	return floor_body
+
+
+## Stand a floor `rise` px over the ground on `rect` of the test world, as a kerb's upper side, and
+## return it (free it to take it away).
+static func raise(t: TestContext, rect: Rect2, rise: float) -> Node:
+	return dig(t, rect, -rise)
+
+
+## The corners of a `kind`'s outline, in its own frame.
+static func outline(kind: StringName) -> PackedVector2Array:
+	var half: Vector2 = OUTLINE[kind][0]
+	var corner: float = OUTLINE[kind][1]
+	var out := PackedVector2Array()
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			out.append(Vector2(half.x - corner, half.y) * Vector2(x, y))
+			out.append(Vector2(half.x, half.y - corner) * Vector2(x, y))
+	return out
 
 
 ## The four wheel points of a `kind` turned by `heading` (rad) about its middle.
@@ -54,15 +73,9 @@ static func reach(kind: StringName, heading: float, front: bool) -> float:
 
 ## How far along x the leading point of a `kind`'s outline is from its middle, turned by `heading`.
 static func nose(kind: StringName, heading: float) -> float:
-	var half: Vector2 = OUTLINE[kind][0]
-	var corner: float = OUTLINE[kind][1]
 	var best := -INF
-	for x: float in [-1.0, 1.0]:
-		for y: float in [-1.0, 1.0]:
-			for point: Vector2 in [
-				Vector2(half.x - corner, half.y), Vector2(half.x, half.y - corner),
-			]:
-				best = maxf(best, (point * Vector2(x, y)).rotated(heading).x)
+	for point in outline(kind):
+		best = maxf(best, point.rotated(heading).x)
 	return best
 
 
