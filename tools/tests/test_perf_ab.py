@@ -496,6 +496,12 @@ class PerfAbTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assert_fell_back(out, "TIP", tip, "perf/match_npc_vision", "a windowed run never loads the counter")
         self.assertIn("perf/match_5v5_stress\n  avg  BASE   10.00 ms", out)
+        # the second test of a round printing no line at all: the first test's counts are not its own
+        self.log.unlink()
+        base, tip = self.revs(tip={"no_count_lines": True, "only": ["perf/match_npc_vision"]})
+        code, out = self.perf_ab(base, tip, "--ids=perf/match_5v5_stress,perf/match_npc_vision")
+        self.assertEqual(code, 0, out)
+        self.assert_fell_back(out, "TIP", tip, "perf/match_npc_vision", "no instruction line")
 
     def test_counts_missing_in_a_later_round_switch_the_run_too(self):
         # Call 3 is BASE's second round: a reason with parentheses of its own.

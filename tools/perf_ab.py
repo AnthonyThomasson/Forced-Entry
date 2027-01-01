@@ -104,21 +104,6 @@ EXIT_FIGHTS_DIFFER = 3
 USAGE = "usage: tools/perf_ab.sh BASE TIP [--different-fights] [--ms] [--ids=perf/a,perf/b] [--rounds=N] [--bar=P] [--retries=3] [--quiet=30] [--clean]   |   tools/perf_ab.sh --clean"
 
 
-class Mode:
-    """What a run compares, instructions or quiet milliseconds, with the rounds and the bar that go with it (the user's
-    --rounds and --bar win in every mode)."""
-
-    def __init__(self, options: Options, ms: bool):
-        self.ms = ms
-        ms_rounds = ROUNDS_MS_DIFFERENT_FIGHTS if options.different_fights else ROUNDS_MS
-        self.rounds = options.rounds if options.rounds is not None else ms_rounds if ms else ROUNDS_INSTRUCTIONS
-        bar = BAR if ms or options.different_fights else BAR_INSTRUCTIONS
-        self.bar = options.bar if options.bar is not None else bar
-        self.compares = "ms/frame" if ms else "main-thread instructions/frame"
-        self.unit = "ms" if ms else "M"  # millions of instructions
-        self.digits, self.percent_digits = (2, 1) if ms else (3, 2)
-
-
 class Fail(Exception):
     """A run that ends with `code` and says why."""
 
@@ -191,6 +176,21 @@ def whole(arg: str, name: str, least: int) -> int:
     if not text.isdigit() or int(text) < least:
         raise Fail("%s wants a whole number of %d or more, got: %s\n%s" % (name, least, arg, USAGE))
     return int(text)
+
+
+class Mode:
+    """What a run compares, instructions or quiet milliseconds, with the rounds and the bar that go with it (the user's
+    --rounds and --bar win in every mode)."""
+
+    def __init__(self, options: Options, ms: bool):
+        self.ms = ms
+        ms_rounds = ROUNDS_MS_DIFFERENT_FIGHTS if options.different_fights else ROUNDS_MS
+        self.rounds = options.rounds if options.rounds is not None else ms_rounds if ms else ROUNDS_INSTRUCTIONS
+        bar = BAR if ms or options.different_fights else BAR_INSTRUCTIONS
+        self.bar = options.bar if options.bar is not None else bar
+        self.compares = "ms/frame" if ms else "main-thread instructions/frame"
+        self.unit = "ms" if ms else "M"  # millions of instructions
+        self.digits, self.percent_digits = (2, 1) if ms else (3, 2)
 
 
 def git(*args: str, cwd: Path = REPO, check: bool = True) -> subprocess.CompletedProcess:
@@ -369,8 +369,8 @@ class Session:
         """Begin `mode`'s rounds with no number and no fight of any earlier ones."""
         self.mode = mode
         self.reference: dict[str | tuple[str, str], tuple[Path, str]] = {}  # strict: test id; --different-fights: (side, test id)
-        self.ms = self.no_numbers()
-        self.counts = self.no_numbers()
+        self.ms_numbers = self.no_numbers()
+        self.count_numbers = self.no_numbers()
 
     def no_numbers(self) -> dict[str, dict[str, dict[str, list[float]]]]:
         """An empty [side][test id][metric] list of rounds."""
@@ -408,7 +408,7 @@ class Session:
             where = "round %d/%d %s %s" % (number, self.mode.rounds, side, sha[:8])
             print("%s%s ..." % (where, "" if attempt == 0 else " (run %d)" % (attempt + 1)), flush=True)
             quiet = self.o.quiet if self.mode.ms else None
-            directory = self.runs / ("%s-r%02d-%s-%d" % (self.mode.unit.lower(), number, side.lower(), attempt))
+            directory = self.runs / ("%s-r%02d-%s-%d" % ("ms" if self.mode.ms else "counted", number, side.lower(), attempt))
             rnd = run_round(self.trees[sha], self.o.ids, directory, where, quiet)
             if self.mode.ms and rnd.loaded:
                 print("  dropped: the result is marked loaded (the machine was never quiet); running the round again", flush=True)
@@ -418,9 +418,9 @@ class Session:
                 if not self.mode.ms and test_id in rnd.no_counts:
                     return "no instruction counts from %s %s for %s (%s)" % (side, sha[:8], test_id, rnd.no_counts[test_id])
                 for k in METRICS:
-                    self.ms[side][test_id][k].append(rnd.stats[test_id][k])
+                    self.ms_numbers[side][test_id][k].append(rnd.stats[test_id][k])
                     if not self.mode.ms:
-                        self.counts[side][test_id][k].append(rnd.counts[test_id][k])
+                        self.count_numbers[side][test_id][k].append(rnd.counts[test_id][k])
             return None
         raise Fail("%s: still marked loaded after %d reruns (--retries=%d): the machine never went quiet; no result (output: %s)"
                    % (where, self.o.retries, self.o.retries, rnd.dir / "run_tests.out"))
@@ -441,11 +441,11 @@ class Session:
                 continue
             self.keep_runs = True
             if self.o.different_fights:
-                raise Fail("%s does not replay its own fight, from frame %d: %s, %s against %s %s round %d\n  %s\n  %s\nnothing is "
+                raise Fail("%s does not replay its own fight, from frame %d: %s, %s against %s %s round %d\n  %s\n  %s\nthe frame times are not "
                            "compared: a revision that plays another match every round says nothing, different fights or not "
                            "(perf-nondeterminism.md)"
                            % (side, frame, test_id, ref_where, side, self.sha_of(side)[:8], number, ref_path, path), EXIT_FIGHTS_DIFFER)
-            raise Fail("fights differ from frame %d: %s, %s against %s %s round %d\n  %s\n  %s\nnothing is compared: the "
+            raise Fail("fights differ from frame %d: %s, %s against %s %s round %d\n  %s\n  %s\nthe frame times are not compared: the "
                        "revisions (or two plays of one) did not play the same match (perf-nondeterminism.md)"
                        % (frame, test_id, ref_where, side, self.sha_of(side)[:8], number, ref_path, path), EXIT_FIGHTS_DIFFER)
 
@@ -467,7 +467,7 @@ class Session:
             print("perf_ab: DIFFERENT FIGHTS mode: each side replayed its own fight every round, BASE and TIP are not required to have played the same one;\n"
                   "         the deltas compare two matches' cost, not one fight's: read them as a measure of the matches, not of the code alone")
         failed = []
-        numbers = self.ms if mode.ms else self.counts
+        numbers = self.ms_numbers if mode.ms else self.count_numbers
         for test_id in o.ids:
             base, tip = self.medians(numbers, "BASE", test_id), self.medians(numbers, "TIP", test_id)
             print("\n%s%s" % (test_id, "  (different fights)" if o.different_fights else ""))
@@ -479,7 +479,7 @@ class Session:
                 print("  %-3s  BASE %7.*f %s  TIP %7.*f %s  delta %+.*f %s (%+.*f%% of BASE avg)"
                       % (k, mode.digits, base[k], mode.unit, mode.digits, tip[k], mode.unit, mode.digits, delta, mode.unit, mode.percent_digits, pct))
             if not mode.ms:
-                ms = [self.medians(self.ms, side, test_id)["avg"] for side in ("BASE", "TIP")]
+                ms = [self.medians(self.ms_numbers, side, test_id)["avg"] for side in ("BASE", "TIP")]
                 print("  ms, not compared: avg BASE %.2f ms  TIP %.2f ms" % (ms[0], ms[1]))
             pct = (tip["avg"] - base["avg"]) / base["avg"] * 100 if base["avg"] else 0.0
             ok = pct <= mode.bar

@@ -1,6 +1,6 @@
 # Main-thread instructions per frame (Mac)
 
-Side file of `domain-testing` (`perf.md`). A match guard replays the same fight every time, so the instructions its main thread retires are nearly constant where its milliseconds follow the machine's load. Reported only: no budget, no verdict.
+Side file of `domain-testing` (`perf.md`). A match guard replays the same fight every time, so the instructions its main thread retires are nearly constant where its milliseconds follow the machine's load. The guards only report them (no budget, no verdict); `tools/perf_ab.sh` compares two revisions by them (`perf-nondeterminism.md`).
 
 ## The lines
 
@@ -8,7 +8,7 @@ Every guard that prints avg / p95 / max ms per frame prints after them, under `-
 
 `PERF <label> <avg|p95|max> main-thread instructions/frame <n> M (no budget)`
 
-`Perf.within_frames` does it; a guard that judges its frames itself calls `Perf.report_instructions` (`vehicle_fleet_stress`, `match_civilians_stress`, the join/leave guards). `tools/perf_ab.sh` reads the ms lines alone.
+`Perf.within_frames` does it; a guard that judges its frames itself calls `Perf.report_instructions` (`vehicle_fleet_stress`, `match_civilians_stress`, the join/leave guards).
 
 - **Counted:** the main thread's, between the same two points as the frame's ms (`tests/_perf/frame_points.gd`). Not worker threads, waiting, cache misses or rendering: instructions are not milliseconds.
 - **Compare only runs with the same flags.** `--verbose` adds main-thread work (the log, the worst-frames counters), and so does recording the fight's fingerprint (`GAME_TEST_FINGERPRINT_DIR`, and every play a `perf/*_replay` test makes of a guard): compare a guard's own plays.
@@ -44,4 +44,4 @@ The `match_civilians_stress` row is of its fight before checkpoints. With them o
 
 `grenade_match_stress` is an accepted exception to the 0.5% target (#354, 2026-12-31): the target stands for the others, and a difference under about 1% on this guard can be noise (21 unseeded plays spread 0.84%). Its effects draw from the unseeded global `randf` (blood, scorch marks, the grenade's spoon, dropped items), which moves single frames by several M; seeding it removes the large swings, but is not shown to bring the average under the target.
 
-The counter's own cost in ms is not measured: no quiet window for `tools/perf_ab.sh`.
+The counter's own cost in ms is not measured: no quiet window for `tools/perf_ab.sh --ms`.

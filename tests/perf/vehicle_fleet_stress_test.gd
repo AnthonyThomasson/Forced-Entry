@@ -7,8 +7,7 @@ extends GameTest
 ## frame, whatever the vehicles do, so the vehicles also have a budget of their own: what a frame
 ## costs over the same lot standing idle (the fleet asleep), at most `EXTRA_MS` (a quiet machine
 ## measures a fraction of it, so several times the fleet's cost fails). It is not an A/B: a change's
-## cost against the revision before is `tools/perf_ab.sh` (this test copied into that tree), when
-## the machine is quiet.
+## cost against the revision before is `tools/perf_ab.sh` (this test copied into that tree).
 
 const Perf := preload("res://tests/_perf/perf_probe.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")

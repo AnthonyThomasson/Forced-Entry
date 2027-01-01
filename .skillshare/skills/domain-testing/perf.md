@@ -75,10 +75,9 @@ library's pre-warm renders on a worker thread (`domain-audio`); a sound was the 
 
 ## Comparing revisions, finding what costs
 
-- **Compare two revisions with `tools/perf_ab.sh BASE TIP`, never by one run or a sim length:** it plays both in interleaved rounds on
-  scratch worktrees, drops a `loaded` round, refuses ("fights differ from frame N") unless every round played the same fight, and
-  prints the medians and the delta against `--bar`. A change that must not change the fight (a speed-up) uses that default; one
-  that changes it on purpose (a later decision, a late cone) uses `--different-fights` (10 rounds, 2 at least; each side must replay its own
-  fight, BASE and TIP need not; avg held to `--bar`; the report says "different fights"). How it reads: `perf-nondeterminism.md`;
-  the fingerprint: `perf-fingerprint.md`.
+- **Compare two revisions with `tools/perf_ab.sh BASE TIP`, never by one run or a sim length:** it plays both in interleaved rounds,
+  refuses unless every round played the same fight, and holds the delta of main-thread instructions to a bar, with no quiet wait
+  (quiet milliseconds with `--ms`, or where a revision has no counts). A speed-up must keep the fight (that default); a change
+  that alters it on purpose (a later decision, a late cone) uses `--different-fights`. Rounds, bars, how it reads:
+  `perf-nondeterminism.md`; the fingerprint: `perf-fingerprint.md`.
 - **Finding what costs, and gotchas** (attribute by timing, a lambda's ints, `nav.rebake`, cold world-gen, headless sound, per-piece callbacks, a speed-up pinned to the plain algorithm): `perf-gotchas.md`.
