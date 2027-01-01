@@ -1,7 +1,7 @@
 extends GameTest
 ## V13 (#360): a car and a van cross the seams between the street's floor slabs, and the 3 px kerb
-## up and down, straight and at 45 degrees, from 100 px/s to top speed (a car 1280, a van 880), far
-## from the world's origin (near it the twin space's ground plane holds a vehicle level with the
+## up and down, both straight and at 45 degrees, from 100 px/s to top speed (a car 1280, a van 880),
+## far from the world's origin (near it the twin space's ground plane holds a vehicle level with the
 ## pavement and hides the fault): none is stopped or launched, none loses much more speed than on a
 ## flat road, and each is steady again within a second. Coasting lanes are set rolling with their
 ## nose just short of the kerb, so fast that their leading wheel meets it at the lane's pace; a few
@@ -17,10 +17,11 @@ const SPEEDS := { &"car": [100.0, 500.0, 900.0, 1280.0], &"van": [100.0, 500.0, 
 ## The pace of the driven lanes (px/s), their kinds' cases.
 const DRIVEN := 100.0
 ## What each lane crosses: the floor before the kerb, after it and the heading. A `flat` lane is one
-## slab of road; `seams` is the road cut into slabs.
+## slab of road; `seams` and `seams45` are the road cut into slabs.
 const CASES := {
 	"flat": [Street.ROAD, Street.ROAD, 0.0],
 	"seams": [Street.ROAD, Street.ROAD, 0.0],
+	"seams45": [Street.ROAD, Street.ROAD, PI / 4.0],
 	"up": [Street.ROAD, Street.PAVEMENT, 0.0],
 	"down": [Street.PAVEMENT, Street.ROAD, 0.0],
 	"up45": [Street.ROAD, Street.PAVEMENT, PI / 4.0],
@@ -129,13 +130,13 @@ func _lay_street(t: TestContext, lanes: Array[Dictionary]) -> void:
 		var corner := _origin(i) + Vector2(0, -250)
 		var size := Vector2(3000, 3000) if turned else Vector2(3000, 500)
 		var cuts: Array = [0.0, size.x]
-		if case == "seams":
+		if case.begins_with("seams"):
 			cuts = range(int(size.x / SLAB) + 1).map(func(k): return k * SLAB)
 		elif case != "flat":
 			cuts = [0.0, KERB_AT, size.x]
 		for k in cuts.size() - 1:
 			var floor_height: float = CASES[case][0] if k == 0 else CASES[case][1]
-			if case == "seams":
+			if case.begins_with("seams"):
 				floor_height = Street.ROAD
 			var key := "sidewalk" if floor_height == Street.PAVEMENT else "asphalt"
 			var rect := Rect2(corner + Vector2(cuts[k], 0), Vector2(cuts[k + 1] - cuts[k], size.y))

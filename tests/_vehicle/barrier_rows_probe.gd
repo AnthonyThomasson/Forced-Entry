@@ -14,17 +14,70 @@ const LEFT := -900.0
 const ROWS: Array[String] = ["city_barrier", "exit_barrier", "side_barrier"]
 ## What each copy is: `[the kind driven at it, whether its rows are lone barriers]`.
 const LANES := [[&"car", false], [&"van", false], [&"car", true], [&"van", true]]
-## A face of a row: `{ at (a point on it), out (its normal), ends (the span along it) }`.
-const CITY_ROAD := { "at": Vector2(-156, -106), "out": Vector2(1, 0), "ends": [-200.0, -12.0] }
-const CITY_BACK := { "at": Vector2(-176, -106), "out": Vector2(-1, 0), "ends": [-200.0, -12.0] }
-const CITY_NEAR := { "at": Vector2(-166, -12), "out": Vector2(0, 1), "ends": [-176.0, -156.0] }
-## The city row's far end, met right of its middle: the other sidewalk's row stands beside it.
-const CITY_FAR := { "at": Vector2(-128, -200), "out": Vector2(0, -1), "ends": [-176.0, -156.0] }
-const EXIT_ROAD := { "at": Vector2(156, -430), "out": Vector2(-1, 0), "ends": [-493.0, -365.0] }
-const EXIT_BACK := { "at": Vector2(176, -430), "out": Vector2(1, 0), "ends": [-493.0, -365.0] }
-const EXIT_NEAR := { "at": Vector2(166, -365), "out": Vector2(0, 1), "ends": [156.0, 176.0] }
-const EXIT_FAR := { "at": Vector2(166, -493), "out": Vector2(0, -1), "ends": [156.0, 176.0] }
-const SIDE := { "at": Vector2(-450, -280), "out": Vector2(0, 1), "ends": [-900.0, -192.0] }
+## What each row covers, own, by the start of its pieces' names.
+const BOXES := {
+	"city_barrier": Rect2(-176, -200, 20, 188),
+	"exit_barrier": Rect2(156, -493, 20, 128),
+	"side_barrier": Rect2(-900, -300, 708, 20),
+}
+## A face of a row: `{ at (a point on it), out (its normal), ends (the span along it) }`, and with
+## it the row's box (`box`).
+const CITY_ROAD := {
+	"at": Vector2(-156, -106),
+	"out": Vector2(1, 0),
+	"ends": [-200.0, -12.0],
+	"box": "city_barrier",
+}
+const CITY_BACK := {
+	"at": Vector2(-176, -106),
+	"out": Vector2(-1, 0),
+	"ends": [-200.0, -12.0],
+	"box": "city_barrier",
+}
+const CITY_NEAR := {
+	"at": Vector2(-166, -12),
+	"out": Vector2(0, 1),
+	"ends": [-176.0, -156.0],
+	"box": "city_barrier",
+}
+## The city row's far end, met right of its middle: the other sidewalk's row stands beside it. A van
+## from here passes that row's end by 5.5 px, clear of the reach that throws a hull (`body.md`).
+const CITY_FAR := {
+	"at": Vector2(-124, -200),
+	"out": Vector2(0, -1),
+	"ends": [-176.0, -156.0],
+	"box": "city_barrier",
+}
+const EXIT_ROAD := {
+	"at": Vector2(156, -430),
+	"out": Vector2(-1, 0),
+	"ends": [-493.0, -365.0],
+	"box": "exit_barrier",
+}
+const EXIT_BACK := {
+	"at": Vector2(176, -430),
+	"out": Vector2(1, 0),
+	"ends": [-493.0, -365.0],
+	"box": "exit_barrier",
+}
+const EXIT_NEAR := {
+	"at": Vector2(166, -365),
+	"out": Vector2(0, 1),
+	"ends": [156.0, 176.0],
+	"box": "exit_barrier",
+}
+const EXIT_FAR := {
+	"at": Vector2(166, -493),
+	"out": Vector2(0, -1),
+	"ends": [156.0, 176.0],
+	"box": "exit_barrier",
+}
+const SIDE := {
+	"at": Vector2(-450, -280),
+	"out": Vector2(0, 1),
+	"ends": [-900.0, -192.0],
+	"box": "side_barrier",
+}
 
 
 ## The own origin of copy `lane`, world.
@@ -57,16 +110,10 @@ static func spawn(t: TestContext, lane: int) -> Checkpoint:
 ## Put one barrier, joined to no run, where the pieces of `row` stand, over all of them.
 static func _stand_alone(checkpoint: Checkpoint, row: String) -> void:
 	var frame: Transform2D = checkpoint.record["frame"]
-	var over := Rect2()
-	for piece: Node in checkpoint.get_children():
-		if not String(piece.name).begins_with(row):
-			continue
-		var solid := piece as CheckpointSolid
-		var placed := frame.affine_inverse() * solid.global_transform
-		var covers: Rect2 = placed * Rect2(-solid.size * 0.5, solid.size)
-		over = covers if not over.has_area() else over.merge(covers)
-		checkpoint.remove_child(solid)
-		solid.queue_free()
+	var over := covered(checkpoint, row)
+	for piece: Node in _pieces(checkpoint, row):
+		checkpoint.remove_child(piece)
+		piece.queue_free()
 	var lone := CheckpointSolid.new()
 	lone.name = "lone_%s" % row
 	lone.kind = CheckpointSolid.BARRIER
@@ -74,6 +121,23 @@ static func _stand_alone(checkpoint: Checkpoint, row: String) -> void:
 	lone.size = Vector2(over.size.y, over.size.x) if upright else over.size
 	checkpoint.add_child(lone)
 	lone.global_transform = frame * Transform2D(PI * 0.5 if upright else 0.0, over.get_center())
+
+
+## What the pieces of `row` standing at `checkpoint` cover, own.
+static func covered(checkpoint: Checkpoint, row: String) -> Rect2:
+	var frame: Transform2D = checkpoint.record["frame"]
+	var over := Rect2()
+	for piece: CheckpointSolid in _pieces(checkpoint, row):
+		var placed := frame.affine_inverse() * piece.global_transform
+		var covers: Rect2 = placed * Rect2(-piece.size * 0.5, piece.size)
+		over = covers if not over.has_area() else over.merge(covers)
+	return over
+
+
+static func _pieces(checkpoint: Checkpoint, row: String) -> Array:
+	return checkpoint.get_children().filter(
+		func(piece: Node) -> bool: return String(piece.name).begins_with(row)
+	)
 
 
 ## Leave only the barriers of `checkpoint` standing.
@@ -166,6 +230,47 @@ static func at_row(car: Node2D, kind: StringName, from: Vector2, face: Dictionar
 					and depth > -40.0):
 				return true
 	return false
+
+
+## How deep (px) the body of `car`, a `kind` whose copy's own origin is `from`, is sunk into the box
+## of the row of `face`: the least it would move to be out of it by any of its four sides, 0 clear.
+static func sunk(car: Node2D, kind: StringName, from: Vector2, face: Dictionary) -> float:
+	var box: Rect2 = BOXES[face["box"]]
+	var shared := _in_box(car, kind, from, box)
+	if shared.is_empty():
+		return 0.0
+	var x: Array = Array(shared).map(func(p: Vector2) -> float: return p.x)
+	var y: Array = Array(shared).map(func(p: Vector2) -> float: return p.y)
+	return minf(
+		minf(x.max() - box.position.x, box.end.x - x.min()),
+		minf(y.max() - box.position.y, box.end.y - y.min()),
+	)
+
+
+## How far (px) that body has come past `face` into its row's box, 0 clear of it.
+static func past(car: Node2D, kind: StringName, from: Vector2, face: Dictionary) -> float:
+	var most := 0.0
+	for point in _in_box(car, kind, from, BOXES[face["box"]]):
+		most = maxf(most, ((face["at"] as Vector2) - point).dot(face["out"]))
+	return most
+
+
+## The corners of what the outline of `car` and `box` share, own (none: they do not meet).
+static func _in_box(car: Node2D, kind: StringName, from: Vector2, box: Rect2) -> PackedVector2Array:
+	var body := PackedVector2Array()
+	for point in Geometry2D.convex_hull(Street.outline(kind)):
+		body.append(car.global_transform * point - from)
+	body.remove_at(body.size() - 1)  # the hull closes on its first point
+	var corners := PackedVector2Array([
+		box.position,
+		Vector2(box.end.x, box.position.y),
+		box.end,
+		Vector2(box.position.x, box.end.y),
+	])
+	var shared := PackedVector2Array()
+	for part in Geometry2D.intersect_polygons(body, corners):
+		shared.append_array(part)
+	return shared
 
 
 ## Whether every wheel of `car` is down on the bare floor and its body level.

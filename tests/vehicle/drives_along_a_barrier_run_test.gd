@@ -6,8 +6,9 @@ extends GameTest
 ## or far end is one crash, where it met it.
 ##
 ## And every row of a checkpoint's barriers from every side, with vehicles built after them as a
-## match builds its parked ones: no vehicle gets through a row, each ends on its wheels, drives
-## away and goes as against one lone barrier in the row's place, which holds it as a row does.
+## match builds its parked ones: no vehicle gets through a row or a step into it, each ends out of
+## it, on its wheels, drives away and goes as against one lone barrier in the row's place, which
+## holds it as a row does.
 
 const Maps := preload("res://tests/_objects/checkpoint_maps.gd")
 const VehicleRide := preload("res://tests/_vehicle/vehicle_ride_probe.gd")
@@ -53,6 +54,11 @@ const MIDDLING := 500.0
 const WATCHED := 45
 const SETTLE := 40
 const LEAVE := 20
+## How far (px) past a row's face a body may come at any step: a step at top speed (21 px) and what
+## a car struck off its middle swings in before it is pushed out. And how far it may be left in the
+## row once it has settled.
+const STEP := 30.0
+const SUNK := 3.0
 ## Where a copy's driver waits, own, clear of every vehicle's way.
 const DRIVER := Vector2(-500.0, 700.0)
 
@@ -260,6 +266,10 @@ func _every_side(t: TestContext) -> void:
 	for lane in Rows.LANES.size():
 		checkpoints.append(Rows.spawn(t, lane))
 	await t.frames(3)
+	for row: String in Rows.ROWS:
+		var covered := Rows.covered(checkpoints[0], row)
+		var box: Rect2 = Rows.BOXES[row]
+		t.check(covered.is_equal_approx(box), "premise: %s covers %s (%s)" % [row, box, covered])
 	var cars: Array[Node2D] = []
 	var elsewhere := _walled_elsewhere(t)
 	for lane in Rows.LANES.size():
@@ -322,7 +332,10 @@ func _ways() -> Array:
 			Rows.SIDE, Vector2(-0.87, -0.5), 150.0, MIDDLING
 		)],
 		["into the corner of the far sidewalk's row and the motor post", Rows.hit(
-			{ "at": Vector2(-195, -280), "out": Vector2(0, 1), "ends": [-900.0, -192.0] },
+			{
+				"at": Vector2(-195, -280), "out": Vector2(0, 1), "ends": [-900.0, -192.0],
+				"box": "side_barrier",
+			},
 			Vector2(0.7, -0.7), 120.0, FAST
 		)],
 	]
@@ -365,6 +378,7 @@ func _try(t: TestContext, cars: Array[Node2D], what: String, way: Dictionary) ->
 		cars[lane].linear_velocity = (way["heading"] as Vector2) * float(way["speed"])
 	var held := [true, true, true, true]
 	var met := [false, false, false, false]
+	var deepest := [0.0, 0.0, 0.0, 0.0]
 	for i in WATCHED:
 		await t.frames(1)
 		for lane in cars.size():
@@ -373,11 +387,18 @@ func _try(t: TestContext, cars: Array[Node2D], what: String, way: Dictionary) ->
 			held[lane] = held[lane] and not Rows.through(at, way["face"])
 			met[lane] = (met[lane]
 					or Rows.at_row(cars[lane], Rows.LANES[lane][0], copy, way["face"]))
+			deepest[lane] = maxf(
+				deepest[lane], Rows.past(cars[lane], Rows.LANES[lane][0], copy, way["face"])
+			)
 	var ends: Array = []
 	for lane in cars.size():
 		ends.append(cars[lane].global_position - Rows.origin(lane))
 		t.check(met[lane], "%s, %s: reaches the row" % [_who(lane), what])
 		t.check(held[lane], "%s, %s: held by the row" % [_who(lane), what])
+		t.check(
+			deepest[lane] <= STEP,
+			"%s, %s: never a step into the row (%.1f px)" % [_who(lane), what, deepest[lane]],
+		)
 		cars[lane].linear_velocity = Vector2.ZERO
 		cars[lane].angular_velocity = 0.0
 	for lane in 2:
@@ -387,14 +408,18 @@ func _try(t: TestContext, cars: Array[Node2D], what: String, way: Dictionary) ->
 			built.distance_to(lone) <= THROW,
 			"%s, %s: ends at %v, against the lone barrier %v" % [_who(lane), what, built, lone],
 		)
-	await _leaves(t, cars, what, -(way["heading"] as Vector2))
+	await _leaves(t, cars, what, way)
 
 
-## Each of `cars` is on its wheels and moves off along `away`.
-func _leaves(t: TestContext, cars: Array[Node2D], what: String, away: Vector2) -> void:
+## Each of `cars`, once settled, is out of the row of `way`, on its wheels, and moves off back
+## against `way`.
+func _leaves(t: TestContext, cars: Array[Node2D], what: String, way: Dictionary) -> void:
 	await t.frames(SETTLE)
+	var away: Vector2 = -(way["heading"] as Vector2)
 	var from: Array = []
 	for lane in cars.size():
+		var left := Rows.sunk(cars[lane], Rows.LANES[lane][0], Rows.origin(lane), way["face"])
+		t.check(left <= SUNK, "%s, %s: ends out of the row (%.1f px in)" % [_who(lane), what, left])
 		t.check(Rows.on_its_wheels(cars[lane]), "%s, %s: on its wheels" % [_who(lane), what])
 		from.append(cars[lane].global_position)
 		cars[lane].linear_velocity = away * 150.0

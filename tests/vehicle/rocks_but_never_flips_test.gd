@@ -2,8 +2,10 @@ extends GameTest
 ## V6 / V13 (#360): a vehicle is a free 3D body that leads its 2D footprint and leans on its
 ## suspension, but never flips: struck far harder than a round can at its roof, at its sill and at
 ## its nose, blow after blow, and driven flat out into a wall, it rocks, its lean never passing the
-## cap of 3.5 degrees, left on the floor, and stands level again. Rocked as hard toward each side,
-## end and corner, a car's and a van's hull never comes within the solver's reach of the floor.
+## cap of 3.5 degrees, left on the floor, and stands level again. So does a car a burst far harder
+## than a grenade's goes off beside, and one a van at top speed runs into the side of, and the van.
+## Rocked as hard toward each side, end and corner, a car's and a van's hull never comes within the
+## solver's reach of the floor.
 
 const Probe := preload("res://tests/_vehicle/vehicle_probe.gd")
 const Street := preload("res://tests/_vehicle/vehicle_street_probe.gd")
@@ -30,6 +32,17 @@ const FANS := [
 	[&"car", 120_000.0, 55.0, Vector2(70.0, 50.0)],
 	[&"van", 210_000.0, 70.0, Vector2(85.0, 57.0)],
 ]
+## Where the car a burst goes off beside stands, and how far (px) off its flank the burst is.
+const BLASTED_AT := Vector2(3000, 500)
+const BLAST_OFF := 30.0
+## The burst's shove on a car, far past a grenade's, and how high over the floor it goes off: at the
+## car's roof.
+const BLAST := 120_000.0
+const BLAST_UP := 51.5
+## Where the car a van runs into stands, side on, and where the van starts, at its top speed.
+const RAMMED_AT := Vector2(3600, 1400)
+const RAMMER_AT := Vector2(2900, 1400)
+const VAN_TOP := 880.0
 ## Each blow: the vehicle it strikes, its impulse, where on the body (px from the origin, in the
 ## car's frame), how high and how many frames in a row.
 const BLOWS := [
@@ -56,6 +69,9 @@ func configure(s: TestSetup) -> void:
 	for i in BLOWS.size():
 		s.vehicle(BLOWS[i][0], &"car", Vector2(1000, 300 + 500 * i))
 	s.vehicle(&"crasher", &"car", Vector2(4000, 2400))
+	s.vehicle(&"blasted", &"car", BLASTED_AT)
+	s.vehicle(&"rammed", &"car", RAMMED_AT, PI * 0.5)
+	s.vehicle(&"rammer", &"van", RAMMER_AT)
 	for i in FANS.size() * _ways(Vector2.ONE).size():
 		var at := FAN_AT + Vector2(1300 * (i % 4), 1100 * int(i / 4.0))
 		s.vehicle(_fan(i), FANS[int(i / 8.0)][0], at)
@@ -84,13 +100,17 @@ func run(t: TestContext) -> void:
 	if not t.require(TwinSpace.leader_of(crasher) != null, "the car's truth is a 3D body"):
 		return
 	var runs: Array[Dictionary] = []
-	var ids: Array = BLOWS.map(func(blow): return blow[0]) + [&"crasher"]
+	var ids: Array = (
+		BLOWS.map(func(blow): return blow[0]) + [&"crasher", &"blasted", &"rammed", &"rammer"]
+	)
 	for id in ids:
 		runs.append({ "worst": 0.0, "lifted": 0.0, "slid": (t.vehicle(id) as Node2D).position })
 	var touched := {}
 	for id in ids:
 		touched[id] = false
 	crasher.set("linear_velocity", Vector2(1280.0, 0.0))
+	t.vehicle(&"rammer").set("linear_velocity", Vector2(VAN_TOP, 0.0))
+	_burst_beside(t, &"blasted")
 	for frame in 150:
 		for i in BLOWS.size():
 			if frame < BLOWS[i][4]:
@@ -143,6 +163,19 @@ func _rock_every_way(t: TestContext) -> void:
 			% [what, rad_to_deg(worst[i])])
 
 
+## A frag grenade's burst, its shove far past a grenade's and uncapped and with no fragments, off
+## the left flank of the vehicle `id`, up at its roof.
+func _burst_beside(t: TestContext, id: StringName) -> void:
+	var v := t.vehicle(id) as Node2D
+	var spec := GrenadeConfig.blast_spec(&"frag")
+	spec.fragments.count = 0
+	spec.blast.impulse = BLAST
+	spec.blast.max_speed = INF
+	var flank: float = Street.OUTLINE[&"car"][0].y
+	var at := v.global_position + Vector2(0.0, -flank - BLAST_OFF)
+	Explosion.frag(at, t.world, null, spec, BLAST_UP)
+
+
 func _strike(t: TestContext, blow: Array) -> void:
 	Knockback.push(t.vehicle(blow[0]), blow[1], blow[2], blow[3])
 
@@ -155,9 +188,12 @@ func _judge(t: TestContext, id: StringName, run_of: Dictionary) -> void:
 		run_of["worst"] <= CAP + OVER,
 		"the %s car never leans past the cap (%.2f deg)" % [id, rad_to_deg(run_of["worst"])],
 	)
-	if id != &"crasher":
+	# vehicles meet near their centres of mass: a ram rocks the one struck less than a shove at its
+	# roof does
+	var least := LEVEL if id == &"rammed" else ROCKED
+	if not id in [&"crasher", &"rammer"]:
 		t.check(
-			run_of["worst"] >= ROCKED,
+			run_of["worst"] >= least,
 			"the %s car rocks (%.2f deg)" % [id, rad_to_deg(run_of["worst"])],
 		)
 	t.check(run_of["lifted"] < 2.0, "the %s car is not thrown up (%.2f px)"

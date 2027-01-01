@@ -16,6 +16,9 @@ extends RefCounted
 ## **Ground** is `footing`'s (`VehicleGround`): the floors, a fallen door's leaf, and on them a dead
 ## body's thickness.
 
+## About how far (px) the hull's end is from its middle: where a turn rate's speed is measured.
+const END_ARM := 100.0
+
 ## The wheels, in the vehicle's frame (px): front left, front right, rear left, rear right.
 var wheels: PackedVector2Array
 ## Whether each wheel reaches the ground, as of the last step (all of them before the first).
@@ -57,9 +60,9 @@ func _init(row: Dictionary, sill: float, host: Node) -> void:
 	_lean_height = row["lean_height"]
 	var front: float = row["axle_front"]
 	var rear: float = row["axle_rear"]
-	for wheel in wheels:
-		_span = maxf(_span, wheel.length())
-		var other := -rear if wheel.x == front else front
+	for i in wheels.size():
+		_span = maxf(_span, wheels[i].length())
+		var other := -rear if i < 2 else front  # `wheels_of` puts the front pair first
 		_shares.append(other / (front - rear) * 0.5)
 
 
@@ -93,8 +96,7 @@ func lean_by(state: PhysicsDirectBodyState3D, driven: Vector2) -> void:
 	var turn := (state.inverse_inertia_tensor * arm.cross(PlanSpace.lift(driven))
 			/ state.inverse_mass * state.step)
 	turn.y = 0.0
-	# rad/s, felt at the hull's end, about 100 px out
-	if turn.length() * 100.0 <= VehicleSuspensionConfig.still:
+	if turn.length() * END_ARM <= VehicleSuspensionConfig.still:
 		return
 	state.angular_velocity += turn
 	hold_upright(state, state.step)
@@ -106,9 +108,11 @@ func down() -> Vector2:
 
 
 ## The one height (px) of the ground under all four wheels of a body standing as `xf` says: `NAN`
-## when it differs between them, `-INF` with none under any. It is kept as each wheel's `ground`.
+## when it differs between them, `-INF` with none under any. It is kept as each wheel's `ground`,
+## and `touching` as the body will stand: set down on a level ground, else where `xf` has it.
 func level_under(space: PhysicsDirectSpaceState3D, xf: Transform3D) -> float:
 	var level := 0.0
+	var heights := PackedFloat64Array()
 	_look_round(xf.origin, Vector3.ZERO)
 	for i in wheels.size():
 		var at := xf * PlanSpace.lift(wheels[i])
@@ -116,8 +120,11 @@ func level_under(space: PhysicsDirectSpaceState3D, xf: Transform3D) -> float:
 		var felt := footing.floor_under(space, plan, at.y / RenderConfig.unit)
 		felt += footing.rise_on_floor(plan, _roll)
 		ground[i] = felt
-		touching[i] = felt != -INF
+		heights.append(at.y / RenderConfig.unit)
 		level = felt if i == 0 or is_equal_approx(felt, level) else NAN
+	for i in wheels.size():
+		var height := level if is_finite(level) else heights[i]
+		touching[i] = height - ground[i] <= VehicleSuspensionConfig.droop
 	return level
 
 
@@ -223,13 +230,12 @@ func _give(state: PhysicsDirectBodyState3D, held: float, torque: Vector3, dt: fl
 	turn.y = 0.0
 	turn = _short_of_cap(state.transform.basis, turn)
 	var spin := state.angular_velocity
-	# rad/s, felt at the hull's end, about 100 px out
-	if turn.length() * 100.0 > still:
+	if turn.length() * END_ARM > still:
 		spin += turn
 	else:
 		var rocking := Vector2(spin.x, spin.z)
 		if (not rocking.is_zero_approx()
-				and rocking.length() * 100.0 < VehicleSuspensionConfig.creep):
+				and rocking.length() * END_ARM < VehicleSuspensionConfig.creep):
 			spin = Vector3(0.0, spin.y, 0.0)
 	if spin != state.angular_velocity:
 		state.angular_velocity = spin

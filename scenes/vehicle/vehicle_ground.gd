@@ -34,7 +34,7 @@ var _ray := PhysicsRayQueryParameters3D.new()
 
 
 ## Find the dead bodies within `reach` px (and a body's own length) of the plan point `centre`, for
-## the `body_under` calls that follow. `tree` is the vehicle's.
+## the `_body_under` calls that follow. `tree` is the vehicle's.
 func look_round(tree: SceneTree, centre: Vector2, reach: float) -> void:
 	_bodies.clear()
 	var near := reach + VehicleSuspensionConfig.bump_reach

@@ -219,8 +219,10 @@ static func _add_wheels(rig: Rig, row: Dictionary, tuning: Dictionary) -> void:
 	rig.radius = size.x * 0.5
 	var key := MeshCache.key("vehicle_wheel", size, Color.WHITE, tuning)
 	var mesh := MeshCache.fetch(key, func() -> Mesh: return wheel(row))
-	for at in VehicleConfig.wheels_of(row):
-		var front := at.x == float(row["axle_front"])
+	var places := VehicleConfig.wheels_of(row)
+	for i in places.size():
+		var at := places[i]
+		var front := i < 2  # `wheels_of` puts the front pair first
 		var pivot := Node3D.new()
 		pivot.name = "Wheel_%s_%s" % [
 			"front" if front else "rear", "right" if at.y > 0.0 else "left",

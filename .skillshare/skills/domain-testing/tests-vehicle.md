@@ -22,6 +22,9 @@ Helpers in `tests/_vehicle/` (not tests; everything goes through the drivable co
   `bottom`, `plan`), so a test reads what is seen and not what the suspension felt.
 - `vehicle_bump_probe.gd` (`const Bumps`, V13): real dead bodies and fallen doors (`lay_dead`, `hang_door`, `lies_flat`,
   `lie`) and what each wheel felt (`felt`).
+- `barrier_rows_probe.gd` (`const Rows`): copies of the arena checkpoint side by side, some with each row of barriers stood
+  as one lone barrier, and the ways at their faces (`hit`, `scrape`, `start`); what a body does at a row (`at_row`,
+  `through`, `sunk` and `past` into the row's box) and `on_its_wheels`. `vehicle/drives_along_a_barrier_run` uses it.
 - `bay_probe.gd` (`const Bays`): a row of parking bays laid from `WorldGenLotConfig.bay_sizes` (`row`, `inside_lines`) and what a parked
   vehicle takes of one (`overshoot`, `box`, `hull`, by `VehicleConfig.outline_of`); an angled lot's bays too: `slanted_row` (the
   bays side by side as `DistrictLots.bay_corners` gives them), `is_spec_bay` (the corners against P24's own terms), `centre_of`

@@ -29,14 +29,15 @@ static var feel_above: float = 12.0
 ## asked instead: further than any floor lies under a wheel near enough to the plane to touch it, so
 ## the plane, which lies over the road, never stands in for a floor that is there.
 static var feel_below: float = 20.0
-## The most (px) a dead body under a wheel raises it (`VehicleGround.body_under`), however thick.
+## The most (px) what lies on a floor raises a wheel (`VehicleGround.rise_on_floor`): a dead body,
+## however thick (`VehicleGround._body_under`), or a fallen door's leaf, however high it is propped.
 static var bump_cap: float = 6.0
 ## The furthest (px) any part of a fallen body lies from the middle of its trunk: a body further
 ## than that and the vehicle's own reach is not asked how thick it is.
 static var bump_reach: float = 100.0
 ## With a vehicle at work, one character in this many is asked each frame whether it lies dead and
-## where (`VehicleGround`): a walk of them all each frame cost 0.14 ms with 117 dead. At 10 a death,
-## or a body thrown or moved, is known about 0.17 s later at most.
+## where (`VehicleGround`): a walk of them all in one frame costs about 0.14 ms with 117 dead. At 10
+## a death, or a body thrown or moved, is known about 0.17 s later at most.
 static var walk_share: int = 10
 ## The furthest the body may lean from upright, whichever way: more than a straddled kerb and the
 ## driving lean ask. Toward a way where an underside at `cap_clearance` would near level ground
