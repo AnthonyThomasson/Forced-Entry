@@ -57,8 +57,8 @@ broken counter on either side wins over no counts on the other. --ms ignores the
 Each revision gets a scratch git worktree at ${TMPDIR}/forced-entry-perf-ab/<sha> (made on the first run, reused while it holds
 that sha and has no tracked file changed, else reset --hard to it keeping what git ignores, `.godot/`, so Godot's import is paid once; `git worktree prune` drops the record of one deleted by hand). The test run of each round is
 `tools/run_tests.sh --no-lint --verbose --id=<ids>` of that tree, with --quiet in a millisecond run (no lint: a revision's lint
-says nothing about its speed). A run_tests.sh that exits non-zero is no failure here: the match guards miss their budgets on some
-revisions, and the PERF lines are what is read. A round that wrote no fingerprint, or printed no PERF ms avg / p95 / max for a
+says nothing about its speed). A run_tests.sh that exits non-zero is no failure here: the match guards miss their budgets or go
+over their instruction ceilings on some revisions, and the PERF lines are what is read (the ms ones whether judged or not). A round that wrote no fingerprint, or printed no PERF ms avg / p95 / max for a
 test, ends the run (exit 2).
 
 Every round's run_tests.sh output is kept in its run directory (`run_tests.out`, named by a failure that read it); the run
@@ -92,7 +92,9 @@ BAR = 5.0  # milliseconds, and --different-fights
 DEFAULT_RETRIES = 3
 METRICS = ("avg", "p95", "max")
 PERF_LINE = re.compile(r"^PERF (?P<label>.+) (?P<metric>avg|p95|max) ms/frame (?P<value>-?\d+(?:\.\d+)?) \(budget")
-COUNT_LINE = re.compile(r"^PERF (?P<label>.+) (?P<metric>avg|p95|max) main-thread instructions/frame (?P<value>\d+(?:\.\d+)?) M \(no budget\)")
+# A count is read whatever judged it (tests/_perf/perf_probe.gd): `(ceiling <n> M)` or `(no ceiling)` from a revision that holds
+# its guards to ceilings, `(no budget)` for a figure none judges and from a revision that only reported them. The two sides may differ.
+COUNT_LINE = re.compile(r"^PERF (?P<label>.+) (?P<metric>avg|p95|max) main-thread instructions/frame (?P<value>\d+(?:\.\d+)?) M \((?:no budget|ceiling \d+ M|no ceiling)\)")
 NO_COUNTS_LINE = re.compile(r"^PERF (?P<label>.+) main-thread instructions/frame: no counts \((?P<reason>.*?)\)(?: \(load [^()]*\))?$")
 # The failed check of a guard whose counter is broken (tests/_perf/perf_probe.gd), printed under the test's verdict line.
 BROKEN_LINE = re.compile(r"^\s*\u2717 the instruction counter is broken: (?P<reason>.*)$")
