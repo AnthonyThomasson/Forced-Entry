@@ -3,8 +3,8 @@ class_name CheckpointHardwareConfig
 ## (`CheckpointHardware`), px, in the checkpoint's own frame. A `class_name` holder of `static var`s
 ## (ADR 0003), read as `CheckpointHardwareConfig.<name>`.
 
-## How far a barrier on a road's edge keeps off the driving lanes: a car (110 wide) centred in the
-## narrowest lane (100) reaches 5 px past it.
+## How far a barrier on a road's edge keeps off the driving lanes: a car (110 wide) centred in a
+## 100 px lane (a 200 px road's) reaches 5 px past it. A district's lanes are 170 px by default.
 static var road_clear: float = 6.0
 ## A jersey barrier: how wide its foot is, how tall it stands, the longest it is made and the gap
 ## between two set end to end.

@@ -8,8 +8,8 @@ extends Node2D
 ## It is hittable (interface 3) so a round stops on it, but takes nothing: no hit moves it, breaks
 ## it or wears it, and it has no shove, no interaction and no door contract. The fence, the posts
 ## but the motor posts and the rest post are seen through. The rest post stands between the two
-## driving lanes, on a layer no walker or vehicle meets (`TWIN_WALKOVER`): a plain road's lanes are
-## narrower than a car.
+## driving lanes, on a layer no walker or vehicle meets (`TWIN_WALKOVER`), so a car off its lane's
+## middle does not snag on it.
 ##
 ## A booth and a motor post give light (`get_lights`, interface 20). A motor post's is its arm's
 ## signal lamp (`bear_lamp`): red while the arm is down or moving, green once it is up,

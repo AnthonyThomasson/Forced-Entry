@@ -17,9 +17,9 @@ const TURNED := 0.03
 const SIZES := { &"car": Vector2(220, 110), &"van": Vector2(260, 125) }
 ## Who drives which.
 const DRIVERS := { &"car": &"driver", &"van": &"van_driver" }
-## Half a plain road's driving width, px.
+## Half the driving width of a 200 px road, whose lanes are narrower than a car, px.
 const PLAIN_HALF := 100.0
-## A road's driving width to come, px.
+## A district road's driving width, px.
 const WIDE := 340.0
 
 
@@ -152,7 +152,7 @@ static func _cross(
 	)
 	puppet.drive(0.0, 0.0, false)
 	t.check(through, "%s: it gets through (at %v)" % [at, own(checkpoint, vehicle)])
-	# a plain road's 100 px lane leaves a car 1 px at the post, less than it wanders unsteered
+	# a 200 px road's 100 px lane leaves a car 1 px at the post, less than it wanders unsteered
 	if float(checkpoint.record["half"]) > PLAIN_HALF:
 		t.check(seen["touched"].is_empty(), "%s: it touches %s" % [at, seen["touched"]])
 	t.check(seen["stray"] < STRAY, "%s: it is not pushed aside (%.1f)" % [at, seen["stray"]])

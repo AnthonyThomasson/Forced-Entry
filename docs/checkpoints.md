@@ -35,12 +35,13 @@ Tests: `worldgen/checkpoint_opening` (plain, one-sided, two-sided and cut-in roa
 stands between them and ends the tunnel. All stay closed and overlap nothing; no other shell changes.
 Tests: `worldgen/checkpoint_opening`, `worldgen/checkpoint_floors` (the tunnel's end), `worldgen/district_layout`.
 
-**CP6. Road and sidewalks.** A road in and out, the district's driving lanes carried on, and pavement either side to the walls,
-all the way to the tunnel's end. A road's parked sides end at the opening as pavement. A crossing lies across the road at
-the junction and another just in front of the arms, which leads walkers from the other sidewalk to the gate, with the lane
-glyph of the way in between the two. The district's own streets, their paint and its bounds do not change, and no lamp or
-clutter stands on the walkers' way to a gate.
-Tests: `worldgen/checkpoint_floors`, `worldgen/checkpoint_crossing_reaches_gate`.
+**CP6. Road and sidewalks.** A road in and out, the district's driving lanes carried on (340 px across, `docs/parking.md`
+P14), and pavement either side to the walls, all the way to the tunnel's end. A road's parked sides end at the opening as
+pavement. A crossing lies across the road at the junction and another just in front of the arms, which leads walkers from
+the other sidewalk to the gate, with the lane glyph of the way in between the two. The district's own streets, their paint
+and its bounds do not change, and no lamp or clutter stands on the walkers' way to a gate.
+Tests: `worldgen/checkpoint_floors`, `worldgen/checkpoint_crossing_reaches_gate`, `worldgen/district_road_width` (the
+lanes' width).
 
 **CP7. The far end.** The road never ends in a void: it runs into a dark, roofed mouth. Past the ring's back the view shows
 its plain backdrop, here as at the rest of the ring. The mouth is a concrete
@@ -194,8 +195,9 @@ point to point there.
 - Wait at `points.cars.wait_in` / `wait_out` (the car's middle). A van's nose there is 9.5 px short of what the arm sweeps, a
   car's 29.5 px: one that stops further on holds the arm up. Going out, a waiting car stands on the crossing in front of
   the arms.
-- A car (110 px wide) passes a plain road's 100 px lane with 1 px to spare at the motor post and may graze it. A van
-  (125 px) does not fit that lane: it needs a parked road (150 px lanes) or #343's wider lanes.
+- Every district lane is 170 px (`docs/parking.md` P14), so a car (110 px wide) and a van (125 px) each drive it clear of
+  the posts. A road configured narrower than that still opens to its width: a 100 px lane leaves a car 1 px at the motor
+  post, which it may graze, and does not fit a van.
 
 **Walkers (#348).**
 - `link.path` takes the outer road's crossing to node `link.node` (`points.people.join`). The walkway graph is not joined to

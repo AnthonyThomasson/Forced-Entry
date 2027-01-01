@@ -1,14 +1,16 @@
 extends GameTest
 ## Every road of a district has a driving width of 340 px, two lanes of 170 (#343): at the
 ## config's own widths, with curbside parking on and off, every road tile of many seeds is 340 px
-## across. And each of a district's eight roads has its own width (#294): `WorldGenDistrictConfig`'s
-## `road_widths_across` (the four roads along y, left to right) and `road_widths_down` (the four
-## along x, top to bottom). Widening one road widens that road alone and moves what lies past it:
-## its junctions, road tiles, crossings, landings, the walkway's crossing edges and the parting of
-## the shell ring follow it, and its crossings, lane dashes and lane glyphs stay laid along it even
-## where a tile is wider than it is long. Read through `DistrictLayout.compute`,
-## `DistrictWalkways.build` and a built district's street floors (`DistrictReads`). Every crossing
-## and glyph it lays is of a size `DistrictPrewarm.street_requests` warms, so none is painted cold.
+## across, and so is the road that runs out through each of the eight checkpoints (#344,
+## `checkpoint_floors`). And each of a district's eight roads has its own width (#294):
+## `WorldGenDistrictConfig`'s `road_widths_across` (the four roads along y, left to right) and
+## `road_widths_down` (the four along x, top to bottom). Widening one road widens that road alone
+## and moves what lies past it: its junctions, road tiles, crossings, landings, the walkway's
+## crossing edges and the parting of the shell ring follow it, and its crossings, lane dashes and
+## lane glyphs stay laid along it even where a tile is wider than it is long. Read through
+## `DistrictLayout.compute`, `DistrictWalkways.build` and a built district's street floors
+## (`DistrictReads`). Every crossing and glyph it lays is of a size
+## `DistrictPrewarm.street_requests` warms, so none is painted cold.
 ## The case on an outer road checks only the reported widths and the district's growth, not that
 ## road's junctions, tiles, crossings or landings.
 ## Re-pinned for #343: the usual width of the widening cases is 340 px, not 200, and each widens
@@ -21,6 +23,8 @@ const SEED := 1
 const DRIVING := 340.0
 ## The seeds whose roads are held to it.
 const SEEDS := 40
+## The places a district has for a checkpoint: both ends of the four roads between blocks.
+const PLACES := 8
 ## The spec's numbers (px): the street's width, the sidewalk's depth, a crossing's reach, how far
 ## in from the curb the walkway runs, how long a lane glyph is, and how near a road's middle the
 ## shells beside it end.
@@ -80,26 +84,41 @@ func run(t: TestContext) -> void:
 
 
 ## At the config's own widths, with curbside parking off and on, every road tile (the driving lanes
-## alone: a parked side is a floor of its own) of every seed is two lanes of 170 px across.
+## alone: a parked side is a floor of its own) of every seed is two lanes of 170 px across, and so
+## is every road floor out through a checkpoint, with all eight places open.
 func _check_two_lanes(t: TestContext) -> void:
 	for parked: bool in [false, true]:
 		var since := StaticLedger.mark()
 		StaticLedger.override(WorldGenCurbConfig, &"enabled", parked)
+		StaticLedger.override(WorldGenCheckpointConfig, &"count", PLACES)
 		for district_seed in range(1, SEEDS + 1):
-			var narrowest := INF
-			var widest := -INF
-			for piece: Dictionary in _of_role(DistrictLayout.compute(district_seed, ""), "road"):
-				var size: Vector2 = (piece["rect"] as Rect2).size
-				var across := size.y if piece["along_x"] else size.x
-				narrowest = minf(narrowest, across)
-				widest = maxf(widest, across)
-			t.check(
-				absf(narrowest - DRIVING) <= 0.01 and absf(widest - DRIVING) <= 0.01,
-				"seed %d, curbs %s: road tiles are %.1f to %.1f across" % [
-					district_seed, "on" if parked else "off", narrowest, widest,
-				],
+			var layout := DistrictLayout.compute(district_seed, "")
+			var at := "seed %d, curbs %s" % [district_seed, "on" if parked else "off"]
+			_check_across(t, "%s: road tiles" % at, _of_role(layout, "road"))
+			var out: Array = (layout["checkpoint_floors"] as Array).filter(
+				func(p: Dictionary) -> bool: return p["role"] == "checkpoint_road",
 			)
+			var places := {}
+			for piece: Dictionary in out:
+				places[piece["place"]] = true
+			t.check(places.size() == PLACES, "%s: %d checkpoint roads" % [at, places.size()])
+			_check_across(t, "%s: checkpoint road floors" % at, out)
 		StaticLedger.put_back(since)
+
+
+## Every one of the road floors `pieces` is `DRIVING` across.
+func _check_across(t: TestContext, at: String, pieces: Array) -> void:
+	var narrowest := INF
+	var widest := -INF
+	for piece: Dictionary in pieces:
+		var size: Vector2 = (piece["rect"] as Rect2).size
+		var across := size.y if piece["along_x"] else size.x
+		narrowest = minf(narrowest, across)
+		widest = maxf(widest, across)
+	t.check(
+		absf(narrowest - DRIVING) <= 0.01 and absf(widest - DRIVING) <= 0.01,
+		"%s are %.1f to %.1f across" % [at, narrowest, widest],
+	)
 
 
 ## Widen the road of `case` alone, and check the layout reports it so.
